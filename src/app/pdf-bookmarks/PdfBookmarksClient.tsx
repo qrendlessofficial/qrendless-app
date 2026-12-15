@@ -477,7 +477,7 @@ export default function PdfBookmarksClient() {
       setRows(out);
       markDirty();
     } catch {
-      setError('That file is not a bookmark JSON file. Export one first to see the shape.');
+      setError('Not a bookmark JSON file.');
     }
   }, [markDirty]);
 
@@ -523,7 +523,7 @@ export default function PdfBookmarksClient() {
       const threshold = bodySize > 0 ? bodySize * 1.35 : 0;
       const picked = threshold > 0 ? perPageHeadings.filter((h) => h.size >= threshold) : [];
       if (picked.length === 0) {
-        setError('No larger heading text was found. This PDF may use images or uniform text.');
+        setError('No larger heading text found.');
         return;
       }
       setRows((prev) => {
@@ -798,7 +798,7 @@ export default function PdfBookmarksClient() {
                     <p className="text-[11px] text-center text-muted-foreground">
                       {rows.length === 0
                         ? 'The outline was removed — this PDF now has no bookmarks.'
-                        : `${rows.length} bookmark${rows.length === 1 ? '' : 's'} written (${topLevelCount} top level${indentedCount > 0 ? `, ${indentedCount} indented` : ''}). Open the reader sidebar to see them.`}
+                        : `${rows.length} bookmark${rows.length === 1 ? '' : 's'} written (${topLevelCount} top level${indentedCount > 0 ? `, ${indentedCount} indented` : ''}).`}
                     </p>
                     <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
                       <Button variant="outline" onClick={handleReset} className="rounded-full px-5 py-2.5 h-auto">
@@ -853,7 +853,7 @@ export default function PdfBookmarksClient() {
                   <PdfToolWorkspace
                     title="PDF Bookmarks"
                     icon={<Bookmark className="h-5 w-5" />}
-                    infoText="Bookmarks are the clickable table of contents in the reader sidebar. Edits here are written into the saved file."
+                    infoText="Edits are written into the saved file."
                     headerBadge={
                       <button
                         type="button"
@@ -873,7 +873,7 @@ export default function PdfBookmarksClient() {
                       rows.length === 0 && outlineFound
                         ? 'Saving will remove every bookmark from this PDF.'
                         : rows.length === 0
-                          ? 'Add your first bookmark to get started.'
+                          ? 'No bookmarks yet.'
                           : `${rows.length} bookmark${rows.length === 1 ? '' : 's'} will be written, ${topLevelCount} top level${indentedCount > 0 ? `, ${indentedCount} indented` : ''}.`
                     }
                     leftPane={
@@ -914,8 +914,8 @@ export default function PdfBookmarksClient() {
                                 </p>
                                 <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
                                   {outlineFound
-                                    ? 'Save now to keep it that way, or add new ones below.'
-                                    : 'Add one entry per section — readers will show them as a clickable table of contents.'}
+                                    ? 'Save now to keep it that way.'
+                                    : 'One entry per section.'}
                                 </p>
                                 <Button
                                   type="button"
@@ -1140,7 +1140,7 @@ export default function PdfBookmarksClient() {
                               <div className="flex items-start gap-2 mt-2 rounded border border-amber-500/40 bg-amber-500/5 p-2.5">
                                 <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0 mt-0.5" />
                                 <p className="text-[10px] text-muted-foreground leading-relaxed">
-                                  This PDF had more than {MAX_ROWS} bookmarks — only the first {MAX_ROWS} were loaded. Saving keeps the ones listed here.
+                                  Only the first {MAX_ROWS} bookmarks were loaded.
                                 </p>
                               </div>
                             )}
@@ -1150,7 +1150,7 @@ export default function PdfBookmarksClient() {
                             <div className="flex items-start gap-2 rounded border border-amber-500/40 bg-amber-500/5 p-3">
                               <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                                {unknownCount} bookmark{unknownCount === 1 ? '' : 's'} point to a named target or a web link, so no page number could be read. Type a page for each — left empty, they jump to page 1.
+                                {unknownCount} bookmark{unknownCount === 1 ? '' : 's'} without a page number — set one each.
                               </p>
                             </div>
                           )}
@@ -1163,7 +1163,7 @@ export default function PdfBookmarksClient() {
                         <div>
                           <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Add Bookmark</div>
                           <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">
-                            A new entry lands at the end of the list — then rename it, set its page and move it into place.
+                            New entries land at the end of the list.
                           </p>
                           <Button
                             type="button"
@@ -1196,7 +1196,7 @@ export default function PdfBookmarksClient() {
                         <div>
                           <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Import / Export</div>
                           <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">
-                            Save the list as a JSON file or load one back — the same file shape PDFCraft writes.
+                            Save or load the list as JSON.
                           </p>
                           <input
                             ref={importInputRef}
@@ -1224,7 +1224,7 @@ export default function PdfBookmarksClient() {
                         <div>
                           <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Auto-bookmarks</div>
                           <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">
-                            Reads the text styles and adds a bookmark for every heading larger than the body text — a starting point you can trim.
+                            Adds a bookmark for every heading larger than body text.
                           </p>
                           <Button
                             type="button"
@@ -1262,14 +1262,14 @@ export default function PdfBookmarksClient() {
                         <div>
                           <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">How Nesting Works</div>
                           <p className="text-[11px] text-muted-foreground leading-relaxed">
-                            An &quot;Indented&quot; entry nests under the nearest &quot;Top level&quot; entry above it in the list. Use the up and down arrows to place it right after its parent.
+                            Indented entries nest under the nearest Top level entry above.
                           </p>
                         </div>
 
                         <div className="flex items-start gap-2 rounded border border-amber-500/40 bg-amber-500/5 p-3">
                           <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                           <p className="text-[11px] text-muted-foreground leading-relaxed">
-                            Saving replaces the whole outline with the list shown here. The pages themselves are never changed.
+                            Saving replaces the whole outline — pages never change.
                           </p>
                         </div>
 

@@ -292,11 +292,11 @@ function clampNumber(v: number, min: number, max: number): number {
 // What each of the five PDF page boxes does, in plain words. Shown under the
 // selector so the user always knows exactly what the chosen box will do.
 const BOX_EXPLAINERS: Record<'crop' | 'trim' | 'bleed' | 'art' | 'media', string> = {
-  crop: 'CropBox — the visible page area. Every PDF viewer displays it, so this crop shows immediately in any reader.',
-  trim: 'TrimBox — the final trim size print shops use. Saved in the PDF, but viewers keep displaying the CropBox, so the page looks unchanged on screen.',
-  bleed: 'BleedBox — the extra print-bleed area beyond the trim. Saved in the PDF; viewers keep displaying the CropBox.',
-  art: 'ArtBox — the artwork boundary used by layout and design apps. Saved in the PDF; viewers keep displaying the CropBox.',
-  media: 'MediaBox — the physical page size. This resizes the page itself; the CropBox is kept inside it so every viewer shows the new size.',
+  crop: 'CropBox — the visible page area.',
+  trim: 'TrimBox — print trim size; not visible on screen.',
+  bleed: 'BleedBox — print bleed area; not visible on screen.',
+  art: 'ArtBox — artwork boundary; not visible on screen.',
+  media: 'MediaBox — physical page size; resizes the page.',
 };
 
 const BOX_KINDS: Array<{ id: 'crop' | 'trim' | 'bleed' | 'art' | 'media'; label: string }> = [
@@ -904,7 +904,7 @@ export default function PdfCropClient() {
         cropForPage = (p) => (isUsableCrop(pageCrops[p]) ? pageCrops[p] : null);
       }
       if (targets.length === 0) {
-        setError('No pages match the range you typed. Try "1, 3, 5-7" — or leave the range empty to crop the pages you drew a crop on.');
+        setError('No pages match that range — try "1, 3, 5-7".');
         return;
       }
     }
@@ -979,7 +979,7 @@ export default function PdfCropClient() {
         }
       }
       if (appliedCount === 0) {
-        setError('Draw a crop box on at least one page first — slide to a page and drag the handles.');
+        setError('Draw a crop box on at least one page first.');
         setIsProcessing(false);
         return;
       }
@@ -1011,7 +1011,7 @@ export default function PdfCropClient() {
       }
       if (failed.length > 0) {
         const list = failed.slice(0, 8).join(', ') + (failed.length > 8 ? ` +${failed.length - 8} more` : '');
-        throw new Error(`Verification failed: the ${boxLabel} did not save correctly on page(s) ${list}. Please try again — the file was NOT replaced.`);
+        throw new Error(`Verification failed for ${boxLabel} on page(s) ${list} — file not replaced.`);
       }
       const blob = new Blob([bytes as BlobPart], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
@@ -1297,7 +1297,7 @@ export default function PdfCropClient() {
                                 {!hasCrop && (
                                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                                     <span className="px-3 py-1.5 rounded-full text-[10px] sm:text-xs font-semibold text-white bg-black/55 backdrop-blur-sm">
-                                      Click &amp; drag to draw a crop box for page {pageNum}
+                                      Drag to draw a crop box for page {pageNum}
                                     </span>
                                   </div>
                                 )}
@@ -1443,8 +1443,8 @@ export default function PdfCropClient() {
 
                         {/* Apply to: all / specific */}
                         {([
-                          { value: 'all' as const, title: `All ${pageCount ?? ''} pages`, subtitle: 'Apply the crop you are viewing to every page in the PDF.' },
-                          { value: 'specific' as const, title: 'Specific pages', subtitle: 'Slide to each page and draw its own crop — or type a list like "1, 3, 5-7". Pages without a crop keep their original size.' },
+                          { value: 'all' as const, title: `All ${pageCount ?? ''} pages`, subtitle: 'Applies the current crop to every page.' },
+                          { value: 'specific' as const, title: 'Specific pages', subtitle: 'Per-page crops — or type a list like "1, 3, 5-7".' },
                         ]).map((opt) => {
                           const active = applyMode === opt.value;
                           return (
@@ -1481,7 +1481,7 @@ export default function PdfCropClient() {
                               aria-label="Page range to crop"
                             />
                             <p className="mt-1 text-[10px] sm:text-[11px] text-muted-foreground leading-snug">
-                              Leave it empty to crop exactly the pages you drew a crop on ({ownCropCount} so far). Or type pages — they use their own crop if you drew one, otherwise the crop you are viewing.
+                              Empty = crop the pages you drew on ({ownCropCount} so far).
                             </p>
                           </div>
                         )}
@@ -1543,7 +1543,7 @@ export default function PdfCropClient() {
                             </div>
                             {(pageDims.length > DIMS_PREVIEW_MAX || pageDims.length < (pageCount ?? 0)) && (
                               <p className="mt-3 text-[10px] sm:text-[11px] text-muted-foreground">
-                                Showing the first {Math.min(pageDims.length, DIMS_PREVIEW_MAX)} page{Math.min(pageDims.length, DIMS_PREVIEW_MAX) === 1 ? '' : 's'} of {pageCount}. The crop will be applied to all matching pages when you click "Crop PDF" — use Specific pages to target any page beyond the preview.
+                                First {Math.min(pageDims.length, DIMS_PREVIEW_MAX)} of {pageCount} pages shown.
                               </p>
                             )}
                           </div>
@@ -1555,7 +1555,7 @@ export default function PdfCropClient() {
                     isProcessing={isProcessing}
                     actionDisabled={isReading || (applyMode === 'all' ? !hasCrop : (!hasCrop && !hasAnyOwnCrop))}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : 'Drag the 8 handles to crop the page you are viewing. "All pages" applies it to every page; "Specific pages" uses each page\'s own crop — slide 1-by-1 to set them.'}
+                    actionHint={isProcessing && progressLabel ? progressLabel : `${ownCropCount} of ${pageCount ?? '—'} page${(pageCount ?? 0) === 1 ? '' : 's'} with own crops`}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">

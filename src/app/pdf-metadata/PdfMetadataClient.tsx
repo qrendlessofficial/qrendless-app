@@ -375,7 +375,7 @@ export default function PdfMetadataClient() {
         if (cancelled) return;
         const message = err instanceof Error ? err.message : String(err);
         if (/encrypted|password/i.test(message)) {
-          setError('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+          setError('Password-protected PDF — remove the password first.');
         } else {
           setError(`Could not read that PDF: ${message}`);
         }
@@ -596,7 +596,7 @@ export default function PdfMetadataClient() {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (/encrypted|password/i.test(message)) {
-        setError('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+        setError('Password-protected PDF — remove the password first.');
       } else {
         setError(`Could not update that PDF: ${message}`);
       }
@@ -1029,7 +1029,7 @@ export default function PdfMetadataClient() {
                               >
                                 <div className="min-w-0 flex-1">
                                   <p className="text-sm font-bold uppercase tracking-wide text-primary">XMP metadata</p>
-                                  <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Whether the PDF carries an XMP packet (PDFCraft syncs Title, Author, Subject, Keywords, Creator and Producer there too)</p>
+                                  <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Whether the PDF carries an XMP packet</p>
                                 </div>
                                 <div className="flex items-center gap-3">
                                   <span className="text-sm font-bold text-foreground tabular-nums">{readOnly.hasXmp ? 'Yes' : 'No'}</span>
@@ -1131,7 +1131,7 @@ export default function PdfMetadataClient() {
                               onChange={(e) => setMeta((m) => ({ ...m, modificationDate: e.target.value }))}
                               className="text-sm h-10"
                             />
-                            <p className="text-[10px] text-muted-foreground mt-1 leading-snug">When the file was last changed. Clear the field to remove the date from the PDF.</p>
+                            <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Clear the field to remove it.</p>
                           </div>
                           <div className="border-b border-border/70 py-4">
                             <label htmlFor="m-trapped" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Trapped</label>
@@ -1146,7 +1146,7 @@ export default function PdfMetadataClient() {
                               <option value="False">False</option>
                               <option value="Unknown">Unknown</option>
                             </select>
-                            <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Tells print shops whether the file is trap-adjusted. Choose Not set to remove the entry.</p>
+                            <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Choose Not set to remove the entry.</p>
                           </div>
 
                           {/* Custom document properties (PDFCraft Document Properties ▸ Custom parity) */}
@@ -1162,7 +1162,7 @@ export default function PdfMetadataClient() {
                               </button>
                             </div>
                             {custom.length === 0 && (
-                              <p className="text-[10px] text-muted-foreground leading-snug">Any /Info entry beyond Title, Author, Subject, Keywords, Creator, Producer, dates and Trapped is a custom property. Add one with any name — at most 127 characters, no spaces or delimiters like ( ) &lt; &gt; [ ] &#123; &#125; / % #.</p>
+                              <p className="text-[10px] text-muted-foreground leading-snug">Custom /Info entry — max 127 characters, no spaces or delimiters.</p>
                             )}
                             <div className="space-y-2">
                               {custom.map((prop, idx) => (
@@ -1205,7 +1205,7 @@ export default function PdfMetadataClient() {
                               <div className="flex items-start gap-2 rounded-lg bg-primary/5 dark:bg-primary/30 border border-primary/20 dark:border-primary/20 px-3 py-2">
                                 <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                                 <p className="text-[11px] text-primary dark:text-primary-foreground leading-snug">
-                                  Metadata saved. Click "Save Metadata" again to write further edits, or download above.
+                                  Metadata saved — download above.
                                 </p>
                               </div>
                             </div>
@@ -1232,7 +1232,7 @@ export default function PdfMetadataClient() {
                                 <div className="flex items-start gap-2 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 px-3 py-2">
                                   <Check className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
                                   <p className="text-[11px] text-red-600 dark:text-red-400 leading-snug">
-                                    Every metadata entry — Title, Author, Subject, Keywords, Creator, Producer, both dates, Trapped and all custom properties — will be removed when you click Save Metadata.
+                                    All metadata entries will be removed when you save.
                                   </p>
                                 </div>
                                 <Button

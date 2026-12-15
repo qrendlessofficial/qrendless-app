@@ -605,7 +605,7 @@ export default function PdfToJpgClient() {
     <>
       {pageCount > MAX_THUMBS && (
         <span className="block mb-2 text-[10px] sm:text-xs text-muted-foreground text-center shrink-0">
-          Showing first {MAX_THUMBS} of {pageCount} pages — tap "Load more pages" below for the next batch
+          Showing first {MAX_THUMBS} of {pageCount} pages
         </span>
       )}
       {thumbs.length === 0 ? (
@@ -906,7 +906,7 @@ export default function PdfToJpgClient() {
                               {pagePicker}
                             </div>
                             <p className="text-center text-[10px] text-muted-foreground/80 shrink-0">
-                              Tap page cards to pick which pages export — selected pages glow. Empty selection exports every page.
+                              Empty selection exports every page.
                             </p>
                           </div>
                         ) : (
@@ -1103,7 +1103,7 @@ export default function PdfToJpgClient() {
                               Clear selection
                             </button>
                           </div>
-                          <p className="mt-1.5 text-[10px] text-muted-foreground">Click page cards in the preview to pick pages — applies to every PDF in the list.</p>
+                          <p className="mt-1.5 text-[10px] text-muted-foreground">Applies to every PDF in the list.</p>
                         </div>
                       </div>
                     }
@@ -1112,7 +1112,7 @@ export default function PdfToJpgClient() {
                     isProcessing={isProcessing}
                     progress={isProcessing ? progress : null}
                     actionDisabled={!pageCount}
-                    actionHint={isProcessing && progressLabel ? progressLabel : '100% browser-based · No upload to server'}
+                    actionHint={isProcessing && progressLabel ? progressLabel : `${pageCount} page${pageCount === 1 ? '' : 's'}`}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">

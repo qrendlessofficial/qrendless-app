@@ -417,7 +417,7 @@ export default function PdfOcrClient() {
         try { await doc.cleanup(); } catch { /* ignore */ }
       } catch {
         setPageCount(0);
-        setError('Could not read that PDF. It may be damaged or password-protected.');
+        setError('Could not read PDF — damaged or password-protected.');
       }
     })();
   }, [resetResult]);
@@ -530,7 +530,7 @@ export default function PdfOcrClient() {
 
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      if (!ctx) throw new ToolError('Your browser blocked canvas rendering — try Chrome, Edge, or Firefox.');
+      if (!ctx) throw new ToolError('Canvas blocked — try Chrome, Edge, or Firefox.');
 
       for (const pageNo of scopePages) {
         ocrCtxRef.current.done = scopePages.indexOf(pageNo);
@@ -1038,7 +1038,7 @@ export default function PdfOcrClient() {
                         Back
                       </button>
                     }
-                    infoText="OCR runs in your browser. Scanned pages become searchable, but the page image itself stays untouched."
+                    infoText="Runs in your browser — page images stay untouched."
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     progress={isProcessing ? progress : null}
                     actionLabel="Recognize Text"
@@ -1047,7 +1047,7 @@ export default function PdfOcrClient() {
                     actionDisabled={actionDisabled}
                     actionHint={
                       pageCount > 0
-                        ? `${scanCount} of ${pageCount} pages will be scanned for text${skipTextPages ? ' — pages that already have text are skipped' : ''}.`
+                        ? `${scanCount} of ${pageCount} pages will be scanned.`
                         : undefined
                     }
                     leftPane={
@@ -1056,7 +1056,7 @@ export default function PdfOcrClient() {
                         <div className="flex-1 min-h-[280px]">
                           <PdfPagePreview
                             file={originalFile}
-                            hint={isProcessing ? null : 'Scanned pages get an invisible text layer — the pages look exactly the same.'}
+                            hint={isProcessing ? null : 'Invisible text layer — pages look the same.'}
                             ariaLabel="Page preview of the PDF"
                           />
                         </div>
@@ -1106,7 +1106,7 @@ export default function PdfOcrClient() {
                             </SelectContent>
                           </Select>
                           <p className="text-[11px] text-muted-foreground mt-1.5 leading-snug">
-                            The first run downloads a language file; after that it is cached in your browser.
+                            First run downloads a language file (then cached).
                           </p>
                         </div>
 
@@ -1120,7 +1120,7 @@ export default function PdfOcrClient() {
                             ariaLabel="Scan detail in DPI"
                           />
                           <p className="text-[11px] text-muted-foreground mt-1.5 leading-snug">
-                            200 DPI works for most scans; 300 DPI for small print.
+                            200 DPI for most scans; 300 for small print.
                           </p>
                         </div>
 
@@ -1151,7 +1151,7 @@ export default function PdfOcrClient() {
                                 <p className={'text-[11px] mt-1 ' + (pagesValid ? 'text-muted-foreground' : 'text-red-500')} role={pagesValid ? undefined : 'alert'}>
                                   {pagesValid
                                     ? `${scanCount} page${scanCount === 1 ? '' : 's'} will be scanned; ${pageCount - scanCount} stay untouched.`
-                                    : `Enter valid page numbers like 1-3, 5 — this PDF has ${pageCount} pages.`}
+                                    : `Invalid page range — this PDF has ${pageCount} pages.`}
                                 </p>
                               )}
                             </div>
@@ -1197,7 +1197,7 @@ export default function PdfOcrClient() {
                             <span>
                               <span className="block text-xs font-bold text-foreground uppercase tracking-wide">Force OCR</span>
                               <span className="block text-[11px] text-muted-foreground leading-snug mt-0.5">
-                                Read every page with OCR, even pages that already have a text layer.
+                                Read every page, even ones with a text layer.
                               </span>
                             </span>
                           </label>
@@ -1219,11 +1219,11 @@ export default function PdfOcrClient() {
                             ariaLabel="Output format"
                           />
                           <p className="text-[11px] text-muted-foreground mt-1.5 leading-snug">
-                            Searchable PDF keeps the page image and adds invisible text you can select and search.
+                            Searchable PDF keeps the page image and adds invisible text.
                           </p>
                           {outputMode === 'editable' && (
                             <p className="text-[11px] text-muted-foreground mt-1.5 leading-snug">
-                              Editable PDF writes the recognized text as real, visible text with no page images — best for reusing the words.
+                              Visible text, no page images.
                             </p>
                           )}
                         </div>

@@ -605,7 +605,7 @@ export default function PdfPageRemoverClient() {
   const handleRemove = useCallback(async () => {
     if (!originalFile || !numPages) return;
     if (removeSet.size === 0) {
-      setError('Tap a page thumbnail, or type a From–To range and tap "Mark pages", to mark pages for removal first.');
+      setError('Mark pages first — tap a thumbnail or type a range.');
       return;
     }
     if (removeSet.size >= numPages) {
@@ -851,7 +851,7 @@ export default function PdfPageRemoverClient() {
                             light up red; pages in the typed range light up dashed before Apply. */}
                         {numPages !== null && numPages > MAX_THUMBS && (
                           <span className="block mb-2 text-[10px] sm:text-xs text-muted-foreground text-center shrink-0">
-                            Showing {thumbs.length} of {numPages} pages — marked pages render automatically, or tap "Load more pages" below; any page can be marked by number in Pages to remove
+                            Showing {thumbs.length} of {numPages} pages.
                           </span>
                         )}
                         {thumbs.length === 0 ? (
@@ -1063,8 +1063,8 @@ export default function PdfPageRemoverClient() {
                           </Button>
                           <p className="text-[10px] font-semibold text-primary tabular-nums" aria-live="polite">
                             {pendingTotal > 0
-                              ? `Live: ${pendingTotal} page${pendingTotal === 1 ? '' : 's'} will be marked${pairValid ? ` · From–To ${pairLo}–${pairHi}` : ''}${pendingListPages.length > 0 ? ` · list: ${rangesLabel(rangesOf(pendingListPages))}` : ''} — tap "Mark pages".`
-                              : 'Type a From–To range or a list like 1-5, 42, 80-100 — middle pages work too.'}
+                              ? `Live: ${pendingTotal} page${pendingTotal === 1 ? '' : 's'} will be marked${pairValid ? ` · From–To ${pairLo}–${pairHi}` : ''}${pendingListPages.length > 0 ? ` · list: ${rangesLabel(rangesOf(pendingListPages))}` : ''}`
+                              : 'Nothing pending.'}
                           </p>
                           {/* Marked chips — the ENTIRE committed selection is always visible
                               here, including pages with no rendered thumbnail. Tap a chip's ×
@@ -1103,11 +1103,11 @@ export default function PdfPageRemoverClient() {
                                 )}
                               </div>
                             ) : (
-                              <p className="text-[10px] text-muted-foreground">Nothing marked yet — tap thumbnails or use the fields above.</p>
+                              <p className="text-[10px] text-muted-foreground">Nothing marked yet.</p>
                             )}
                           </div>
                           <p className="text-[10px] text-muted-foreground leading-snug">
-                            Any page number works, with or without a thumbnail — up to {numPages ?? '—'}.
+                            Any page number works — up to {numPages ?? '—'}.
                           </p>
                         </div>
                       </div>

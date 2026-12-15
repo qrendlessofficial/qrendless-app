@@ -404,7 +404,7 @@ export default function PdfAddTextClient() {
         setPosX(Math.max(36, Math.round(width * 0.05)));
         setPosY(Math.max(36, Math.round(height * 0.9)));
       } catch {
-        setError('Could not read that PDF. It may be damaged or password-protected.');
+        setError('Could not read that PDF — damaged or password-protected.');
         setFiles([]);
         setNumPages(null);
       } finally {
@@ -765,7 +765,7 @@ export default function PdfAddTextClient() {
       const safeText = isStandardFont ? sanitizeWinAnsi(rawText) : rawText;
       if (safeText !== rawText) setSymbolsStripped(true);
       if (!safeText.trim()) {
-        setError('None of those characters can be used with the selected standard PDF font. Try different characters or a custom font.');
+        setError('Characters not supported by this font — try a custom font.');
         return;
       }
       // Split into lines for multi-line support (each line gets its own
@@ -962,7 +962,7 @@ export default function PdfAddTextClient() {
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong while adding text. Please try again.';
       if (/encrypted|password/i.test(message)) {
-        setError('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+        setError('PDF is password-protected — remove the password first.');
       } else {
         setError(`Could not add text to that PDF: ${message}`);
       }
@@ -1104,7 +1104,7 @@ export default function PdfAddTextClient() {
                         <div className="flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 px-3 py-2">
                           <TriangleAlert className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                           <p className="text-[11px] text-amber-700 dark:text-amber-400 leading-snug">
-                            Some symbols can&apos;t be used with standard PDF fonts and were removed from the text.
+                            Symbols unsupported by this font were removed.
                           </p>
                         </div>
                       )}
@@ -1450,7 +1450,7 @@ export default function PdfAddTextClient() {
                             tab bar on mobile. */}
                         <div className="hidden lg:block">
                           <p className="text-[11px] text-primary-foreground/90 text-center leading-snug px-2 [text-shadow:0_1px_3px_rgba(0,0,0,0.45)]">
-                            Drag the text to any spot, or click anywhere on the page to jump it there. 1 point = 1/72 inch.
+                            1 point = 1/72 inch
                           </p>
                         </div>
                       </div>
@@ -1673,7 +1673,7 @@ export default function PdfAddTextClient() {
                           </div>
                           {(!fontDef.supportsBold || !fontDef.supportsItalic) && (
                             <p className="mt-1.5 text-[10px] text-muted-foreground leading-tight">
-                              B/I not supported for {fontDef.name} (single weight bundled).
+                              B/I not supported for {fontDef.name}.
                             </p>
                           )}
                         </div>
@@ -1992,9 +1992,7 @@ export default function PdfAddTextClient() {
                                 ))}
                               </div>
                             )}
-                            {inkMode !== 'rgb' && (
-                              <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">The ink replaces the RGB color above in the PDF — used by print files so black can be 100 K.</p>
-                            )}
+
                           </div>
                         </div>
                         {/* Font size slider (raw input range) */}
@@ -2069,9 +2067,7 @@ export default function PdfAddTextClient() {
                               />
                             </div>
                           )}
-                          {wrapEnabled && (
-                            <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">Rows break between words at this width — Justify spreads them to fill it.</p>
-                          )}
+
                         </div>
                         {/* Opacity slider (raw input range) */}
                         <div className="border-b border-border/70 py-4" data-mobile-tab="opacity">

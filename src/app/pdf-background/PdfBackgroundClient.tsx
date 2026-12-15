@@ -200,7 +200,7 @@ export default function PdfBackgroundClient() {
       return;
     }
     if (!f.name.toLowerCase().endsWith('.pdf')) {
-      setError('That file is not a PDF. Choose a file that ends with .pdf.');
+      setError('Not a PDF — choose a .pdf file.');
       return;
     }
     try {
@@ -212,7 +212,7 @@ export default function PdfBackgroundClient() {
       setTargetPage((tp) => Math.min(Math.max(1, tp), doc.getPageCount()));
       setResult(null);
     } catch {
-      setError('This PDF could not be opened. It may be damaged or password-protected. Try a different copy.');
+      setError('Could not open PDF — damaged or password-protected.');
       setFile(null);
       setPageCount(0);
     }
@@ -246,7 +246,7 @@ export default function PdfBackgroundClient() {
   const loadImage = useCallback(async (f: File) => {
     setError(null);
     if (!/^image\//.test(f.type || '') && !/\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(f.name)) {
-      setError('That file is not an image. Choose PNG, JPG, WebP, GIF, BMP, or SVG.');
+      setError('Not an image — choose PNG, JPG, WebP, GIF, BMP, or SVG.');
       return;
     }
     try {
@@ -289,7 +289,7 @@ export default function PdfBackgroundClient() {
     } catch {
       setPdfBgFile(null);
       setPdfBgPages(0);
-      setError('Could not read that PDF. It may be damaged or password-protected.');
+      setError('Could not read that PDF — damaged or password-protected.');
     } finally {
       setPdfBgBusy(false);
     }
@@ -463,7 +463,7 @@ export default function PdfBackgroundClient() {
       });
       setProgress(100);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong while applying the background. Try again.');
+      setError(err instanceof Error ? err.message : 'Could not apply the background — try again.');
     } finally {
       setIsProcessing(false);
       setProgress(0);
@@ -578,7 +578,7 @@ export default function PdfBackgroundClient() {
                   <PdfToolWorkspace
                     title="Add PDF Background"
                     icon={<Droplets className="h-5 w-5" />}
-                    infoText="Everything runs in your browser with pdf-lib. The PDF is never uploaded, stored, or tracked."
+                    infoText="Runs in your browser — nothing is uploaded."
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     progress={isProcessing ? progress : null}
                     actionLabel="Apply Background"
@@ -640,7 +640,7 @@ export default function PdfBackgroundClient() {
                             <div className="flex items-start gap-2 rounded border border-border/60 bg-card p-3">
                               <Shield className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                                Your PDF stays on your device. Styling happens inside this browser tab with pdf-lib.
+                                Your PDF stays on your device.
                               </p>
                             </div>
                           </div>
@@ -705,7 +705,7 @@ export default function PdfBackgroundClient() {
                             picture. When set it overrides the color/image. */}
                         <div>
                           <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Background from a PDF page</div>
-                          <p className="text-[11px] text-muted-foreground mb-2">Use a page of another PDF as the background picture.</p>
+                          <p className="text-[11px] text-muted-foreground mb-2">A PDF page as the background.</p>
                           <input
                             ref={pdfBgInputRef}
                             type="file"
@@ -736,7 +736,7 @@ export default function PdfBackgroundClient() {
                               </div>
                             </div>
                           )}
-                          {pdfBgFile && <p className="text-[11px] text-muted-foreground mt-1.5">This replaces the color/image background on Apply. Fit and opacity still apply.</p>}
+                          {pdfBgFile && <p className="text-[11px] text-muted-foreground mt-1.5">Replaces the color/image background on Apply.</p>}
                         </div>
 
                         {mode === 'color' ? (
@@ -810,7 +810,7 @@ export default function PdfBackgroundClient() {
                               <span className={`keep-rounded inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${behindContent ? 'translate-x-5' : 'translate-x-1'}`} />
                             </button>
                           </div>
-                          <p className="text-[11px] text-muted-foreground mt-1">{behindContent ? 'The background is drawn UNDER the page text and images (PDFCraft style).' : 'The background is drawn over the page content (old overlay behavior).'}</p>
+                          <p className="text-[11px] text-muted-foreground mt-1">{behindContent ? 'Drawn under page text and images.' : 'Drawn over page content.'}</p>
                         </div>
 
                         {/* APPLY TO */}
@@ -884,7 +884,7 @@ export default function PdfBackgroundClient() {
                           <input type="range" min={5} max={100} value={opacity} onChange={(e) => setOpacity(parseInt(e.target.value, 10))} className="w-full accent-[var(--primary)]" aria-label="Opacity" />
                           <p className="text-[11px] text-muted-foreground mt-1.5 flex items-start gap-1.5">
                             <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-500" />
-                            Works as a tint over your pages — keep opacity low so text stays readable.
+                            Works as a tint — keep opacity low for readability.
                           </p>
                         </div>
 

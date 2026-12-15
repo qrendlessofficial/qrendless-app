@@ -278,7 +278,7 @@ export default function PdfGrayscaleClient() {
           canvas.width = Math.max(1, Math.floor(vp.width));
           canvas.height = Math.max(1, Math.floor(vp.height));
           const ctx = canvas.getContext('2d', { willReadFrequently: true });
-          if (!ctx) throw new Error('Your browser blocked canvas rendering — try Chrome, Edge, or Firefox.');
+          if (!ctx) throw new Error('Canvas blocked — try Chrome, Edge, or Firefox.');
           await page.render({ canvasContext: ctx, viewport: vp, canvas } as never).promise;
           // Manual luminance grayscale with PDFCraft's Rec. 601 luma weights
           // (the same standard device formula its Convert Colors and grayscale
@@ -506,7 +506,7 @@ export default function PdfGrayscaleClient() {
                     onAction={handleConvert}
                     isProcessing={isProcessing}
                     actionDisabled={actionDisabled}
-                    actionHint={pageCount > 0 ? `${convertCount} of ${pageCount} pages will be converted${scope ? ' — skipped pages stay untouched' : ''}.` : undefined}
+                    actionHint={pageCount > 0 ? `${convertCount} of ${pageCount} pages will be converted.` : undefined}
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto">
                         {/* Live page preview — toggle Color vs grayscale result (same-to-same chrome) */}
@@ -515,7 +515,7 @@ export default function PdfGrayscaleClient() {
                             file={originalFile}
                             grayFilter={grayPreview === 'gray'}
                             captionText={grayPreview === 'gray' ? 'Preview — grayscale result' : 'Preview — original color'}
-                            hint="Converted pages become images — text on them is not selectable. Skipped pages keep their text."
+                            hint="Converted pages become images."
                             ariaLabel="Page preview of the PDF"
                           />
                         </div>
@@ -552,7 +552,7 @@ export default function PdfGrayscaleClient() {
                             onChange={(v) => setQuality(v)}
                             options={Object.entries(QUALITY_META).map(([k, v]) => ({ value: k as Quality, label: v.label }))}
                           />
-                          <p className="text-[11px] text-muted-foreground mt-1">Higher quality = sharper text, bigger file. Standard is fine for reading and email.</p>
+                          <p className="text-[11px] text-muted-foreground mt-1">Higher quality = sharper text, bigger file.</p>
                         </div>
 
                         <div>
@@ -580,7 +580,7 @@ export default function PdfGrayscaleClient() {
                             <p className={'text-[11px] mt-1 ' + (pagesValid ? 'text-muted-foreground' : 'text-red-500')}>
                               {pagesValid
                                 ? `${convertCount} page${convertCount === 1 ? '' : 's'} will be converted; ${pageCount - convertCount} stay untouched.`
-                                : `Enter valid page numbers like 1-3, 5, 8-10 — this PDF has ${pageCount} pages.`}
+                                : `Invalid page range — this PDF has ${pageCount} pages.`}
                             </p>
                           )}
                         </div>

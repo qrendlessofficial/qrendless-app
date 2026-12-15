@@ -169,7 +169,7 @@ export default function PdfBatesNumberingClient() {
       return;
     }
     if (!f.name.toLowerCase().endsWith('.pdf')) {
-      setError('That file is not a PDF. Choose a file that ends with .pdf.');
+      setError('Not a PDF — choose a .pdf file.');
       return;
     }
     try {
@@ -180,7 +180,7 @@ export default function PdfBatesNumberingClient() {
       setPageCount(doc.getPageCount());
       setResult(null);
     } catch {
-      setError('This PDF could not be opened. It may be damaged or password-protected. Try a different copy.');
+      setError('Could not open PDF — damaged or password-protected.');
       setFile(null);
       setPageCount(0);
     }
@@ -402,7 +402,7 @@ export default function PdfBatesNumberingClient() {
                   <PdfToolWorkspace
                     title="Add Bates Numbers"
                     icon={<Hash className="h-5 w-5" />}
-                    infoText="Stamping runs in your browser with pdf-lib. The PDF is never uploaded, stored, or tracked."
+                    infoText="Runs in your browser — nothing is uploaded."
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     progress={isProcessing ? progress : null}
                     actionLabel="Add Bates Numbers"
@@ -450,7 +450,7 @@ export default function PdfBatesNumberingClient() {
                             <div className="flex items-start gap-2 rounded border border-border/60 bg-card p-3">
                               <Shield className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                                Your PDF stays on your device. Stamping happens inside this browser tab with pdf-lib.
+                                Your PDF stays on your device.
                               </p>
                             </div>
                           </div>

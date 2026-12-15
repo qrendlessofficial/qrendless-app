@@ -18,8 +18,9 @@ import {
   Download, Loader2, Settings2, Shield, MousePointerClick,
   FileDown, Eye, CheckCircle2, ArrowLeft, Eraser, PenTool,
   Type as TypeIcon, Image as ImageIcon, Pencil, Square, Circle,
-  Slash, Undo2, Trash2, Minus, Plus, Copy,
+  Slash, Undo2, Redo2, Trash2, Minus, Plus, Copy,
   Bold, Italic, Underline, AlignLeft, AlignCenter, AlignRight,
+  Combine, Layers,
 } from '@/components/shared/sprite-icons';
 import {
   PdfSettingsPageNav,
@@ -98,6 +99,8 @@ interface EditObj {
   align?: 'left' | 'center' | 'right';
   // When this object is a whiteout paired with a replacement text object
   pairId?: string;
+  // PowerPoint-style group: objects sharing a groupId select/move/delete together
+  groupId?: string;
 }
 
 interface TextStyleState {
@@ -111,9 +114,9 @@ interface TextStyleState {
 }
 
 const TOOL_META: { id: EditTool; label: string; icon: React.ComponentType<{ className?: string }>; hint: string }[] = [
-  { id: 'select', label: 'Select', icon: MousePointerClick, hint: 'Click an object to select, drag to move, corner to resize' },
-  { id: 'text', label: 'Text', icon: TypeIcon, hint: 'Click text to edit it, click empty space to add new text' },
-  { id: 'image', label: 'Image', icon: ImageIcon, hint: 'Click or drop an image onto the page' },
+  { id: 'select', label: 'Select', icon: MousePointerClick, hint: 'Click text to edit it · click an object to move it · drag empty space to multi-select' },
+  { id: 'text', label: 'Text', icon: TypeIcon, hint: 'Click the page to type new text' },
+  { id: 'image', label: 'Image', icon: ImageIcon, hint: 'Click the page to place an image' },
   { id: 'highlight', label: 'Highlight', icon: PenTool, hint: 'Click a line of text or drag a box to highlight' },
   { id: 'whiteout', label: 'Remove', icon: Eraser, hint: 'Click text to remove it, or drag a box to cover anything' },
   { id: 'ink', label: 'Pen', icon: Pencil, hint: 'Draw freehand with the mouse or finger' },
@@ -122,7 +125,6 @@ const TOOL_META: { id: EditTool; label: string; icon: React.ComponentType<{ clas
   { id: 'line', label: 'Line', icon: Slash, hint: 'Drag to draw a straight line' },
 ];
 
-const COLOR_PRESETS = ['#111111', '#ffffff', '#dc2626', '#ea580c', '#d97706', '#16a34a', '#0d9488', '#7c3aed', '#db2777', '#2563eb'];
 const HIGHLIGHT_PRESETS = ['#fde047', '#facc15', '#86efac', '#7dd3fc', '#fda4af', '#d8b4fe', '#fdba74', '#e9d5ff'];
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
@@ -224,7 +226,8 @@ export default function PdfEditClient() {
   // is populated (async import), which would otherwise never re-trigger.
   const [pdfReadyTick, setPdfReadyTick] = useState<number>(0);
   const [objectsByPage, setObjectsByPage] = useState<Record<number, EditObj[]>>({});
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // PowerPoint-style multi-selection: last id = primary (style panel target).
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [activeTool, setActiveTool] = useState<EditTool>('select');
   const [textStyle, setTextStyle] = useState<TextStyleState>({ fontId: 'helvetica', size: 14, bold: false, italic: false, underline: false, color: '#111111', align: 'left' });
   const [style, setStyle] = useState<{ color: string; strokeW: number; opacity: number }>({ color: '#dc2626', strokeW: 2, opacity: 0.35 });
@@ -234,6 +237,13 @@ export default function PdfEditClient() {
   const setDraftSynced = useCallback((d: EditObj | null) => {
     draftRef.current = d;
     setDraft(d);
+  }, []);
+  // marquee selection rect (pt space) while dragging on empty canvas
+  const [marquee, setMarquee] = useState<null | { x: number; y: number; w: number; h: number }>(null);
+  const marqueeRef = useRef<null | { x: number; y: number; w: number; h: number }>(null);
+  const setMarqueeSynced = useCallback((m: null | { x: number; y: number; w: number; h: number }) => {
+    marqueeRef.current = m;
+    setMarquee(m);
   }, []);
   // text being edited inline
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
@@ -264,14 +274,18 @@ export default function PdfEditClient() {
   const canvasWrapRef = useRef<HTMLDivElement | null>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
   const dragStateRef = useRef<null | {
-    kind: 'create' | 'move' | 'resize' | 'ink';
+    kind: 'create' | 'move' | 'resize' | 'ink' | 'marquee';
     startX: number; startY: number; // pt space
     obj?: EditObj;
     orig?: EditObj;
+    origAll?: EditObj[];
+    pendingTextItem?: PdfTextItem | null;
   }>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const measureCtxRef = useRef<CanvasRenderingContext2D | null>(null);
   const fontBytesCacheRef = useRef<Map<string, ArrayBuffer>>(new Map());
+  // double-click / double-tap detection (works for mouse + touch)
+  const lastClickRef = useRef<{ t: number; x: number; y: number } | null>(null);
 
   // Mobile settings drawer
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
@@ -319,7 +333,7 @@ export default function PdfEditClient() {
     const parsed = JSON.parse(snap) as Record<number, EditObj[]>;
     objectsRef.current = parsed;
     setObjectsByPage(parsed);
-    setSelectedId(null);
+    setSelectedIds([]);
     setEditingTextId(null);
   }, []);
 
@@ -353,7 +367,7 @@ export default function PdfEditClient() {
     setResultSize(0);
     setObjectsByPage({});
     objectsRef.current = {};
-    setSelectedId(null);
+    setSelectedIds([]);
     setCurrentPage(1);
     setZoom(1);
     setActiveTool('select');
@@ -559,7 +573,7 @@ export default function PdfEditClient() {
   // ─── Coordinate helpers ───
   const clientToPt = useCallback((clientX: number, clientY: number) => {
     const overlay = overlayRef.current;
-    if (!overlay) return { x: 0, y: 0 };
+    if (!overlay) return { x: 0, y: 0, fx: 0, fy: 0 };
     const rect = overlay.getBoundingClientRect();
     const { w, h } = baseWHRef.current;
     const fx = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
@@ -579,25 +593,30 @@ export default function PdfEditClient() {
     if (record) pushHistory(next);
   }, [pushHistory]);
 
-  const deleteSelected = useCallback(() => {
-    if (!selectedId) return;
-    // If deleting one half of a replace-edit pair, remove both halves.
-    const doomed = new Set<string>([selectedId]);
-    for (const arr of Object.values(objectsRef.current)) {
-      for (const o of arr) {
-        if (o.pairId === selectedId) doomed.add(o.id);
-        if (o.id === selectedId && o.pairId) doomed.add(o.pairId);
+  // ─── Selection helpers (group- and pair-aware, PowerPoint-style) ───
+  // Expands a raw id list: group members move together, and a replace-edit
+  // whiteout+text pair always travels as one unit (fixes "text and its
+  // cover drifting apart").
+  const expandSelection = useCallback((ids: string[]): string[] => {
+    const objs = objectsRef.current[currentPage] ?? [];
+    const want = new Set(ids);
+    const out = new Set<string>();
+    for (const o of objs) {
+      if (want.has(o.id)) {
+        out.add(o.id);
+        if (o.pairId) out.add(o.pairId);
+        if (o.groupId) for (const q of objs) if (q.groupId === o.groupId) out.add(q.id);
       }
+      if (o.pairId && want.has(o.pairId)) out.add(o.id);
     }
-    updateObjects((prev) => {
-      const next: Record<number, EditObj[]> = {};
-      for (const [k, arr] of Object.entries(prev)) {
-        next[Number(k)] = arr.filter((o) => !doomed.has(o.id));
-      }
-      return next;
-    });
-    setSelectedId(null);
-  }, [selectedId, updateObjects]);
+    // second pass: pairs of group-added members
+    for (const o of objs) { if (out.has(o.id) && o.pairId) out.add(o.pairId); }
+    return [...out];
+  }, [currentPage]);
+
+  const setSelection = useCallback((ids: string[]) => {
+    setSelectedIds(expandSelection(ids));
+  }, [expandSelection]);
 
   // ─── Text width measuring (preview + inline editor) ───
   const measureLinePt = useCallback((line: string, o: Pick<EditObj, 'fontId' | 'bold' | 'italic' | 'size'>): number => {
@@ -622,6 +641,27 @@ export default function PdfEditClient() {
     for (const l of lines) maxW = Math.max(maxW, measureLinePt(l, o));
     return { w: maxW, h: Math.max(size * 1.1, lines.length * lh) };
   }, [measureLinePt]);
+
+  // Bounding box of an object in pt space (for marquee select + floating toolbar)
+  const objBBoxPt = useCallback((o: EditObj): { x: number; y: number; w: number; h: number } => {
+    const { w: W, h: H } = baseWHRef.current;
+    if (o.type === 'line' && o.x2 != null && o.y2 != null) {
+      return { x: Math.min(o.x, o.x2) * W, y: Math.min(o.y, o.y2) * H, w: Math.abs(o.x2 - o.x) * W, h: Math.abs(o.y2 - o.y) * H };
+    }
+    if (o.type === 'ink' && o.points && o.points.length) {
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const p of o.points) {
+        minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
+        maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y);
+      }
+      return { x: minX * W, y: minY * H, w: (maxX - minX) * W, h: (maxY - minY) * H };
+    }
+    if (o.type === 'text') {
+      const b = textObjBox(o);
+      return { x: o.x * W, y: o.y * H, w: Math.max((o.w ?? 0) * W, b.w), h: Math.max((o.h ?? 0) * H, b.h) };
+    }
+    return { x: o.x * W, y: o.y * H, w: (o.w ?? 0) * W, h: (o.h ?? 0) * H };
+  }, [textObjBox]);
 
   // ─── Hit testing (pt space, topmost last-drawn first) ───
   const hitTest = useCallback((px: number, py: number): EditObj | null => {
@@ -669,6 +709,16 @@ export default function PdfEditClient() {
     return null;
   }, [objectsByPage, currentPage, pxPerPt, textObjBox]);
 
+  // ─── Inline text editing entry (shared by dbl-click, floating toolbar) ──
+  const startEditObj = useCallback((obj: EditObj) => {
+    dragStateRef.current = null;
+    setEditingTextId(obj.id);
+    setEditingTextValue(obj.text ?? '');
+    setTimeout(() => textareaRef.current?.focus(), 60);
+  }, []);
+
+
+
   // ─── Replace-edit: cover original text + editable replacement ───
   const createReplaceEdit = useCallback((t: PdfTextItem) => {
     const { w: W, h: H } = baseWHRef.current;
@@ -700,12 +750,31 @@ export default function PdfEditClient() {
       ...prev,
       [currentPage]: [...(prev[currentPage] ?? []), whiteout, replacement],
     }));
-    setSelectedId(textId);
+    setSelection([textId]);
     setEditingTextId(textId);
     setEditingTextValue(t.str);
     setActiveTool('select');
     setTimeout(() => textareaRef.current?.focus(), 80);
-  }, [currentPage, textStyle, updateObjects]);
+  }, [currentPage, textStyle, updateObjects, setSelection]);
+
+  // ─── New text box at a point (PowerPoint double-click / Text tool click) ───
+  const addTextAt = useCallback((fx: number, fy: number) => {
+    const id = makeObjId();
+    const obj: EditObj = {
+      id, type: 'text', page: currentPage,
+      x: fx, y: fy,
+      color: textStyle.color, size: textStyle.size,
+      fontId: textStyle.fontId, bold: textStyle.bold, italic: textStyle.italic,
+      underline: textStyle.underline, align: textStyle.align,
+      text: '',
+    };
+    updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), obj] }));
+    setSelection([id]);
+    setEditingTextId(id);
+    setEditingTextValue('');
+    setActiveTool('select');
+    setTimeout(() => textareaRef.current?.focus(), 60);
+  }, [currentPage, textStyle, updateObjects, setSelection]);
 
   // ─── Pointer interactions on the overlay ───
   const onOverlayPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
@@ -716,34 +785,57 @@ export default function PdfEditClient() {
     try { (e.currentTarget as HTMLDivElement).setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
     const pt = clientToPt(e.clientX, e.clientY);
     const { w, h } = baseWHRef.current;
+    const now = performance.now();
+    const lc = lastClickRef.current;
+    const isDbl = !!(lc && now - lc.t < 400 && Math.hypot(pt.x - lc.x, pt.y - lc.y) < 10 / pxPerPt);
+    lastClickRef.current = { t: now, x: pt.x, y: pt.y };
 
     if (activeTool === 'select') {
       const hit = hitTest(pt.x, pt.y);
-      setSelectedId(hit ? hit.id : null);
       if (hit) {
-        dragStateRef.current = { kind: 'move', startX: pt.x, startY: pt.y, orig: hit, obj: hit };
+        if (e.shiftKey) {
+          // Shift+click toggles membership (group/pair expanded)
+          const expanded = expandSelection([hit.id]);
+          const cur = new Set(selectedIds);
+          const removing = expanded.every((id) => cur.has(id));
+          const next = removing ? [...cur].filter((id) => !expanded.includes(id)) : [...new Set([...cur, ...expanded])];
+          setSelectedIds(next);
+          return;
+        }
+        if (isDbl && hit.type === 'text') {
+          dragStateRef.current = null;
+          setMarqueeSynced(null);
+          startEditObj(hit);
+          return;
+        }
+        // Click (or drag) on an object: select it — plus everything it is
+        // grouped/paired with — and start moving the WHOLE selection together.
+        const alreadyIn = selectedIds.includes(hit.id);
+        const target = alreadyIn ? selectedIds : expandSelection([hit.id]);
+        if (!alreadyIn) setSelectedIds(target);
+        const origAll = (objectsRef.current[currentPage] ?? []).filter((o) => target.includes(o.id));
+        dragStateRef.current = { kind: 'move', startX: pt.x, startY: pt.y, origAll };
+        setMarqueeSynced(null);
+        return;
       }
+      // No object under the cursor.
+      if (isDbl) {
+        // Double-click empty space → instant new text box (PowerPoint behavior).
+        addTextAt(pt.fx, pt.fy);
+        return;
+      }
+      // Press on empty space: wait to see if it is a click (→ edit original
+      // text or deselect) or a drag (→ marquee multi-select).
+      const item = findTextItemAt(textItemsCacheRef.current.get(currentPage) ?? null, pt.fx, pt.fy);
+      dragStateRef.current = { kind: 'marquee', startX: pt.x, startY: pt.y, pendingTextItem: item ?? null };
+      setMarqueeSynced(null);
       return;
     }
 
     if (activeTool === 'text') {
       const item = findTextItemAt(textItemsCacheRef.current.get(currentPage) ?? null, pt.fx, pt.fy);
       if (item) { createReplaceEdit(item); return; }
-      const id = makeObjId();
-      const obj: EditObj = {
-        id, type: 'text', page: currentPage,
-        x: pt.fx, y: pt.fy,
-        color: textStyle.color, size: textStyle.size,
-        fontId: textStyle.fontId, bold: textStyle.bold, italic: textStyle.italic,
-        underline: textStyle.underline, align: textStyle.align,
-        text: '',
-      };
-      updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), obj] }));
-      setSelectedId(id);
-      setEditingTextId(id);
-      setEditingTextValue('');
-      setActiveTool('select');
-      setTimeout(() => textareaRef.current?.focus(), 60);
+      addTextAt(pt.fx, pt.fy);
       return;
     }
 
@@ -799,7 +891,7 @@ export default function PdfEditClient() {
       strokeW: style.strokeW,
       opacity: activeTool === 'highlight' ? style.opacity : undefined,
     });
-  }, [pdfFile, editingTextId, activeTool, clientToPt, hitTest, currentPage, textStyle, style, updateObjects, setDraftSynced, createReplaceEdit]);
+  }, [pdfFile, editingTextId, activeTool, clientToPt, hitTest, currentPage, style, updateObjects, setDraftSynced, createReplaceEdit, addTextAt, expandSelection, selectedIds, setMarqueeSynced, pxPerPt, startEditObj]);
 
   const onOverlayPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     const pt = clientToPt(e.clientX, e.clientY);
@@ -807,7 +899,7 @@ export default function PdfEditClient() {
     const st = dragStateRef.current;
     if (!st) {
       // Hover highlight over original text for the text-aware tools
-      if (activeTool === 'text' || activeTool === 'whiteout' || activeTool === 'highlight') {
+      if (activeTool === 'select' || activeTool === 'text' || activeTool === 'whiteout' || activeTool === 'highlight') {
         const item = findTextItemAt(textItemsCacheRef.current.get(currentPage) ?? null, pt.fx, pt.fy);
         const key = item ? `${item.leftF},${item.topF},${item.str}` : '';
         if (key !== hoverItemKeyRef.current) {
@@ -821,6 +913,20 @@ export default function PdfEditClient() {
       return;
     }
     setHoverItem(null);
+    if (st.kind === 'marquee') {
+      // Tiny movement = still a click (→ edit original text / deselect on up).
+      const moved = Math.hypot(pt.x - st.startX, pt.y - st.startY) > 5 / pxPerPt;
+      if (moved) st.pendingTextItem = null;
+      setMarqueeSynced(moved
+        ? {
+            x: Math.min(st.startX, pt.x),
+            y: Math.min(st.startY, pt.y),
+            w: Math.abs(pt.x - st.startX),
+            h: Math.abs(pt.y - st.startY),
+          }
+        : null);
+      return;
+    }
     if (st.kind === 'create' || st.kind === 'ink') {
       const d = draftRef.current;
       if (!d) return;
@@ -840,17 +946,19 @@ export default function PdfEditClient() {
       }
       draftRef.current = next;
       setDraft(next);
-    } else if (st.kind === 'move' && st.orig) {
+    } else if (st.kind === 'move' && st.origAll && st.origAll.length) {
+      // Move EVERY selected object together (group/multi-select integration)
       const dx = (pt.x - st.startX) / w;
       const dy = (pt.y - st.startY) / h;
-      const o = st.orig;
-      const moved: EditObj = o.points
-        ? { ...o, points: o.points.map((p) => ({ x: p.x + dx, y: p.y + dy })), x: o.x + dx, y: o.y + dy }
-        : { ...o, x: o.x + dx, y: o.y + dy, x2: o.x2 != null ? o.x2 + dx : undefined, y2: o.y2 != null ? o.y2 + dy : undefined };
-      // live preview via objectsByPage update without history
+      const byId = new Map<string, EditObj>();
+      for (const o of st.origAll) {
+        byId.set(o.id, o.points
+          ? { ...o, points: o.points.map((p) => ({ x: p.x + dx, y: p.y + dy })), x: o.x + dx, y: o.y + dy }
+          : { ...o, x: o.x + dx, y: o.y + dy, x2: o.x2 != null ? o.x2 + dx : undefined, y2: o.y2 != null ? o.y2 + dy : undefined });
+      }
       updateObjects((prev) => ({
         ...prev,
-        [currentPage]: (prev[currentPage] ?? []).map((q) => (q.id === o.id ? moved : q)),
+        [currentPage]: (prev[currentPage] ?? []).map((q) => byId.get(q.id) ?? q),
       }), false);
     } else if (st.kind === 'resize' && st.orig) {
       const o = st.orig;
@@ -871,7 +979,7 @@ export default function PdfEditClient() {
         [currentPage]: (prev[currentPage] ?? []).map((q) => (q.id === o.id ? resized : q)),
       }), false);
     }
-  }, [clientToPt, currentPage, updateObjects, activeTool]);
+  }, [clientToPt, currentPage, updateObjects, activeTool, setMarqueeSynced, pxPerPt]);
 
   const commitDrag = useCallback(() => {
     const st = dragStateRef.current;
@@ -881,6 +989,26 @@ export default function PdfEditClient() {
     setDraft(null);
     if (!st) return;
     const { w, h } = baseWHRef.current;
+    if (st.kind === 'marquee') {
+      const m = marqueeRef.current;
+      setMarqueeSynced(null);
+      if (m && m.w * pxPerPt > 8 && m.h * pxPerPt > 8) {
+        // Select every object intersecting the marquee rect
+        const objs = objectsRef.current[currentPage] ?? [];
+        const ids: string[] = [];
+        for (const o of objs) {
+          const b = objBBoxPt(o);
+          if (b.x < m.x + m.w && b.x + b.w > m.x && b.y < m.y + m.h && b.y + b.h > m.y) ids.push(o.id);
+        }
+        setSelection(ids);
+      } else if (st.pendingTextItem) {
+        // It was a plain click on original text → open the inline editor
+        createReplaceEdit(st.pendingTextItem);
+      } else {
+        setSelection([]);
+      }
+      return;
+    }
     if (st.kind === 'create' || st.kind === 'ink') {
       if (!d) return;
       if (d.type === 'ink') {
@@ -898,7 +1026,7 @@ export default function PdfEditClient() {
       // Record history for the completed move/resize (state already updated without record)
       pushHistory(objectsRef.current);
     }
-  }, [currentPage, updateObjects, pxPerPt, pushHistory]);
+  }, [currentPage, updateObjects, pxPerPt, pushHistory, objBBoxPt, setSelection, createReplaceEdit, setMarqueeSynced]);
 
   const onOverlayPointerUp = useCallback(() => {
     commitDrag();
@@ -920,10 +1048,10 @@ export default function PdfEditClient() {
       color: '#111111', imageSrc: dataUrl,
     };
     updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), obj] }));
-    setSelectedId(obj.id);
+    setSelection([obj.id]);
     setActiveTool('select');
     setError(null);
-  }, [currentPage, updateObjects]);
+  }, [currentPage, updateObjects, setSelection]);
 
   const handleImageChosen = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -985,7 +1113,7 @@ export default function PdfEditClient() {
         for (const [k, arr] of Object.entries(prev)) next[Number(k)] = arr.filter((o) => !doomed.has(o.id));
         return next;
       });
-      setSelectedId(null);
+      setSelectedIds([]);
       return;
     }
     updateObjects((prev) => ({
@@ -994,15 +1122,8 @@ export default function PdfEditClient() {
     }));
   }, [editingTextId, editingTextValue, currentPage, updateObjects]);
 
-  const startTextEdit = useCallback((obj: EditObj) => {
-    setEditingTextId(obj.id);
-    setEditingTextValue(obj.text ?? '');
-    setTimeout(() => textareaRef.current?.focus(), 60);
-  }, []);
-
   // ─── Restyle helpers ───
   const restyleSelected = useCallback((patch: Partial<EditObj>) => {
-    const sel = selectedId ? (objectsRef.current[currentPage] ?? []).find((o) => o.id === selectedId) : null;
     // Mirror the change into the matching defaults for the next object
     const { color, strokeW, opacity, fontId, size, bold, italic, underline, align } = patch;
     if (color != null) setStyle((s) => ({ ...s, color }));
@@ -1019,34 +1140,90 @@ export default function PdfEditClient() {
         ...(align != null ? { align } : {}),
       }));
     }
-    if (!sel) return;
+    if (selectedIds.length === 0) return;
+    // Apply the patch to EVERY selected object so a multi-selected set of
+    // text boxes or shapes can be restyled in one click — instantly.
     updateObjects((prev) => ({
       ...prev,
-      [currentPage]: (prev[currentPage] ?? []).map((o) => (o.id === selectedId ? { ...o, ...patch } : o)),
+      [currentPage]: (prev[currentPage] ?? []).map((o) => (selectedIds.includes(o.id) ? { ...o, ...patch } : o)),
     }), false);
     pushHistory(objectsRef.current);
-  }, [selectedId, currentPage, updateObjects, pushHistory]);
+  }, [selectedIds, currentPage, updateObjects, pushHistory]);
 
-  const duplicateSelected = useCallback(() => {
-    const objs = objectsByPage[currentPage] ?? [];
-    const sel = objs.find((o) => o.id === selectedId);
-    if (!sel) return;
-    const copy: EditObj = { ...sel, id: makeObjId(), pairId: undefined, x: sel.x + 0.02, y: sel.y + 0.02, x2: sel.x2 != null ? sel.x2 + 0.02 : undefined, y2: sel.y2 != null ? sel.y2 + 0.02 : undefined, points: sel.points?.map((p) => ({ x: p.x + 0.02, y: p.y + 0.02 })) };
-    updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), copy] }));
-    setSelectedId(copy.id);
-  }, [objectsByPage, currentPage, selectedId, updateObjects]);
+  const duplicateSelection = useCallback(() => {
+    const objs = objectsRef.current[currentPage] ?? [];
+    const sel = objs.filter((o) => selectedIds.includes(o.id));
+    if (sel.length === 0) return;
+    // A duplicated replace-pair keeps its whiteout↔text pairing; every
+    // duplicated group stays grouped under its own new id.
+    const idMap = new Map<string, string>();
+    for (const o of sel) idMap.set(o.id, makeObjId());
+    const gidMap = new Map<string, string>();
+    for (const o of sel) if (o.groupId && !gidMap.has(o.groupId)) gidMap.set(o.groupId, makeObjId());
+    const copies: EditObj[] = sel.map((o) => ({
+      ...o,
+      id: idMap.get(o.id) ?? makeObjId(),
+      pairId: o.pairId && idMap.has(o.pairId) ? (idMap.get(o.pairId) as string) : undefined,
+      groupId: o.groupId ? gidMap.get(o.groupId) : undefined,
+      x: o.x + 0.02, y: o.y + 0.02,
+      x2: o.x2 != null ? o.x2 + 0.02 : undefined,
+      y2: o.y2 != null ? o.y2 + 0.02 : undefined,
+      points: o.points?.map((p) => ({ x: p.x + 0.02, y: p.y + 0.02 })),
+    }));
+    updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), ...copies] }));
+    setSelectedIds(copies.map((c) => c.id));
+  }, [selectedIds, currentPage, updateObjects]);
 
-  // ─── Keyboard: undo/redo/delete/nudge ───
-  const nudgeSelected = useCallback((dxPt: number, dyPt: number) => {
-    if (!selectedId) return;
-    const { w, h } = baseWHRef.current;
+  const groupSelection = useCallback(() => {
+    if (selectedIds.length < 2) return;
+    const gid = makeObjId();
     updateObjects((prev) => ({
       ...prev,
-      [currentPage]: (prev[currentPage] ?? []).map((o) => (o.id === selectedId
+      [currentPage]: (prev[currentPage] ?? []).map((o) => (selectedIds.includes(o.id) ? { ...o, groupId: gid } : o)),
+    }));
+  }, [selectedIds, currentPage, updateObjects]);
+
+  const ungroupSelection = useCallback(() => {
+    const objs = objectsRef.current[currentPage] ?? [];
+    const hasGroup = objs.some((o) => selectedIds.includes(o.id) && o.groupId);
+    if (!hasGroup) return;
+    updateObjects((prev) => ({
+      ...prev,
+      [currentPage]: (prev[currentPage] ?? []).map((o) => (selectedIds.includes(o.id) ? { ...o, groupId: undefined } : o)),
+    }));
+  }, [selectedIds, currentPage, updateObjects]);
+
+  const deleteSelection = useCallback(() => {
+    if (selectedIds.length === 0) return;
+    // If deleting one half of a replace-edit pair, remove both halves.
+    const doomed = new Set<string>(selectedIds);
+    for (const arr of Object.values(objectsRef.current)) {
+      for (const o of arr) {
+        if (doomed.has(o.id) && o.pairId) doomed.add(o.pairId);
+      }
+    }
+    updateObjects((prev) => {
+      const next: Record<number, EditObj[]> = {};
+      for (const [k, arr] of Object.entries(prev)) {
+        next[Number(k)] = arr.filter((o) => !doomed.has(o.id));
+      }
+      return next;
+    });
+    setSelectedIds([]);
+  }, [selectedIds, updateObjects]);
+
+  // ─── Keyboard: undo/redo/delete/nudge ───
+  const nudgeSelection = useCallback((dxPt: number, dyPt: number) => {
+    if (selectedIds.length === 0) return;
+    const { w, h } = baseWHRef.current;
+    const byId = new Set(selectedIds);
+    updateObjects((prev) => ({
+      ...prev,
+      [currentPage]: (prev[currentPage] ?? []).map((o) => (byId.has(o.id)
         ? { ...o, x: o.x + dxPt / w, y: o.y + dyPt / h, x2: o.x2 != null ? o.x2 + dxPt / w : undefined, y2: o.y2 != null ? o.y2 + dyPt / h : undefined, points: o.points?.map((p) => ({ x: p.x + dxPt / w, y: p.y + dyPt / h })) }
         : o)),
     }));
-  }, [selectedId, currentPage, updateObjects]);
+  }, [selectedIds, currentPage, updateObjects]);
 
   useEffect(() => {
     if (!pdfFile) return;
@@ -1059,25 +1236,25 @@ export default function PdfEditClient() {
       } else if (((e.ctrlKey || e.metaKey) && (e.shiftKey && e.key.toLowerCase() === 'z')) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y')) {
         e.preventDefault();
         redo();
-      } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) {
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && selectedIds.length) {
         e.preventDefault();
-        deleteSelected();
-      } else if (e.key === 'ArrowLeft' && selectedId) {
-        e.preventDefault(); nudgeSelected(-1, 0);
-      } else if (e.key === 'ArrowRight' && selectedId) {
-        e.preventDefault(); nudgeSelected(1, 0);
-      } else if (e.key === 'ArrowUp' && selectedId) {
-        e.preventDefault(); nudgeSelected(0, -1);
-      } else if (e.key === 'ArrowDown' && selectedId) {
-        e.preventDefault(); nudgeSelected(0, 1);
+        deleteSelection();
+      } else if (e.key === 'ArrowLeft' && selectedIds.length) {
+        e.preventDefault(); nudgeSelection(-1, 0);
+      } else if (e.key === 'ArrowRight' && selectedIds.length) {
+        e.preventDefault(); nudgeSelection(1, 0);
+      } else if (e.key === 'ArrowUp' && selectedIds.length) {
+        e.preventDefault(); nudgeSelection(0, -1);
+      } else if (e.key === 'ArrowDown' && selectedIds.length) {
+        e.preventDefault(); nudgeSelection(0, 1);
       } else if (e.key === 'Escape') {
-        setSelectedId(null);
+        setSelectedIds([]);
         setEditingTextId(null);
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [pdfFile, undo, redo, selectedId, deleteSelected, nudgeSelected]);
+  }, [pdfFile, undo, redo, selectedIds, deleteSelection, nudgeSelection]);
 
   // ─── Save via pdf-lib ───
   const handleSave = useCallback(async () => {
@@ -1290,19 +1467,23 @@ export default function PdfEditClient() {
     setSaveWarnings(null);
     setObjectsByPage({});
     objectsRef.current = {};
-    setSelectedId(null);
+    setSelectedIds([]);
     setActiveTool('select');
     setDraftSynced(null);
+    setMarqueeSynced(null);
     setEditingTextId(null);
     setHoverItem(null);
     pageWHCacheRef.current = new Map();
     textItemsCacheRef.current = new Map();
     historyRef.current = { stack: [], index: -1 };
     setHistoryMeta({ canUndo: false, canRedo: false });
-  }, [setDraftSynced]);
+  }, [setDraftSynced, setMarqueeSynced]);
 
-  const selected = selectedId ? (objectsByPage[currentPage] ?? []).find((o) => o.id === selectedId) ?? null : null;
+  const selected = selectedIds.length
+    ? (objectsByPage[currentPage] ?? []).find((o) => o.id === selectedIds[selectedIds.length - 1]) ?? null
+    : null;
   const pageObjs = objectsByPage[currentPage] ?? [];
+  const selectedObjs = selectedIds.length ? pageObjs.filter((o) => selectedIds.includes(o.id)) : [];
   const totalObjects = Object.values(objectsByPage).reduce((m, arr) => m + arr.length, 0);
   const { w: BASE_W, h: BASE_H } = baseWHRef.current;
 
@@ -1372,47 +1553,49 @@ export default function PdfEditClient() {
 
   const selectedBox = selected ? (selected.type === 'text' ? textObjBox(selected) : { w: (selected.w ?? 0) * BASE_W, h: (selected.h ?? 0) * BASE_H }) : null;
 
-  // ─── Context flags for the sidebar ───
-  const textContext = activeTool === 'text' || selected?.type === 'text';
+  // Union bounding box of everything selected (pt space) — floating toolbar anchor.
+  const selUnion = (() => {
+    if (selectedObjs.length === 0) return null;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const o of selectedObjs) {
+      const b = objBBoxPt(o);
+      minX = Math.min(minX, b.x); minY = Math.min(minY, b.y);
+      maxX = Math.max(maxX, b.x + b.w); maxY = Math.max(maxY, b.y + b.h);
+    }
+    if (!Number.isFinite(minX)) return null;
+    return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+  })();
+
+  // ─── Context flags ───
   const shapeContext = (['rect', 'ellipse', 'line', 'ink'].includes(activeTool)) || (selected ? ['rect', 'ellipse', 'line', 'ink'].includes(selected.type) : false);
   const highlightContext = activeTool === 'highlight' || selected?.type === 'highlight';
   const activeFontDef = getFontById(selected?.type === 'text' ? (selected.fontId ?? 'helvetica') : textStyle.fontId);
+  const allGrouped = selectedObjs.length > 0 && selectedObjs.every((o) => o.groupId) && new Set(selectedObjs.map((o) => o.groupId)).size === 1;
 
   const SectionLabel = ({ children }: { children: React.ReactNode }) => (
     <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">{children}</p>
   );
 
-  const ColorRow = ({ value, onPick }: { value: string; onPick: (c: string) => void }) => (
-    <div className="flex flex-wrap gap-1.5">
-      {COLOR_PRESETS.map((c) => (
-        <button
-          key={c}
-          type="button"
-          onClick={() => onPick(c)}
-          className={'h-6 w-6 rounded-full border-2 transition-transform hover:scale-110 ' + (value === c ? 'border-primary ring-2 ring-primary/30' : 'border-border')}
-          style={{ backgroundColor: c }}
-          aria-label={`Color ${c}`}
-          title={c}
-        />
-      ))}
-      <label className="h-6 w-6 rounded-full border-2 border-border overflow-hidden relative cursor-pointer" title="Custom color">
-        <input
-          type="color"
-          value={value}
-          onChange={(e) => onPick(e.target.value)}
-          className="absolute inset-0 opacity-0 cursor-pointer"
-          aria-label="Custom color"
-        />
-        <span className="absolute inset-0 bg-gradient-to-br from-rose-400 via-amber-300 to-teal-400 pointer-events-none" />
-      </label>
-    </div>
-  );
-
-  const formatBtn = (activeState: boolean) =>
-    'inline-flex h-8 w-8 items-center justify-center border text-xs font-bold transition-colors ' +
+  // Ribbon (Word/PowerPoint-style toolbar) button style
+  const ribbonBtn = (activeState: boolean) =>
+    'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ' +
     (activeState
-      ? 'border-primary bg-primary/10 text-primary'
-      : 'border-border bg-card text-muted-foreground hover:bg-muted/50');
+      ? 'bg-primary text-primary-foreground shadow-sm'
+      : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground');
+  const ribbonFmt = (activeState: boolean) =>
+    'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-xs font-bold transition-colors ' +
+    (activeState
+      ? 'bg-primary/15 text-primary'
+      : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground');
+
+  // Values shown in the formatting ribbon: selected text object wins, else defaults
+  const fmtFontId = selected?.type === 'text' ? (selected.fontId ?? 'helvetica') : textStyle.fontId;
+  const fmtSize = selected?.type === 'text' ? Math.round(selected.size ?? 14) : textStyle.size;
+  const fmtBold = selected?.type === 'text' ? !!selected.bold : textStyle.bold;
+  const fmtItalic = selected?.type === 'text' ? !!selected.italic : textStyle.italic;
+  const fmtUnderline = selected?.type === 'text' ? !!selected.underline : textStyle.underline;
+  const fmtAlign = selected?.type === 'text' ? (selected.align ?? 'left') : textStyle.align;
+  const fmtColor = selected?.type === 'text' ? selected.color : textStyle.color;
 
   return (
     <ContentPageShell>
@@ -1468,35 +1651,29 @@ export default function PdfEditClient() {
                         </Button>
                       </div>
                       {saveWarnings && (
-                        <p className="text-[11px] text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-lg px-3 py-2">
-                          {saveWarnings}
-                        </p>
+                        <p className="text-[11px] text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg px-3 py-2">{saveWarnings}</p>
                       )}
-                      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
+                      <div className="flex flex-wrap gap-2">
                         <Button
+                          onClick={() => { if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current); setResultBlobUrl(null); setResultSize(0); }}
                           variant="outline"
-                          onClick={handleReset}
-                          className="rounded-full px-5 py-2.5 h-auto"
+                          className="rounded-full"
                         >
-                          <Pencil className="h-3.5 w-3.5" /> Start over
+                          <Pencil className="h-4 w-4" /> Keep editing
                         </Button>
-                        <a
-                          href="/"
-                          className="text-xs sm:text-sm text-muted-foreground hover:text-foreground underline underline-offset-4"
-                        >
-                          Back to home
-                        </a>
+                        <Button onClick={handleReset} variant="outline" className="rounded-full">
+                          <ArrowLeft className="h-4 w-4" /> Edit another PDF
+                        </Button>
                       </div>
                     </CardContent>
                   </Card>
                 </div>
               ) : (
-                /* ── SPLIT-VIEW EDITOR with LEFT NAV RAIL ── */
+                /* ═══ EDITOR WORKSPACE — nav rail + Word-style ribbon ═══ */
                 <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
                   <PdfToolNavRail activeHref="/pdf-edit/" />
                   <div ref={drawerWsRef} className={'flex-1 min-w-0 editor-workspace pdf-mobile-drawer' + (settingsOpen ? ' drawer-open' : '')}>
                   <style>{`
-                    .editor-workspace button, .editor-workspace div, .editor-workspace canvas, .editor-workspace aside { border-radius: 0 !important; }
                     .editor-workspace { overflow: hidden !important; }
                     .editor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
                     .editor-workspace aside { overflow-y: auto !important; }
@@ -1568,396 +1745,483 @@ export default function PdfEditClient() {
                       </button>
                     }
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
-                    /* ── LEFT: the clean page + a scrollable page-thumbnail
-                       rail on the right (multi-page PDFs only). Every page
-                       shows as a small, clickable thumbnail — lazy-rendered
-                       through a sequential queue, memory-capped, so even
-                       1000-page files scroll smoothly. Click = jump. ── */
+                    /* ── LEFT: Word/PowerPoint-style ribbon toolbar on top,
+                       the page canvas below it, and the scrollable page
+                       thumbnail rail on the right (multi-page PDFs only).
+                       Click text = edit · click object = move · drag empty =
+                       marquee multi-select · double-click empty = new text. ── */
                     leftPane={
-                      <div className="flex h-full w-full min-h-0">
+                      <div className="flex flex-col h-full w-full min-h-0">
+                        {/* ── RIBBON: tools + live formatting (Word Home-tab style) ── */}
                         <div
-                          ref={canvasWrapRef}
-                          className={'flex-1 min-w-0 flex h-full w-full min-h-0 items-center justify-center overflow-auto p-4 transition-shadow ' + (imageDragOver ? 'ring-2 ring-inset ring-primary' : '')}
-                          onDragOver={(e) => {
-                            const hasFile = Array.from(e.dataTransfer.types).includes('Files');
-                            if (hasFile) { e.preventDefault(); setImageDragOver(true); }
-                          }}
-                          onDragLeave={(e) => { e.preventDefault(); setImageDragOver(false); }}
-                          onDrop={handleCanvasFileDrop}
+                          role="toolbar"
+                          aria-label="Editor tools and formatting"
+                          className="shrink-0 flex items-center gap-1.5 border-b border-border/60 bg-background/95 dark:bg-card/95 backdrop-blur px-2 py-1.5 overflow-x-auto custom-scrollbar"
                         >
-                          <div className="relative m-auto shadow-[0_4px_24px_rgba(0,0,0,0.35)]" style={{ lineHeight: 0, flex: '0 0 auto' }}>
-                            {isReading && (
-                              <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/80">
-                                <Loader2 className="h-7 w-7 animate-spin text-primary" />
-                              </div>
-                            )}
-                            <canvas ref={canvasRef} className="block bg-white" aria-label={`PDF page ${currentPage} preview`} />
-                          {/* Overlay: SVG in pt space + interaction layer */}
-                          <div
-                            ref={overlayRef}
-                            className="absolute inset-0"
-                            style={{
-                              cursor: editingTextId ? 'text' : activeTool === 'select' ? 'default' : activeTool === 'image' ? 'copy' : 'crosshair',
-                              touchAction: activeTool === 'ink' || activeTool === 'select' ? 'none' : 'auto',
-                            }}
-                            onPointerDown={onOverlayPointerDown}
-                            onPointerMove={onOverlayPointerMove}
-                            onPointerUp={onOverlayPointerUp}
-                            onPointerCancel={onOverlayPointerUp}
-                          >
-                            <svg
-                              className="absolute inset-0 w-full h-full"
-                              viewBox={`0 0 ${BASE_W} ${BASE_H}`}
-                              preserveAspectRatio="none"
-                              aria-hidden="true"
-                            >
-                              {pageObjs.filter((o) => o.type !== 'image').map((o) => renderObjSvg(o, false))}
-                              {draft ? renderObjSvg(draft, true) : null}
-                              {/* hover highlight over original text */}
-                              {hoverItem && !draft && (
-                                <rect
-                                  x={hoverItem.x * BASE_W}
-                                  y={hoverItem.y * BASE_H}
-                                  width={hoverItem.w * BASE_W}
-                                  height={hoverItem.h * BASE_H}
-                                  fill={activeTool === 'highlight' ? style.color : activeTool === 'whiteout' ? '#f43f5e' : '#7c3aed'}
-                                  fillOpacity={0.18}
-                                  stroke={activeTool === 'highlight' ? style.color : activeTool === 'whiteout' ? '#f43f5e' : '#7c3aed'}
-                                  strokeOpacity={0.7}
-                                  strokeWidth={1}
-                                  strokeDasharray="3 2"
-                                />
-                              )}
-                              {/* selection outline */}
-                              {selected && selectedBox && selected.type !== 'image' && (
-                                <rect
-                                  x={selected.x * BASE_W - 3}
-                                  y={selected.y * BASE_H - 3}
-                                  width={Math.max(8, selectedBox.w) + 6}
-                                  height={Math.max(8, selectedBox.h) + 6}
-                                  fill="none"
-                                  stroke="#7c3aed"
-                                  strokeWidth={1.5}
-                                  strokeDasharray="4 3"
-                                />
-                              )}
-                              {/* resize handle */}
-                              {selected && selected.type !== 'image' && selected.type !== 'line' && selected.type !== 'ink' && selectedBox && (
-                                <rect
-                                  x={selected.x * BASE_W + Math.max(8, selectedBox.w) - 1}
-                                  y={selected.y * BASE_H + Math.max(8, selectedBox.h) - 1}
-                                  width={12}
-                                  height={12}
-                                  fill="#7c3aed"
-                                  stroke="#ffffff"
-                                  strokeWidth={1.5}
-                                  style={{ cursor: 'nwse-resize' }}
-                                  onPointerDown={(ev) => {
-                                    ev.stopPropagation();
-                                    try { (overlayRef.current as HTMLDivElement)?.setPointerCapture?.(ev.pointerId); } catch { /* ignore */ }
-                                    dragStateRef.current = {
-                                      kind: 'resize',
-                                      startX: selected.x * BASE_W + Math.max(8, selectedBox.w),
-                                      startY: selected.y * BASE_H + Math.max(8, selectedBox.h),
-                                      orig: selected,
-                                    };
-                                  }}
-                                />
-                              )}
-                            </svg>
-                            {/* Images render as DOM elements so dataURLs display natively */}
-                            {pageObjs.filter((o) => o.type === 'image').map((o) => (
-                              <img
-                                key={o.id}
-                                src={o.imageSrc}
-                                alt="Placed image"
-                                draggable={false}
-                                className={'absolute pointer-events-none ' + (selectedId === o.id ? 'outline outline-2 outline-dashed outline-[#7c3aed]' : '')}
-                                style={{
-                                  left: `${o.x * 100}%`,
-                                  top: `${o.y * 100}%`,
-                                  width: `${(o.w ?? 0) * 100}%`,
-                                  height: `${(o.h ?? 0) * 100}%`,
-                                }}
-                              />
-                            ))}
-                            {/* Inline text editor */}
-                            {editingTextId && (() => {
-                              const te = (objectsByPage[currentPage] ?? []).find((o) => o.id === editingTextId);
-                              if (!te) return null;
-                              const fd = getFontById(te.fontId ?? 'helvetica');
-                              const previewCss = getPreviewFontCss(fd, !!te.bold, !!te.italic);
-                              const lines = editingTextValue.split('\n');
-                              let maxWpx = 120;
-                              for (const l of lines) maxWpx = Math.max(maxWpx, measureLinePt(l, te) * pxPerPt);
-                              const size = te.size ?? 14;
-                              const lh = size * 1.25;
-                              const align = te.align ?? 'left';
-                              return (
-                                <textarea
-                                  ref={textareaRef}
-                                  value={editingTextValue}
-                                  onChange={(ev) => setEditingTextValue(ev.target.value)}
-                                  onBlur={commitTextEdit}
-                                  onKeyDown={(ev) => {
-                                    if (ev.key === 'Escape') {
-                                      ev.preventDefault();
-                                      commitTextEdit();
-                                    }
-                                    ev.stopPropagation();
-                                  }}
-                                  className="absolute z-10 bg-white border-2 border-[#7c3aed] text-slate-900 resize-none overflow-hidden outline-none"
-                                  style={{
-                                    left: `${te.x * 100}%`,
-                                    top: `${te.y * 100}%`,
-                                    fontSize: `${size * pxPerPt}px`,
-                                    lineHeight: 1.25,
-                                    fontFamily: previewCss.fontFamily,
-                                    fontWeight: previewCss.fontWeight,
-                                    fontStyle: previewCss.fontStyle,
-                                    textDecoration: te.underline ? 'underline' : 'none',
-                                    textAlign: align,
-                                    color: te.color,
-                                    minWidth: '60px',
-                                    width: `${Math.ceil(maxWpx + 10)}px`,
-                                    height: `${Math.ceil(Math.max(lh * pxPerPt * 1.4, (lines.length + 0.4) * lh * pxPerPt))}px`,
-                                    padding: 0,
-                                  }}
-                                  aria-label="Edit text content"
-                                />
-                              );
-                            })()}
-                          </div>
-                        </div>
-                        </div>
-                        {/* Scrollable page-thumbnail rail — every page of a
-                            multi-page PDF shows as a small, clickable thumbnail
-                            beside the canvas. Lazy-rendered through a sequential
-                            queue with a capped cache, so even 1000-page files
-                            scroll smoothly (single-page docs: hidden). */}
-                        <PdfPageThumbRail
-                          pdfDoc={pdfDocRef.current}
-                          numPages={numPages ?? 0}
-                          pageNum={currentPage}
-                          onSelect={(n) => { setCurrentPage(n); setSelectedId(null); setEditingTextId(null); }}
-                          ariaLabel="PDF pages"
-                        />
-                      </div>
-                    }
-                    /* ── RIGHT: full settings. Zoom + page live here. ── */
-                    rightPane={
-                      <div className="w-full">
-                        {/* Tools */}
-                        <div className="border-b border-border/70 py-4">
-                          <SectionLabel>Tools</SectionLabel>
-                          <div className="grid grid-cols-3 gap-1.5">
+                          {/* Tool cluster */}
+                          <div className="flex items-center gap-0.5 shrink-0">
                             {TOOL_META.map((t) => (
                               <button
                                 key={t.id}
                                 type="button"
-                                onClick={() => { setActiveTool(t.id); if (t.id !== 'select') setSelectedId(null); setEditingTextId(null); }}
+                                onClick={() => { setActiveTool(t.id); if (t.id !== 'select') { setSelectedIds([]); setEditingTextId(null); } }}
                                 aria-pressed={activeTool === t.id}
                                 title={t.hint}
-                                className={'flex flex-col items-center gap-1 px-1 py-2 rounded-lg border text-[10px] font-semibold transition-colors ' + (activeTool === t.id ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-background text-muted-foreground hover:bg-muted/50')}
+                                aria-label={`${t.label} tool — ${t.hint}`}
+                                className={ribbonBtn(activeTool === t.id)}
                               >
                                 <t.icon className="h-4 w-4" />
-                                {t.label}
                               </button>
                             ))}
                           </div>
-                        </div>
-
-                        {/* Word-style text formatting */}
-                        {textContext && (
-                          <div className="border-b border-border/70 py-4">
-                            <SectionLabel>{selected?.type === 'text' ? 'Text formatting' : 'New text'}</SectionLabel>
+                          <span className="mx-1 h-6 w-px bg-border shrink-0" aria-hidden="true" />
+                          {/* Text formatting cluster (always visible — applies to the
+                              selected text box instantly, or sets defaults for new text) */}
+                          <div className="flex items-center gap-1 shrink-0">
                             <select
-                              value={selected?.type === 'text' ? (selected.fontId ?? 'helvetica') : textStyle.fontId}
+                              value={fmtFontId}
                               onChange={(e) => restyleSelected({ fontId: e.target.value })}
-                              className="h-9 w-full rounded-lg border border-border bg-card px-2 text-xs font-semibold text-foreground mb-2"
+                              className="h-8 w-32 lg:w-40 rounded-md border border-border bg-card px-1.5 text-xs font-semibold text-foreground shrink-0"
                               aria-label="Font family"
+                              title="Font family"
                             >
                               {PDF_FONTS.map((f) => (
-                                <option key={f.id} value={f.id}>{f.name} — {f.categoryLabel}</option>
+                                <option key={f.id} value={f.id}>{f.name}</option>
                               ))}
                             </select>
-                            <div className="flex items-center gap-1.5 mb-2">
-                              <button
-                                type="button"
-                                onClick={() => restyleSelected({ size: Math.max(6, (selected?.type === 'text' ? (selected.size ?? 14) : textStyle.size) - 1) })}
-                                className="inline-flex h-8 w-8 items-center justify-center border border-border bg-card text-foreground hover:bg-muted/50"
-                                aria-label="Smaller text"
-                              >
-                                <Minus className="h-3.5 w-3.5" />
-                              </button>
-                              <input
-                                type="number"
-                                min={6}
-                                max={96}
-                                value={selected?.type === 'text' ? Math.round(selected.size ?? 14) : textStyle.size}
-                                onChange={(e) => {
-                                  const n = parseInt(e.target.value, 10);
-                                  if (Number.isFinite(n)) restyleSelected({ size: Math.min(96, Math.max(6, n)) });
-                                }}
-                                className="h-8 w-12 rounded-lg border border-border bg-card text-center text-xs font-bold tabular-nums text-foreground"
-                                aria-label="Font size in points"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => restyleSelected({ size: Math.min(96, (selected?.type === 'text' ? (selected.size ?? 14) : textStyle.size) + 1) })}
-                                className="inline-flex h-8 w-8 items-center justify-center border border-border bg-card text-foreground hover:bg-muted/50"
-                                aria-label="Bigger text"
-                              >
-                                <Plus className="h-3.5 w-3.5" />
-                              </button>
-                              <span className="text-[10px] font-bold text-muted-foreground ml-0.5">pt</span>
-                            </div>
-                            <div className="flex items-center gap-1 mb-2">
-                              <button
-                                type="button"
-                                onClick={() => restyleSelected({ bold: !(selected?.type === 'text' ? !!selected.bold : textStyle.bold) })}
-                                disabled={!activeFontDef.supportsBold}
-                                title={activeFontDef.supportsBold ? 'Bold' : `${activeFontDef.name} has no bold variant`}
-                                className={formatBtn(selected?.type === 'text' ? !!selected.bold : textStyle.bold) + ' rounded-l-lg disabled:opacity-40 disabled:pointer-events-none'}
-                                aria-pressed={selected?.type === 'text' ? !!selected.bold : textStyle.bold}
-                              >
-                                <Bold className="h-4 w-4" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => restyleSelected({ italic: !(selected?.type === 'text' ? !!selected.italic : textStyle.italic) })}
-                                disabled={!activeFontDef.supportsItalic}
-                                title={activeFontDef.supportsItalic ? 'Italic' : `${activeFontDef.name} has no italic variant`}
-                                className={formatBtn(selected?.type === 'text' ? !!selected.italic : textStyle.italic) + ' disabled:opacity-40 disabled:pointer-events-none'}
-                                aria-pressed={selected?.type === 'text' ? !!selected.italic : textStyle.italic}
-                              >
-                                <Italic className="h-4 w-4" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => restyleSelected({ underline: !(selected?.type === 'text' ? !!selected.underline : textStyle.underline) })}
-                                title="Underline"
-                                className={formatBtn(selected?.type === 'text' ? !!selected.underline : textStyle.underline) + ' rounded-r-lg'}
-                                aria-pressed={selected?.type === 'text' ? !!selected.underline : textStyle.underline}
-                              >
-                                <Underline className="h-4 w-4" />
-                              </button>
-                              <span className="w-2" />
-                              {(['left', 'center', 'right'] as const).map((a, i) => {
-                                const IconCmp = a === 'left' ? AlignLeft : a === 'center' ? AlignCenter : AlignRight;
-                                const isOn = (selected?.type === 'text' ? (selected.align ?? 'left') : textStyle.align) === a;
-                                return (
-                                  <button
-                                    key={a}
-                                    type="button"
-                                    onClick={() => restyleSelected({ align: a })}
-                                    title={`Align ${a}`}
-                                    className={formatBtn(isOn) + (i === 0 ? ' rounded-l-lg' : i === 2 ? ' rounded-r-lg' : '')}
-                                    aria-pressed={isOn}
-                                    aria-label={`Align ${a}`}
-                                  >
-                                    <IconCmp className="h-4 w-4" />
-                                  </button>
-                                );
-                              })}
-                            </div>
-                            <ColorRow
-                              value={selected?.type === 'text' ? selected.color : textStyle.color}
-                              onPick={(c) => restyleSelected({ color: c })}
+                            <button
+                              type="button"
+                              onClick={() => restyleSelected({ size: Math.max(6, fmtSize - 1) })}
+                              className={ribbonFmt(false)}
+                              aria-label="Smaller text"
+                              title="Smaller text"
+                            >
+                              <Minus className="h-3.5 w-3.5" />
+                            </button>
+                            <input
+                              type="number"
+                              min={6}
+                              max={96}
+                              value={fmtSize}
+                              onChange={(e) => {
+                                const n = parseInt(e.target.value, 10);
+                                if (Number.isFinite(n)) restyleSelected({ size: Math.min(96, Math.max(6, n)) });
+                              }}
+                              className="h-8 w-11 rounded-md border border-border bg-card text-center text-xs font-bold tabular-nums text-foreground shrink-0"
+                              aria-label="Font size in points"
+                              title="Font size (pt)"
                             />
-                          </div>
-                        )}
-
-                        {/* Shape / pen / highlight style */}
-                        {(shapeContext || highlightContext) && (
-                          <div className="border-b border-border/70 py-4">
-                            <SectionLabel>{selected ? 'Selected object' : 'Style for new objects'}</SectionLabel>
-                            {!(selected?.type === 'whiteout') && (
-                              <div className="mb-2.5">
-                                <ColorRow value={selected?.color ?? style.color} onPick={(c) => restyleSelected({ color: c })} />
-                              </div>
-                            )}
-                            {shapeContext && (
-                              <div className="flex items-center gap-2 mb-2.5">
-                                <span className="text-[11px] font-semibold text-muted-foreground shrink-0 w-14">Stroke</span>
-                                <input
-                                  type="range"
-                                  min={1}
-                                  max={16}
-                                  step={1}
-                                  value={selected?.strokeW ?? style.strokeW}
-                                  onChange={(e) => restyleSelected({ strokeW: Number(e.target.value) })}
-                                  className="flex-1 accent-[var(--color-primary, #7c3aed)]"
-                                  aria-label="Stroke width in points"
-                                />
-                                <span className="text-xs font-bold tabular-nums w-8 text-right">{selected?.strokeW ?? style.strokeW}pt</span>
-                              </div>
-                            )}
-                            {highlightContext && (
-                              <>
-                                <div className="flex flex-wrap gap-1.5 mb-2">
-                                  {HIGHLIGHT_PRESETS.map((c) => (
-                                    <button
-                                      key={c}
-                                      type="button"
-                                      onClick={() => restyleSelected({ color: c })}
-                                      className={'h-6 w-6 rounded-full border-2 transition-transform hover:scale-110 ' + ((selected?.color ?? style.color) === c ? 'border-primary ring-2 ring-primary/30' : 'border-border')}
-                                      style={{ backgroundColor: c }}
-                                      aria-label={`Highlight color ${c}`}
-                                      title={c}
-                                    />
-                                  ))}
-                                </div>
-                                <div className="flex items-center gap-2">
-                                  <span className="text-[11px] font-semibold text-muted-foreground shrink-0 w-14">Opacity</span>
-                                  <input
-                                    type="range"
-                                    min={10}
-                                    max={90}
-                                    step={5}
-                                    value={Math.round((selected?.opacity ?? style.opacity) * 100)}
-                                    onChange={(e) => restyleSelected({ opacity: Number(e.target.value) / 100 })}
-                                    className="flex-1 accent-[var(--color-primary, #7c3aed)]"
-                                    aria-label="Highlight opacity"
-                                  />
-                                  <span className="text-xs font-bold tabular-nums w-8 text-right">{Math.round((selected?.opacity ?? style.opacity) * 100)}%</span>
-                                </div>
-                              </>
-                            )}
-                          </div>
-                        )}
-
-                        {/* Selected-object actions */}
-                        {selected && (
-                          <div className="border-b border-border/70 py-4">
-                            <div className="flex flex-wrap gap-1.5">
-                              {selected.type === 'text' && (
+                            <button
+                              type="button"
+                              onClick={() => restyleSelected({ size: Math.min(96, fmtSize + 1) })}
+                              className={ribbonFmt(false)}
+                              aria-label="Bigger text"
+                              title="Bigger text"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                            </button>
+                            <span className="w-1" />
+                            <button
+                              type="button"
+                              onClick={() => restyleSelected({ bold: !fmtBold })}
+                              disabled={!activeFontDef.supportsBold}
+                              title={activeFontDef.supportsBold ? 'Bold' : `${activeFontDef.name} has no bold variant`}
+                              aria-pressed={fmtBold}
+                              className={ribbonFmt(fmtBold) + ' disabled:opacity-40 disabled:pointer-events-none'}
+                            >
+                              <Bold className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => restyleSelected({ italic: !fmtItalic })}
+                              disabled={!activeFontDef.supportsItalic}
+                              title={activeFontDef.supportsItalic ? 'Italic' : `${activeFontDef.name} has no italic variant`}
+                              aria-pressed={fmtItalic}
+                              className={ribbonFmt(fmtItalic) + ' disabled:opacity-40 disabled:pointer-events-none'}
+                            >
+                              <Italic className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => restyleSelected({ underline: !fmtUnderline })}
+                              title="Underline"
+                              aria-pressed={fmtUnderline}
+                              className={ribbonFmt(fmtUnderline)}
+                            >
+                              <Underline className="h-4 w-4" />
+                            </button>
+                            <span className="w-1" />
+                            {(['left', 'center', 'right'] as const).map((a) => {
+                              const IconCmp = a === 'left' ? AlignLeft : a === 'center' ? AlignCenter : AlignRight;
+                              return (
                                 <button
+                                  key={a}
                                   type="button"
-                                  onClick={() => startTextEdit(selected)}
-                                  className="inline-flex items-center gap-1.5 rounded-lg border border-primary bg-primary/5 px-2.5 py-1.5 text-[11px] font-semibold text-primary hover:bg-primary/10 transition-colors"
+                                  onClick={() => restyleSelected({ align: a })}
+                                  title={`Align ${a}`}
+                                  aria-pressed={fmtAlign === a}
+                                  aria-label={`Align ${a}`}
+                                  className={ribbonFmt(fmtAlign === a)}
                                 >
-                                  <TypeIcon className="h-3.5 w-3.5" /> Edit text
+                                  <IconCmp className="h-4 w-4" />
                                 </button>
+                              );
+                            })}
+                            <label
+                              className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border cursor-pointer"
+                              title="Text color"
+                              aria-label="Text color"
+                            >
+                              <span className="h-4 w-4 rounded-sm border border-border" style={{ backgroundColor: fmtColor }} />
+                              <input
+                                type="color"
+                                value={fmtColor}
+                                onChange={(e) => restyleSelected({ color: e.target.value })}
+                                className="absolute inset-0 opacity-0 cursor-pointer"
+                                aria-label="Pick text color"
+                              />
+                            </label>
+                          </div>
+                          {/* Shape / highlight context cluster */}
+                          {(shapeContext || highlightContext) && (
+                            <>
+                              <span className="mx-1 h-6 w-px bg-border shrink-0" aria-hidden="true" />
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {shapeContext && !(selected?.type === 'whiteout') && (
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="text-[10px] font-semibold text-muted-foreground shrink-0">Stroke</span>
+                                    <input
+                                      type="range"
+                                      min={1}
+                                      max={16}
+                                      step={1}
+                                      value={selected?.strokeW ?? style.strokeW}
+                                      onChange={(e) => restyleSelected({ strokeW: Number(e.target.value) })}
+                                      className="w-16 lg:w-24 accent-[var(--color-primary, #7c3aed)]"
+                                      aria-label="Stroke width in points"
+                                    />
+                                    <span className="text-[10px] font-bold tabular-nums w-6 text-right text-muted-foreground">{selected?.strokeW ?? style.strokeW}</span>
+                                  </div>
+                                )}
+                                {highlightContext && (
+                                  <div className="flex items-center gap-1">
+                                    {HIGHLIGHT_PRESETS.slice(0, 6).map((c) => (
+                                      <button
+                                        key={c}
+                                        type="button"
+                                        onClick={() => restyleSelected({ color: c })}
+                                        className={'h-5 w-5 rounded-full border-2 transition-transform hover:scale-110 shrink-0 ' + ((selected?.color ?? style.color) === c ? 'border-primary ring-2 ring-primary/30' : 'border-border')}
+                                        style={{ backgroundColor: c }}
+                                        aria-label={`Highlight color ${c}`}
+                                        title={c}
+                                      />
+                                    ))}
+                                    <input
+                                      type="range"
+                                      min={10}
+                                      max={90}
+                                      step={5}
+                                      value={Math.round((selected?.opacity ?? style.opacity) * 100)}
+                                      onChange={(e) => restyleSelected({ opacity: Number(e.target.value) / 100 })}
+                                      className="w-14 lg:w-20 accent-[var(--color-primary, #7c3aed)]"
+                                      aria-label="Highlight opacity"
+                                    />
+                                  </div>
+                                )}
+                              </div>
+                            </>
+                          )}
+                          {/* Right cluster: undo / redo */}
+                          <div className="ml-auto flex items-center gap-0.5 pl-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={undo}
+                              disabled={!historyMeta.canUndo || isProcessing}
+                              className={ribbonBtn(false) + ' disabled:opacity-30 disabled:pointer-events-none'}
+                              aria-label="Undo"
+                              title="Undo (Ctrl+Z)"
+                            >
+                              <Undo2 className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={redo}
+                              disabled={!historyMeta.canRedo || isProcessing}
+                              className={ribbonBtn(false) + ' disabled:opacity-30 disabled:pointer-events-none'}
+                              aria-label="Redo"
+                              title="Redo (Ctrl+Shift+Z)"
+                            >
+                              <Redo2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* ── CANVAS + THUMB RAIL ── */}
+                        <div className="flex-1 min-h-0 flex">
+                          <div
+                            ref={canvasWrapRef}
+                            className={'flex-1 min-w-0 flex h-full w-full min-h-0 items-center justify-center overflow-auto p-4 transition-shadow ' + (imageDragOver ? 'ring-2 ring-inset ring-primary' : '')}
+                            onDragOver={(e) => {
+                              const hasFile = Array.from(e.dataTransfer.types).includes('Files');
+                              if (hasFile) { e.preventDefault(); setImageDragOver(true); }
+                            }}
+                            onDragLeave={(e) => { e.preventDefault(); setImageDragOver(false); }}
+                            onDrop={handleCanvasFileDrop}
+                          >
+                            <div className="relative m-auto shadow-[0_4px_24px_rgba(0,0,0,0.35)]" style={{ lineHeight: 0, flex: '0 0 auto' }}>
+                              {isReading && (
+                                <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/80">
+                                  <Loader2 className="h-7 w-7 animate-spin text-primary" />
+                                </div>
                               )}
-                              <button
-                                type="button"
-                                onClick={duplicateSelected}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-[11px] font-semibold text-foreground hover:bg-muted/50 transition-colors"
+                              <canvas ref={canvasRef} className="block bg-white" aria-label={`PDF page ${currentPage} preview`} />
+                              {/* Overlay: SVG in pt space + interaction layer */}
+                              <div
+                                ref={overlayRef}
+                                className="absolute inset-0"
+                                style={{
+                                  cursor: editingTextId ? 'text' : activeTool === 'select' ? (hoverItem ? 'text' : 'default') : activeTool === 'image' ? 'copy' : 'crosshair',
+                                  touchAction: activeTool === 'ink' || activeTool === 'select' ? 'none' : 'auto',
+                                }}
+                                onPointerDown={onOverlayPointerDown}
+                                onPointerMove={onOverlayPointerMove}
+                                onPointerUp={onOverlayPointerUp}
+                                onPointerCancel={onOverlayPointerUp}
                               >
-                                <Copy className="h-3.5 w-3.5" /> Duplicate
-                              </button>
-                              <button
-                                type="button"
-                                onClick={deleteSelected}
-                                className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 dark:border-red-900 bg-red-50 dark:bg-red-950/30 px-2.5 py-1.5 text-[11px] font-semibold text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-950/60 transition-colors"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" /> Delete
-                              </button>
+                                <svg
+                                  className="absolute inset-0 w-full h-full"
+                                  viewBox={`0 0 ${BASE_W} ${BASE_H}`}
+                                  preserveAspectRatio="none"
+                                  aria-hidden="true"
+                                >
+                                  {pageObjs.filter((o) => o.type !== 'image').map((o) => renderObjSvg(o, false))}
+                                  {draft ? renderObjSvg(draft, true) : null}
+                                  {/* marquee multi-select rect */}
+                                  {marquee && (
+                                    <rect
+                                      x={marquee.x}
+                                      y={marquee.y}
+                                      width={marquee.w}
+                                      height={marquee.h}
+                                      fill="#7c3aed"
+                                      fillOpacity={0.08}
+                                      stroke="#7c3aed"
+                                      strokeOpacity={0.8}
+                                      strokeWidth={1}
+                                      strokeDasharray="4 3"
+                                    />
+                                  )}
+                                  {/* hover highlight over original text */}
+                                  {hoverItem && !draft && !marquee && (
+                                    <rect
+                                      x={hoverItem.x * BASE_W}
+                                      y={hoverItem.y * BASE_H}
+                                      width={hoverItem.w * BASE_W}
+                                      height={hoverItem.h * BASE_H}
+                                      fill={activeTool === 'highlight' ? style.color : activeTool === 'whiteout' ? '#f43f5e' : '#7c3aed'}
+                                      fillOpacity={0.18}
+                                      stroke={activeTool === 'highlight' ? style.color : activeTool === 'whiteout' ? '#f43f5e' : '#7c3aed'}
+                                      strokeOpacity={0.7}
+                                      strokeWidth={1}
+                                      strokeDasharray="3 2"
+                                    />
+                                  )}
+                                  {/* selection outlines (every selected object) */}
+                                  {selectedObjs.filter((o) => o.type !== 'image').map((o) => {
+                                    const b = o.type === 'text' ? textObjBox(o) : { w: (o.w ?? 0) * BASE_W, h: (o.h ?? 0) * BASE_H };
+                                    return (
+                                      <rect
+                                        key={`sel-${o.id}`}
+                                        x={o.x * BASE_W - 3}
+                                        y={o.y * BASE_H - 3}
+                                        width={Math.max(8, b.w) + 6}
+                                        height={Math.max(8, b.h) + 6}
+                                        fill="none"
+                                        stroke="#7c3aed"
+                                        strokeWidth={1.5}
+                                        strokeDasharray="4 3"
+                                      />
+                                    );
+                                  })}
+                                  {/* resize handle — single selection only (text, image, shapes) */}
+                                  {selectedObjs.length === 1 && selected && selected.type !== 'line' && selected.type !== 'ink' && selectedBox && (
+                                    <rect
+                                      x={selected.x * BASE_W + Math.max(8, selectedBox.w) - 1}
+                                      y={selected.y * BASE_H + Math.max(8, selectedBox.h) - 1}
+                                      width={12}
+                                      height={12}
+                                      fill="#7c3aed"
+                                      stroke="#ffffff"
+                                      strokeWidth={1.5}
+                                      style={{ cursor: 'nwse-resize' }}
+                                      onPointerDown={(ev) => {
+                                        ev.stopPropagation();
+                                        try { (overlayRef.current as HTMLDivElement)?.setPointerCapture?.(ev.pointerId); } catch { /* ignore */ }
+                                        dragStateRef.current = {
+                                          kind: 'resize',
+                                          startX: selected.x * BASE_W + Math.max(8, selectedBox.w),
+                                          startY: selected.y * BASE_H + Math.max(8, selectedBox.h),
+                                          orig: selected,
+                                        };
+                                      }}
+                                    />
+                                  )}
+                                </svg>
+                                {/* Images render as DOM elements so dataURLs display natively */}
+                                {pageObjs.filter((o) => o.type === 'image').map((o) => (
+                                  <img
+                                    key={o.id}
+                                    src={o.imageSrc}
+                                    alt="Placed image"
+                                    draggable={false}
+                                    className={'absolute pointer-events-none ' + (selectedIds.includes(o.id) ? 'outline outline-2 outline-dashed outline-[#7c3aed]' : '')}
+                                    style={{
+                                      left: `${o.x * 100}%`,
+                                      top: `${o.y * 100}%`,
+                                      width: `${(o.w ?? 0) * 100}%`,
+                                      height: `${(o.h ?? 0) * 100}%`,
+                                    }}
+                                  />
+                                ))}
+                                {/* PowerPoint-style floating toolbar above the selection */}
+                                {selUnion && !editingTextId && (() => {
+                                  const cx = Math.min(0.9, Math.max(0.1, ((selUnion.x + selUnion.w / 2) / BASE_W) * 100));
+                                  const above = selUnion.y / BASE_H > 0.12;
+                                  const topPct = above
+                                    ? Math.max(2, (selUnion.y / BASE_H) * 100)
+                                    : Math.min(97, ((selUnion.y + selUnion.h) / BASE_H) * 100);
+                                  return (
+                                    <div
+                                      role="toolbar"
+                                      aria-label="Selected object actions"
+                                      className="absolute z-20 flex items-center gap-0.5 rounded-xl border border-border bg-card/95 dark:bg-slate-900/95 shadow-lg backdrop-blur px-1 py-1"
+                                      style={{
+                                        left: `${cx}%`,
+                                        top: `${topPct}%`,
+                                        transform: above ? 'translate(-50%, calc(-100% - 6px))' : 'translate(-50%, 6px)',
+                                      }}
+                                      onPointerDown={(e) => e.stopPropagation()}
+                                    >
+                                      {selected?.type === 'text' && (
+                                        <button
+                                          type="button"
+                                          onClick={() => startEditObj(selected)}
+                                          className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-bold text-primary hover:bg-primary/10 transition-colors"
+                                          title="Edit this text"
+                                        >
+                                          <TypeIcon className="h-3.5 w-3.5" /> Edit
+                                        </button>
+                                      )}
+                                      {selectedObjs.length >= 2 && !allGrouped && (
+                                        <button
+                                          type="button"
+                                          onClick={groupSelection}
+                                          className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-bold text-foreground hover:bg-muted/60 transition-colors"
+                                          title="Group — move and delete these together"
+                                        >
+                                          <Combine className="h-3.5 w-3.5" /> Group
+                                        </button>
+                                      )}
+                                      {allGrouped && (
+                                        <button
+                                          type="button"
+                                          onClick={ungroupSelection}
+                                          className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-bold text-foreground hover:bg-muted/60 transition-colors"
+                                          title="Ungroup"
+                                        >
+                                          <Layers className="h-3.5 w-3.5" /> Ungroup
+                                        </button>
+                                      )}
+                                      <button
+                                        type="button"
+                                        onClick={duplicateSelection}
+                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
+                                        title="Duplicate"
+                                        aria-label="Duplicate selection"
+                                      >
+                                        <Copy className="h-3.5 w-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={deleteSelection}
+                                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
+                                        title="Delete"
+                                        aria-label="Delete selection"
+                                      >
+                                        <Trash2 className="h-3.5 w-3.5" />
+                                      </button>
+                                    </div>
+                                  );
+                                })()}
+                                {/* Inline text editor */}
+                                {editingTextId && (() => {
+                                  const te = (objectsByPage[currentPage] ?? []).find((o) => o.id === editingTextId);
+                                  if (!te) return null;
+                                  const fd = getFontById(te.fontId ?? 'helvetica');
+                                  const previewCss = getPreviewFontCss(fd, !!te.bold, !!te.italic);
+                                  const lines = editingTextValue.split('\n');
+                                  let maxWpx = 120;
+                                  for (const l of lines) maxWpx = Math.max(maxWpx, measureLinePt(l, te) * pxPerPt);
+                                  const size = te.size ?? 14;
+                                  const lh = size * 1.25;
+                                  const align = te.align ?? 'left';
+                                  return (
+                                    <textarea
+                                      ref={textareaRef}
+                                      value={editingTextValue}
+                                      onChange={(ev) => setEditingTextValue(ev.target.value)}
+                                      onBlur={commitTextEdit}
+                                      onKeyDown={(ev) => {
+                                        if (ev.key === 'Escape') {
+                                          ev.preventDefault();
+                                          commitTextEdit();
+                                        }
+                                        ev.stopPropagation();
+                                      }}
+                                      className="absolute z-10 bg-white border-2 border-[#7c3aed] text-slate-900 resize-none overflow-hidden outline-none"
+                                      style={{
+                                        left: `${te.x * 100}%`,
+                                        top: `${te.y * 100}%`,
+                                        fontSize: `${size * pxPerPt}px`,
+                                        lineHeight: 1.25,
+                                        fontFamily: previewCss.fontFamily,
+                                        fontWeight: previewCss.fontWeight,
+                                        fontStyle: previewCss.fontStyle,
+                                        textDecoration: te.underline ? 'underline' : 'none',
+                                        textAlign: align,
+                                        color: te.color,
+                                        minWidth: '60px',
+                                        width: `${Math.ceil(maxWpx + 10)}px`,
+                                        height: `${Math.ceil(Math.max(lh * pxPerPt * 1.4, (lines.length + 0.4) * lh * pxPerPt))}px`,
+                                        padding: 0,
+                                      }}
+                                      aria-label="Edit text content"
+                                    />
+                                  );
+                                })()}
+                              </div>
                             </div>
                           </div>
-                        )}
-
+                          {/* Scrollable page-thumbnail rail — every page of a
+                              multi-page PDF shows as a small, clickable thumbnail
+                              beside the canvas. Lazy-rendered through a sequential
+                              queue with a capped cache, so even 1000-page files
+                              scroll smoothly (single-page docs: hidden). */}
+                          <PdfPageThumbRail
+                            pdfDoc={pdfDocRef.current}
+                            numPages={numPages ?? 0}
+                            pageNum={currentPage}
+                            onSelect={(n) => { setCurrentPage(n); setSelectedIds([]); setEditingTextId(null); }}
+                            ariaLabel="PDF pages"
+                          />
+                        </div>
+                      </div>
+                    }
+                    /* ── RIGHT: lean settings — zoom, page, undo/redo.
+                       All tools + formatting live in the ribbon above the
+                       page, and a floating toolbar sits on the selection. ── */
+                    rightPane={
+                      <div className="w-full">
                         {/* View: zoom — shared control, same in every tool */}
                         <div className="py-4 border-b border-border/70">
                           <SectionLabel>Zoom</SectionLabel>
@@ -1976,7 +2240,7 @@ export default function PdfEditClient() {
                           <PdfSettingsPageNav
                             page={currentPage}
                             numPages={numPages}
-                            onPageChange={(n) => { setCurrentPage(n); setSelectedId(null); setEditingTextId(null); }}
+                            onPageChange={(n) => { setCurrentPage(n); setSelectedIds([]); setEditingTextId(null); }}
                           />
                         </div>
 
@@ -1994,6 +2258,24 @@ export default function PdfEditClient() {
                           </p>
                         </div>
 
+                        {/* Quick legend: what the mouse does right now */}
+                        <div className="py-4">
+                          <SectionLabel>Mouse</SectionLabel>
+                          <p className="text-[11px] text-muted-foreground leading-relaxed">
+                            {editingTextId
+                              ? 'Type, then click outside to finish.'
+                              : activeTool === 'select'
+                                ? 'Click text to edit · click an object to move · drag empty space to multi-select · double-click empty space for new text.'
+                                : activeTool === 'text'
+                                  ? 'Click the page to type.'
+                                  : activeTool === 'image'
+                                    ? 'Click the page to place an image.'
+                                    : activeTool === 'ink'
+                                      ? 'Drag to draw.'
+                                      : 'Drag on the page.'}
+                          </p>
+                        </div>
+
                         {error && !isProcessing && (
                           <div className="mt-3 text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                             {error}
@@ -2006,7 +2288,7 @@ export default function PdfEditClient() {
                     isProcessing={isProcessing}
                     actionDisabled={!numPages || totalObjects === 0}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : 'Edits are drawn onto the original PDF. Nothing is re-compressed.'}
+                    actionHint={isProcessing && progressLabel ? progressLabel : `${totalObjects} edit${totalObjects === 1 ? '' : 's'} on ${numPages ?? '?'} page${numPages === 1 ? '' : 's'}`}
                   />
                   </div>
                 </div>

@@ -161,7 +161,7 @@ export default function PdfUnlockClient() {
         const probeMsg = probeErr instanceof Error ? probeErr.message : String(probeErr);
         if (/encrypt|password/i.test(probeMsg)) {
           setNeedsPassword(true);
-          setNotice('This PDF is encrypted. Type its password to decrypt it — or leave it empty for permission-restricted files and click Unlock.');
+          setNotice('Encrypted — type the password, or leave empty to Unlock.');
         } else {
           setNeedsPassword(false);
           setNotice(null);
@@ -368,18 +368,18 @@ export default function PdfUnlockClient() {
       setProgress(100);
       setHasResult(true);
       if (stillEncrypted) {
-        setNotice('The output still carries an /Encrypt dictionary. The file was NOT fully decrypted — please check the password and try again.');
+        setNotice('Not fully decrypted — check the password and try again.');
       } else if (needsPassword) {
-        setNotice('Decryption complete. The encryption was removed — the downloaded file opens without any password.');
+        setNotice('Decryption complete — the download opens without a password.');
       } else {
         setNotice('The PDF was re-saved cleanly without any encryption flag.');
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (/password/i.test(message)) {
-        setError('That password did not unlock the file. Check for typos (caps lock, similar characters) and try again. Permission-restricted files unlock with an empty password.');
+        setError('Wrong password — try again (empty works for restricted files).');
       } else if (/encrypted/i.test(message)) {
-        setError('This PDF is encrypted in a way this browser tool could not read. Try the correct password, or use a desktop tool like Adobe Acrobat or qpdf.');
+        setError('Could not decrypt this PDF — try the correct password.');
       } else {
         setError(`Could not unlock that PDF: ${message}`);
       }
@@ -696,7 +696,7 @@ export default function PdfUnlockClient() {
                           <p className="text-[10px] text-muted-foreground/80 mt-1">
                             {needsPassword
                               ? 'Encrypted file — type the password to unlock it.'
-                              : 'No encryption flag detected — the tool will re-save without it.'}
+                              : 'No encryption flag detected.'}
                           </p>
                         </div>
                       </div>
@@ -728,7 +728,7 @@ export default function PdfUnlockClient() {
                             </button>
                           </div>
                           <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">
-                            The password is used for real: it decrypts the file’s streams (AES-256, AES-128 and RC4 supported) entirely in your browser.
+                            AES-256, AES-128 and RC4 supported.
                           </p>
                         </div>
                       ) : (
@@ -736,7 +736,7 @@ export default function PdfUnlockClient() {
                           <div className="flex items-start gap-2 rounded-lg bg-primary/5 dark:bg-primary/30 border border-primary/20 dark:border-primary/20 px-3 py-2">
                             <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                             <p className="text-[11px] text-primary dark:text-primary-foreground leading-snug">
-                              This PDF is not encrypted. Click "Unlock PDF" to re-save it cleanly without any encryption flag.
+                              Not encrypted — Unlock will re-save it cleanly.
                             </p>
                           </div>
                         </div>
@@ -754,7 +754,7 @@ export default function PdfUnlockClient() {
                   onAction={handleUnlock}
                   isProcessing={isProcessing}
                   progress={isProcessing ? progress : null}
-                  actionHint="Real decryption in your browser — type the password and the download opens freely"
+                  actionHint={numPages != null ? `${numPages} page${numPages === 1 ? '' : 's'} · ${formatBytes(originalSize)}` : undefined}
                   />
                   </div>
                 </div>

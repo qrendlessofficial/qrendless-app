@@ -1161,7 +1161,7 @@ export default function PdfSplitterClient() {
       if (mode === 'ranges') {
         groups = customRanges.map((r) => rangeIndices(r.from, r.to, pageCount)).filter((g) => g.length > 0);
         if (groups.length === 0) {
-          setError('No page ranges yet. Type From and To, then tap Apply to add at least one range.');
+          setError('Add at least one page range first.');
           setIsProcessing(false);
           return;
         }
@@ -1588,16 +1588,16 @@ export default function PdfSplitterClient() {
                         || smartScannedEmpty}
                       actionHint={pageCount > 0
                         ? mode === 'ranges'
-                          ? `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)} · Add page ranges below — every range becomes one PDF file · Split outputs a ZIP.`
+                          ? `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)}`
                           : mode === 'select'
-                            ? `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)} · Tap a page box to select it for splitting · Split outputs a ZIP.`
+                            ? `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)}`
                             : mode === 'smart'
                               ? smartScanning
-                                ? `${pageCount} page${pageCount === 1 ? '' : 's'} · Scanning for split points… ${smartPct}%`
+                                ? `Scanning for split points… ${smartPct}%`
                                 : smartScannedEmpty
-                                  ? `${pageCount} page${pageCount === 1 ? '' : 's'} · Smart found no split points — pick Custom or Fixed below.`
-                                  : `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)} · Smart found your split points — tap Split PDF.`
-                              : `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)} · Split outputs a ZIP.`
+                                  ? `No split points found — use Custom or Fixed.`
+                                  : `Split points ready.`
+                              : `${pageCount} page${pageCount === 1 ? '' : 's'} · ${formatBytes(originalSize)}`
                         : 'Reading PDF…'}
                       headerBadge={
                         <button
@@ -1624,7 +1624,7 @@ export default function PdfSplitterClient() {
                               place: the "Select pages" section in Settings. */}
                           {pageCount > MAX_THUMBS && (
                             <span className="block mb-2 text-[10px] sm:text-xs text-muted-foreground text-center shrink-0">
-                              Showing first {MAX_THUMBS} of {pageCount} pages — tap "Load more pages" below for the next batch, or use Select all / Select range in Settings to grab pages instantly
+                              First {MAX_THUMBS} of {pageCount} pages shown
                             </span>
                           )}
                           {thumbs.length === 0 ? (
@@ -1890,22 +1890,17 @@ export default function PdfSplitterClient() {
                                       {editingRangeIdx !== null ? 'Update' : 'Apply'}
                                     </Button>
                                   </div>
-                                  <p className="mt-1 text-[10px] text-muted-foreground leading-relaxed">
-                                    Type the pages, tap Apply. Every range becomes its own PDF file — add as many as you need. Applied pages light up in the preview.
-                                  </p>
-                                  <p className="mt-0.5 text-[10px] font-semibold text-primary tabular-nums" aria-live="polite">
-                                    Live: {pendingRangeLabel} — tap Apply to add this range.
+                                  <p className="mt-1 text-[10px] font-semibold text-primary tabular-nums" aria-live="polite">
+                                    {pendingRangeLabel}
                                   </p>
                                 </div>
-                                {customRanges.length === 0 ? (
-                                  <p className="text-[11px] text-muted-foreground">No ranges yet — add your first range above.</p>
-                                ) : (
+                                {customRanges.length > 0 && (
                                   <div>
                                     <div className="flex items-center justify-between mb-1">
                                       <span className="text-[10px] font-semibold text-muted-foreground">
                                         {editingRangeIdx !== null
-                                          ? `Editing range ${editingRangeIdx + 1} — change the numbers, tap Update`
-                                          : `${customRanges.length} range${customRanges.length === 1 ? '' : 's'} · ${customRanges.length} PDF file${customRanges.length === 1 ? '' : 's'} · tap a range to edit it`}
+                                          ? `Editing range ${editingRangeIdx + 1}`
+                                          : `${customRanges.length} range${customRanges.length === 1 ? '' : 's'} · ${customRanges.length} file${customRanges.length === 1 ? '' : 's'}`}
                                       </span>
                                       {editingRangeIdx !== null ? (
                                         <button
@@ -2022,12 +2017,6 @@ export default function PdfSplitterClient() {
                                 {/* WHY smart — one glance explains when to use it */}
                                 <div className="p-2.5 rounded-lg bg-muted/30 border border-border/40">
                                   <p className="text-[11px] font-semibold text-foreground">Smart — auto-detect split points</p>
-                                  <p className="text-[10px] text-muted-foreground leading-relaxed mt-1">
-                                    <span className="font-semibold text-foreground">Why Smart:</span> one tap instead of typing ranges. It reads the text of every page and starts a new file wherever a new document or section begins — no numbers to figure out yourself.
-                                  </p>
-                                  <p className="text-[10px] text-muted-foreground leading-relaxed mt-1">
-                                    <span className="font-semibold text-foreground">How to use:</span> Smart scans as soon as you open this tab → check the preview it finds below → tap Split PDF. Nothing is uploaded; the scan runs in your browser.
-                                  </p>
                                 </div>
                                 {smartScanning ? (
                                   <p className="text-[10px] text-muted-foreground leading-relaxed animate-pulse">
@@ -2052,7 +2041,7 @@ export default function PdfSplitterClient() {
                                 ) : smartAnalysis && smartAnalysis.key === sizeMeasureKeyFor(originalFile, pageCount) && smartAnalysis.scanned ? (
                                   <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
                                     <p className="text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
-                                      Smart could not find repeating headers, section titles, or blank separator pages in this PDF. Split didn&apos;t run — use <span className="font-semibold">Custom</span> ranges or <span className="font-semibold">Fixed</span> (every N pages) instead.
+                                      No split points found — use Custom or Fixed instead.
                                     </p>
                                     <button
                                       type="button"
@@ -2149,9 +2138,6 @@ export default function PdfSplitterClient() {
                                       Apply
                                     </Button>
                                   </div>
-                                  <p className="mt-1 text-[10px] text-muted-foreground leading-relaxed">
-                                    Type the pages, tap Apply — it replaces the current selection with exactly this range.
-                                  </p>
                                 </div>
                                 {/* Full number grid — every page of the PDF, however big it is.
                                     content-visibility keeps 1000+ buttons cheap to paint. */}

@@ -240,7 +240,7 @@ export default function JpgToPdfClient() {
       }
     }
     if (sizeSkipped > 0) {
-      setError(`${sizeSkipped} image${sizeSkipped === 1 ? ' was' : 's were'} skipped — over the 50 MB per-image limit. This keeps the browser tab safe from memory crashes.`);
+      setError(`${sizeSkipped} image${sizeSkipped === 1 ? ' was' : 's were'} skipped — over the 50 MB per-image limit.`);
     }
     if (accepted.length === 0) {
       setError(sizeSkipped > 0
@@ -493,7 +493,6 @@ export default function JpgToPdfClient() {
                     accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                     multiple
                     buttonLabel="Select images"
-                    subtitle="Your images never leave your device. You can also paste from clipboard with Ctrl+V (Cmd+V on Mac)."
                     formatBadges={["JPG", "PNG", "WebP"]}
                   />
                 </div>
@@ -844,11 +843,11 @@ export default function JpgToPdfClient() {
                               </div>
                             </div>
                             <p className="mt-2 text-center text-[10px] text-muted-foreground leading-snug">
-                              This is exactly how page {pvIdx + 1} ({pvItem.file.name}) is saved with the current settings —{' '}
+                              Page {pvIdx + 1} ({pvItem.file.name}) ·{' '}
                               {pageSize === 'fit'
                                 ? `fit to image · ${Math.round(pvLayout.pageW)} × ${Math.round(pvLayout.pageH)} pt`
                                 : `${pageSize === 'a4' ? 'A4' : 'Letter'} · ${orientation === 'auto' ? 'auto orientation' : orientation === 'portrait' ? 'portrait' : 'landscape'}`}
-                              {' · '}{margin === 'none' ? 'no margin' : margin === 'small' ? 'small margin' : 'big margin'}{pvRot !== 0 ? ` · rotated ${pvRot}°` : ''}. Tap the eye on any card above to preview that page.
+                              {' · '}{margin === 'none' ? 'no margin' : margin === 'small' ? 'small margin' : 'big margin'}{pvRot !== 0 ? ` · rotated ${pvRot}°` : ''}
                             </p>
                           </div>
                         )}
@@ -900,7 +899,7 @@ export default function JpgToPdfClient() {
                               onChange={(e) => setFitDpi(Number(e.target.value))}
                               className="w-full h-9 text-sm border border-border bg-background px-3 focus:outline-none focus:ring-1 focus:ring-primary"
                             />
-                            <p className="mt-1.5 text-[10px] text-muted-foreground">72 DPI = one point per pixel. Higher DPI makes a smaller page (36-1200).</p>
+                            <p className="mt-1.5 text-[10px] text-muted-foreground">Higher DPI = smaller page (36–1200).</p>
                           </div>
                         )}
                         {/* Orientation — compact segmented control (page size "Fit" decides its own shape) */}

@@ -148,16 +148,16 @@ const TOOL_META: { value: MarkType; label: string; icon: LucideIcon; hint: strin
   { value: 'ellipse', label: 'Ellipse', icon: Circle, hint: 'Drag to draw an ellipse outline.' },
   { value: 'line', label: 'Line', icon: Minus, hint: 'Drag to draw a straight line.' },
   { value: 'strike', label: 'Strikethrough', icon: Type, hint: 'Drag over text to strike a line through the middle.' },
-  { value: 'squiggly', label: 'Squiggly underline', icon: Spline, hint: 'Drag along the text to draw a small wavy underline at the bottom of the mark.' },
+  { value: 'squiggly', label: 'Squiggly underline', icon: Spline, hint: 'Drag along text for a wavy underline.' },
   { value: 'arrow', label: 'Arrow', icon: ArrowRight, hint: 'Drag to draw a line with an arrowhead at the end.' },
   { value: 'pen', label: 'Pen', icon: PenTool, hint: 'Press and drag to sketch freehand ink.' },
-  { value: 'note', label: 'Note', icon: StickyNote, hint: 'Click where the note goes, then type the text.' },
+  { value: 'note', label: 'Note', icon: StickyNote, hint: 'Click where the note goes, then type.' },
   // PDFCraft comment tool parity
   { value: 'underline', label: 'Underline', icon: Minus, hint: 'Drag over text to draw a line under it.' },
-  { value: 'textbox', label: 'Text box', icon: Type, hint: 'Click where the text box goes, then type the text.' },
-  { value: 'polygon', label: 'Polygon', icon: Square, hint: 'Click each corner, then click Finish shape (or the first point) to close it.' },
-  { value: 'polyline', label: 'Connected lines', icon: Spline, hint: 'Click each vertex, then click Finish shape to end the line.' },
-  { value: 'stamp', label: 'Stamp', icon: CheckCircle2, hint: 'Click where the stamp goes. Pick the wording below.' },
+  { value: 'textbox', label: 'Text box', icon: Type, hint: 'Click where the text box goes, then type.' },
+  { value: 'polygon', label: 'Polygon', icon: Square, hint: 'Click each corner, then Finish shape.' },
+  { value: 'polyline', label: 'Connected lines', icon: Spline, hint: 'Click each vertex, then Finish shape.' },
+  { value: 'stamp', label: 'Stamp', icon: CheckCircle2, hint: 'Click where the stamp goes.' },
 ];
 
 const COLORS: { hex: string; name: string; check: string }[] = [
@@ -1606,7 +1606,7 @@ export default function PdfAnnotateClient() {
       setResultSize(outBytes.length);
       setHasResult(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong while applying your marks. Try a different PDF.');
+      setError(err instanceof Error ? err.message : 'Could not apply marks — try a different PDF.');
     } finally {
       setIsProcessing(false);
       setProgress(0);
@@ -1794,10 +1794,10 @@ export default function PdfAnnotateClient() {
                     actionDisabled={actionDisabled}
                     actionHint={
                       marks.length > 0
-                        ? `${marks.length} mark${marks.length === 1 ? '' : 's'} on ${pagesWithMarks} page${pagesWithMarks === 1 ? '' : 's'} will be flattened into the PDF.`
-                        : 'Drag on the page to add your first mark.'
+                        ? `${marks.length} mark${marks.length === 1 ? '' : 's'} on ${pagesWithMarks} page${pagesWithMarks === 1 ? '' : 's'}`
+                        : 'No marks yet.'
                     }
-                    infoText="Marks are drawn into the pages, so they show in every PDF reader. Nothing is uploaded."
+                    infoText="Marks are drawn into the PDF — nothing is uploaded."
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0">
                         {/* Per-page mark actions (page changer + zoom live in the sidebar) */}
@@ -1934,7 +1934,7 @@ export default function PdfAnnotateClient() {
                         {/* Markup tool */}
                         <div className="py-4 border-b border-border/70">
                           <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Markup tool</div>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Pick a tool, then drag on the page. Note places text where you click.</p>
+                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Pick a tool, then drag on the page.</p>
                           <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Markup tool">
                             {TOOL_META.map((t) => (
                               <button
@@ -1963,7 +1963,7 @@ export default function PdfAnnotateClient() {
                         {/* Color */}
                         <div className="py-4 border-b border-border/70">
                           <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Color</div>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Shapes, lines, ink, and the note chip use this color.</p>
+                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Used by shapes, lines, ink, and notes.</p>
                           <div className="flex items-center gap-2" role="radiogroup" aria-label="Mark color">
                             {COLORS.map((c) => (
                               <button
@@ -1988,7 +1988,7 @@ export default function PdfAnnotateClient() {
                         {/* Shape fill — PDFCraft Style::fill parity */}
                         <div className="py-4 border-b border-border/70">
                           <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Shape fill</div>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Interior color for rectangles, ellipses, polygons, text boxes, and stamps. None keeps them see-through.</p>
+                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Fill color for shapes — None keeps them see-through.</p>
                           <div className="flex items-center gap-2" role="radiogroup" aria-label="Shape fill color">
                             <button
                               type="button"
@@ -2038,14 +2038,14 @@ export default function PdfAnnotateClient() {
                             className="mt-2.5"
                             aria-label="Stroke width in points"
                           />
-                          <p className="text-[11px] text-muted-foreground mt-1">Outlines, lines, arrows, and pen ink use this width.</p>
+                          <p className="text-[11px] text-muted-foreground mt-1">Used by outlines, lines, arrows, and ink.</p>
                         </div>
 
                         {/* Line endings — PDFCraft /LE parity */}
                         {(tool === 'line' || tool === 'arrow' || tool === 'polyline') && (
                           <div className="py-4 border-b border-border/70">
                             <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Line endings</div>
-                            <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">The style drawn at each end of the line.</p>
+                            <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Style at each end of the line.</p>
                             <div className="grid grid-cols-2 gap-2">
                               <div>
                                 <label htmlFor="end-start" className="text-[10px] font-bold text-muted-foreground block mb-1">Start end</label>
@@ -2076,7 +2076,7 @@ export default function PdfAnnotateClient() {
                                 </select>
                               </div>
                             </div>
-                            <p className="text-[11px] text-muted-foreground mt-1">Hold Shift while drawing to keep the line level or plumb.</p>
+                            <p className="text-[11px] text-muted-foreground mt-1">Hold Shift to keep the line level.</p>
                           </div>
                         )}
 
@@ -2084,7 +2084,7 @@ export default function PdfAnnotateClient() {
                         {tool === 'stamp' && (
                           <div className="py-4 border-b border-border/70">
                             <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Stamp wording</div>
-                            <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">The standard business stamps, colored green for approval, red for refusal, blue for the rest.</p>
+                            <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Business stamps, color-coded by meaning.</p>
                             <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Stamp wording">
                               {STAMPS.map((s, i) => (
                                 <button
@@ -2121,7 +2121,7 @@ export default function PdfAnnotateClient() {
                             className="mt-2.5"
                             aria-label="Line opacity in percent"
                           />
-                          <p className="text-[11px] text-muted-foreground mt-1">How see-through outlines, lines, ink, and fills are. 100% is solid.</p>
+                          <p className="text-[11px] text-muted-foreground mt-1">Opacity of strokes and fills — 100% is solid.</p>
                         </div>
 
                         {/* Highlight opacity */}
@@ -2139,7 +2139,7 @@ export default function PdfAnnotateClient() {
                             className="mt-2.5"
                             aria-label="Highlight opacity in percent"
                           />
-                          <p className="text-[11px] text-muted-foreground mt-1">How see-through the highlight fill is. Around 35% keeps text readable.</p>
+                          <p className="text-[11px] text-muted-foreground mt-1">Highlight fill opacity — around 35% keeps text readable.</p>
                         </div>
 
                         {/* Note font size */}

@@ -312,7 +312,7 @@ export default function PdfSanitizeClient() {
       setPageCount(pages.length);
       setResult(null);
     } catch {
-      setError('This PDF could not be opened. It may be damaged or password-protected. Try a different copy.');
+      setError('Could not open PDF — damaged or password-protected.');
       setFile(null);
       setPageCount(0);
       setFindings([]);
@@ -330,7 +330,7 @@ export default function PdfSanitizeClient() {
       return;
     }
     if (!f.name.toLowerCase().endsWith('.pdf')) {
-      setError('That file is not a PDF. Choose a file that ends with .pdf.');
+      setError('Not a PDF — choose a .pdf file.');
       return;
     }
     void inspect(f);
@@ -897,7 +897,7 @@ export default function PdfSanitizeClient() {
                   <PdfToolWorkspace
                     title="Sanitize PDF"
                     icon={<EyeOff className="h-5 w-5" />}
-                    infoText="Inspection and cleaning run in your browser with pdf-lib. The PDF is never uploaded, stored, or tracked."
+                    infoText="Runs in your browser — the PDF is never uploaded."
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     progress={isProcessing ? progress : null}
                     actionLabel="Sanitize PDF"
@@ -910,7 +910,7 @@ export default function PdfSanitizeClient() {
                         : inspecting
                           ? 'Inspecting the document…'
                           : findings.length === 0
-                            ? 'Clean result: nothing hidden was found. You can still download as-is.'
+                            ? 'Nothing hidden found — you can download as-is.'
                             : `${findings.length} finding${findings.length === 1 ? '' : 's'} — approve the removals and continue`
                     }
                     leftPane={
@@ -941,7 +941,7 @@ export default function PdfSanitizeClient() {
                             <div className="flex items-start gap-2 rounded border border-border/60 bg-card p-3">
                               <Shield className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                                Your PDF stays on your device. Inspection and cleaning happen inside this browser tab with pdf-lib.
+                                Your PDF stays on your device.
                               </p>
                             </div>
                           </div>
@@ -1005,9 +1005,9 @@ export default function PdfSanitizeClient() {
                         <div className="rounded border border-border/60 bg-card p-3">
                           <div className="text-xs font-bold text-foreground mb-2">Good to know</div>
                           <ul className="space-y-1.5 text-[11px] text-muted-foreground">
-                            <li className="flex items-start gap-1.5"><Eraser className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" /> Sanitizing removes hidden data — visible content is untouched</li>
-                            <li className="flex items-start gap-1.5"><AlertCircle className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" /> To hide visible text, use the PDF Redact tool instead</li>
-                            <li className="flex items-start gap-1.5"><Lock className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" /> Page text, images, fonts, and layout stay exactly as they are</li>
+                            <li className="flex items-start gap-1.5"><Eraser className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" /> Removes hidden data only</li>
+                            <li className="flex items-start gap-1.5"><AlertCircle className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" /> Use Redact tool to hide visible text</li>
+                            <li className="flex items-start gap-1.5"><Lock className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" /> Text, images, and layout stay untouched</li>
                           </ul>
                         </div>
 

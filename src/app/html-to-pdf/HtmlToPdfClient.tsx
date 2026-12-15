@@ -637,7 +637,7 @@ export default function HtmlToPdfClient() {
                           aria-label="Enter a web page URL to fetch and convert"
                         />
                         <p className="mt-1.5 text-[10px] text-muted-foreground">
-                          Most sites block cross-origin (CORS). If URL fails, copy the page source and paste it instead.
+                          If URL fails (CORS), paste the page source instead.
                         </p>
                       </div>
                     )}
@@ -877,7 +877,7 @@ export default function HtmlToPdfClient() {
                               aria-label="Enter a web page URL to fetch and convert"
                             />
                             <p className="mt-1.5 text-[10px] text-muted-foreground">
-                              Most sites block cross-origin (CORS). If URL fails, copy the page source and paste it instead.
+                              If URL fails (CORS), paste the page source instead.
                             </p>
                           </div>
                         )}

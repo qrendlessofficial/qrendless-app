@@ -642,7 +642,7 @@ export default function PdfReaderClient() {
       document.body.appendChild(iframe);
       printFrameRef.current = iframe;
     } catch {
-      setError('Could not open the print dialog in this browser. Download the PDF and print it from your reader.');
+      setError('Print dialog blocked — download the PDF to print.');
     }
   }, [pdfFile]);
 
@@ -973,9 +973,6 @@ export default function PdfReaderClient() {
                                 aria-label="Auto-scroll speed — ultra slow to fast"
                               />
                             </div>
-                            <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
-                              Speeds below 1 are ultra slow — the page glides a fraction of a screen per minute, easy to read along. Space bar starts and stops it too.
-                            </p>
                           </div>
                         ) : (
                           <div className="border-b border-border/70 py-3 px-3 -mx-1">
@@ -1107,7 +1104,7 @@ export default function PdfReaderClient() {
                     onAction={handlePrint}
                     isProcessing={false}
                     actionDisabled={!numPages}
-                    actionHint="Opens your browser print dialog with the original PDF — nothing is changed."
+                    actionHint="Opens the print dialog with the original PDF."
                   />
                   {error && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">

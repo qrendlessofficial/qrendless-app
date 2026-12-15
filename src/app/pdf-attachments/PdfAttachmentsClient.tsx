@@ -875,7 +875,7 @@ export default function PdfAttachmentsClient() {
                   <PdfToolWorkspace
                     title="PDF Attachments"
                     icon={<FolderOpen className="h-5 w-5" />}
-                    infoText="Attachments ride along inside the PDF — the pages never change. Everything happens in your browser."
+                    infoText="Attachments ride inside the PDF — pages stay untouched."
                     headerBadge={
                       <button
                         type="button"
@@ -898,7 +898,7 @@ export default function PdfAttachmentsClient() {
                           ? 'All embedded files will be removed.'
                           : pendingAdds.length > 0
                             ? `${pendingAdds.length} file${pendingAdds.length === 1 ? '' : 's'} will be attached.`
-                            : 'Queue files on the right, or mark attachments for removal.'
+                            : 'Queue files or mark attachments for removal.'
                     }
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto">
@@ -979,14 +979,14 @@ export default function PdfAttachmentsClient() {
                                   <div className="flex items-start gap-2 py-2">
                                     <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0 mt-0.5" />
                                     <p className="text-[10px] text-muted-foreground leading-relaxed">
-                                      Some embedded files could not be decoded in this browser — names are listed, but they cannot be downloaded here.
+                                      Some files could not be decoded — download unavailable.
                                     </p>
                                   </div>
                                 )}
                               </div>
                             ) : (
                               <p className="text-[11px] text-muted-foreground pt-2">
-                                No embedded files — queue files on the right to attach some.
+                                No embedded files.
                               </p>
                             )}
                           </div>
@@ -1085,7 +1085,7 @@ export default function PdfAttachmentsClient() {
                           <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Remove Attachments</div>
                           <PdfOptionItem
                             title="Remove all attachments"
-                            subtitle="Strips every embedded file out when you save. Pages stay untouched."
+                            subtitle="Removes every embedded file when you save."
                             selected={removeAll}
                             onClick={() => setRemoveAll((v) => !v)}
                           />

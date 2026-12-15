@@ -1219,7 +1219,7 @@ export default function PdfPageNumbersClient() {
       if (doc.isEncrypted) throw new Error('PDF is encrypted — password required');
       setNumPages(doc.getPageCount());
     } catch {
-      setError('Could not read that PDF. It may be damaged or password-protected.');
+      setError('Could not read that PDF — damaged or password-protected.');
       setPdfFile(null);
       setNumPages(null);
     } finally {
@@ -1598,7 +1598,7 @@ export default function PdfPageNumbersClient() {
       // exists, but we still guard.
       const scope = pageScope === 'custom' ? buildPnScope(pnRanges, pages.length) : null;
       if (pageScope === 'custom' && (!scope || scope.size === 0)) {
-        setError('Add at least one page range first — set From and To, then tap Add.');
+        setError('Add a page range first.');
         setIsProcessing(false);
         setProgress(0);
         setProgressLabel('');
@@ -1612,7 +1612,7 @@ export default function PdfPageNumbersClient() {
         if (!scope || scope.has(i)) numberedPages.push(i);
       }
       if (numberedPages.length === 0) {
-        setError('No pages to number — every page is excluded by the current settings.');
+        setError('No pages to number — every page excluded.');
         setIsProcessing(false);
         setProgress(0);
         setProgressLabel('');
@@ -1852,7 +1852,7 @@ export default function PdfPageNumbersClient() {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (/encrypted|password/i.test(message)) {
-        setError('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+        setError('PDF is password-protected — remove the password first.');
       } else {
         setError(`Could not add page numbers to that PDF: ${message}`);
       }
@@ -2103,7 +2103,7 @@ export default function PdfPageNumbersClient() {
                             a second badge pill. Clean pages stay plain. */}
                         {numPages !== null && numPages > MAX_THUMBS && (
                           <span className="block mb-2 text-[10px] sm:text-xs text-muted-foreground text-center shrink-0">
-                            Showing first {thumbs.length} of {numPages} pages — tap "Load more pages" below for the next batch
+                            First {thumbs.length} of {numPages} pages shown
                           </span>
                         )}
                         {thumbs.length === 0 ? (
@@ -2343,9 +2343,6 @@ export default function PdfPageNumbersClient() {
                             </button>
                           </div>
                         )}
-                        <p className="mt-1.5 text-center text-[10px] text-muted-foreground/80 leading-snug shrink-0">
-                          Drag the frame to move · tap a page to jump · scroll or pinch to resize.
-                        </p>
                       </div>
                     }
                     rightPane={
@@ -2454,7 +2451,7 @@ export default function PdfPageNumbersClient() {
                                 Only these pages get numbers.
                               </p>
                               <p className="mt-0.5 text-[10px] font-semibold text-primary tabular-nums" aria-live="polite">
-                                {pendingRangeLabel} — tap {editingPnIdx !== null ? 'Update' : 'Apply'}.
+                                {pendingRangeLabel}
                               </p>
                               {pnRanges.length === 0 ? (
                                 <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
@@ -2465,8 +2462,8 @@ export default function PdfPageNumbersClient() {
                                   <div className="flex items-center justify-between mb-1">
                                     <span className="text-[10px] font-semibold text-muted-foreground tabular-nums" aria-live="polite">
                                       {editingPnIdx !== null
-                                        ? `Editing range ${editingPnIdx + 1} — change the numbers, tap Update`
-                                        : `Numbering ${numberedCount} of ${numPages ?? '?'} pages · tap a range to edit it`}
+                                        ? `Editing range ${editingPnIdx + 1}`
+                                        : `Numbering ${numberedCount} of ${numPages ?? '?'} pages`}
                                     </span>
                                     {editingPnIdx !== null ? (
                                       <button
@@ -2515,9 +2512,6 @@ export default function PdfPageNumbersClient() {
                                       );
                                     })}
                                   </div>
-                                  <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
-                                    Ranged pages light up in the preview with their real number drawn on the page.
-                                  </p>
                                 </div>
                               )}
                             </div>
@@ -2616,7 +2610,7 @@ export default function PdfPageNumbersClient() {
                           </div>
                           {fontDef.source === 'custom' && (
                             <p className="mt-1.5 text-[10px] text-muted-foreground leading-tight">
-                              {fontDef.name} ships in a single weight — bold and italic are applied as a simulated style.
+                              Bold/Italic are simulated for {fontDef.name}.
                             </p>
                           )}
                         </div>
@@ -2964,15 +2958,13 @@ export default function PdfPageNumbersClient() {
                               </div>
                               <p className="mt-1 text-[10px] text-muted-foreground leading-snug">
                                 {mosaic
-                                  ? 'Repeats the page number across the whole page — position is ignored.'
-                                  : 'Repeat the page number all over the page.'}
+                                  ? 'Tiled across the page — position ignored.'
+                                  : 'Single number — position applies.'}
                               </p>
                               <p className="mt-1 text-[10px] leading-snug" aria-live="polite">
                                 {customPos && !mosaic ? (
-                                  <span className="font-semibold text-primary">Custom — drag to fine-tune, tap a zone to snap back.</span>
-                                ) : (
-                                  <span className="text-muted-foreground">Or drag the frame in the preview to place it anywhere.</span>
-                                )}
+                                  <span className="font-semibold text-primary">Custom — drag to fine-tune.</span>
+                                ) : null}
                               </p>
                             </div>
                           </div>
@@ -3001,7 +2993,7 @@ export default function PdfPageNumbersClient() {
                               })}
                             </div>
                             <p className="mt-1 text-[10px] text-muted-foreground leading-snug">
-                              How far the number sits from the page edge — None keeps it flush at the full page corner; Small, Medium and Large move it inward so it never gets cut off in print.
+                              None keeps it flush at the page corner.
                             </p>
                           </div>
                         </div>
@@ -3062,7 +3054,7 @@ export default function PdfPageNumbersClient() {
                     isProcessing={isProcessing}
                     actionDisabled={!numPages || pageScopeInvalid || numberedCount === 0}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : 'Live preview — drag the number on any page to place it before you add numbers.'}
+                    actionHint={isProcessing && progressLabel ? progressLabel : 'Live preview'}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">

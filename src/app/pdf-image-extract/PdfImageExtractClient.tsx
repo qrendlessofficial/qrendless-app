@@ -380,7 +380,7 @@ export default function PdfImageExtractClient() {
       }
 
       if (found.length === 0) {
-        setError('No embedded images were found in this PDF. Some PDFs draw pictures as vector graphics or text — those cannot be extracted. Try turning off "Skip tiny images".');
+        setError('No images found — vector graphics cannot be extracted.');
         setIsProcessing(false);
         setProgress(0);
         return;
@@ -490,7 +490,7 @@ export default function PdfImageExtractClient() {
                       ))}
                     </div>
                     {results.length > gallery.length && (
-                      <p className="text-[11px] text-muted-foreground text-center">Showing first {gallery.length} of {results.length} images — the ZIP has them all.</p>
+                      <p className="text-[11px] text-muted-foreground text-center">Showing first {gallery.length} of {results.length} images.</p>
                     )}
                     <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
                       <Button variant="outline" onClick={handleReset} className="rounded-full px-5 py-2.5 h-auto">
@@ -567,7 +567,7 @@ export default function PdfImageExtractClient() {
                         <div className="flex-1 min-h-[280px]">
                           <PdfPagePreview
                             file={originalFile}
-                            hint="Extract Images walks every page and shows a gallery of the pictures it finds."
+                            hint="Shows a gallery of extracted images."
                             ariaLabel="Page preview of the PDF"
                           />
                         </div>
@@ -646,7 +646,7 @@ export default function PdfImageExtractClient() {
                             <p className={'text-[11px] mt-1 ' + (parsePageList(pages, pageCount) ? 'text-muted-foreground' : 'text-red-500')}>
                               {parsePageList(pages, pageCount)
                                 ? `${parsePageList(pages, pageCount)!.length} page${parsePageList(pages, pageCount)!.length === 1 ? '' : 's'} will be scanned.`
-                                : `Enter valid page numbers like 1-3, 5, 8-10 — this PDF has ${pageCount} pages.`}
+                                : `Invalid page range — this PDF has ${pageCount} pages.`}
                             </p>
                           )}
                         </div>

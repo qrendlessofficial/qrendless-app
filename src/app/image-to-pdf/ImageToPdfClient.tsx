@@ -99,7 +99,7 @@ export default function ImageToPdfClient() {
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      const msg = `${file.name} could not be read — the file may be corrupt or in an unsupported format. Try JPG or PNG.`;
+      const msg = `${file.name} could not be read — corrupt or unsupported file.`;
       setError(msg);
       toast.error(msg);
     };
@@ -397,9 +397,6 @@ export default function ImageToPdfClient() {
                 </Reorder.Item>
               ))}
             </Reorder.Group>
-            <p className="mt-1.5 text-[10px] text-muted-foreground">
-              Each image becomes one page, in the order shown. Drag any thumbnail to reorder.
-            </p>
           </div>
 
           {/* Page Size */}
@@ -455,7 +452,7 @@ export default function ImageToPdfClient() {
             </div>
             {pageSize === 'fit' && (
               <p className="mt-1 text-[10px] text-muted-foreground">
-                Orientation is auto-detected from each image for Fit.
+                Auto-detected from each image.
               </p>
             )}
           </div>
@@ -488,7 +485,7 @@ export default function ImageToPdfClient() {
             </div>
             {pageSize !== 'fit' && (
               <p className="mt-1 text-[10px] text-muted-foreground">
-                None 0pt · Small 10pt · Medium 24pt · Large 48pt. Image is centered, aspect preserved.
+                None 0pt · Small 10pt · Medium 24pt · Large 48pt.
               </p>
             )}
           </div>
@@ -511,7 +508,7 @@ export default function ImageToPdfClient() {
               aria-label="JPEG quality"
             />
             <p className="mt-1 text-[10px] text-muted-foreground">
-              Lower = smaller PDF, higher = sharper image. Images are capped to 2048px max side.
+              Lower = smaller PDF, higher = sharper image.
             </p>
           </div>
 

@@ -426,7 +426,7 @@ export default function PdfCompressorClient() {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (/encrypted|password/i.test(message)) {
-        setError('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+        setError('Password-protected PDF — remove the password first.');
       } else {
         setError(`Could not compress that PDF: ${message}`);
       }

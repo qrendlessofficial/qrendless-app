@@ -280,7 +280,7 @@ export default function PdfRotatorClient() {
       if ((pageRotations[i] || 0) !== 0) targetPages.add(i);
     }
     if (targetPages.size === 0) {
-      setError('Pick a rotation first: click rotate on a thumbnail, or use a global "Rotate all" button.');
+      setError('No rotation picked — use "Rotate all" or a thumbnail arrow.');
       return;
     }
     setError(null);
@@ -610,7 +610,7 @@ export default function PdfRotatorClient() {
                         >
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-bold uppercase tracking-wide text-primary">{rotatedCount > 0 ? `${rotatedCount} page${rotatedCount === 1 ? '' : 's'} queued` : 'No pages queued'}</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug tabular-nums">{numPages ?? '—'} page{(numPages ?? 0) === 1 ? '' : 's'} in this PDF · tap a thumbnail to turn it</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug tabular-nums">{numPages ?? '—'} page{(numPages ?? 0) === 1 ? '' : 's'} in this PDF</p>
                           </div>
                           <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border bg-primary border-primary text-primary-foreground scale-100">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
@@ -628,7 +628,7 @@ export default function PdfRotatorClient() {
                           <div className="flex items-center justify-between gap-3">
                             <div className="min-w-0">
                               <p className="text-sm font-bold uppercase tracking-wide text-foreground">Rotate all pages</p>
-                              <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Each tap turns every page 90° — tap again to keep turning</p>
+                              <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Each tap turns every page 90°</p>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
                               <button
@@ -662,7 +662,7 @@ export default function PdfRotatorClient() {
                             ) : uniformRotation !== 0 ? (
                               <span className="font-bold text-primary">Every page now at {Math.abs(uniformRotation) % 360}°</span>
                             ) : (
-                              <span className="text-muted-foreground">No rotation yet — tap an arrow above</span>
+                              <span className="text-muted-foreground">No rotation yet</span>
                             )}
                           </p>
                         </div>
@@ -674,7 +674,7 @@ export default function PdfRotatorClient() {
                     isProcessing={isProcessing}
                     actionDisabled={!numPages || rotatedCount === 0}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : 'Tap a Rotate all arrow for every page, or the arrow on a thumbnail for one page. Then click Rotate PDF to save.'}
+                    actionHint={isProcessing && progressLabel ? progressLabel : `${rotatedCount} of ${numPages ?? '—'} page${(numPages ?? 0) === 1 ? '' : 's'} rotated`}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">

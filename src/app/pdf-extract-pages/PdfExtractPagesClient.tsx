@@ -462,7 +462,7 @@ export default function PdfExtractPagesClient() {
     }
     // PDFCraft refuses a delete that would leave the source without pages.
     if (deleteAfter && ordered.length >= pageCount) {
-      setError('Deleting these pages would leave the source PDF with no pages. Uncheck "Delete extracted pages from the source" or pick fewer pages.');
+      setError('This would leave the source PDF empty — pick fewer pages.');
       return;
     }
     setError(null);
@@ -895,7 +895,7 @@ export default function PdfExtractPagesClient() {
                             )}
                             {pageCount != null && pageCount > MAX_THUMBS && (
                               <p className="mt-3 text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed text-center">
-                                Showing first {MAX_THUMBS} of {pageCount} pages. To extract pages past page {MAX_THUMBS}, type the page numbers in the Pages to extract field.
+                                First {MAX_THUMBS} of {pageCount} pages shown.
                               </p>
                             )}
                           </div>
@@ -978,9 +978,6 @@ export default function PdfExtractPagesClient() {
                             autoComplete="off"
                             spellCheck={false}
                           />
-                          <p className="mt-2 text-[11px] text-muted-foreground leading-snug">
-                            Click page thumbnails on the left to pick pages, or type them here. Use commas for single pages and hyphens for ranges. Page numbers start at 1. Whitespace is ignored. Out-of-range pages are skipped.
-                          </p>
                           {pageRange.trim() && (
                             <div className="mt-3 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2">
                               <div className="flex items-center justify-between gap-2">
@@ -1016,7 +1013,7 @@ export default function PdfExtractPagesClient() {
                             >
                               <span className="min-w-0 flex-1">
                                 <span className="block text-xs font-bold text-foreground">One PDF</span>
-                                <span className="mt-0.5 block text-[11px] text-muted-foreground leading-snug">All selected pages combined into one new PDF, in your chosen order</span>
+                                <span className="mt-0.5 block text-[11px] text-muted-foreground leading-snug">All selected pages in one file</span>
                               </span>
                               <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all ${outputMode === 'single' ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60'}`}>
                                 {outputMode === 'single' && (
@@ -1032,7 +1029,7 @@ export default function PdfExtractPagesClient() {
                             >
                               <span className="min-w-0 flex-1">
                                 <span className="block text-xs font-bold text-foreground">Separate files</span>
-                                <span className="mt-0.5 block text-[11px] text-muted-foreground leading-snug">One PDF file per selected page, all zipped together for one download</span>
+                                <span className="mt-0.5 block text-[11px] text-muted-foreground leading-snug">One PDF per page, zipped</span>
                               </span>
                               <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all ${outputMode === 'separate' ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60'}`}>
                                 {outputMode === 'separate' && (
@@ -1057,7 +1054,7 @@ export default function PdfExtractPagesClient() {
                                 Delete extracted pages from the source
                               </label>
                               <p className="mt-0.5 text-[10px] text-muted-foreground leading-snug">
-                                You get a second download: the source PDF with the extracted pages removed. The source file on your device is never changed.
+                                Second download: source PDF minus the extracted pages.
                               </p>
                             </div>
                           </div>
@@ -1069,7 +1066,7 @@ export default function PdfExtractPagesClient() {
                     isProcessing={isProcessing}
                     progress={isProcessing ? progress : null}
                     actionDisabled={!pageCount || selectedCount === 0}
-                    actionHint={pageCount ? `${pageCount} page${pageCount === 1 ? '' : 's'} in source · ${formatBytes(originalSize)} · ${outputMode === 'separate' ? 'Output is a ZIP with one PDF per selected page.' : 'Output is a single PDF with just the pages you pick.'}` : 'Reading PDF…'}
+                    actionHint={pageCount ? `${pageCount} page${pageCount === 1 ? '' : 's'} in source · ${formatBytes(originalSize)}` : 'Reading PDF…'}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">

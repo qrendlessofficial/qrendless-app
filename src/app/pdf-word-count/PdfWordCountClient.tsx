@@ -170,7 +170,7 @@ export default function PdfWordCountClient() {
   const rangeError =
     rangeScope === 'custom' && !rangeValid
       ? pageCount > 0
-        ? `Enter valid page numbers like 1-3, 5 — this PDF has ${pageCount} page${pageCount === 1 ? '' : 's'}.`
+        ? `Invalid page range — this PDF has ${pageCount} page${pageCount === 1 ? '' : 's'}.`
         : 'Enter valid page numbers like 1-3, 5.'
       : null;
 
@@ -188,7 +188,7 @@ export default function PdfWordCountClient() {
       return;
     }
     if (!f.name.toLowerCase().endsWith('.pdf')) {
-      setError('That file is not a PDF. Choose a file that ends with .pdf.');
+      setError('Not a PDF — choose a .pdf file.');
       return;
     }
     try {
@@ -204,7 +204,7 @@ export default function PdfWordCountClient() {
       setRangeInput('');
       setRangeScope('all');
     } catch {
-      setError('This PDF could not be opened. It may be damaged or password-protected. Try a different copy.');
+      setError('Could not open PDF — damaged or password-protected.');
       setFile(null);
       setPageCount(0);
     }
@@ -254,7 +254,7 @@ export default function PdfWordCountClient() {
       if (rangeScope === 'custom') {
         const parsed = parsePageRange(rangeInput, total);
         if (!parsed) {
-          setError(`Enter valid page numbers like 1-3, 5 — this PDF has ${total} page${total === 1 ? '' : 's'}.`);
+          setError(`Invalid page range — this PDF has ${total} page${total === 1 ? '' : 's'}.`);
           setIsProcessing(false);
           setProgress(0);
           return;
@@ -543,7 +543,7 @@ export default function PdfWordCountClient() {
                   <PdfToolWorkspace
                     title="Count Words in PDF"
                     icon={<Hash className="h-5 w-5" />}
-                    infoText="Counting runs in your browser with pdf.js. The PDF is never uploaded, stored, or tracked."
+                    infoText="Runs in your browser — the PDF is never uploaded."
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     progress={isProcessing ? progress : null}
                     actionLabel="Count Words"
@@ -555,7 +555,7 @@ export default function PdfWordCountClient() {
                         ? 'Select a PDF to start.'
                         : !rangeValid
                           ? 'Fix the page range to start.'
-                          : `Ready: ${pageCount} page${pageCount === 1 ? '' : 's'} · ${rangeScope === 'all' ? 'all pages' : rangeInput.trim()}`
+                          : `${pageCount} page${pageCount === 1 ? '' : 's'} · ${rangeScope === 'all' ? 'all pages' : rangeInput.trim()}`
                     }
                     leftPane={
                       file ? (

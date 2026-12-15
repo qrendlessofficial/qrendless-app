@@ -569,7 +569,7 @@ export default function PdfBookletClient() {
                     </div>
                     {mode === 'booklet' && (
                       <p className="text-[11px] sm:text-xs text-muted-foreground text-center">
-                        Print double-sided with &quot;Flip on short edge&quot;, then fold the stack in half — pages read 1, 2, 3… in order.
+                        Print double-sided (&quot;Flip on short edge&quot;), then fold in half.
                       </p>
                     )}
                     <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
@@ -649,8 +649,8 @@ export default function PdfBookletClient() {
                           <PdfPagePreview
                             file={originalFile}
                             hint={mode === 'booklet'
-                              ? 'Saddle-stitch order: the last page prints beside page 1. Fold the sheet in half and the pages read in order.'
-                              : `${nup === '4' ? '2×2 grid' : 'Side by side'} in plain reading order — pages are only shrunk, never re-ordered.`}
+                              ? 'Saddle-stitch order: last page prints beside page 1.'
+                              : `${nup === '4' ? '2×2 grid' : 'Side by side'} · reading order.`}
                             ariaLabel="Page preview of the PDF"
                           />
                         </div>
@@ -748,7 +748,7 @@ export default function PdfBookletClient() {
                                   { value: 'back', label: 'Back sides only' },
                                 ]}
                               />
-                              <p className="text-[11px] text-muted-foreground mt-1">Front or back only prints one pass for manual double-sided printing.</p>
+                              <p className="text-[11px] text-muted-foreground mt-1">One-sided output for manual double-sided printing.</p>
                             </div>
                             <div>
                               <div className="text-xs font-bold text-foreground mb-1">Binding</div>
@@ -760,12 +760,12 @@ export default function PdfBookletClient() {
                                   { value: 'right', label: 'Right (RTL books)' },
                                 ]}
                               />
-                              <p className="text-[11px] text-muted-foreground mt-1">Right binding mirrors the spread so the fold sits on the right.</p>
+                              <p className="text-[11px] text-muted-foreground mt-1">Fold sits on the right.</p>
                             </div>
                             <div>
                               <label className="block text-xs font-bold text-foreground mb-1" htmlFor="bk-creep">Creep — {creep} pt per sheet</label>
                               <input id="bk-creep" type="range" min={0} max={10} step={0.5} value={creep} onChange={(e) => setCreep(parseFloat(e.target.value) || 0)} className="w-full accent-[var(--primary)]" />
-                              <p className="text-[11px] text-muted-foreground mt-1">Pushes inner sheets toward the fold so margins match after folding. 0 is fine for thin booklets.</p>
+                              <p className="text-[11px] text-muted-foreground mt-1">Shifts inner sheets toward the fold. 0 is fine.</p>
                             </div>
                           </>
                         )}
@@ -781,7 +781,7 @@ export default function PdfBookletClient() {
                               { value: 'letter', label: 'Letter landscape' },
                             ]}
                           />
-                          <p className="text-[11px] text-muted-foreground mt-1">Auto sizes each sheet to your pages; A4/Letter match standard printers.</p>
+                          <p className="text-[11px] text-muted-foreground mt-1">Auto fits pages; A4/Letter match printers.</p>
                         </div>
 
                         <div>
@@ -791,7 +791,7 @@ export default function PdfBookletClient() {
 
                         {mode === 'booklet' && pageCount > 0 && padded !== pageCount && (
                           <p className="text-[11px] text-muted-foreground rounded border border-border/50 bg-muted/30 p-2">
-                            {padded - pageCount} blank page{padded - pageCount === 1 ? ' is' : 's are'} added so the count divides by 4 — every sheet gets a front and back.
+                            {padded - pageCount} blank page{padded - pageCount === 1 ? ' is' : 's are'} added so the count divides by 4.
                           </p>
                         )}
 

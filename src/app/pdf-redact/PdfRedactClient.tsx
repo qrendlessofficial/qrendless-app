@@ -722,7 +722,7 @@ export default function PdfRedactClient() {
     const w = parseFloat(newRect.w);
     const h = parseFloat(newRect.h);
     if (isNaN(page) || page < 1 || isNaN(x) || isNaN(y) || isNaN(w) || isNaN(h)) {
-      setError('Type page, X, Y, W, H as numbers to add a redaction box.');
+      setError('Type page, X, Y, W, H as numbers.');
       return;
     }
     if (w <= 0 || h <= 0) {
@@ -842,7 +842,7 @@ export default function PdfRedactClient() {
       setNumPages(pdf.numPages);
       try { await pdf.cleanup(); } catch { /* ignore */ }
     } catch {
-      setError('Could not read that PDF. It may be damaged or password-protected.');
+      setError('Could not read that PDF — damaged or password-protected.');
       setPdfFile(null);
       setNumPages(null);
     } finally {
@@ -903,7 +903,7 @@ export default function PdfRedactClient() {
     const overlayCodeText = codeSet === 'none' ? '' : (REDACT_CODE_SETS[codeSet]?.codes ?? []).filter((c) => pickedCodes.includes(c)).join(', ');
     const effectiveOverlay = (overlayText.trim() || overlayCodeText).trim();
     if (!keyword.trim() && wordList.length === 0 && activePatterns.length === 0 && !regexActive && !wholePages && manualRects.length === 0) {
-      setError('Type a word or phrase to redact, or add at least one manual redaction box.');
+      setError('Add a word or a manual box first.');
       return;
     }
     // Compile the caller regex up front so a bad expression fails before any work.
@@ -911,7 +911,7 @@ export default function PdfRedactClient() {
     if (regexActive) {
       const compiled = compileRedactRegex(regexText.trim());
       if (!compiled.re) {
-        setError(compiled.error ?? 'That regular expression is not valid. Check it and try again.');
+        setError(compiled.error ?? 'Invalid regular expression — check and try again.');
         return;
       }
       regexRe = compiled.re;
@@ -1056,9 +1056,9 @@ export default function PdfRedactClient() {
 
       if (allRects.length === 0) {
         if (keyword.trim()) {
-          setError(`No matches found for "${keyword}". Try a different word, or turn off case-sensitive / whole-word mode.`);
+          setError(`No matches for "${keyword}".`);
         } else {
-          setError('No matches found. Try different words, patterns, or a wider page range.');
+          setError('No matches found.');
         }
         setIsProcessing(false);
         setProgress(0);
@@ -1256,7 +1256,7 @@ export default function PdfRedactClient() {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (/encrypted|password/i.test(message)) {
-        setError('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+        setError('PDF is password-protected — remove the password first.');
       } else {
         setError(`Could not redact that PDF: ${message}`);
       }
@@ -1547,7 +1547,7 @@ export default function PdfRedactClient() {
                           </p>
                         </div>
                         <p className="px-4 pb-3 text-center text-[10px] text-slate-400 dark:text-slate-500">
-                          Drag on the page to draw a redaction box. Boxes land on the page you are viewing.
+                          Drag on the page to draw a redaction box.
                         </p>
                       </div>
                       {/* List of manual rectangles */}
@@ -1557,7 +1557,7 @@ export default function PdfRedactClient() {
                         </p>
                         {manualRects.length === 0 ? (
                           <p className="text-[11px] text-muted-foreground leading-snug">
-                            No manual boxes yet. Drag on the page preview to draw one, or use "Add redaction box" on the right for exact coordinates.
+                            No manual boxes yet.
                           </p>
                         ) : (
                           <ul className="space-y-1.5 max-h-[200px] overflow-y-auto">
@@ -1605,7 +1605,7 @@ export default function PdfRedactClient() {
                           spellCheck={false}
                         />
                         <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">
-                          Leave empty to use only manual boxes below. Matching is case-insensitive by default.
+                          Leave empty to use only manual boxes.
                         </p>
                       </div>
 
@@ -1656,7 +1656,7 @@ export default function PdfRedactClient() {
                               autoComplete="off"
                             />
                             <p className="text-[10px] text-muted-foreground mt-1 leading-snug">
-                              Only the listed pages are searched for words, patterns, or expressions. Manual boxes keep their own page numbers.
+                              Only listed pages are searched.
                             </p>
                           </div>
                         )}
@@ -1682,7 +1682,7 @@ export default function PdfRedactClient() {
                         <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">More ways to find text (optional)</span>
                         <div className="space-y-3">
                           <div>
-                            <label htmlFor="redact-words" className="text-[10px] text-muted-foreground block mb-1">Words or phrases, one per line — every match of each is marked</label>
+                            <label htmlFor="redact-words" className="text-[10px] text-muted-foreground block mb-1">Words or phrases, one per line</label>
                             <Textarea
                               id="redact-words"
                               value={wordsList}
@@ -1708,7 +1708,7 @@ export default function PdfRedactClient() {
                             </div>
                           </div>
                           <div>
-                            <label htmlFor="redact-regex" className="text-[10px] text-muted-foreground block mb-1">Your own regular expression — every match is marked</label>
+                            <label htmlFor="redact-regex" className="text-[10px] text-muted-foreground block mb-1">Your own regular expression</label>
                             <Input
                               id="redact-regex"
                               type="text"
@@ -1733,7 +1733,7 @@ export default function PdfRedactClient() {
                                 </SelectContent>
                               </Select>
                             </div>
-                            <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Start the expression with (?i) to ignore capital letters. Empty matches are refused.</p>
+                            <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Start with (?i) to ignore case.</p>
                           </div>
                           <label className="flex items-center gap-2 border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
                             <Checkbox checked={wholePages} onCheckedChange={(v) => setWholePages(v === true)} aria-label="Mark whole pages" />
@@ -1804,7 +1804,7 @@ export default function PdfRedactClient() {
                           </div>
                         </div>
                         <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">
-                          All values in points (1 pt = 1/72 inch). X/Y from bottom-left. Tip: drag on the page preview to draw a box instead of typing numbers.
+                          Values in points — X/Y from bottom-left.
                         </p>
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                           <PdfAddButton label="Add redaction box" onClick={handleAddManualRect} />
@@ -1879,7 +1879,7 @@ export default function PdfRedactClient() {
                           </div>
                         )}
                         <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">
-                          Picked codes are drawn on the box when the text above is empty, joined like "(b)(6), (b)(7)(C)".
+                          Codes are drawn when the box text is empty.
                         </p>
                       </div>
 
@@ -1896,7 +1896,7 @@ export default function PdfRedactClient() {
                   isProcessing={isProcessing}
                   actionDisabled={!pdfFile || (!redactHasFinder && manualRects.length === 0)}
                   progress={isProcessing ? progress : null}
-                  actionHint={isProcessing && progressLabel ? progressLabel : 'True redaction — every redacted page is flattened, so the text under the box is physically removed'}
+                  actionHint={isProcessing && progressLabel ? progressLabel : 'True redaction — text under boxes is removed'}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">

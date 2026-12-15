@@ -565,7 +565,7 @@ export default function PdfPageReorderClient() {
                       isProcessing={isProcessing}
                       progress={isProcessing ? progress : null}
                       actionDisabled={!numPages || order.length === 0}
-                      actionHint={numPages ? `${order.length} of ${numPages} page${numPages === 1 ? '' : 's'} ready · ${formatBytes(pdfFile.size)} · Drag thumbnails to reorder.` : 'Reading PDF…'}
+                      actionHint={numPages ? `${order.length} of ${numPages} page${numPages === 1 ? '' : 's'} ready · ${formatBytes(pdfFile.size)}` : 'Reading PDF…'}
                       headerBadge={
                         <button
                           type="button"
@@ -625,7 +625,7 @@ export default function PdfPageReorderClient() {
 
                           {numPages && numPages > 4 && (
                             <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-3 leading-relaxed">
-                              Hold and drag a page to any spot — or tap a page, then tap another, to swap them. Page numbers shown are source page numbers.
+                              Page numbers shown are source page numbers.
                             </p>
                           )}
                         </div>
@@ -659,7 +659,7 @@ export default function PdfPageReorderClient() {
                       >
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-bold uppercase tracking-wide text-foreground">Reverse order</p>
-                          <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Flip every page end-to-end — great for reversed slide decks</p>
+                          <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Flip every page end-to-end</p>
                         </div>
                         <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border opacity-0 group-hover:opacity-40 scale-90">
                           <FlipHorizontal className="h-3.5 w-3.5" />
@@ -723,7 +723,7 @@ export default function PdfPageReorderClient() {
                           </Button>
                         </div>
                         <p className="text-[10px] text-muted-foreground leading-snug">
-                          The moved pages keep their own order. Position 1 puts them at the very front; every other page shifts around them.
+                          Moved pages keep their order; others shift around.
                         </p>
                       </div>
 
@@ -756,7 +756,7 @@ export default function PdfPageReorderClient() {
                           </Button>
                         </div>
                         <p className="text-[10px] text-muted-foreground leading-snug">
-                          The listed pages swap among the positions they occupy — every other page stays where it is. Needs at least two pages.
+                          Listed pages swap positions — others stay.
                         </p>
                       </div>
                     </div>

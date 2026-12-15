@@ -273,7 +273,7 @@ export default function PdfFormFillerClient() {
       });
       setFields(enriched);
       if (vms.length === 0) {
-        setFieldError('This PDF has no fillable form fields. Scanned or image-only forms are not interactive — use the Add Text to PDF tool to type on top of them instead.');
+        setFieldError('No fillable fields — scanned forms are not interactive.');
       }
     } catch (err) {
       setFieldError(err instanceof Error ? err.message : 'Could not read the form fields from this PDF.');
@@ -450,10 +450,10 @@ export default function PdfFormFillerClient() {
       setResultSize(out.length);
       setHasResult(true);
       if (applied === 0) {
-        setError('No values were written — every field was left empty. Type or pick at least one value first.');
+        setError('No values were written — all fields empty.');
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong while filling the form. Try a different PDF.');
+      setError(err instanceof Error ? err.message : 'Could not fill the form — try a different PDF.');
     } finally {
       setIsProcessing(false);
       setProgress(0);
@@ -619,7 +619,7 @@ export default function PdfFormFillerClient() {
                         <div className="flex-1 min-h-[280px]">
                           <PdfPagePreview
                             file={originalFile}
-                            hint={fields.length > 0 ? 'Every fillable field is listed in the settings panel — type or pick a value for each.' : null}
+                            hint={fields.length > 0 ? 'Fields are listed in the settings panel.' : null}
                             ariaLabel="Page preview of the PDF"
                           />
                         </div>
@@ -728,7 +728,7 @@ export default function PdfFormFillerClient() {
                                         placeholder="Or type your own value…"
                                         className="h-8 text-sm"
                                       />
-                                      <p className="text-[10px] text-muted-foreground">This dropdown also accepts typed answers. A typed value replaces the picked one.</p>
+                                      <p className="text-[10px] text-muted-foreground">Typed value replaces the picked one.</p>
                                     </div>
                                   )}
                                   {f.kind === 'optionlist' && (
@@ -752,7 +752,7 @@ export default function PdfFormFillerClient() {
                                     </div>
                                   )}
                                   {(f.kind === 'button' || f.kind === 'signature' || f.kind === 'unknown') && (
-                                    <p className="text-[10px] text-muted-foreground">This field type cannot be filled here — handle it in your PDF reader.</p>
+                                    <p className="text-[10px] text-muted-foreground">Cannot be filled here — use your PDF reader.</p>
                                   )}
                                 </div>
                               );
@@ -770,7 +770,7 @@ export default function PdfFormFillerClient() {
                             />
                             <span>
                               <span className="font-bold">Flatten after filling</span>
-                              <span className="block text-[11px] text-muted-foreground mt-0.5">Bakes your answers into the page so nobody can change them later.</span>
+                              <span className="block text-[11px] text-muted-foreground mt-0.5">Answers are baked into the page.</span>
                             </span>
                           </label>
                         </div>

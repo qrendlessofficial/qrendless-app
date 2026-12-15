@@ -136,7 +136,7 @@ export default function BlankPdfClient() {
     try {
       const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
       if (!sizeValid) {
-        setError('Custom page size must be between 3 and 14400 points on each side.');
+        setError('Page size must be 3–14400 points.');
         setIsProcessing(false);
         setProgress(0);
         return;
@@ -453,7 +453,7 @@ export default function BlankPdfClient() {
                         </div>
                       )}
                       <p className="mt-2.5 text-center text-[11px] text-muted-foreground">
-                        Built inside your browser with pdf-lib — nothing is uploaded, no signup.
+                        Built in your browser with pdf-lib.
                       </p>
                     </div>
                   </div>

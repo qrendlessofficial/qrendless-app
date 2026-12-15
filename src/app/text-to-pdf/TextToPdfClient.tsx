@@ -283,12 +283,12 @@ export default function TextToPdfClient() {
     try {
       const clip = await navigator.clipboard.readText();
       if (!clip) {
-        setError('Your clipboard is empty. Copy some text first, then try again.');
+        setError('Clipboard empty — copy text first.');
         return;
       }
       onTextChange(text && !text.endsWith('\n') ? text + '\n' + clip : text + clip);
     } catch {
-      setError('Your browser blocked clipboard access. Click in the text box and paste with Ctrl+V (Cmd+V on Mac) instead.');
+      setError('Clipboard blocked — paste with Ctrl/Cmd+V.');
     }
   }, [onTextChange, text]);
 
@@ -303,7 +303,7 @@ export default function TextToPdfClient() {
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setError('That text file is larger than 5 MB. Split it into smaller files first.');
+      setError('File over 5 MB — split it first.');
       return;
     }
     try {
@@ -312,7 +312,7 @@ export default function TextToPdfClient() {
       setTxtName(file.name);
       setError(null);
     } catch {
-      setError('Could not read that file. Save it as plain text (.txt) and try again.');
+      setError('Could not read file — use plain .txt.');
     }
   }, [onTextChange]);
 
@@ -428,7 +428,7 @@ export default function TextToPdfClient() {
   const handleCreate = useCallback(async () => {
     if (!text.trim()) return;
     if (text.length > 400000) {
-      setError('That is a lot of text (over 400,000 characters). Split it into smaller parts and create one PDF per part.');
+      setError('Over 400,000 characters — split into smaller parts.');
       return;
     }
     setError(null);
@@ -444,7 +444,7 @@ export default function TextToPdfClient() {
       setResultPages(pages);
       setHasResult(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong while creating the PDF. Try again with a bit less text.');
+      setError(err instanceof Error ? err.message : 'Something went wrong — try less text.');
     } finally {
       setIsProcessing(false);
       setProgress(0);
@@ -632,7 +632,7 @@ export default function TextToPdfClient() {
                   <div className="flex items-start gap-2 rounded-lg bg-muted/60 border border-border/60 px-3 py-2.5">
                     <Shield className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
                     <p className="text-xs text-muted-foreground leading-snug">
-                      100% browser-based — your text is never uploaded. Characters the built-in fonts cannot draw (emoji, Chinese, Arabic) become &quot;?&quot;.
+                      100% browser-based — unsupported characters become &quot;?&quot;.
                     </p>
                   </div>
                   <p className="text-[11px] sm:text-xs text-muted-foreground text-center">
@@ -760,14 +760,14 @@ export default function TextToPdfClient() {
                       </button>
                     }
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
-                    infoText="Your text becomes real, selectable PDF text — wrapped to fit the page size, font, and margins you pick below."
+                    infoText="Real selectable text, wrapped to fit."
                     progress={isProcessing ? progress : null}
                     actionLabel="Create PDF"
                     onAction={handleCreate}
                     isProcessing={isProcessing}
                     actionDisabled={isProcessing || !text.trim()}
                     actionHint={text.trim()
-                      ? `About ${stats.estPages} page${stats.estPages === 1 ? '' : 's'} at the current settings. Unsupported characters become "?".`
+                      ? `About ${stats.estPages} page${stats.estPages === 1 ? '' : 's'} · Unsupported characters become "?".`
                       : 'Type or paste some text first.'}
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto">
@@ -779,7 +779,7 @@ export default function TextToPdfClient() {
                               ? 'Building preview…'
                               : text.length > 200000
                                 ? 'Preview paused for very long text — Create PDF still works.'
-                                : 'Live preview — updates as you change text or settings.'}
+                                : 'Live preview — updates as you type.'}
                             ariaLabel="Live preview of the generated PDF"
                           />
                         </div>

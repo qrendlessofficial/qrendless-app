@@ -480,7 +480,7 @@ export default function PdfHeaderFooterClient() {
   const handleApplyHeaderFooter = useCallback(async () => {
     if (!originalFile) return;
     if (activeSlotCount === 0) {
-      setError('Type text in at least one slot — header or footer, left / center / right.');
+      setError('Type text in at least one slot.');
       return;
     }
     setError(null);
@@ -644,7 +644,7 @@ export default function PdfHeaderFooterClient() {
       setResultIsZip(false);
       setHasResult(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong while adding the header and footer. Try a different PDF.');
+      setError(err instanceof Error ? err.message : 'Could not add header/footer — try a different PDF.');
     } finally {
       setIsProcessing(false);
       setProgress(0);
@@ -745,7 +745,7 @@ export default function PdfHeaderFooterClient() {
       }
       setHasResult(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong while stamping Bates numbers. Try different PDFs.');
+      setError(err instanceof Error ? err.message : 'Could not stamp Bates numbers — try different PDFs.');
     } finally {
       setIsProcessing(false);
       setProgress(0);
@@ -1002,8 +1002,8 @@ export default function PdfHeaderFooterClient() {
                     isProcessing={isProcessing}
                     actionDisabled={actionDisabled}
                     actionHint={isBates
-                      ? (files.length > 1 ? `${files.length} PDFs — the number runs continuously across all files.` : undefined)
-                      : (activeSlotCount > 0 ? `${activeSlotCount} slot${activeSlotCount === 1 ? '' : 's'} will be stamped on every page.` : 'Type text in at least one slot.')}
+                      ? (files.length > 1 ? `${files.length} PDFs — numbers run continuously.` : undefined)
+                      : (activeSlotCount > 0 ? `${activeSlotCount} slot${activeSlotCount === 1 ? '' : 's'} on every page.` : 'Type text in at least one slot.')}
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                         <div className="flex flex-col items-center justify-center flex-1 py-4">
@@ -1031,7 +1031,7 @@ export default function PdfHeaderFooterClient() {
                             </div>
                           </div>
                           <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground text-center max-w-md">
-                            Live preview of page 1 — the exact text, font, size, position, and margin you picked. Slots with text are stamped on every page.
+                            Live preview of page 1.
                           </p>
                         </div>
                       </div>
@@ -1183,7 +1183,7 @@ export default function PdfHeaderFooterClient() {
                               </select>
                             </div>
                           </div>
-                          <p className="text-[11px] text-muted-foreground">Margin keeps the text clear of the page edge so it never gets cut off in print.</p>
+                          <p className="text-[11px] text-muted-foreground">Keeps text clear of the page edge.</p>
 
                           {/* ─── Per-side margins (PDFCraft margins [top, bottom,
                               left, right], default 36 / 36 / 72 / 72 pt) ─── */}
@@ -1225,7 +1225,7 @@ export default function PdfHeaderFooterClient() {
                                     />
                                   </div>
                                 ))}
-                                <p className="col-span-2 text-[10px] text-muted-foreground">PDFCraft default: 36 top, 36 bottom, 72 left, 72 right. Overrides the preset above.</p>
+                                <p className="col-span-2 text-[10px] text-muted-foreground">Default: 36 top/bottom, 72 left/right. Overrides the preset.</p>
                               </div>
                             )}
                           </div>
@@ -1250,7 +1250,7 @@ export default function PdfHeaderFooterClient() {
                               />
                             )}
                             {hfScope !== 'all' && (
-                              <p className="text-[10px] text-muted-foreground mt-1">{'{n}'} counts up across the stamped pages only; {'{total}'} stays the document's page count (PDFCraft behavior).</p>
+                              <p className="text-[10px] text-muted-foreground mt-1">{'{n}'} counts stamped pages; {'{total}'} is all pages.</p>
                             )}
                           </div>
 
@@ -1265,7 +1265,7 @@ export default function PdfHeaderFooterClient() {
                               onChange={(e) => setStartNumber(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
                               className="h-9 text-sm"
                             />
-                            <p className="text-[11px] text-muted-foreground mt-1">The first stamped page shows this number in {'{n}'}.</p>
+                            <p className="text-[11px] text-muted-foreground mt-1">First stamped page shows this number in {'{n}'}.</p>
                           </div>
 
                           {/* ─── Date format for {date} (PDFCraft date tokens) ─── */}
@@ -1308,7 +1308,7 @@ export default function PdfHeaderFooterClient() {
                                 <span className={`keep-rounded inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${shrinkPage ? 'translate-x-5' : 'translate-x-1'}`} />
                               </button>
                             </div>
-                            <p className="text-[11px] text-muted-foreground mt-1">Scales the page content down into the band the header and footer leave free, so they never cover it (Acrobat's appearance option).</p>
+                            <p className="text-[11px] text-muted-foreground mt-1">Shrinks page content so headers never cover it.</p>
                           </div>
                         </div>
 

@@ -1951,7 +1951,7 @@ export default function PdfToHtmlClient() {
                         {/* PDFCraft parity options (create.export-html) */}
                         <div className="border-b border-border/70 py-4 bg-primary/5">
                           <p className="text-sm font-bold uppercase tracking-wide text-primary">Styling</p>
-                          <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Rich keeps the stylesheet; simple writes headings, paragraphs and tables with no CSS.</p>
+                          <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Rich keeps CSS; simple is plain HTML.</p>
                           <div className="flex flex-wrap gap-2">
                             <button
                               type="button"
@@ -1977,7 +1977,7 @@ export default function PdfToHtmlClient() {
                         </div>
                         <div className="border-b border-border/70 py-4 bg-primary/5">
                           <p className="text-sm font-bold uppercase tracking-wide text-primary">Headings</p>
-                          <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Lines set noticeably larger than the body text become h1 or h2 headings.</p>
+                          <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Larger-than-body lines become h1/h2 headings.</p>
                           <div className="flex flex-wrap gap-2">
                             <button
                               type="button"
@@ -2003,7 +2003,7 @@ export default function PdfToHtmlClient() {
                         </div>
                         <div className="border-b border-border/70 py-4 bg-primary/5">
                           <p className="text-sm font-bold uppercase tracking-wide text-primary">Bold and italic</p>
-                          <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Words set in a bold or italic font keep their style as strong or em.</p>
+                          <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Bold/italic words keep their style.</p>
                           <div className="flex flex-wrap gap-2">
                             <button
                               type="button"
@@ -2029,7 +2029,7 @@ export default function PdfToHtmlClient() {
                         </div>
                         <div className="border-b border-border/70 py-4 bg-primary/5">
                           <p className="text-sm font-bold uppercase tracking-wide text-primary">Tables</p>
-                          <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Grids of aligned text that the page rules draw become real table elements.</p>
+                          <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Aligned text grids become table elements.</p>
                           <div className="flex flex-wrap gap-2">
                             <button
                               type="button"
@@ -2055,7 +2055,7 @@ export default function PdfToHtmlClient() {
                         </div>
                         <div className="border-b border-border/70 py-4 bg-primary/5">
                           <p className="text-sm font-bold uppercase tracking-wide text-primary">Images</p>
-                          <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Pictures in the PDF are embedded inline as data URIs (up to 1000 per file).</p>
+                          <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Images embedded inline as data URIs (max 1000).</p>
                           <div className="flex flex-wrap gap-2">
                             <button
                               type="button"
@@ -2085,7 +2085,7 @@ export default function PdfToHtmlClient() {
                     onAction={handleConvert}
                     isProcessing={isProcessing}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : '100% browser-based · No upload to server'}
+                    actionHint={isProcessing && progressLabel ? progressLabel : pageCount ? `${pageCount} page${pageCount === 1 ? '' : 's'}` : undefined}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">

@@ -147,7 +147,7 @@ export default function PdfToTextClient() {
       return;
     }
     if (!f.name.toLowerCase().endsWith('.pdf')) {
-      setError('That file is not a PDF. Choose a file that ends with .pdf.');
+      setError('Not a PDF — choose a .pdf file.');
       return;
     }
     try {
@@ -161,7 +161,7 @@ export default function PdfToTextClient() {
       setPageCount(doc.numPages);
       setResult(null);
     } catch {
-      setError('This PDF could not be opened. It may be damaged or password-protected. Try a different copy.');
+      setError('Could not open PDF — damaged or password-protected.');
       setFile(null);
       setPageCount(0);
     }
@@ -242,7 +242,7 @@ export default function PdfToTextClient() {
       const words = out.length === 0 ? 0 : out.replace(/\s+/g, ' ').trim().split(' ').filter((w) => w.length > 0).length;
 
       if (out.length === 0) {
-        setError('No text found. This looks like a scanned PDF — use the PDF OCR tool first to add a text layer, then extract again.');
+        setError('No text found — scanned PDF. Use OCR first.');
         setIsProcessing(false);
         setProgress(0);
         return;
@@ -408,7 +408,7 @@ export default function PdfToTextClient() {
                   <PdfToolWorkspace
                     title="Extract Text from PDF"
                     icon={<Type className="h-5 w-5" />}
-                    infoText="Extraction runs in your browser with pdf.js. The PDF is never uploaded, stored, or tracked."
+                    infoText="Runs in your browser — the PDF is never uploaded."
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     progress={isProcessing ? progress : null}
                     actionLabel="Extract Text"
@@ -418,7 +418,7 @@ export default function PdfToTextClient() {
                     actionHint={
                       !file
                         ? 'Select a PDF to start.'
-                        : `Ready: ${pageCount} page${pageCount === 1 ? '' : 's'} · text will be extracted in order`
+                        : `${pageCount} page${pageCount === 1 ? '' : 's'} ready`
                     }
                     leftPane={
                       file ? (
@@ -448,7 +448,7 @@ export default function PdfToTextClient() {
                             <div className="flex items-start gap-2 rounded border border-border/60 bg-card p-3">
                               <Shield className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                                Your PDF stays on your device. Extraction happens inside this browser tab with pdf.js.
+                                Your PDF stays on your device.
                               </p>
                             </div>
                           </div>

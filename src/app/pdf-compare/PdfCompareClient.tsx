@@ -510,7 +510,7 @@ export default function PdfCompareClient() {
       setNumPagesA(pdf.numPages);
       try { await pdf.cleanup(); } catch { /* ignore */ }
     } catch {
-      setError('Could not read the original PDF. It may be damaged or password-protected.');
+      setError('Could not read PDF — damaged or password-protected.');
       setFileA(null);
       setNumPagesA(null);
     } finally {
@@ -554,7 +554,7 @@ export default function PdfCompareClient() {
       setNumPagesB(pdf.numPages);
       try { await pdf.cleanup(); } catch { /* ignore */ }
     } catch {
-      setError('Could not read the modified PDF. It may be damaged or password-protected.');
+      setError('Could not read PDF — damaged or password-protected.');
       setFileB(null);
       setNumPagesB(null);
     } finally {
@@ -741,7 +741,7 @@ export default function PdfCompareClient() {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (/encrypted|password/i.test(message)) {
-        setError('One of the PDFs looks password-protected. Remove the password in your PDF reader first, then try again.');
+        setError('Password-protected PDF — remove the password first.');
       } else {
         setError(`Could not compare those PDFs: ${message}`);
       }
@@ -888,7 +888,7 @@ export default function PdfCompareClient() {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (/encrypted|password/i.test(message)) {
-        setError('One of the PDFs looks password-protected. Remove the password in your PDF reader first, then try again.');
+        setError('Password-protected PDF — remove the password first.');
       } else {
         setError(`Could not compare those PDFs: ${message}`);
       }
@@ -1193,7 +1193,7 @@ export default function PdfCompareClient() {
                           )}
                           {visualPreview && (
                             <div>
-                              <p className="text-[10px] font-bold text-foreground uppercase tracking-wider mb-2">First difference — page {visualPreview.page} (boxes drawn on the modified copy)</p>
+                              <p className="text-[10px] font-bold text-foreground uppercase tracking-wider mb-2">First difference — page {visualPreview.page}</p>
                               <div className="grid grid-cols-2 gap-3">
                                 <figure className="text-center">
                                   <img src={visualPreview.urlA} alt={`Original page ${visualPreview.page}`} className="w-full border border-border/40 bg-white" />
@@ -1424,7 +1424,7 @@ export default function PdfCompareClient() {
                               style={{ maxWidth: '100%', maxHeight: '100%' }}
                             />
                             {!fileA && (
-                              <span className="absolute inset-0 flex items-center justify-center text-[10px] text-muted-foreground text-center px-3">Load the original PDF to preview its first page</span>
+                              <span className="absolute inset-0 flex items-center justify-center text-[10px] text-muted-foreground text-center px-3">Load the original PDF</span>
                             )}
                           </div>
                           <div className="relative bg-muted/60 dark:bg-slate-800 border border-border/40 flex items-center justify-center p-2 overflow-hidden" style={{ aspectRatio: '1/1.414' }}>
@@ -1435,7 +1435,7 @@ export default function PdfCompareClient() {
                               style={{ maxWidth: '100%', maxHeight: '100%' }}
                             />
                             {!fileB && (
-                              <span className="absolute inset-0 flex items-center justify-center text-[10px] text-muted-foreground text-center px-3">Load the modified PDF to preview its first page</span>
+                              <span className="absolute inset-0 flex items-center justify-center text-[10px] text-muted-foreground text-center px-3">Load the modified PDF</span>
                             )}
                           </div>
                         </div>
@@ -1488,17 +1488,14 @@ export default function PdfCompareClient() {
                           ) : (
                             <p className="text-[11px] text-muted-foreground mt-1">
                               {compareMode === 'text'
-                                ? 'Only these pages of both PDFs are compared. Leave empty for every page.'
-                                : 'Pages are compared one by one, original against modified, at 72 DPI.'}
+                                ? 'Leave empty for every page.'
+                                : 'Compared one by one at 72 DPI.'}
                             </p>
                           )}
                         </div>
                         {/* Summary placeholder */}
                         <div className="border-b border-border/70 py-4">
                           <p className="text-sm font-bold uppercase tracking-wide text-foreground mb-1.5">Diff summary</p>
-                          <p className="text-xs text-muted-foreground leading-snug">
-                            Click "Compare PDFs" below to extract text from both PDFs and run the LCS line diff. The summary (added, removed, unchanged counts) will appear here.
-                          </p>
                         </div>
                         {/* Swap files button */}
                         <div className="border-b border-border/70 py-4">
@@ -1546,7 +1543,7 @@ export default function PdfCompareClient() {
                     onAction={handleCompare}
                     isProcessing={isProcessing}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : 'Compares text content only — visual layout and images are not diffed'}
+                    actionHint={isProcessing && progressLabel ? progressLabel : 'Compares text content only'}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">

@@ -857,7 +857,7 @@ export default function PdfWatermarkClient() {
       if (doc.isEncrypted) throw new Error('PDF is encrypted — password required');
       setNumPages(doc.getPageCount());
     } catch {
-      setError('Could not read that PDF. It may be damaged or password-protected.');
+      setError('Could not read that PDF — damaged or password-protected.');
       setPdfFile(null);
       setNumPages(null);
     } finally {
@@ -980,7 +980,7 @@ export default function PdfWatermarkClient() {
       return;
     }
     if (file.size > 20 * 1024 * 1024) {
-      setLogoError('That image is larger than 20 MB. Please pick a smaller logo.');
+      setLogoError('Image too large — pick a logo under 20 MB.');
       return;
     }
     setLogoBusy(true);
@@ -1028,7 +1028,7 @@ export default function PdfWatermarkClient() {
       }
       clearResult();
     } catch {
-      setLogoError('Could not read that image. Try a PNG or JPG logo.');
+      setLogoError('Could not read that image — try a PNG or JPG.');
     } finally {
       setLogoBusy(false);
     }
@@ -1301,7 +1301,7 @@ export default function PdfWatermarkClient() {
       const rawText = wmText.slice(0, 200); // hard cap to keep file small
       const text = isStandardFont ? sanitizeWinAnsi(rawText) : rawText;
       if (text.length === 0) {
-        setError('The watermark text cannot be drawn with the selected standard PDF font after removing unsupported characters. Please use letters, numbers, or common punctuation.');
+        setError('Text unsupported by this font — use letters, numbers, or punctuation.');
         setIsProcessing(false);
         setProgress(0);
         setProgressLabel('');
@@ -1387,7 +1387,7 @@ export default function PdfWatermarkClient() {
       // disabled until at least one chip exists, but we still guard.
       const scope = pageScope === 'custom' ? buildWmScope(wmRanges, pages.length) : null;
       if (scope && scope.size === 0) {
-        setError('Add at least one page range first — set From and To, then tap Add.');
+        setError('Add a page range first.');
         setIsProcessing(false);
         setProgress(0);
         setProgressLabel('');
@@ -1657,7 +1657,7 @@ export default function PdfWatermarkClient() {
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong while adding the watermark. Please try again.';
       if (/encrypted|password/i.test(message)) {
-        setError('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+        setError('PDF is password-protected — remove the password first.');
       } else {
         setError(`Could not add watermark to that PDF: ${message}`);
       }
@@ -1728,7 +1728,7 @@ export default function PdfWatermarkClient() {
       // range chips, re-clamped against the REAL loaded page count).
       const scope = pageScope === 'custom' ? buildWmScope(wmRanges, pages.length) : null;
       if (scope && scope.size === 0) {
-        setError('Add at least one page range first — set From and To, then tap Add.');
+        setError('Add a page range first.');
         setIsProcessing(false);
         setProgress(0);
         setProgressLabel('');
@@ -1864,7 +1864,7 @@ export default function PdfWatermarkClient() {
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong while adding the logo watermark. Please try again.';
       if (/encrypted|password/i.test(message)) {
-        setError('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+        setError('PDF is password-protected — remove the password first.');
       } else {
         setError(`Could not add the logo watermark to that PDF: ${message}`);
       }
@@ -1978,7 +1978,7 @@ export default function PdfWatermarkClient() {
                       </div>
                       {symbolsStripped && (
                         <div className="rounded-md border border-amber-300/60 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
-                          Some characters in your watermark text (emoji, symbols like ★, or non-Latin letters) cannot be drawn with the selected standard PDF font and were removed. The watermark was applied with the supported characters — pick a premium font for wider character support.
+                          Some characters were removed — unsupported by the selected standard PDF font.
                         </div>
                       )}
                       <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
@@ -2266,7 +2266,7 @@ export default function PdfWatermarkClient() {
                               In custom range mode that section also says whether
                               THIS page is stamped. */}
                           <p className="mt-2.5 text-center text-[10px] text-muted-foreground/80 leading-snug">
-                            Drag the watermark to move it · scroll or pinch its frame to resize · click the page to jump it there. Flip through any page with the Page controls in the settings panel.
+                            1 point = 1/72 inch
                           </p>
                         </div>
                       </div>
@@ -2486,7 +2486,7 @@ export default function PdfWatermarkClient() {
                               </div>
                               {wmRanges.length === 0 ? (
                                 <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
-                                  Add a page range — e.g. 1 to 3. Only those pages get the stamp.
+                                  No ranges yet.
                                 </p>
                               ) : (
                                 <div className="mt-2">
@@ -2520,9 +2520,6 @@ export default function PdfWatermarkClient() {
                                       </span>
                                     ))}
                                   </div>
-                                  <p className="mt-1.5 text-[10px] text-muted-foreground leading-snug">
-                                    The preview badge under the page shows whether it gets the stamp.
-                                  </p>
                                 </div>
                               )}
                             </div>
@@ -2596,7 +2593,6 @@ export default function PdfWatermarkClient() {
                               })}
                             </div>
                           </div>
-                          <p className="mt-2 text-[10px] text-muted-foreground leading-snug">Type your text, tap a look — tweak anything afterwards; the highlight clears once you customize.</p>
                         </div>
 
                         {/* ─── PREMIUM FONT PICKER (same-to-same with Add Text) ───
@@ -3005,15 +3001,13 @@ export default function PdfWatermarkClient() {
                               </div>
                               <p className="mt-1 text-[10px] text-muted-foreground leading-snug">
                                 {mosaic
-                                  ? 'Repeats the watermark across the whole page — position is ignored.'
-                                  : 'Repeat the watermark all over the page.'}
+                                  ? 'Tiled across the page — position ignored.'
+                                  : 'Single stamp — position applies.'}
                               </p>
                               <p className="mt-1 text-[10px] leading-snug" aria-live="polite">
                                 {customPos && !mosaic ? (
-                                  <span className="font-semibold text-primary">Custom — drag the watermark in the preview to fine-tune, or tap a zone to snap back.</span>
-                                ) : (
-                                  <span className="text-muted-foreground">Drag the watermark in the preview to place it anywhere.</span>
-                                )}
+                                  <span className="font-semibold text-primary">Custom — drag in the preview to fine-tune.</span>
+                                ) : null}
                               </p>
                             </div>
                           </div>
@@ -3080,8 +3074,8 @@ export default function PdfWatermarkClient() {
                           </div>
                           <p className="text-[10px] text-muted-foreground leading-snug">
                             {behindPage
-                              ? 'The stamp is drawn UNDER the page text and images — like a watermark printed on the paper first.'
-                              : 'Off: the stamp is drawn on top of the page content.'}
+                              ? 'Drawn under page text and images.'
+                              : 'Off — drawn on top of page content.'}
                           </p>
                         </div>
 
@@ -3092,7 +3086,11 @@ export default function PdfWatermarkClient() {
                     isProcessing={isProcessing}
                     actionDisabled={!numPages || (wmMode === 'text' ? !wmText.trim() : !logo) || pageScopeInvalid}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : 'The live preview reflects every setting in real time — drag the watermark to place it, and flip pages under the preview to check each page before you stamp.'}
+                    actionHint={isProcessing && progressLabel
+                      ? progressLabel
+                      : numPages && pdfFile
+                        ? `${numPages} page${numPages === 1 ? '' : 's'} · ${formatBytes(pdfFile.size)}`
+                        : 'Reading PDF…'}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">

@@ -1090,7 +1090,7 @@ export default function PdfLinksClient() {
       }
       await task.destroy();
       if (newLinks.length === 0) {
-        setError('No web addresses were found in the text. Nothing was queued.');
+        setError('No web addresses found in the text.');
       } else {
         setLinks((prev) => [...prev, ...newLinks]);
         setAutoLinkFound(newLinks.length);
@@ -1297,7 +1297,7 @@ export default function PdfLinksClient() {
                     actionHint={
                       mode === 'add'
                         ? selectedLink
-                          ? 'Editing the selected link — drag it, resize it, or change its target.'
+                          ? 'Editing the selected link.'
                           : `${links.length} link${links.length === 1 ? '' : 's'} ready to add.`
                         : removeAll
                           ? `All ${totalLinks} links on every page will be removed.`
@@ -1842,7 +1842,7 @@ export default function PdfLinksClient() {
                               </div>
                               {links.length === 0 ? (
                                 <p className="text-[11px] text-muted-foreground">
-                                  Nothing yet. Click text on the page and type a link.
+                                  Nothing yet.
                                 </p>
                               ) : (
                                 <div className="max-h-52 overflow-y-auto rounded border border-border/60 bg-card divide-y divide-border/60">
@@ -1883,7 +1883,7 @@ export default function PdfLinksClient() {
                                 </div>
                               )}
                               {linksOnPageCount > 0 && (
-                                <p className="mt-1 text-[10px] text-muted-foreground">{linksOnPageCount} on this page — click a box to edit it.</p>
+                                <p className="mt-1 text-[10px] text-muted-foreground">{linksOnPageCount} on this page.</p>
                               )}
                             </div>
                           </>
@@ -1915,7 +1915,7 @@ export default function PdfLinksClient() {
                                     <div className="flex items-start gap-2 rounded border border-border/60 bg-muted/40 p-3">
                                       <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
                                       <p className="text-[11px] text-muted-foreground leading-relaxed">
-                                        Good news — this PDF has no links to remove. Switch to &quot;Add a link&quot; to add new ones.
+                                        No links found in this PDF.
                                       </p>
                                     </div>
                                   ) : (
@@ -1999,7 +1999,7 @@ export default function PdfLinksClient() {
                               <div className="flex items-start gap-2 rounded border border-amber-500/40 bg-amber-500/5 p-3">
                                 <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                                 <p className="text-[11px] text-muted-foreground leading-relaxed">
-                                  Only link annotations are removed. Comments, highlights, and form fields stay untouched.
+                                  Only link annotations are removed.
                                 </p>
                               </div>
                             </div>

@@ -409,7 +409,7 @@ export default function PdfViewerClient() {
         const errName = (err as { name?: string })?.name ?? '';
         if (errName === 'RenderingCancelledException' || errName === 'AbortException') return;
         if (!cancelled && seq === renderSeqRef.current) {
-          setRenderError('This page could not be rendered. The PDF may be damaged or use unsupported features — try another page.');
+          setRenderError('Page could not render — try another page.');
         }
       } finally {
         if (!cancelled && seq === renderSeqRef.current) setIsRendering(false);
@@ -507,7 +507,7 @@ export default function PdfViewerClient() {
           // Surface real scan failures — never fail silently.
           if (seq === scanSeqRef.current) {
             setScanProgress(null);
-            setSearchError('Search stopped early — this PDF may be damaged or contain unreadable text.');
+            setSearchError('Search stopped early — PDF may be damaged.');
           }
         }
       })();
@@ -872,7 +872,7 @@ export default function PdfViewerClient() {
                                   ? 'Searching pages…'
                                   : searchError
                                     ? 'Search could not finish on this file.'
-                                    : 'No matches found. Scanned PDFs without a text layer cannot be searched.'}
+                                    : 'No matches — scanned PDFs cannot be searched.'}
                               </p>
                             ) : (
                               <ul className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
@@ -1066,7 +1066,7 @@ export default function PdfViewerClient() {
                               Only remap near-black text
                             </label>
                           )}
-                          <p className="mt-1 text-[10px] text-muted-foreground leading-snug">Changes how the page is displayed for easier reading. Your file is never modified.</p>
+                          <p className="mt-1 text-[10px] text-muted-foreground leading-snug">Display only — your file is never modified.</p>
                         </div>
 
                         {/* ── 6 · PAGE THUMBNAILS (tap to jump) ── */}
@@ -1116,7 +1116,7 @@ export default function PdfViewerClient() {
                     }
                     actionLabel="Download a copy"
                     onAction={handleDownload}
-                    actionHint="The viewer never changes your PDF — this saves the original file, untouched."
+                    actionHint="Saves the original file, untouched."
                   />
                 </div>
               </div>

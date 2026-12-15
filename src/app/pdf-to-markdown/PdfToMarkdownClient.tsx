@@ -1512,7 +1512,7 @@ export default function PdfToMarkdownClient() {
       if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
       copiedTimerRef.current = setTimeout(() => setCopied(false), 2000);
     } catch {
-      setError('Could not copy to clipboard. Your browser may have blocked it. You can still download the .md file.');
+      setError('Copy blocked — download the .md file.');
     }
   }, [fullMarkdown]);
 
@@ -1896,7 +1896,7 @@ export default function PdfToMarkdownClient() {
                         </button>
                         <div className="border-b border-border/70 py-4 bg-primary/5">
                           <p className="text-sm font-bold uppercase tracking-wide text-primary">Headings</p>
-                          <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Lines set noticeably larger than the body text become # or ## headings (PDFCraft size thresholds).</p>
+                          <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Larger-than-body lines become # or ## headings.</p>
                           <div className="flex flex-wrap gap-2">
                             <button
                               type="button"
@@ -1922,7 +1922,7 @@ export default function PdfToMarkdownClient() {
                         </div>
                         <div className="border-b border-border/70 py-4 bg-primary/5">
                           <p className="text-sm font-bold uppercase tracking-wide text-primary">Bold and italic</p>
-                          <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Words set in a bold or italic font keep their style as ** or * markers.</p>
+                          <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Bold/italic words keep ** or * markers.</p>
                           <div className="flex flex-wrap gap-2">
                             <button
                               type="button"
@@ -1948,7 +1948,7 @@ export default function PdfToMarkdownClient() {
                         </div>
                         <div className="border-b border-border/70 py-4 bg-primary/5">
                           <p className="text-sm font-bold uppercase tracking-wide text-primary">Tables</p>
-                          <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Grids of aligned text that the page rules draw become GitHub pipe tables.</p>
+                          <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Aligned text grids become pipe tables.</p>
                           <div className="flex flex-wrap gap-2">
                             <button
                               type="button"
@@ -1974,7 +1974,7 @@ export default function PdfToMarkdownClient() {
                         </div>
                         <div className="border-b border-border/70 py-4 bg-primary/5">
                           <p className="text-sm font-bold uppercase tracking-wide text-primary">Escape markup</p>
-                          <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Characters Markdown would read as markup (backticks, asterisks, brackets) are escaped.</p>
+                          <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Markup characters are escaped.</p>
                           <div className="flex flex-wrap gap-2">
                             <button
                               type="button"
@@ -2000,7 +2000,7 @@ export default function PdfToMarkdownClient() {
                         </div>
                         <div className="border-b border-border/70 py-4 bg-primary/5">
                           <p className="text-sm font-bold uppercase tracking-wide text-primary">Page separator</p>
-                          <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Each page starts with a Page N heading, or with a --- rule between pages (PDFCraft style).</p>
+                          <p className="mt-0.5 mb-2 text-xs text-muted-foreground leading-snug">Each page starts with a Page N heading.</p>
                           <div className="flex flex-wrap gap-2">
                             <button
                               type="button"
@@ -2030,7 +2030,7 @@ export default function PdfToMarkdownClient() {
                     onAction={handleConvert}
                     isProcessing={isProcessing}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : '100% browser-based · No upload to server'}
+                    actionHint={isProcessing && progressLabel ? progressLabel : pageCount ? `${pageCount} page${pageCount === 1 ? '' : 's'}` : undefined}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">

@@ -1232,7 +1232,7 @@ export default function PdfOrganizerClient() {
                               Render next {Math.min(THUMB_BATCH, Math.max(0, pages.length - thumbLimit - tailInsertedCount))} thumbnails
                             </button>
                             <span className="text-[10px] sm:text-xs text-muted-foreground leading-snug text-center">
-                              All {pages.length} pages are in the document — thumbnails render in batches to keep big PDFs fast. Nothing is cut from the output.
+                              All {pages.length} pages in the document.
                             </span>
                           </div>
                         )}
@@ -1254,7 +1254,7 @@ export default function PdfOrganizerClient() {
                         >
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-bold uppercase tracking-wide text-primary">Total pages</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">All pages in the source PDF (drag to reorder)</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Pages in the source PDF</p>
                           </div>
                           <div className="flex items-center gap-3">
                             <span className="text-base font-bold text-foreground tabular-nums">{pages.filter((p) => !p.inserted).length}</span>
@@ -1333,7 +1333,7 @@ export default function PdfOrganizerClient() {
                             {isInsertingFile ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileInput className="h-3.5 w-3.5" />} Insert from file
                           </Button>
                           <p className="text-[10px] sm:text-xs text-muted-foreground leading-snug">
-                            Pick a PDF — its pages are added where you drop the card in the sequence. Use the file button on any card to insert the new PDF right after that page.
+                            Pages are inserted after the selected card.
                           </p>
                         </div>
                         {/* Blank page size — PDFCraft insert_blank defaults to the neighbouring page */}
@@ -1350,7 +1350,7 @@ export default function PdfOrganizerClient() {
                             </Label>
                           </div>
                           <p className="text-[10px] text-muted-foreground leading-snug">
-                            On (default): a new blank page uses the neighbouring page&apos;s size, like PDFCraft&apos;s Insert blank page. Off: blank pages are A4 portrait.
+                            On: match previous page&apos;s size. Off: A4 portrait.
                           </p>
                         </div>
                         {/* Quick selection actions — PDFCraft organize select (odd/even) + delete */}
@@ -1389,7 +1389,7 @@ export default function PdfOrganizerClient() {
                             </Button>
                           </div>
                           <p className="text-[10px] text-muted-foreground leading-snug">
-                            Marks pages 1, 3, 5 … or 2, 4, 6 … for deletion by their current position. Undo any card one by one, or undo all marks here.
+                            Marks odd (1, 3, 5 …) or even (2, 4, 6 …) pages.
                           </p>
                         </div>
                         {/* Reset all changes — outline action */}
@@ -1410,7 +1410,7 @@ export default function PdfOrganizerClient() {
                     isProcessing={isProcessing}
                     actionDisabled={pages.filter((p) => !p.deleted).length === 0}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : `${originalFile.name} · ${formatBytes(originalSize)} · ${keptOutputPages} page${keptOutputPages === 1 ? '' : 's'} kept · Drag thumbnails to reorder. Click X to delete. Click rotate to turn a page 90°.`}
+                    actionHint={isProcessing && progressLabel ? progressLabel : `${originalFile.name} · ${formatBytes(originalSize)} · ${keptOutputPages} page${keptOutputPages === 1 ? '' : 's'} kept`}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">

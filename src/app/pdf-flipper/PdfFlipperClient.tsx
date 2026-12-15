@@ -301,7 +301,7 @@ export default function PdfFlipperClient() {
       if (f && (f.h || f.v)) targetPages.push(i);
     }
     if (targetPages.length === 0) {
-      setError('Pick a flip first: click H or V on a thumbnail, or use a "Flip All" button.');
+      setError('No flip picked — use "Flip All" or H / V on a thumbnail.');
       return;
     }
     setError(null);
@@ -631,7 +631,7 @@ export default function PdfFlipperClient() {
                         >
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-bold uppercase tracking-wide text-primary">{flippedCount > 0 ? `${flippedCount} page${flippedCount === 1 ? '' : 's'} queued` : 'No pages queued'}</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug tabular-nums">{numPages ?? '—'} page{(numPages ?? 0) === 1 ? '' : 's'} in this PDF · tap H or V on a thumbnail</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug tabular-nums">{numPages ?? '—'} page{(numPages ?? 0) === 1 ? '' : 's'} in this PDF</p>
                           </div>
                           <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border bg-primary border-primary text-primary-foreground scale-100">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
@@ -643,7 +643,7 @@ export default function PdfFlipperClient() {
                           <div className="flex items-center justify-between gap-3">
                             <div className="min-w-0">
                               <p className="text-sm font-bold uppercase tracking-wide text-foreground">Flip all pages</p>
-                              <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Mirrors every page. Click again to undo the flip</p>
+                              <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Mirrors every page</p>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
                               <button
@@ -675,7 +675,7 @@ export default function PdfFlipperClient() {
                           {/* Live status line */}
                           <p className="mt-2 text-xs tabular-nums" role="status" aria-live="polite">
                             {flippedCount === 0 ? (
-                              <span className="text-muted-foreground">No flips yet — tap H or V above</span>
+                              <span className="text-muted-foreground">No flips yet</span>
                             ) : allH && !allV ? (
                               <span className="font-bold text-primary">Every page mirrored horizontally</span>
                             ) : allV && !allH ? (
@@ -707,7 +707,7 @@ export default function PdfFlipperClient() {
                     isProcessing={isProcessing}
                     actionDisabled={!numPages || flippedCount === 0}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : 'Tap Flip All for every page, or H / V on a thumbnail for one page. Then click Flip PDF to save.'}
+                    actionHint={isProcessing && progressLabel ? progressLabel : `${flippedCount} of ${numPages ?? '—'} page${(numPages ?? 0) === 1 ? '' : 's'} flipped`}
                   />
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">

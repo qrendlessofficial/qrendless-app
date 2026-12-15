@@ -110,12 +110,12 @@ const MIN_FIELD_PTS = 8;
 const FIELD_TYPES: FieldType[] = ['text', 'checkbox', 'dropdown', 'radio', 'listbox', 'button'];
 
 const FIELD_META: Record<FieldType, { label: string; prefix: string; icon: LucideIcon; hint: string; borderCls: string; chipCls: string; dragCls: string }> = {
-  text: { label: 'Text field', prefix: 'TextField', icon: Type, hint: 'Drag on the page to draw a text box people can type in. Font size adjusts automatically.', borderCls: 'border-sky-500', chipCls: 'bg-sky-600', dragCls: 'bg-sky-400/20' },
-  checkbox: { label: 'Checkbox', prefix: 'Checkbox', icon: CheckSquare, hint: 'Drag to draw a tick box. People click it later in their PDF reader to check or uncheck it.', borderCls: 'border-emerald-500', chipCls: 'bg-emerald-600', dragCls: 'bg-emerald-400/20' },
-  dropdown: { label: 'Dropdown', prefix: 'Dropdown', icon: ChevronDown, hint: 'Drag to draw the dropdown box, then type its choices one per line in the Fields list.', borderCls: 'border-amber-500', chipCls: 'bg-amber-600', dragCls: 'bg-amber-400/20' },
-  radio: { label: 'Radio group', prefix: 'RadioGroup', icon: CircleDot, hint: 'Draw one box per choice. Boxes with the same group name work together — pick one.', borderCls: 'border-violet-500', chipCls: 'bg-violet-600', dragCls: 'bg-violet-400/20' },
-  listbox: { label: 'List box', prefix: 'ListBox', icon: ListOrdered, hint: 'Drag to draw the list box, then type its choices one per line in the Fields list. Users can pick one or several.', borderCls: 'border-teal-500', chipCls: 'bg-teal-600', dragCls: 'bg-teal-400/20' },
-  button: { label: 'Push button', prefix: 'Button', icon: MousePointerClick, hint: 'Drag to draw a push button, then type its label in the Fields list.', borderCls: 'border-rose-500', chipCls: 'bg-rose-600', dragCls: 'bg-rose-400/20' },
+  text: { label: 'Text field', prefix: 'TextField', icon: Type, hint: 'Drag to draw a text box — font size adjusts.', borderCls: 'border-sky-500', chipCls: 'bg-sky-600', dragCls: 'bg-sky-400/20' },
+  checkbox: { label: 'Checkbox', prefix: 'Checkbox', icon: CheckSquare, hint: 'Drag to draw a tick box.', borderCls: 'border-emerald-500', chipCls: 'bg-emerald-600', dragCls: 'bg-emerald-400/20' },
+  dropdown: { label: 'Dropdown', prefix: 'Dropdown', icon: ChevronDown, hint: 'Drag the box, then type choices one per line.', borderCls: 'border-amber-500', chipCls: 'bg-amber-600', dragCls: 'bg-amber-400/20' },
+  radio: { label: 'Radio group', prefix: 'RadioGroup', icon: CircleDot, hint: 'Draw one box per choice, sharing a group name.', borderCls: 'border-violet-500', chipCls: 'bg-violet-600', dragCls: 'bg-violet-400/20' },
+  listbox: { label: 'List box', prefix: 'ListBox', icon: ListOrdered, hint: 'Drag the box, then type choices one per line.', borderCls: 'border-teal-500', chipCls: 'bg-teal-600', dragCls: 'bg-teal-400/20' },
+  button: { label: 'Push button', prefix: 'Button', icon: MousePointerClick, hint: 'Drag the button, then type its label.', borderCls: 'border-rose-500', chipCls: 'bg-rose-600', dragCls: 'bg-rose-400/20' },
 };
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -1003,10 +1003,10 @@ export default function PdfFormMakerClient() {
                     actionDisabled={actionDisabled}
                     actionHint={
                       fields.length > 0
-                        ? `${fields.length} field${fields.length === 1 ? '' : 's'} on ${pagesWithFields} page${pagesWithFields === 1 ? '' : 's'} will become fillable.`
-                        : 'Pick a field type, then drag on the page to add your first field.'
+                        ? `${fields.length} field${fields.length === 1 ? '' : 's'} on ${pagesWithFields} page${pagesWithFields === 1 ? '' : 's'}`
+                        : 'No fields yet.'
                     }
-                    infoText="Pick a field type, then drag on the page preview. Every field becomes a real fillable box in any PDF reader — nothing is uploaded."
+                    infoText="Real fillable boxes — nothing is uploaded."
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0">
                         {/* Per-page field actions (page changer + zoom live in the sidebar) */}
@@ -1102,7 +1102,7 @@ export default function PdfFormMakerClient() {
                         {/* Field type */}
                         <div className="py-4 border-b border-border/70">
                           <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Field type</div>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Pick a type, then drag on the page to place it.</p>
+                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Pick a type, then drag on the page.</p>
                           <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Field type">
                             {FIELD_TYPES.map((t) => {
                               const meta = FIELD_META[t];
@@ -1140,7 +1140,7 @@ export default function PdfFormMakerClient() {
                                 className="mt-1.5 h-9 text-sm"
                               />
                               <p className="text-[11px] text-muted-foreground mt-1">
-                                Draw one box per choice. Boxes with the same group name work together — pick one. Each box gets a value like Choice 1, Choice 2.
+                                One box per choice — same group name works together.
                               </p>
                             </div>
                           )}
@@ -1149,7 +1149,7 @@ export default function PdfFormMakerClient() {
                         {/* Appearance */}
                         <div className="py-4 border-b border-border/70">
                           <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Field appearance</div>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Border and fill colors for every field you create.</p>
+                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Border and fill colors for new fields.</p>
                           <div className="grid grid-cols-2 gap-2">
                             <label className="block">
                               <span className="text-[11px] font-semibold text-muted-foreground">Border color</span>
@@ -1177,7 +1177,7 @@ export default function PdfFormMakerClient() {
                         {/* Text field table (PDFCraft form_add_field_table) */}
                         <div className="py-4 border-b border-border/70">
                           <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Text field table</div>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Adds a grid of text fields on the page you are viewing.</p>
+                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Adds a grid of text fields on this page.</p>
                           <div className="grid grid-cols-2 gap-2">
                             <label className="block">
                               <span className="text-[11px] font-semibold text-muted-foreground">Rows</span>
@@ -1280,14 +1280,14 @@ export default function PdfFormMakerClient() {
                           )}
                           {hasUnnamed && (
                             <p className="mt-2 text-[11px] text-red-600 dark:text-red-400">
-                              Every field needs a name — type one in the list.
+                              Every field needs a name.
                             </p>
                           )}
 
                           {fields.length === 0 ? (
                             <div className="mt-2 rounded border border-dashed border-border/60 p-4 text-center">
                               <ClipboardList className="h-6 w-6 text-muted-foreground mx-auto mb-2" />
-                              <p className="text-xs text-muted-foreground">No fields yet — pick a field type and drag on the page.</p>
+                              <p className="text-xs text-muted-foreground">No fields yet.</p>
                             </div>
                           ) : (
                             <div className="mt-2 space-y-2">
@@ -1405,7 +1405,7 @@ export default function PdfFormMakerClient() {
                                           className="min-h-[48px] text-xs"
                                           aria-label={`Dropdown options for ${f.name || 'unnamed field'}`}
                                         />
-                                        <p className="text-[10px] text-muted-foreground mt-1">Type one choice per line — these become the dropdown options.</p>
+                                        <p className="text-[10px] text-muted-foreground mt-1">One choice per line.</p>
                                       </div>
                                     )}
                                     {f.type === 'dropdown' && moreOptions(f, (
@@ -1428,7 +1428,7 @@ export default function PdfFormMakerClient() {
                                           className="min-h-[48px] text-xs"
                                           aria-label={`List box options for ${f.name || 'unnamed field'}`}
                                         />
-                                        <p className="text-[10px] text-muted-foreground mt-1">Type one choice per line — these become the list box options.</p>
+                                        <p className="text-[10px] text-muted-foreground mt-1">One choice per line.</p>
                                       </div>
                                     )}
                                     {f.type === 'listbox' && moreOptions(f, (

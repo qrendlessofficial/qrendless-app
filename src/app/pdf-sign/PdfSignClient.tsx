@@ -802,7 +802,7 @@ export default function PdfSignClient() {
         setRenderTick((t) => t + 1);
       } catch (err) {
         console.warn('[pdf-sign] preview open failed:', err); // eslint-disable-line no-console
-        if (!cancelled) setCanvasError('Preview could not open this PDF. You can still place items — Apply reads the file directly.');
+        if (!cancelled) setCanvasError('Preview unavailable — Apply still works.');
       }
     })();
     return () => {
@@ -1165,7 +1165,7 @@ export default function PdfSignClient() {
   const buildAndPlace = useCallback((clickPt: Pt | null, zone: SignZone | null): boolean => {
     const vp = pageVpRef.current;
     if (!vp.width || !vp.height) {
-      setCanvasError('The page preview is still loading — try again in a second.');
+      setCanvasError('Preview still loading — try again.');
       return false;
     }
     if (items.length >= MAX_ITEMS) {
@@ -1258,7 +1258,7 @@ export default function PdfSignClient() {
       const room = MAX_ITEMS - items.length;
       const tiles = mosaicAnchorsFor(footprint.w, footprint.h, inkRotation, vp.width, vp.height, Math.min(200, room));
       if (tiles.length === 0) {
-        setCanvasError('Not enough room for more tiles — remove some items first.');
+        setCanvasError('No room for more tiles — remove some first.');
         return false;
       }
       anchors.push(...tiles);
@@ -2047,8 +2047,8 @@ export default function PdfSignClient() {
                     actionDisabled={actionDisabled}
                     actionHint={
                       items.length > 0
-                        ? `${items.length} item${items.length === 1 ? '' : 's'} on ${pagesWithItems} page${pagesWithItems === 1 ? '' : 's'} will be flattened into the PDF.`
-                        : 'Place a signature, date, or mark on the page.'
+                        ? `${items.length} item${items.length === 1 ? '' : 's'} on ${pagesWithItems} page${pagesWithItems === 1 ? '' : 's'}`
+                        : 'Nothing placed yet.'
                     }
                     leftPane={
                       <div className="relative flex flex-col h-full w-full min-h-0">
@@ -2858,11 +2858,8 @@ export default function PdfSignClient() {
                               </div>
                               <p className="mt-1 text-[10px] text-muted-foreground leading-snug">
                                 {mosaicOn
-                                  ? 'Repeats the item across the whole page — position is ignored.'
-                                  : 'Repeat the item all over the page.'}
-                              </p>
-                              <p className="mt-1 text-[10px] leading-snug text-muted-foreground">
-                                Tap a zone to place it there · click the page to place it anywhere.
+                                  ? 'Tiled across the page — position ignored.'
+                                  : 'Single item — position applies.'}
                               </p>
                             </div>
                           </div>

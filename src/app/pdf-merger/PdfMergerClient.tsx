@@ -574,13 +574,12 @@ export default function PdfMergerClient() {
                       title="Merge PDF"
                       icon={<Layers className="h-5 w-5" />}
                       className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
-                      infoText="Files merge in the order shown — drag cards to reorder."
                       actionLabel={`Merge ${items.length} PDF${items.length === 1 ? '' : 's'}`}
                       onAction={handleMerge}
                       isProcessing={isProcessing}
                       progress={isProcessing ? progress : null}
                       actionDisabled={items.length < 2}
-                      actionHint={items.length < 2 ? 'Add at least one more PDF to enable merging.' : undefined}
+                      actionHint={items.length < 2 ? 'Add one more PDF to enable merging.' : undefined}
                       headerBadge={
                         <button
                           type="button"
@@ -650,9 +649,6 @@ export default function PdfMergerClient() {
                         </div>
                       ) : (
                       <div className="flex flex-col min-h-0">
-                        <p className="mb-2 text-[11px] font-semibold text-white/80">
-                          Drag cards to reorder — files merge in the order shown.
-                        </p>
                         <Reorder.Group
                           axis="y"
                           values={items}
@@ -733,7 +729,6 @@ export default function PdfMergerClient() {
                     <PdfOptionList>
                       <PdfOptionItem
                         title="Drag to reorder"
-                        subtitle="Cards merge in the order shown — drag any card to move it."
                         selected
                         onClick={() => {
                           /* informational row — order is implicit, nothing to toggle */

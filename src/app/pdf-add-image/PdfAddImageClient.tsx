@@ -520,7 +520,7 @@ export default function PdfAddImageClient() {
     const vp = pageVpRef.current;
     if (!layer || vp.width <= 0 || vp.height <= 0) return;
     if (!activeImage) {
-      setCanvasError('Upload an image first — click "Upload Images" in the side panel.');
+      setCanvasError('Upload an image first.');
       return;
     }
     const rect = layer.getBoundingClientRect();
@@ -706,7 +706,7 @@ export default function PdfAddImageClient() {
       setResultSize(outBytes.length);
       setHasResult(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong while adding your images. Try a different PDF.');
+      setError(err instanceof Error ? err.message : 'Could not add images — try a different PDF.');
     } finally {
       setIsProcessing(false);
       setProgress(0);
@@ -1139,7 +1139,6 @@ export default function PdfAddImageClient() {
                             className="mt-2.5"
                             aria-label="Image opacity in percent"
                           />
-                          <p className="text-[11px] text-muted-foreground mt-1">Around 20% works for faint watermark logos.</p>
                         </div>
 
                         {/* Rotation */}
@@ -1157,13 +1156,11 @@ export default function PdfAddImageClient() {
                             className="mt-2.5"
                             aria-label="Image rotation in degrees"
                           />
-                          <p className="text-[11px] text-muted-foreground mt-1">Tilt stamps and seals to match the page.</p>
                         </div>
 
                         {/* ─── Flip (PDFCraft content_update flip_h / flip_v) ─── */}
                         <div className="py-4 border-b border-border/70">
                           <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Flip</div>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Mirror the picture inside its box — the next click uses the flipped image.</p>
                           <div className="flex gap-1.5">
                             <button
                               type="button"
@@ -1197,7 +1194,6 @@ export default function PdfAddImageClient() {
                         {/* ─── Crop (PDFCraft content_update crop fractions) ─── */}
                         <div className="py-4 border-b border-border/70">
                           <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Crop picture</div>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Trim each side by a percent of the picture. The pixels stay in place — the rest is clipped away.</p>
                           <div className="grid grid-cols-2 gap-2">
                             {([
                               { label: 'Left', value: cropLeftPct, set: setCropLeftPct, other: cropRightPct },
@@ -1222,13 +1218,12 @@ export default function PdfAddImageClient() {
                               </div>
                             ))}
                           </div>
-                          <p className="text-[11px] text-muted-foreground mt-1">Left + right, and bottom + top, together trim at most 95%.</p>
+                          <p className="text-[11px] text-muted-foreground mt-1">Opposite sides trim at most 95%.</p>
                         </div>
 
                         {/* Place on */}
                         <div className="py-4 border-b border-border/70">
                           <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Place on</div>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Every page stamps the image at the same spot on all pages.</p>
                           <div className="flex gap-1.5" role="radiogroup" aria-label="Where to place the image">
                             <button
                               type="button"
@@ -1261,8 +1256,8 @@ export default function PdfAddImageClient() {
                           </div>
                           <p className="text-[11px] text-muted-foreground mt-1.5">
                             {applyMode === 'specific'
-                              ? 'The image lands on the page you are viewing — page ' + pageNum + '.'
-                              : 'One click places the image on all ' + (numPages || 0) + ' pages at the same spot.'}
+                              ? 'Placing on page ' + pageNum
+                              : 'Placing on all ' + (numPages || 0) + ' pages'}
                           </p>
                         </div>
 
@@ -1275,7 +1270,7 @@ export default function PdfAddImageClient() {
                             </div>
                             <div className="mt-2 space-y-1.5 max-h-44 overflow-y-auto pr-1">
                               {pagePlacements.length === 0 && (
-                                <p className="text-[11px] text-muted-foreground">No placements on this page — flip pages to see the rest.</p>
+                                <p className="text-[11px] text-muted-foreground">No placements on this page.</p>
                               )}
                               {pagePlacements.map((pl) => {
                                 const img = images.find((im) => im.id === pl.imageId);

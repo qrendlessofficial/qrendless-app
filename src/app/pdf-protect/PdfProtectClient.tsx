@@ -319,7 +319,7 @@ export default function PdfProtectClient() {
       return;
     }
     if (password !== confirmPassword) {
-      setError('The two passwords do not match. Please type them again.');
+      setError('Passwords do not match.');
       return;
     }
     setError(null);
@@ -392,16 +392,14 @@ export default function PdfProtectClient() {
       setProgress(100);
       setHasResult(true);
       if (!encryptionApplied) {
-        setNotice(
-          'Note: encryption could not be verified on the output. The file was NOT protected — please try again or use a desktop tool like Adobe Acrobat or qpdf.',
-        );
+        setNotice('Encryption could not be verified — file not protected.');
       } else {
-        setNotice('Real AES-256 password protection applied. Test it: any PDF viewer will ask for the password before opening the file.');
+        setNotice('AES-256 protection applied — viewers will ask for the password.');
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (/encrypted|password/i.test(message)) {
-        setError('That PDF already has a password. Remove it first with our PDF Unlock tool, then re-protect with a new password.');
+        setError('PDF already has a password — unlock it first.');
       } else {
         setError(`Could not protect that PDF: ${message}`);
       }
@@ -699,9 +697,6 @@ export default function PdfProtectClient() {
                             <ChevronRight className="h-4 w-4" />
                           </button>
                         </div>
-                        <p className="mt-1.5 text-center text-[10px] text-muted-foreground/80 leading-snug">
-                          Use the arrows to flip through every page before protecting.
-                        </p>
                         <div className="mt-2 w-full max-w-[320px] rounded-md border border-border/40 bg-background/60 px-4 py-2.5 text-center">
                           <p className="text-sm font-medium text-foreground truncate" title={originalFile.name}>{originalFile.name}</p>
                           <p className="text-[11px] text-muted-foreground mt-0.5">

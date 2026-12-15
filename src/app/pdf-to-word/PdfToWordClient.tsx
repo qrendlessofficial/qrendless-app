@@ -1426,7 +1426,7 @@ export default function PdfToWordClient() {
       return;
     }
     if (!f.name.toLowerCase().endsWith('.pdf')) {
-      setError('That file is not a PDF. Choose a file that ends with .pdf.');
+      setError('Not a PDF — choose a .pdf file.');
       return;
     }
     try {
@@ -1440,7 +1440,7 @@ export default function PdfToWordClient() {
       setPageCount(doc.numPages);
       setResult(null);
     } catch {
-      setError('This PDF could not be opened. It may be damaged or password-protected. Try a different copy.');
+      setError('Could not open PDF — damaged or password-protected.');
       setFile(null);
       setPageCount(0);
     }
@@ -1624,7 +1624,7 @@ export default function PdfToWordClient() {
       }
 
       if (paragraphs === 0) {
-        setError('No text found. This looks like a scanned PDF — use the PDF OCR tool first to add a text layer, then convert again.');
+        setError('No text found — scanned PDF. Use OCR first.');
         setIsProcessing(false);
         setProgress(0);
         return;
@@ -1800,7 +1800,7 @@ export default function PdfToWordClient() {
                   <PdfToolWorkspace
                     title="Convert PDF to Word"
                     icon={<FileText className="h-5 w-5" />}
-                    infoText="Conversion runs in your browser with pdf.js and docx. The PDF is never uploaded, stored, or tracked."
+                    infoText="Runs in your browser — the PDF is never uploaded."
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     progress={isProcessing ? progress : null}
                     actionLabel="Convert to Word"
@@ -1810,7 +1810,7 @@ export default function PdfToWordClient() {
                     actionHint={
                       !file
                         ? 'Select a PDF to start.'
-                        : `Ready: ${pageCount} page${pageCount === 1 ? '' : 's'} · output is an editable .docx file`
+                        : `${pageCount} page${pageCount === 1 ? '' : 's'} ready`
                     }
                     leftPane={
                       file ? (
@@ -1840,7 +1840,7 @@ export default function PdfToWordClient() {
                             <div className="flex items-start gap-2 rounded border border-border/60 bg-card p-3">
                               <Shield className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                                Your PDF stays on your device. Conversion happens inside this browser tab.
+                                Your PDF stays on your device.
                               </p>
                             </div>
                           </div>
