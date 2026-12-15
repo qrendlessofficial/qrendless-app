@@ -1,0 +1,92 @@
+[
+  {
+    "url": "https://support.ruckuswireless.com/articles/000014780",
+    "name": "Preventing Wi-Fi password sharing via QR Code",
+    "snippet": "Jan 9, 2026 · This article explores strategies to prevent Wi-Fi users from sharing password using QR Code, ensuring a secure and controller network ...",
+    "host_name": "support.ruckuswireless.com",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.reddit.com/r/Ubiquiti/comments/nlau6b/are_qr_code_generating_sites_safe_to_use",
+    "name": "Are QR Code generating sites 'safe' to use? : r/Ubiquiti - Reddit",
+    "snippet": "May 26, 2021 · I am about to do some network maintenance today and wanted to try out a QR code WiFi password for my Unifi APs. When I first read about it I ...",
+    "host_name": "www.reddit.com",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.quora.com/Ive-seen-cafes-and-businesses-using-QR-codes-to-share-WiFi-Seems-super-easy-but-is-it-safe-Are-my-passwords-at-risk-by-scanning-these-codes-or-is-this-a-secure-way-to-connect-Any-downsides-I-should-be-aware-of",
+    "name": "I've seen cafes and businesses using QR codes to share WiFi",
+    "snippet": "Mar 16, 2024 · You cannot prevent anyone from creating a QR code if they know the credentials. The QR code itself doesn't provide any security. a displayed QR ... How to secure my WiFi password from QR code scanning - Quora How to prevent somebody sharing my WiFi connection via QR code More results from www.quora.com",
+    "host_name": "www.quora.com",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.tiktok.com/@digital.byte/video/7517646252473928973",
+    "name": "Secure Your Wi-Fi: Use QR Codes for Password Sharing | TikTok",
+    "snippet": "Jun 19, 2025 · So all the user has to do is: - scan the QR code - select “Join Network\" and their device takes care of all the secure handshaking It's easy.",
+    "host_name": "www.tiktok.com",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://play.google.com/store/apps/details?id=com.unapp.wifiqrcodegenrator.qrcodeforwifi&hl=en_US",
+    "name": "Wifi Qr Code Scanner Password - Apps on Google Play",
+    "snippet": "Rating 4.3 (2,989) · Free · Android Oct 23, 2025 · WiFi QR code scanner is a free app that allows anyone to generate WiFi barcodes for hotspots or wifi passwords. Scanning a WiFi QR code will ...",
+    "host_name": "play.google.com",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.youtube.com/watch?v=jWYbEPtD48k",
+    "name": "How do those WiFi QR Codes work anyway? - YouTube",
+    "snippet": "Jul 30, 2026 · Not the biggest fan of having a machine readable password… but as a QR code mounted in the house specifically for a guest network - No problem.",
+    "host_name": "www.youtube.com",
+    "rank": 5,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://support.1password.com/wifi-qr-codes",
+    "name": "QR codes for Wi-Fi - 1Password Support",
+    "snippet": "1Password automatically generates a QR code for Wireless Router items. Anyone can use the camera on their device to scan this QR code and connect to your Wi-Fi ...",
+    "host_name": "support.1password.com",
+    "rank": 6,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.facebook.com/MarcusAndreno/posts/no-more-typing-wifi-passwords-scan-the-qr-code-and-connect-instantlyfast-easy-an/921549080839658",
+    "name": "No more typing WiFi passwords! Scan the QR code and connect",
+    "snippet": "Mar 19, 2026 · Scanning a fake QR code could lead you straight to a malicious site, secure access without giving out your password. Most Android users have ...",
+    "host_name": "www.facebook.com",
+    "rank": 7,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://dnschecker.org/wifi-qr-code-scanner",
+    "name": "WiFi QR Code Scanner - DNS Checker",
+    "snippet": "Our WiFi QR code scanner lets you scan and decode WiFi QR codes online using your camera or uploaded images. Instantly extract SSID, password, ...",
+    "host_name": "dnschecker.org",
+    "rank": 8,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.directive.com/blog/a-qr-code-could-be-your-new-wi-fi-password.html",
+    "name": "A QR Code Could Be your New Wi-Fi Password - Directive Blogs",
+    "snippet": "Mar 26, 2018 · Why QR Codes? There is one major security benefit to using a QR code over an alphanumeric password, in that an alphanumeric password can be ...",
+    "host_name": "www.directive.com",
+    "rank": 9,
+    "date": "",
+    "favicon": ""
+  }
+]

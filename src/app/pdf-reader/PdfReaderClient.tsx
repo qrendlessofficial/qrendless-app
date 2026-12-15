@@ -79,15 +79,22 @@ const THEME_META: { id: ReadingTheme; label: string; swatch: string; desc: strin
 ];
 
 // Background of the reading surface around the pages, per theme.
+// Light themes use the SAME site indigo gradient as every other PDF tool
+// workspace (pdf-viewer, pdf-edit, …) so the preview pane looks consistent
+// across the suite — never a plain white/gray canvas. Dark themes keep their
+// own dark surfaces (a bright indigo behind inverted night pages would defeat
+// the point of the theme). Page tinting itself still comes from the canvas
+// filter for warm/sepia/mint.
+const SITE_INDIGO_SURFACE = 'linear-gradient(to bottom right, var(--primary-gradient-from), var(--primary-gradient-via), var(--primary-gradient-to))';
 const THEME_SURFACE: Record<ReadingTheme, string> = {
-  light: '#eceff3',
+  light: SITE_INDIGO_SURFACE,
   warm: '#f1e9d6',
   sepia: '#e8ddc7',
   mint: '#e7efe2',
   dark: '#1e242c',
   night: '#111519',
   nord: '#2e3440',
-  contrast: '#dfe3e8',
+  contrast: SITE_INDIGO_SURFACE,
 };
 
 // ─── Component ───────────────────────────────────────────────────────────────

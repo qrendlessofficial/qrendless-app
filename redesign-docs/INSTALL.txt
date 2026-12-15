@@ -1,0 +1,43 @@
+═══════════════════════════════════════════════════════════════════════
+  QRENDLESS UI REDESIGN — INSTALL MAP (Blueprint Bench theme)
+  Every file below goes to EXACTLY one place. The ZIP already stores
+  them on these paths — unzip at your repo root and you're done.
+═══════════════════════════════════════════════════════════════════════
+
+PHASE 1 · WHOLE-SITE THEME (copy first — biggest change, 2 files)
+───────────────────────────────────────────────────────────────────────
+  globals.css   →   src/app/globals.css        (colors · fonts · motion)
+  layout.tsx    →   src/app/layout.tsx         (fonts only, SEO untouched)
+
+PHASE 2 · SHARED SURFACES (5 files — restyle whole tool families)
+───────────────────────────────────────────────────────────────────────
+  ToolHero.tsx                →   src/components/shared/ToolHero.tsx
+  MobileDrawerHeader.tsx      →   src/components/shared/MobileDrawerHeader.tsx
+  ImageToolShell.tsx          →   src/components/shared/ImageToolShell.tsx      (18 image tools)
+  PdfUploadDropzone.tsx       →   src/components/shared/PdfUploadDropzone.tsx   (41 PDF tools)
+  UploadDropzone.tsx          →   src/components/shared/UploadDropzone.tsx      (NEW universal box)
+
+PHASE 3 · GUIDES (put at repo ROOT — for you + your AI agent, not the website)
+───────────────────────────────────────────────────────────────────────
+  INSTALL.txt          this map
+  APPLY.md             apply + verify + rollback commands
+  THEME.md             ★ full design spec → hand to your AI agent
+  FIX-MAP.md           what else to improve, prioritized
+  DROPZONE-UNIFY.md    15 remaining upload boxes → step-by-step
+
+═══════════════════════════════════════════════════════════════════════
+  FASTEST WAY (2 minutes)
+───────────────────────────────────────────────────────────────────────
+  1. cd qrendless-app
+  2. unzip -o qrendless-ui-redesign-kit.zip      ← files land automatically
+     (the 4 guides unzip to repo root; the 7 code files to their paths,
+      except INSTALL.txt which also lands at root — exactly right)
+  3. bun install && bun run build                ← must pass
+  4. bun run dev                                 ← look at / and one tool page
+  5. git add -A && git commit -m "UI redesign 2026 — Blueprint Bench" && git push
+  6. Cloudflare deploys live in ~2–3 min
+
+  ROLLBACK ANYTIME:   git revert HEAD && git push
+═══════════════════════════════════════════════════════════════════════
+  WHAT NEVER CHANGES: URLs · SEO · security scripts · auth · tool logic
+═══════════════════════════════════════════════════════════════════════

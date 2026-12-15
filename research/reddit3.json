@@ -1,0 +1,92 @@
+[
+  {
+    "url": "https://www.reddit.com/r/qrcode/comments/1qa81u1/static_vs_dynamic_qr_codes_where_each_one_can_fail",
+    "name": "Static vs Dynamic QR Codes: Where Each One Can Fail",
+    "snippet": "Dynamic QR codes are often recommended for flexibility, but they introduce extra dependencies. Static codes are simpler, but less adaptable.",
+    "host_name": "www.reddit.com",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.reddit.com/r/DigitalMarketing/comments/1g96col/best_website_for_qr_codes_that_never_expire_with",
+    "name": "Best Website for QR Codes That Never Expire with",
+    "snippet": "Hey everyone,\n\nI’m looking to generate a QR code that never expires and allows for unlimited scans. I’ve read that on some platforms, the QR codes ...",
+    "host_name": "www.reddit.com",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.reddit.com/r/react/comments/kcriri/trackable_qr_codes",
+    "name": "Trackable QR Codes : r/react",
+    "snippet": "Unlike a static QR code, the information in a dynamic QR code can change without needing a new code. When evaluating a QR code vs barcode, this ...",
+    "host_name": "www.reddit.com",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.reddit.com/r/qrcode/comments/1d7u5k1/in_need_of_some_advice_regarding_qrcodes",
+    "name": "In need of some advice regarding QR-codes : r/qrcode",
+    "snippet": "Unlike static QR codes, which always point to the same fixed information, dynamic QR codes allow you to change the data they link to without ...",
+    "host_name": "www.reddit.com",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.reddit.com/r/explainlikeimfive/comments/i6m5c8/eli5_how_do_qr_codes_work_is_it_to_do_with_the",
+    "name": "Eli5: How do QR codes work? Is it to do with the different",
+    "snippet": "Static QR codes are free to create. The more data you stored in a static QR code the more pixelated it gets . On the other hand, dynamic QR ...",
+    "host_name": "www.reddit.com",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.reddit.com/r/qrcode/new",
+    "name": "QR Code",
+    "snippet": "Does anyone know if I can change a dynamic code to a static one? Best dynamic QR code platform for engraved products? Dynamic (editable)",
+    "host_name": "www.reddit.com",
+    "rank": 5,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.reddit.com/r/learnpython/comments/zvpki7/dynamic_qr_codes",
+    "name": "Dynamic QR Codes : r/learnpython",
+    "snippet": "There's no such thing as a dynamic QR code. The code is the code. It's static. But if the code is for a URL, you could have the content of the ...",
+    "host_name": "www.reddit.com",
+    "rank": 6,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.reddit.com/r/qrcode/best/?after=dDNfMXRveHJvcg%3D%3D&sort=best&t=DAY",
+    "name": "r/qrcode",
+    "snippet": "Any recommendations for dynamic QR code tools that are reliable and easy to manage without needing a developer?",
+    "host_name": "www.reddit.com",
+    "rank": 7,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.reddit.com/user/qrcodechimp",
+    "name": "u/qrcodechimp",
+    "snippet": "It is better to use a dynamic QR code for more content and heavier images and PDF files than a static QR code.",
+    "host_name": "www.reddit.com",
+    "rank": 8,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.reddit.com/r/shopify/comments/qrhquo/can_you_edit_the_link_of_your_shopify_qr_code",
+    "name": "Can you edit the link of your Shopify QR Code once it is",
+    "snippet": "I do not have an account on Shopify yet but I plan to launch soon. During my research, I came across Shopify's free qr code generator and I wanted ...",
+    "host_name": "www.reddit.com",
+    "rank": 9,
+    "date": "",
+    "favicon": ""
+  }
+]

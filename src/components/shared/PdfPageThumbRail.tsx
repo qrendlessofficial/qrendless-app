@@ -283,6 +283,13 @@ export default function PdfPageThumbRail({
       className={
         'hidden sm:flex shrink-0 flex-col gap-2 w-[76px] lg:w-[84px] py-2 px-1.5 ' +
         'border-l border-border/60 bg-muted/30 dark:bg-slate-950/30 ' +
+        // Self-bounded height: the rail must NEVER grow with the document's
+        // page count. h-full stretches to the host row when the host chain is
+        // height-definite; max-h-[calc(100dvh-57px)] is an absolute viewport
+        // cap that stays correct even when percentage heights fail to resolve
+        // (flex/grid ancestor quirks) — with 100+ pages the rail always keeps
+        // its fixed width, never squashes the thumbnails, and scrolls.
+        'h-full max-h-[calc(100dvh-57px)] min-h-0 ' +
         'overflow-y-auto overscroll-contain custom-scrollbar ' +
         (className ?? '')
       }
@@ -303,7 +310,12 @@ export default function PdfPageThumbRail({
             aria-label={`Go to page ${n}`}
             aria-current={active ? 'page' : undefined}
             className={
-              'group relative w-full overflow-hidden rounded-md bg-white shadow-sm transition-all cursor-pointer ' +
+              // shrink-0 is CRITICAL: in a bounded-height flex column, flex
+              // items default to flex-shrink:1 — with 100+ pages every
+              // thumbnail squashes into a sliver instead of overflowing, so
+              // the rail never scrolls. Zero shrink keeps natural thumb size
+              // and hands overflow to the rail's own scrollbar.
+              'group relative w-full shrink-0 overflow-hidden rounded-md bg-white shadow-sm transition-all cursor-pointer ' +
               (active
                 ? 'border border-primary ring-2 ring-primary'
                 : 'border border-border/70 hover:border-primary/50 hover:shadow-md')
