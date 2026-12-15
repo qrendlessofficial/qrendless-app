@@ -34,6 +34,10 @@ import {
   Globe,
   FileText,
   X,
+  Undo2,
+  Redo2,
+  Search,
+  Eraser,
 } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -272,10 +276,74 @@ export default function TextToPdfClient() {
     setProgress(0);
   }, []);
 
-  const onTextChange = useCallback((v: string) => {
+  // ─── Word-style text editing: undo/redo history + find & replace ───────────
+  const textRef = useRef('');
+  useEffect(() => { textRef.current = text; }, [text]);
+  const textUndoRef = useRef<string[]>([]);
+  const textRedoRef = useRef<string[]>([]);
+  const lastTypingPushRef = useRef(0);
+  const findInputRef = useRef<HTMLInputElement | null>(null);
+  const [findOpen, setFindOpen] = useState(false);
+  const [findStr, setFindStr] = useState('');
+  const [replStr, setReplStr] = useState('');
+
+  const pushUndoable = useCallback((prev: string, next: string, coalesce: boolean) => {
+    if (prev === next) return;
+    const now = Date.now();
+    // Typing bursts coalesce into ONE undo step (Word behavior); discrete
+    // operations (paste, replace all, upload, clear) always get their own.
+    if (!coalesce || now - lastTypingPushRef.current > 700) {
+      textUndoRef.current.push(prev);
+      if (textUndoRef.current.length > 300) textUndoRef.current.shift();
+      textRedoRef.current = [];
+    }
+    lastTypingPushRef.current = now;
+  }, []);
+
+  const onTextChange = useCallback((v: string, coalesce = false) => {
+    pushUndoable(textRef.current, v, coalesce);
     setText(v);
     resetResult();
+  }, [pushUndoable, resetResult]);
+
+  const undoText = useCallback(() => {
+    const prev = textUndoRef.current.pop();
+    if (prev === undefined) return;
+    textRedoRef.current.push(textRef.current);
+    lastTypingPushRef.current = 0;
+    setText(prev);
+    resetResult();
   }, [resetResult]);
+
+  const redoText = useCallback(() => {
+    const next = textRedoRef.current.pop();
+    if (next === undefined) return;
+    textUndoRef.current.push(textRef.current);
+    setText(next);
+    resetResult();
+  }, [resetResult]);
+
+  const escapeRegExp = useCallback((s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), []);
+  const findCount = useMemo(() => {
+    if (!findStr) return 0;
+    try { return (text.match(new RegExp(escapeRegExp(findStr), 'gi')) || []).length; } catch { return 0; }
+  }, [text, findStr, escapeRegExp]);
+
+  const replaceFirstMatch = useCallback(() => {
+    if (!findStr) return;
+    try {
+      const re = new RegExp(escapeRegExp(findStr), 'i');
+      onTextChange(text.replace(re, replStr.replace(/\$/g, '$$$$')));
+    } catch { /* invalid pattern — ignore */ }
+  }, [findStr, replStr, text, onTextChange, escapeRegExp]);
+
+  const replaceAllMatches = useCallback(() => {
+    if (!findStr) return;
+    try {
+      const re = new RegExp(escapeRegExp(findStr), 'gi');
+      onTextChange(text.replace(re, replStr.replace(/\$/g, '$$$$')));
+    } catch { /* invalid pattern — ignore */ }
+  }, [findStr, replStr, text, onTextChange, escapeRegExp]);
 
   // ─── Paste from clipboard ──────────────────────────────────────────────────
   const handlePasteFromClipboard = useCallback(async () => {
@@ -526,7 +594,20 @@ export default function TextToPdfClient() {
   const textAreaNode = (minH: string, ariaLabel: string) => (
     <textarea
       value={text}
-      onChange={(e) => onTextChange(e.target.value)}
+      onChange={(e) => onTextChange(e.target.value, true)}
+      onKeyDown={(e) => {
+        // Word-parity shortcuts inside the editor (deterministic history —
+        // the browser's native undo stack is unreliable on controlled
+        // React textareas, so undo/redo run through our own stack).
+        const k = e.key.toLowerCase();
+        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && k === 'z') { e.preventDefault(); undoText(); }
+        else if ((e.ctrlKey || e.metaKey) && (k === 'y' || (e.shiftKey && k === 'z'))) { e.preventDefault(); redoText(); }
+        else if ((e.ctrlKey || e.metaKey) && k === 'f') {
+          e.preventDefault();
+          setFindOpen(true);
+          setTimeout(() => findInputRef.current?.focus(), 30);
+        }
+      }}
       placeholder={'Paste or type your text here...\n\nEach blank line stays a blank line in the PDF.'}
       spellCheck={false}
       className={'w-full rounded-lg border border-border/60 bg-background px-3 py-2 text-xs sm:text-[13px] font-mono leading-relaxed text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary resize-y ' + minH}
@@ -783,33 +864,104 @@ export default function TextToPdfClient() {
                             ariaLabel="Live preview of the generated PDF"
                           />
                         </div>
-                        {/* Live stats under the preview */}
-                        <div className="shrink-0 max-w-md mx-auto w-full px-1 pb-1">
-                          <div className="rounded border border-border/60 bg-card p-3">
-                            <div className="flex items-center gap-2">
-                              <Type className="h-5 w-5 text-primary shrink-0" />
-                              <div className="min-w-0 flex-1">
-                                <div className="text-sm font-bold text-foreground">Live text source</div>
-                                <div className="text-[11px] text-muted-foreground truncate">
-                                  {txtName ? `Loaded from ${txtName}` : 'Typed or pasted'} · {stats.words.toLocaleString()} words · about {stats.estPages} page{stats.estPages === 1 ? '' : 's'}
-                                </div>
-                              </div>
-                              <div className="text-right shrink-0">
-                                <div className="text-[10px] text-muted-foreground">Characters</div>
-                                <div className="text-sm font-bold text-foreground tabular-nums">{stats.characters.toLocaleString()}</div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
                       </div>
                     }
                     rightPane={
                       <div className="w-full space-y-4">
-                        {/* Your text (editable in the workspace too) */}
+                        {/* Your text — Word-style editor: toolbar + find &
+                            replace + undo/redo, direct typing and backspace */}
                         <div>
-                          <div className="text-[11px] font-bold text-foreground uppercase tracking-wider">Your text</div>
-                          <p className="text-[11px] text-muted-foreground mb-1.5">Edit here or paste from your clipboard.</p>
-                          {textAreaNode('min-h-[160px]', 'Text to convert into a PDF')}
+                          <div className="flex items-center justify-between gap-2 mb-1.5">
+                            <div className="text-[11px] font-bold text-foreground uppercase tracking-wider">Your text</div>
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={undoText}
+                                disabled={textUndoRef.current.length === 0}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border/60 bg-card text-foreground hover:bg-muted/60 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                                aria-label="Undo text edit"
+                                title="Undo (Ctrl+Z)"
+                              >
+                                <Undo2 className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={redoText}
+                                disabled={textRedoRef.current.length === 0}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border/60 bg-card text-foreground hover:bg-muted/60 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                                aria-label="Redo text edit"
+                                title="Redo (Ctrl+Y)"
+                              >
+                                <Redo2 className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => { setFindOpen((o) => !o); setTimeout(() => findInputRef.current?.focus(), 30); }}
+                                className={'inline-flex h-8 w-8 items-center justify-center rounded-md border transition-colors ' + (findOpen ? 'border-primary bg-primary/10 text-primary' : 'border-border/60 bg-card text-foreground hover:bg-muted/60')}
+                                aria-label="Find and replace text"
+                                title="Find & Replace (Ctrl+F)"
+                              >
+                                <Search className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => { if (text) onTextChange(''); }}
+                                disabled={!text}
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border/60 bg-card text-foreground hover:bg-muted/60 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                                aria-label="Clear all text"
+                                title="Clear all text"
+                              >
+                                <Eraser className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
+                          {findOpen && (
+                            <div className="rounded-lg border border-border/60 bg-card/60 p-2 mb-2 space-y-1.5">
+                              <div className="flex items-center gap-1.5">
+                                <Input
+                                  ref={findInputRef}
+                                  value={findStr}
+                                  onChange={(e) => setFindStr(e.target.value)}
+                                  placeholder="Find"
+                                  className="h-8 text-xs"
+                                  aria-label="Find text"
+                                />
+                                <span className="text-[10px] text-muted-foreground tabular-nums whitespace-nowrap min-w-[52px] text-right">
+                                  {findStr ? (findCount === 0 ? 'No matches' : `${findCount} match${findCount === 1 ? '' : 'es'}`) : ''}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <Input
+                                  value={replStr}
+                                  onChange={(e) => setReplStr(e.target.value)}
+                                  placeholder="Replace with"
+                                  className="h-8 text-xs"
+                                  aria-label="Replace text"
+                                />
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  onClick={replaceFirstMatch}
+                                  disabled={!findStr || findCount === 0}
+                                  className="h-8 rounded-md px-2.5 text-[11px] font-semibold"
+                                  aria-label="Replace first match"
+                                >
+                                  Replace
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  onClick={replaceAllMatches}
+                                  disabled={!findStr || findCount === 0}
+                                  className="h-8 rounded-md px-2.5 text-[11px] font-semibold"
+                                  aria-label="Replace all matches"
+                                >
+                                  All
+                                </Button>
+                              </div>
+                            </div>
+                          )}
+                          {textAreaNode('min-h-[300px]', 'Text to convert into a PDF')}
                           <div className="flex flex-wrap items-center gap-2 mt-2">
                             <Button
                               type="button"

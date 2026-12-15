@@ -31,7 +31,7 @@ import {
   PDF_FONTS, getFontById, getStandardFontEnum, getPreviewFontCss, FONT_FACE_CSS,
 } from '@/lib/pdf-fonts';
 import {
-  extractPdfTextItems, findTextItemAt, itemFontSize, type PdfTextItem,
+  extractPdfTextItems, findTextItemAt, findWordRangeAt, itemFontSize, type PdfTextItem,
 } from '@/lib/pdf-text-items';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -720,27 +720,37 @@ export default function PdfEditClient() {
 
 
   // ─── Replace-edit: cover original text + editable replacement ───
-  const createReplaceEdit = useCallback((t: PdfTextItem) => {
+  // `clickFx` (fraction of page width) enables WORD-LEVEL precision: pdf.js
+  // often merges a whole line or paragraph into one run, so covering the
+  // entire run on click whites out far more than the user aimed at. With
+  // clickFx, only the clicked word is covered and replaced — Word-style.
+  const createReplaceEdit = useCallback((t: PdfTextItem, clickFx?: number) => {
     const { w: W, h: H } = baseWHRef.current;
     const size = itemFontSize(t);
+    const range = (clickFx != null ? findWordRangeAt(t, clickFx, measureCtxRef.current) : null)
+      ?? { str: t.str, leftF: t.leftF, wF: t.wF };
     const padX = 1 / W;
     const padY = 1 / H;
+    // Keep the cover INSIDE the run's bounds so neighbouring words never get
+    // covered by accident.
+    const wx0 = Math.max(t.leftF, range.leftF - padX);
+    const wx1 = Math.min(t.leftF + t.wF, range.leftF + range.wF + padX);
     const textId = makeObjId();
     const whiteout: EditObj = {
       id: makeObjId(), type: 'whiteout', page: currentPage,
-      x: Math.max(0, t.leftF - padX),
+      x: Math.max(0, wx0),
       y: Math.max(0, t.topF - padY),
-      w: Math.min(1, t.wF + padX * 2),
+      w: Math.max(0.002, wx1 - wx0),
       h: t.hF + padY * 2,
       color: '#ffffff',
       pairId: textId,
     };
     const replacement: EditObj = {
       id: textId, type: 'text', page: currentPage,
-      x: Math.max(0, t.leftF),
+      x: Math.max(0, range.leftF),
       y: Math.max(0, t.baselineTopF - size / H),
       size,
-      text: t.str,
+      text: range.str,
       color: textStyle.color === '#ffffff' ? '#111111' : textStyle.color,
       fontId: textStyle.fontId,
       bold: textStyle.bold, italic: textStyle.italic, underline: textStyle.underline,
@@ -752,7 +762,7 @@ export default function PdfEditClient() {
     }));
     setSelection([textId]);
     setEditingTextId(textId);
-    setEditingTextValue(t.str);
+    setEditingTextValue(range.str);
     setActiveTool('select');
     setTimeout(() => textareaRef.current?.focus(), 80);
   }, [currentPage, textStyle, updateObjects, setSelection]);
@@ -834,7 +844,7 @@ export default function PdfEditClient() {
 
     if (activeTool === 'text') {
       const item = findTextItemAt(textItemsCacheRef.current.get(currentPage) ?? null, pt.fx, pt.fy);
-      if (item) { createReplaceEdit(item); return; }
+      if (item) { createReplaceEdit(item, pt.fx); return; }
       addTextAt(pt.fx, pt.fy);
       return;
     }
@@ -842,15 +852,19 @@ export default function PdfEditClient() {
     if (activeTool === 'whiteout' || activeTool === 'highlight') {
       const item = findTextItemAt(textItemsCacheRef.current.get(currentPage) ?? null, pt.fx, pt.fy);
       if (item) {
-        // Instant action on the clicked line of text.
+        // Instant action on the clicked WORD only (Word-style precision —
+        // pdf.js may merge a whole line into one run; never cover the rest).
+        const range = findWordRangeAt(item, pt.fx, measureCtxRef.current) ?? { leftF: item.leftF, wF: item.wF, str: item.str };
         const padX = 1 / w, padY = 0.5 / h;
+        const bx0 = Math.max(item.leftF, range.leftF - padX);
+        const bx1 = Math.min(item.leftF + item.wF, range.leftF + range.wF + padX);
         const obj: EditObj = {
           id: makeObjId(),
           type: activeTool === 'whiteout' ? 'whiteout' : 'highlight',
           page: currentPage,
-          x: Math.max(0, item.leftF - padX),
+          x: Math.max(0, bx0),
           y: Math.max(0, item.topF - padY),
-          w: Math.min(1, item.wF + padX * 2),
+          w: Math.max(0.002, bx1 - bx0),
           h: item.hF + padY * 2,
           color: activeTool === 'whiteout' ? '#ffffff' : style.color,
           opacity: activeTool === 'highlight' ? style.opacity : undefined,
@@ -1002,8 +1016,9 @@ export default function PdfEditClient() {
         }
         setSelection(ids);
       } else if (st.pendingTextItem) {
-        // It was a plain click on original text → open the inline editor
-        createReplaceEdit(st.pendingTextItem);
+        // It was a plain click on original text → open the inline editor on
+        // the clicked WORD only (startX is pt-space → convert to fraction).
+        createReplaceEdit(st.pendingTextItem, st.startX / w);
       } else {
         setSelection([]);
       }
@@ -1016,12 +1031,27 @@ export default function PdfEditClient() {
         if (pts.length < 2) return;
         const committed: EditObj = { ...d, id: makeObjId(), points: pts };
         updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), committed] }));
+        // Auto-select the fresh stroke (PowerPoint behavior) so Backspace/
+        // Delete and the floating toolbar act on it immediately.
+        setSelection([committed.id]);
         return;
       }
       const minPx = 6 / pxPerPt;
-      if ((d.w ?? 0) * w < minPx && (d.h ?? 0) * h < minPx) return;
+      if (d.type === 'line') {
+        // Lines carry their extent in x2/y2 (w/h stay undefined), so the
+        // rect min-size guard below would reject EVERY drawn line. Guard by
+        // endpoint distance instead.
+        const dx = ((d.x2 ?? d.x) - d.x) * w;
+        const dy = ((d.y2 ?? d.y) - d.y) * h;
+        if (Math.hypot(dx, dy) < minPx) return;
+      } else if ((d.w ?? 0) * w < minPx && (d.h ?? 0) * h < minPx) {
+        return;
+      }
       const committed: EditObj = { ...d, id: makeObjId() };
       updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), committed] }));
+      // Auto-select the fresh shape (PowerPoint behavior) so Backspace/
+      // Delete and the floating toolbar act on it immediately.
+      setSelection([committed.id]);
     } else if (st.kind === 'move' || st.kind === 'resize') {
       // Record history for the completed move/resize (state already updated without record)
       pushHistory(objectsRef.current);
@@ -1994,7 +2024,7 @@ export default function PdfEditClient() {
                                   preserveAspectRatio="none"
                                   aria-hidden="true"
                                 >
-                                  {pageObjs.filter((o) => o.type !== 'image').map((o) => renderObjSvg(o, false))}
+                                  {pageObjs.filter((o) => o.type !== 'image' && o.id !== editingTextId).map((o) => renderObjSvg(o, false))}
                                   {draft ? renderObjSvg(draft, true) : null}
                                   {/* marquee multi-select rect */}
                                   {marquee && (
@@ -2178,7 +2208,7 @@ export default function PdfEditClient() {
                                         }
                                         ev.stopPropagation();
                                       }}
-                                      className="absolute z-10 bg-white border-2 border-[#7c3aed] text-slate-900 resize-none overflow-hidden outline-none"
+                                      className="absolute z-10 bg-transparent border-0 caret-current resize-none overflow-hidden outline-none focus:outline-none"
                                       style={{
                                         left: `${te.x * 100}%`,
                                         top: `${te.y * 100}%`,

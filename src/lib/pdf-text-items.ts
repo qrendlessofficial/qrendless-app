@@ -159,3 +159,100 @@ export function unionTextItemRect(
 export function itemFontSize(t: PdfTextItem): number {
   return Math.max(6, Math.min(96, Math.round(t.heightPt)));
 }
+
+export interface WordRange {
+  /** The clicked word's text (single token, no surrounding whitespace). */
+  str: string;
+  /** Word left edge as a fraction of page width. */
+  leftF: number;
+  /** Word width as a fraction of page width. */
+  wF: number;
+}
+
+/**
+ * Word-level range inside a text run for a clicked x (fraction space).
+ *
+ * pdf.js often merges a whole line — sometimes a whole paragraph — into ONE
+ * text run, so covering the full run on click whites out far more than the
+ * user aimed at. Splitting the run into word tokens and mapping proportional
+ * widths onto the run's cover rect gives Word/PowerPoint-style precision:
+ * clicking ONE word affects only that word.
+ *
+ * `measure` (optional) is a 2D canvas context used for proportional glyph
+ * widths; when omitted, character counts approximate the split. Proportions
+ * are font-agnostic, so any measuring font works.
+ */
+export function findWordRangeAt(
+  t: PdfTextItem,
+  xF: number,
+  measure?: CanvasRenderingContext2D | null,
+): WordRange | null {
+  const rel = xF - t.leftF;
+  if (rel < -0.005 || rel > t.wF + 0.005) return null;
+  const tokens = t.str.split(/(\s+)/).filter((s) => s.length > 0);
+  const wordCount = tokens.reduce((m, s) => m + (s.trim() ? 1 : 0), 0);
+  if (wordCount <= 1 || t.wF <= 0) {
+    return { str: t.str, leftF: t.leftF, wF: t.wF };
+  }
+  // Deterministic char-count proportions — the baseline split. Char counts
+  // are font-agnostic but approximate; canvas metrics refine them below.
+  let widths: number[] = tokens.map((s) => Math.max(1, s.length));
+  if (measure) {
+    try {
+      measure.save();
+      // Set the font INSIDE this function: the shared measuring canvas may be
+      // left in any state by other callers (unloaded fonts, scaled sizes),
+      // which silently corrupts every proportion.
+      measure.font = '10px sans-serif';
+      const m = tokens.map((s) => measure.measureText(s).width);
+      measure.restore();
+      const charTotal = widths.reduce((a, b) => a + b, 0);
+      const mTotal = m.reduce((a, b) => a + (Number.isFinite(b) ? b : 0), 0);
+      const allSane = m.every((w) => Number.isFinite(w) && w >= 0);
+      // Guard against silently-broken metrics: the measured total must be a
+      // plausible multiple of the char-count estimate (Latin text ≈ 2-8 px
+      // per char at 10px). A broken context measures ≈1 px per char or 0.
+      const ratio = charTotal > 0 ? mTotal / charTotal : 0;
+      if (allSane && ratio > 1.5 && ratio < 12) {
+        widths = m.map((w, i) => (Number.isFinite(w) && w > 0 ? w : widths[i]));
+      }
+    } catch {
+      /* keep char-count widths */
+    }
+  }
+  const total = widths.reduce((a, b) => a + b, 0) || 1;
+  // Local helper: range for token i, validated so it always brackets the
+  // click point (guarantees the cover lands under the cursor).
+  const rangeFor = (i: number): WordRange => {
+    let acc = 0;
+    for (let k = 0; k < i; k++) acc += widths[k];
+    const leftF = t.leftF + (acc / total) * t.wF;
+    const wF = (widths[i] / total) * t.wF;
+    return { str: tokens[i], leftF, wF };
+  };
+  const brackets = (r: WordRange) =>
+    xF >= r.leftF - 0.01 && xF <= r.leftF + r.wF + 0.01;
+  for (let i = 0; i < tokens.length; i++) {
+    if (!tokens[i].trim()) continue;
+    const r = rangeFor(i);
+    if (xF >= r.leftF && xF <= r.leftF + r.wF) return r;
+  }
+  // Click landed on whitespace between words → nearest word whose range is
+  // closest to the click x (avoids the run-start bias a degraded measurement
+  // could otherwise introduce).
+  let best: WordRange | null = null;
+  let bestDist = Infinity;
+  for (let i = 0; i < tokens.length; i++) {
+    if (!tokens[i].trim()) continue;
+    const r = rangeFor(i);
+    const d = xF < r.leftF ? r.leftF - xF : xF - (r.leftF + r.wF);
+    if (d >= 0 && d < bestDist) { bestDist = d; best = r; }
+  }
+  if (best) {
+    // Trust the bracketing check over raw proportions: if the closest word
+    // does not actually contain the click, the split itself is unreliable —
+    // fall back to the whole run so the edit stays predictable.
+    return brackets(best) ? best : { str: t.str, leftF: t.leftF, wF: t.wF };
+  }
+  return { str: t.str, leftF: t.leftF, wF: t.wF };
+}
