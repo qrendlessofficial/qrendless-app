@@ -160,6 +160,168 @@ export function itemFontSize(t: PdfTextItem): number {
   return Math.max(6, Math.min(96, Math.round(t.heightPt)));
 }
 
+// ─── Line grouping (Word-style whole-line editing) ───────────────────────────
+
+export interface PdfTextLine {
+  /** Whole line text, joined with spaces where pdf.js split runs. */
+  str: string;
+  /** Member runs, sorted left → right. */
+  items: PdfTextItem[];
+  /** Union cover rect of the line (fraction space, top-left form). */
+  leftF: number;
+  topF: number;
+  wF: number;
+  hF: number;
+}
+
+/**
+ * Merge positioned text runs into visual lines.
+ *
+ * pdf.js emits one run per style change, so a single rendered line often
+ * arrives as several items. Grouping them lets a click edit the WHOLE line
+ * with one cover — the Word/Sejda behavior — instead of scattering a
+ * whiteout patch per word (which looked like broken, duplicated text).
+ *
+ * Runs join a line when their baselines are within 45% of the em height and
+ * their cover rects vertically overlap by ≥40% of the smaller run. That
+ * keeps superscripts, subscripts and separate table rows in their own lines.
+ */
+export function groupItemsIntoLines(items: PdfTextItem[]): PdfTextLine[] {
+  if (items.length === 0) return [];
+  const sorted = [...items].sort((a, b) => (a.baselineTopF - b.baselineTopF) || (a.leftF - b.leftF));
+  const lines: PdfTextLine[] = [];
+  for (const it of sorted) {
+    let best: PdfTextLine | null = null;
+    let bestOverlap = 0;
+    for (const ln of lines) {
+      const anchor = ln.items[0];
+      const hAvg = (anchor.hF + it.hF) / 2;
+      if (Math.abs(it.baselineTopF - anchor.baselineTopF) > Math.max(0.004, hAvg * 0.45)) continue;
+      const ov = Math.min(anchor.topF + anchor.hF, it.topF + it.hF) - Math.max(anchor.topF, it.topF);
+      if (ov <= 0) continue;
+      const ratio = ov / Math.max(0.0001, Math.min(anchor.hF, it.hF));
+      if (ratio > bestOverlap) { bestOverlap = ratio; best = ln; }
+    }
+    if (best && bestOverlap >= 0.4) {
+      best.items.push(it);
+      const r = best.leftF + best.wF;
+      const nR = it.leftF + it.wF;
+      best.leftF = Math.min(best.leftF, it.leftF);
+      best.topF = Math.min(best.topF, it.topF);
+      best.wF = Math.max(r, nR) - best.leftF;
+      best.hF = Math.max(best.topF + best.hF, it.topF + it.hF) - best.topF;
+    } else {
+      lines.push({ str: '', items: [it], leftF: it.leftF, topF: it.topF, wF: it.wF, hF: it.hF });
+    }
+  }
+  for (const ln of lines) {
+    ln.items.sort((a, b) => a.leftF - b.leftF);
+    let s = '';
+    for (let i = 0; i < ln.items.length; i++) {
+      const it = ln.items[i];
+      if (i > 0) {
+        const prev = ln.items[i - 1];
+        const gap = it.leftF - (prev.leftF + prev.wF);
+        if (gap > 0.15 * Math.max(prev.hF, it.hF)) s += ' ';
+      }
+      s += it.str;
+    }
+    ln.str = s;
+  }
+  return lines;
+}
+
+/** The line whose cover rect contains the point (fraction space). */
+export function findLineAt(
+  lines: PdfTextLine[] | null,
+  xF: number,
+  yF: number,
+): PdfTextLine | null {
+  if (!lines || lines.length === 0) return null;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const ln = lines[i];
+    if (xF >= ln.leftF && xF <= ln.leftF + ln.wF && yF >= ln.topF && yF <= ln.topF + ln.hF) {
+      return ln;
+    }
+  }
+  return null;
+}
+
+/**
+ * Forgiving line hit-test: exact hit first, then the NEAREST line within a
+ * small vertical tolerance (and near the line's x-range).
+ *
+ * The exact cover band of a 12 pt line is only ~6 px on screen — a human
+ * click (or a finger tap) 2 px off used to MISS the line entirely and drop
+ * a brand-new empty text box on top of the original text, which looked like
+ * "dual text" and "broken structure". Snapping to the nearest line in the
+ * gap makes click-to-edit behave like Word/Sejda: a click ON or NEAR a line
+ * always edits that line; only genuinely empty areas start a new box.
+ */
+export function findLineNear(
+  lines: PdfTextLine[] | null,
+  xF: number,
+  yF: number,
+  toleranceF = 0.008,
+): PdfTextLine | null {
+  const exact = findLineAt(lines, xF, yF);
+  if (exact) return exact;
+  if (!lines || lines.length === 0) return null;
+  let best: PdfTextLine | null = null;
+  let bestDist = Infinity;
+  for (const ln of lines) {
+    // x must sit near the line's span. The RIGHT side gets a generous slack
+    // (0.10 ≈ 60 pt on letter): aiming at the end of a sentence or the empty
+    // run-out after the last glyph is the most common human click on a line,
+    // and missing it used to drop a stray new text box or clear the
+    // selection instead of opening the line (Word selects the line there).
+    if (xF < ln.leftF - 0.02 || xF > ln.leftF + ln.wF + 0.10) continue;
+    const dTop = Math.max(0, ln.topF - yF);
+    const dBot = Math.max(0, yF - (ln.topF + ln.hF));
+    const d = Math.max(dTop, dBot);
+    if (d > toleranceF) continue;
+    if (d < bestDist) { bestDist = d; best = ln; }
+  }
+  return best;
+}
+
+/**
+ * Caret character index for a click inside a line, so the inline editor
+ * places the cursor exactly where the user pointed (Word behavior).
+ *
+ * Widths are approximated proportionally (font-agnostic), which lands the
+ * caret within a character or two — plenty for typing/backspace flows.
+ */
+export function caretOffsetInLine(line: PdfTextLine, xF: number): number {
+  let base = 0;
+  let bestIdx = 0;
+  let bestDist = Infinity;
+  for (const it of line.items) {
+    const rightF = it.leftF + it.wF;
+    if (xF >= it.leftF && xF <= rightF) {
+      // Proportional walk inside this run.
+      const rel = it.wF > 0 ? (xF - it.leftF) / it.wF : 0;
+      const chars = [...it.str];
+      let acc = 0; // cumulative width units
+      const total = chars.reduce((m, c) => m + Math.max(0.6, c.charCodeAt(0) >= 0x100 ? 2 : 1), 0) || 1;
+      let local = chars.length;
+      for (let i = 0; i < chars.length; i++) {
+        const w = Math.max(0.6, chars[i].charCodeAt(0) >= 0x100 ? 2 : 1);
+        if ((acc + w / 2) / total >= rel) { local = i; break; }
+        acc += w;
+      }
+      return base + local;
+    }
+    const d = xF < it.leftF ? it.leftF - xF : xF - rightF;
+    if (d >= 0 && d < bestDist) {
+      bestDist = d;
+      bestIdx = base + (xF < it.leftF ? 0 : it.str.length);
+    }
+    base += it.str.length + 1; // the joiner space added by groupItemsIntoLines
+  }
+  return bestIdx;
+}
+
 export interface WordRange {
   /** The clicked word's text (single token, no surrounding whitespace). */
   str: string;

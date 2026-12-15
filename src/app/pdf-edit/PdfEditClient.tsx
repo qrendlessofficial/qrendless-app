@@ -2,6 +2,7 @@
 
 import { pdfSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
+import { flushSync } from 'react-dom';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
@@ -31,7 +32,9 @@ import {
   PDF_FONTS, getFontById, getStandardFontEnum, getPreviewFontCss, FONT_FACE_CSS,
 } from '@/lib/pdf-fonts';
 import {
-  extractPdfTextItems, findTextItemAt, findWordRangeAt, itemFontSize, type PdfTextItem,
+  extractPdfTextItems, findTextItemAt, findWordRangeAt, itemFontSize,
+  groupItemsIntoLines, findLineNear, caretOffsetInLine,
+  type PdfTextItem, type PdfTextLine,
 } from '@/lib/pdf-text-items';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -63,7 +66,7 @@ const FAQ_ITEMS = [
   { q: 'Is the PDF editor free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Edit one PDF or a hundred — same free price forever.' },
   { q: 'What can I do with the PDF editor?', a: 'Click existing text to edit it in place or remove it, add new text with 16 fonts and full Word-style formatting (bold, italic, underline, size, alignment, color), insert images and logos, draw rectangles, ellipses, lines, and freehand pen strokes, drag semi-transparent highlight boxes, cover content with whiteout boxes, and move, resize, or delete anything you placed.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All editing and saving happens inside your browser using pdf-lib and pdf.js. There is no upload, no server copy, no tracking. 100% private.' },
-  { q: 'How does editing existing text work?', a: 'Click a word with the Text tool: the editor covers the original glyphs and places an editable text box at the same position and size, pre-filled with the original content. Type your change and it saves as clean new text. Click with the Whiteout tool to remove the text completely. This is the same approach professional editors use, and it works on every PDF.' },
+  { q: 'How does editing existing text work?', a: 'Click any line of text: the whole line becomes one editable text box right where you clicked, with the cursor exactly under your pointer. Type, press Backspace, press Enter — just like Notepad or Word. The editor covers the original glyphs with a patch that matches the page background and grows as you type, so nothing looks duplicated. Backspacing everything removes the line completely; Ctrl+Z brings it back.' },
   { q: 'Can I undo a mistake?', a: 'Yes. Every change you commit — added, moved, resized, restyled, or deleted — is recorded. Click Undo to step back and Redo to step forward, or use Ctrl+Z and Ctrl+Shift+Z on your keyboard. The history remembers dozens of steps.' },
   { q: 'Can I edit different pages?', a: 'Yes. Use the page controls in the settings panel to jump to any page — page 1 or page 1000. Your objects stay on the page you drew them on. When you save, every page keeps its own edits.' },
   { q: 'Will the edited PDF keep its quality?', a: 'Yes. The editor draws your additions onto the original PDF with pdf-lib — the original pages are not re-rendered or recompressed. Your original text and images stay exactly as they were, and your additions are saved as clean vector shapes and text.' },
@@ -91,6 +94,10 @@ interface EditObj {
   text?: string;
   opacity?: number; // highlight 0..1
   imageSrc?: string; // data URL (png or jpeg only)
+  // Whiteout sampled from the page pixels behind the covered line, so an
+  // edit on a colored page never shows a bright white patch ("background
+  // added" bug). Defaults to white.
+  coverColor?: string;
   // Word-style text properties
   fontId?: string;
   bold?: boolean;
@@ -140,6 +147,39 @@ function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+// Cover rect that never lets the original line peek out: union of the stored
+// cover with the paired replacement text's CURRENT box. While the replacement
+// grows (typing, Enter), the cover grows with it — kills the "dual text" and
+// "extra background" glitches at the root. Skipped when the pair moved away
+// from its birth spot (the cover must keep covering the ORIGINAL location).
+function whiteoutEffectiveRectPt(
+  o: EditObj,
+  pair: EditObj | undefined,
+  pageW: number,
+  pageH: number,
+  measureLine: (line: string, obj: EditObj) => number,
+  liveText?: string,
+): { x: number; y: number; w: number; h: number } {
+  const base = { x: o.x * pageW, y: o.y * pageH, w: (o.w ?? 0) * pageW, h: (o.h ?? 0) * pageH };
+  if (!pair || pair.type !== 'text') return base;
+  if (Math.abs(pair.x - o.x) > 0.05 || Math.abs(pair.y - o.y) > 0.06) return base;
+  const text = liveText ?? pair.text ?? '';
+  const lines = text.split('\n');
+  const size = pair.size ?? 14;
+  let maxW = 0;
+  for (const l of lines) maxW = Math.max(maxW, measureLine(l, pair));
+  const estW = Math.max(maxW, size) + size * 0.6;
+  const estH = lines.length * size * 1.25 + size * 0.25;
+  const x = Math.min(base.x, pair.x * pageW);
+  const y = Math.min(base.y, pair.y * pageH);
+  return {
+    x,
+    y,
+    w: Math.max(base.w, pair.x * pageW + estW - x),
+    h: Math.max(base.h, pair.y * pageH + estH - y),
+  };
 }
 
 // Standard fonts (Helvetica/Times/Courier) can only encode the WinAnsi charset.
@@ -251,6 +291,11 @@ export default function PdfEditClient() {
   // hovered original-text item (fraction rect) while a text-aware tool is active
   const [hoverItem, setHoverItem] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const hoverItemKeyRef = useRef<string>('');
+  // Word lines per page (runs merged into visual lines for click-to-edit)
+  const textLinesCacheRef = useRef<Map<number, PdfTextLine[] | null>>(new Map());
+  // last textarea selection (id + range) so ribbon Highlight acts on the
+  // selected substring even after the click that opened the menu
+  const lastSelRef = useRef<{ id: string; start: number; end: number } | null>(null);
 
   // History
   const historyRef = useRef<{ stack: string[]; index: number }>({ stack: [], index: -1 });
@@ -279,7 +324,9 @@ export default function PdfEditClient() {
     obj?: EditObj;
     orig?: EditObj;
     origAll?: EditObj[];
-    pendingTextItem?: PdfTextItem | null;
+    pendingLine?: PdfTextLine | null;
+    pendingClickFx?: number;
+    moved?: boolean;
   }>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const measureCtxRef = useRef<CanvasRenderingContext2D | null>(null);
@@ -376,6 +423,7 @@ export default function PdfEditClient() {
     setHoverItem(null);
     pageWHCacheRef.current = new Map();
     textItemsCacheRef.current = new Map();
+    textLinesCacheRef.current = new Map();
     historyRef.current = { stack: [], index: -1 };
     setHistoryMeta({ canUndo: false, canRedo: false });
     setPdfFile(file);
@@ -541,6 +589,7 @@ export default function PdfEditClient() {
           const items = await extractPdfTextItems(page, Wpt, Hpt);
           if (!cancelled) {
             textItemsCacheRef.current.set(currentPage, items);
+            textLinesCacheRef.current.set(currentPage, items ? groupItemsIntoLines(items) : null);
             setHoverItem(null);
           }
         }
@@ -660,8 +709,15 @@ export default function PdfEditClient() {
       const b = textObjBox(o);
       return { x: o.x * W, y: o.y * H, w: Math.max((o.w ?? 0) * W, b.w), h: Math.max((o.h ?? 0) * H, b.h) };
     }
+    if (o.type === 'whiteout' && o.pairId) {
+      // The cover's bounding box includes the paired replacement's growth so
+      // marquee select and the floating toolbar track the visible cover.
+      const pair = (objectsRef.current[o.page] ?? []).find((p) => p.id === o.pairId && p.type === 'text');
+      const r = whiteoutEffectiveRectPt(o, pair, W, H, (l, po) => measureLinePt(l, po));
+      return { x: r.x, y: r.y, w: r.w, h: r.h };
+    }
     return { x: o.x * W, y: o.y * H, w: (o.w ?? 0) * W, h: (o.h ?? 0) * H };
-  }, [textObjBox]);
+  }, [textObjBox, measureLinePt]);
 
   // ─── Hit testing (pt space, topmost last-drawn first) ───
   const hitTest = useCallback((px: number, py: number): EditObj | null => {
@@ -709,65 +765,131 @@ export default function PdfEditClient() {
     return null;
   }, [objectsByPage, currentPage, pxPerPt, textObjBox]);
 
-  // ─── Inline text editing entry (shared by dbl-click, floating toolbar) ──
-  const startEditObj = useCallback((obj: EditObj) => {
-    dragStateRef.current = null;
-    setEditingTextId(obj.id);
-    setEditingTextValue(obj.text ?? '');
-    setTimeout(() => textareaRef.current?.focus(), 60);
+  // ─── Inline text editing entry ──
+  // Focus SYNCHRONOUSLY: flushSync renders the textarea inside the pointer
+  // event, so mobile keyboards open on the first tap (no second tap needed)
+  // and the caret lands where the user pointed, Word-style.
+  const focusTextareaNow = useCallback((caret?: number) => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    if (caret != null) {
+      const max = el.value.length;
+      const pos = Math.max(0, Math.min(max, caret));
+      try { el.setSelectionRange(pos, pos); } catch { /* ignore */ }
+    }
   }, []);
 
+  const startEditObj = useCallback((obj: EditObj, caret?: number) => {
+    dragStateRef.current = null;
+    setSelection([obj.id]);
+    flushSync(() => {
+      setEditingTextId(obj.id);
+      setEditingTextValue(obj.text ?? '');
+    });
+    focusTextareaNow(caret);
+    setTimeout(() => focusTextareaNow(caret), 60);
+  }, [focusTextareaNow, setSelection]);
 
 
-  // ─── Replace-edit: cover original text + editable replacement ───
-  // `clickFx` (fraction of page width) enables WORD-LEVEL precision: pdf.js
-  // often merges a whole line or paragraph into one run, so covering the
-  // entire run on click whites out far more than the user aimed at. With
-  // clickFx, only the clicked word is covered and replaced — Word-style.
-  const createReplaceEdit = useCallback((t: PdfTextItem, clickFx?: number) => {
+
+  // ─── Cover color: sample the page pixels around a text line so the cover
+  // matches the actual page background (white, cream, a table cell...) —
+  // editing text on colored pages shows no bright patch anymore.
+  const sampleCoverColor = useCallback((rx: number, ry: number, rw: number, rh: number): string => {
+    const canvas = canvasRef.current;
+    if (!canvas) return '#ffffff';
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return '#ffffff';
+    try {
+      const cw = canvas.width, chh = canvas.height;
+      const px = (f: number, max: number) => Math.max(0, Math.min(max - 1, Math.round(f * max)));
+      const band = Math.max(2, Math.round(chh * 0.004));
+      const rx0 = px(rx, cw), ry0 = px(ry, chh);
+      const rx1 = px(rx + rw, cw), ry1 = px(ry + rh, chh);
+      const samples: { r: number; g: number; b: number }[] = [];
+      const grab = (x0: number, y0: number, x1: number, y1: number) => {
+        const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
+        if (x0 < 0 || y0 < 0 || x1 > cw || y1 > chh) return;
+        const data = ctx.getImageData(x0, y0, w, h).data;
+        const step = Math.max(4, Math.floor((w * h * 4) / 160 / 4) * 4);
+        for (let i = 0; i < data.length; i += step) {
+          samples.push({ r: data[i], g: data[i + 1], b: data[i + 2] });
+        }
+      };
+      grab(rx0, Math.max(0, ry0 - band), rx1, ry0);              // above
+      grab(rx0, ry1, rx1, Math.min(chh, ry1 + band));            // below
+      grab(Math.max(0, rx0 - band), ry0, rx0, ry1);              // left
+      grab(rx1, ry0, Math.min(cw, rx1 + band), ry1);             // right
+      if (samples.length === 0) return '#ffffff';
+      const chan = (k: 'r' | 'g' | 'b') => {
+        const arr = samples.map((s) => s[k]).sort((a, b) => a - b);
+        return arr[Math.floor(arr.length / 2)];
+      };
+      const r = chan('r'), g = chan('g'), b = chan('b');
+      const hex = (v: number) => v.toString(16).padStart(2, '0');
+      return `#${hex(r)}${hex(g)}${hex(b)}`;
+    } catch {
+      return '#ffffff';
+    }
+  }, []);
+
+  // ─── Replace-edit: cover the original LINE + editable replacement ───
+  // ONE cover per visual line (runs merged by groupItemsIntoLines). The old
+  // word-level flow stacked a patch per clicked word — seams, ghost glyphs
+  // and "dual text" everywhere. Now: click text → whole line becomes one
+  // editable box, caret exactly at the click, cover color sampled from the
+  // page. The cover auto-grows while the replacement grows (Enter, longer
+  // text) — see whiteoutEffectiveRect.
+  const createLineReplaceEdit = useCallback((line: PdfTextLine, clickFx: number) => {
     const { w: W, h: H } = baseWHRef.current;
-    const size = itemFontSize(t);
-    const range = (clickFx != null ? findWordRangeAt(t, clickFx, measureCtxRef.current) : null)
-      ?? { str: t.str, leftF: t.leftF, wF: t.wF };
-    const padX = 1 / W;
-    const padY = 1 / H;
-    // Keep the cover INSIDE the run's bounds so neighbouring words never get
-    // covered by accident.
-    const wx0 = Math.max(t.leftF, range.leftF - padX);
-    const wx1 = Math.min(t.leftF + t.wF, range.leftF + range.wF + padX);
+    // Anchor item = the run under the click (size + baseline follow it).
+    let anchor = line.items[0];
+    for (const it of line.items) {
+      if (clickFx >= it.leftF && clickFx <= it.leftF + it.wF) { anchor = it; break; }
+    }
+    const size = itemFontSize(anchor);
+    const padX = 2 / W;
+    const padY = Math.max(0.5 / H, line.hF * 0.22);
+    const cover = sampleCoverColor(line.leftF - padX, line.topF - padY, line.wF + padX * 2, line.hF + padY * 2);
     const textId = makeObjId();
     const whiteout: EditObj = {
       id: makeObjId(), type: 'whiteout', page: currentPage,
-      x: Math.max(0, wx0),
-      y: Math.max(0, t.topF - padY),
-      w: Math.max(0.002, wx1 - wx0),
-      h: t.hF + padY * 2,
+      x: Math.max(0, line.leftF - padX),
+      y: Math.max(0, line.topF - padY),
+      w: Math.min(1, line.wF + padX * 2),
+      h: line.hF + padY * 2,
       color: '#ffffff',
+      coverColor: cover,
       pairId: textId,
     };
+    // First textarea baseline ≈ 0.925 em below its top (lineHeight 1.25).
     const replacement: EditObj = {
       id: textId, type: 'text', page: currentPage,
-      x: Math.max(0, range.leftF),
-      y: Math.max(0, t.baselineTopF - size / H),
+      x: Math.max(0, line.leftF),
+      y: Math.max(0, anchor.baselineTopF - (size * 0.925) / H),
       size,
-      text: range.str,
-      color: textStyle.color === '#ffffff' ? '#111111' : textStyle.color,
-      fontId: textStyle.fontId,
-      bold: textStyle.bold, italic: textStyle.italic, underline: textStyle.underline,
-      align: textStyle.align,
+      text: line.str,
+      color: '#111111',
+      fontId: 'helvetica',
+      align: 'left',
     };
+    const caret = caretOffsetInLine(line, clickFx);
     updateObjects((prev) => ({
       ...prev,
       [currentPage]: [...(prev[currentPage] ?? []), whiteout, replacement],
     }));
-    setSelection([textId]);
-    setEditingTextId(textId);
-    setEditingTextValue(range.str);
     setActiveTool('select');
-    setTimeout(() => textareaRef.current?.focus(), 80);
-  }, [currentPage, textStyle, updateObjects, setSelection]);
+    flushSync(() => {
+      setSelection([textId]);
+      setEditingTextId(textId);
+      setEditingTextValue(line.str);
+    });
+    focusTextareaNow(caret);
+    setTimeout(() => focusTextareaNow(caret), 60);
+  }, [currentPage, updateObjects, setSelection, sampleCoverColor, focusTextareaNow]);
 
-  // ─── New text box at a point (PowerPoint double-click / Text tool click) ───
+  // ─── New text box at a point (Notepad-style: click anywhere, type) ───
   const addTextAt = useCallback((fx: number, fy: number) => {
     const id = makeObjId();
     const obj: EditObj = {
@@ -779,12 +901,15 @@ export default function PdfEditClient() {
       text: '',
     };
     updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), obj] }));
-    setSelection([id]);
-    setEditingTextId(id);
-    setEditingTextValue('');
     setActiveTool('select');
-    setTimeout(() => textareaRef.current?.focus(), 60);
-  }, [currentPage, textStyle, updateObjects, setSelection]);
+    flushSync(() => {
+      setSelection([id]);
+      setEditingTextId(id);
+      setEditingTextValue('');
+    });
+    focusTextareaNow(0);
+    setTimeout(() => focusTextareaNow(0), 60);
+  }, [currentPage, textStyle, updateObjects, setSelection, focusTextareaNow]);
 
   // ─── Pointer interactions on the overlay ───
   const onOverlayPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
@@ -796,8 +921,6 @@ export default function PdfEditClient() {
     const pt = clientToPt(e.clientX, e.clientY);
     const { w, h } = baseWHRef.current;
     const now = performance.now();
-    const lc = lastClickRef.current;
-    const isDbl = !!(lc && now - lc.t < 400 && Math.hypot(pt.x - lc.x, pt.y - lc.y) < 10 / pxPerPt);
     lastClickRef.current = { t: now, x: pt.x, y: pt.y };
 
     if (activeTool === 'select') {
@@ -812,39 +935,35 @@ export default function PdfEditClient() {
           setSelectedIds(next);
           return;
         }
-        if (isDbl && hit.type === 'text') {
-          dragStateRef.current = null;
-          setMarqueeSynced(null);
-          startEditObj(hit);
-          return;
-        }
         // Click (or drag) on an object: select it — plus everything it is
         // grouped/paired with — and start moving the WHOLE selection together.
+        // A tap that never moves enters inline text editing on pointerup
+        // (tap text = edit immediately, drag text = move — Word behavior).
         const alreadyIn = selectedIds.includes(hit.id);
         const target = alreadyIn ? selectedIds : expandSelection([hit.id]);
         if (!alreadyIn) setSelectedIds(target);
         const origAll = (objectsRef.current[currentPage] ?? []).filter((o) => target.includes(o.id));
-        dragStateRef.current = { kind: 'move', startX: pt.x, startY: pt.y, origAll };
+        dragStateRef.current = { kind: 'move', startX: pt.x, startY: pt.y, origAll, moved: false };
         setMarqueeSynced(null);
         return;
       }
       // No object under the cursor.
-      if (isDbl) {
-        // Double-click empty space → instant new text box (PowerPoint behavior).
-        addTextAt(pt.fx, pt.fy);
-        return;
-      }
       // Press on empty space: wait to see if it is a click (→ edit original
-      // text or deselect) or a drag (→ marquee multi-select).
-      const item = findTextItemAt(textItemsCacheRef.current.get(currentPage) ?? null, pt.fx, pt.fy);
-      dragStateRef.current = { kind: 'marquee', startX: pt.x, startY: pt.y, pendingTextItem: item ?? null };
+      // text or start a new text box) or a drag (→ marquee multi-select).
+      // findLineNear snaps to the nearest line within a small tolerance so
+      // a click 1-2 px off a thin line never drops a stray new text box on
+      // top of the original glyphs (the old "dual text" bug).
+      const lines = textLinesCacheRef.current.get(currentPage) ?? null;
+      const line = findLineNear(lines, pt.fx, pt.fy);
+      dragStateRef.current = { kind: 'marquee', startX: pt.x, startY: pt.y, pendingLine: line ?? null, pendingClickFx: pt.fx, moved: false };
       setMarqueeSynced(null);
       return;
     }
 
     if (activeTool === 'text') {
-      const item = findTextItemAt(textItemsCacheRef.current.get(currentPage) ?? null, pt.fx, pt.fy);
-      if (item) { createReplaceEdit(item, pt.fx); return; }
+      const lines = textLinesCacheRef.current.get(currentPage) ?? null;
+      const line = findLineNear(lines, pt.fx, pt.fy);
+      if (line) { createLineReplaceEdit(line, pt.fx); return; }
       addTextAt(pt.fx, pt.fy);
       return;
     }
@@ -905,7 +1024,7 @@ export default function PdfEditClient() {
       strokeW: style.strokeW,
       opacity: activeTool === 'highlight' ? style.opacity : undefined,
     });
-  }, [pdfFile, editingTextId, activeTool, clientToPt, hitTest, currentPage, style, updateObjects, setDraftSynced, createReplaceEdit, addTextAt, expandSelection, selectedIds, setMarqueeSynced, pxPerPt, startEditObj]);
+  }, [pdfFile, editingTextId, activeTool, clientToPt, hitTest, currentPage, style, updateObjects, setDraftSynced, createLineReplaceEdit, addTextAt, expandSelection, selectedIds, setMarqueeSynced]);
 
   const onOverlayPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     const pt = clientToPt(e.clientX, e.clientY);
@@ -927,10 +1046,15 @@ export default function PdfEditClient() {
       return;
     }
     setHoverItem(null);
+    if (st.kind !== 'marquee' && st.kind !== 'resize') {
+      // Track whether a press on an object ever became a real drag — a tap
+      // (no move) turns into inline text editing on pointerup.
+      if (Math.hypot(pt.x - st.startX, pt.y - st.startY) > 3 / pxPerPt) st.moved = true;
+    }
     if (st.kind === 'marquee') {
       // Tiny movement = still a click (→ edit original text / deselect on up).
       const moved = Math.hypot(pt.x - st.startX, pt.y - st.startY) > 5 / pxPerPt;
-      if (moved) st.pendingTextItem = null;
+      if (moved) { st.pendingLine = null; st.moved = true; }
       setMarqueeSynced(moved
         ? {
             x: Math.min(st.startX, pt.x),
@@ -1015,12 +1139,15 @@ export default function PdfEditClient() {
           if (b.x < m.x + m.w && b.x + b.w > m.x && b.y < m.y + m.h && b.y + b.h > m.y) ids.push(o.id);
         }
         setSelection(ids);
-      } else if (st.pendingTextItem) {
-        // It was a plain click on original text → open the inline editor on
-        // the clicked WORD only (startX is pt-space → convert to fraction).
-        createReplaceEdit(st.pendingTextItem, st.startX / w);
-      } else {
+      } else if (st.pendingLine) {
+        // It was a plain click on original text → the WHOLE line becomes one
+        // editable box (Word-style), caret exactly where the user pointed.
+        createLineReplaceEdit(st.pendingLine, st.pendingClickFx ?? st.startX / w);
+      } else if (selectedIds.length > 0) {
         setSelection([]);
+      } else {
+        // Notepad-style: click any empty spot and just start typing.
+        addTextAt(st.startX / w, st.startY / h);
       }
       return;
     }
@@ -1053,10 +1180,43 @@ export default function PdfEditClient() {
       // Delete and the floating toolbar act on it immediately.
       setSelection([committed.id]);
     } else if (st.kind === 'move' || st.kind === 'resize') {
+      if (st.kind === 'move' && !st.moved && st.origAll && st.origAll.length && (() => {
+        // Tap (no drag) on a text box → enter inline editing right there,
+        // with the caret under the pointer. No history entry: nothing moved.
+        // Works for a lone text object AND for its cover/highlight pair:
+        // tapping the already-selected line again MUST edit it (Word/PowerPoint
+        // behavior) — the old single-object-only check silently swallowed taps
+        // whenever the pair was still selected, making clicks feel dead.
+        const textObj = st.origAll.find((o) => o.type === 'text');
+        const pairOnly = st.origAll.every((o) => o.type === 'text' || o.type === 'whiteout' || o.type === 'highlight');
+        if (!textObj || !pairOnly) return false;
+        const o = textObj;
+        const { w: W, h: H } = baseWHRef.current;
+        const size = o.size ?? 14;
+        const lh = size * 1.25;
+        const lines = (o.text ?? '').split('\n');
+        const px = Math.max(0, st.startX - o.x * W);
+        const row = Math.max(0, Math.min(lines.length - 1, Math.floor(px > -1 && st.startY >= o.y * H ? (st.startY - o.y * H) / lh : 0)));
+        let caret = 0;
+        for (let i = 0; i < row; i++) caret += lines[i].length + 1;
+        const rowStr = lines[row] ?? '';
+        let acc = 0;
+        let local = rowStr.length;
+        for (let ci = 0; ci < rowStr.length; ci++) {
+          const cw = measureLinePt(rowStr.slice(0, ci + 1), o) - measureLinePt(rowStr.slice(0, ci), o);
+          const accNext = acc + cw;
+          if (accNext >= px) { local = ci + (accNext - px < cw / 2 ? 0 : 1); break; }
+          acc = accNext;
+        }
+        startEditObj(o, caret + local);
+        return true;
+      })()) {
+        return;
+      }
       // Record history for the completed move/resize (state already updated without record)
-      pushHistory(objectsRef.current);
+      if (st.moved !== false) pushHistory(objectsRef.current);
     }
-  }, [currentPage, updateObjects, pxPerPt, pushHistory, objBBoxPt, setSelection, createReplaceEdit, setMarqueeSynced]);
+  }, [currentPage, updateObjects, pxPerPt, pushHistory, objBBoxPt, setSelection, createLineReplaceEdit, setMarqueeSynced, selectedIds, addTextAt, startEditObj, measureLinePt]);
 
   const onOverlayPointerUp = useCallback(() => {
     commitDrag();
@@ -1127,16 +1287,31 @@ export default function PdfEditClient() {
   }, [placeImage, loadPdf]);
 
   // ─── Inline text commit ───
+  // Backspace-to-empty = REMOVE (Notepad/Word semantics):
+  //  · a replacement edit keeps its cover → the original line stays deleted;
+  //  · a brand-new empty box simply disappears. Undo restores either.
   const commitTextEdit = useCallback(() => {
     const id = editingTextId;
     if (!id) return;
     const value = editingTextValue;
     setEditingTextId(null);
+    lastSelRef.current = null;
     if (!value.trim()) {
-      // remove empty text objects (and any whiteout paired to them)
+      // Empty replacement text → drop the text object; KEEP the cover so the
+      // original line stays removed (this is how "delete a line" works).
+      // A standalone empty box just disappears.
+      const all = objectsRef.current[currentPage] ?? [];
+      const obj = all.find((o) => o.id === id);
+      // A replacement text object has NO pairId of its own — the cover (whiteout)
+      // points AT the text via pairId. So "does this edit have a cover" must look
+      // for the twin, not read obj.pairId (that check was inverted, which made
+      // backspace-to-empty restore the original glyphs instead of deleting them).
+      const hadCover = all.some((o) => o.pairId === id) || !!(obj && obj.pairId);
       const doomed = new Set<string>([id]);
-      for (const arr of Object.values(objectsRef.current)) {
-        for (const o of arr) if (o.pairId === id) doomed.add(o.id);
+      if (!hadCover) {
+        for (const arr of Object.values(objectsRef.current)) {
+          for (const o of arr) if (o.pairId === id) doomed.add(o.id);
+        }
       }
       updateObjects((prev) => {
         const next: Record<number, EditObj[]> = {};
@@ -1151,6 +1326,48 @@ export default function PdfEditClient() {
       [currentPage]: (prev[currentPage] ?? []).map((o) => (o.id === id ? { ...o, text: value } : o)),
     }));
   }, [editingTextId, editingTextValue, currentPage, updateObjects]);
+
+  // ─── Word-style highlight of the SELECTED substring inside the inline
+  // editor (select text → pick a color). Computes exact per-line rects so
+  // the highlight lands precisely under the selection and saves correctly.
+  const addHighlightFromSelection = useCallback((color: string) => {
+    const id = editingTextId;
+    const sel = lastSelRef.current;
+    if (!id || !sel || sel.end <= sel.start) return;
+    const te = (objectsRef.current[currentPage] ?? []).find((o) => o.id === id);
+    if (!te) return;
+    const value = editingTextValue;
+    const { w: W, h: H } = baseWHRef.current;
+    const size = te.size ?? 14;
+    const lh = size * 1.25;
+    const lines = value.split('\n');
+    const widths = lines.map((l) => measureLinePt(l, te));
+    const maxW = Math.max(...widths, 1);
+    const align = te.align ?? 'left';
+    let off = 0;
+    const created: EditObj[] = [];
+    for (let i = 0; i < lines.length; i++) {
+      const ls = off;
+      const le = off + lines[i].length;
+      off = le + 1;
+      const s = Math.max(sel.start, ls) - ls;
+      const e = Math.min(sel.end, le) - ls;
+      if (e <= s) continue;
+      const preW = measureLinePt(lines[i].slice(0, s), te);
+      const midW = measureLinePt(lines[i].slice(s, e), te);
+      const rowLeft = align === 'left' ? te.x * W : align === 'center' ? te.x * W + (maxW - widths[i]) / 2 : te.x * W + (maxW - widths[i]);
+      const x0 = rowLeft + preW;
+      const rowTop = te.y * H + i * lh + size * 0.15;
+      created.push({
+        id: makeObjId(), type: 'highlight', page: currentPage,
+        x: x0 / W, y: rowTop / H,
+        w: Math.max(0.002, midW) / W, h: (size * 1.1) / H,
+        color, opacity: style.opacity,
+      });
+    }
+    if (created.length === 0) return;
+    updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), ...created] }));
+  }, [editingTextId, editingTextValue, currentPage, style.opacity, updateObjects, measureLinePt]);
 
   // ─── Restyle helpers ───
   const restyleSelected = useCallback((patch: Partial<EditObj>) => {
@@ -1378,7 +1595,7 @@ export default function PdfEditClient() {
                   let lx = x;
                   if (align === 'center') lx = x + (maxW - widths[i]) / 2;
                   else if (align === 'right') lx = x + maxW - widths[i];
-                  const baselineY = height - yTop - size - i * lh;
+                  const baselineY = height - yTop - size * 0.925 - i * lh;
                   page.drawText(line, { x: lx, y: baselineY, size, font, color: col });
                   if (o.underline) {
                     const th = Math.max(0.5, size * 0.055);
@@ -1400,7 +1617,7 @@ export default function PdfEditClient() {
                   const lh = size * 1.25;
                   const lines = raw.split('\n').map((l) => sanitizeWinAnsi(l));
                   lines.forEach((line, i) => {
-                    page.drawText(line, { x, y: height - yTop - size - i * lh, size, font, color: col });
+                    page.drawText(line, { x, y: height - yTop - size * 0.925 - i * lh, size, font, color: col });
                   });
                   warnings.push('Some text was saved with Helvetica because the chosen font could not render those characters.');
                 } catch { /* give up on this object silently */ }
@@ -1449,9 +1666,34 @@ export default function PdfEditClient() {
               page.drawRectangle({ x, y: height - yTop - hgt, width: w, height: hgt, color: col, opacity: o.opacity ?? 0.35 });
               break;
             }
-            case 'whiteout':
-              page.drawRectangle({ x, y: height - yTop - hgt, width: w, height: hgt, color: rgb(1, 1, 1), opacity: 1 });
+            case 'whiteout': {
+              // Expand the cover to fully hide the original line even after
+              // the replacement grew, and paint it with the SAMPLED page
+              // background color (no bright patch on colored pages).
+              let wx = x, wy = yTop, ww = w, wh = hgt;
+              if (o.pairId) {
+                const pair = objs.find((p) => p.id === o.pairId && p.type === 'text');
+                if (pair) {
+                  try {
+                    const font = await getFont(pair);
+                    const r = whiteoutEffectiveRectPt(o, pair, width, height, (line, po) => {
+                      try { return font.widthOfTextAtSize(line, po.size ?? 14); } catch { return line.length * (po.size ?? 14) * 0.55; }
+                    });
+                    wx = r.x; wy = r.y; ww = r.w; wh = r.h;
+                  } catch { /* keep the stored cover rect */ }
+                }
+              }
+              const cc = hexToRgb(o.coverColor ?? '#ffffff');
+              page.drawRectangle({
+                x: wx,
+                y: height - wy - wh,
+                width: Math.max(0.5, ww),
+                height: Math.max(0.5, wh),
+                color: rgb(cc.r / 255, cc.g / 255, cc.b / 255),
+                opacity: 1,
+              });
               break;
+            }
           }
         }
       }
@@ -1505,6 +1747,7 @@ export default function PdfEditClient() {
     setHoverItem(null);
     pageWHCacheRef.current = new Map();
     textItemsCacheRef.current = new Map();
+    textLinesCacheRef.current = new Map();
     historyRef.current = { stack: [], index: -1 };
     setHistoryMeta({ canUndo: false, canRedo: false });
   }, [setDraftSynced, setMarqueeSynced]);
@@ -1534,7 +1777,7 @@ export default function PdfEditClient() {
         const align = o.align ?? 'left';
         const tx = align === 'center' ? anchorX + maxW / 2 : align === 'right' ? anchorX + maxW : anchorX;
         const anchor = align === 'center' ? 'middle' : align === 'right' ? 'end' : 'start';
-        const baseY0 = o.y * BASE_H + size;
+        const baseY0 = o.y * BASE_H + size * 0.925;
         return (
           <g key={o.id} opacity={isDraft ? 0.8 : 1}>
             {o.underline && lines.map((l, i) => {
@@ -1574,12 +1817,28 @@ export default function PdfEditClient() {
       }
       case 'highlight':
         return <rect key={o.id} x={o.x * BASE_W} y={o.y * BASE_H} width={Math.max(0.5, (o.w ?? 0) * BASE_W)} height={Math.max(0.5, (o.h ?? 0) * BASE_H)} fill={o.color} fillOpacity={o.opacity ?? 0.35} stroke="none" />;
-      case 'whiteout':
-        return <rect key={o.id} x={o.x * BASE_W} y={o.y * BASE_H} width={Math.max(0.5, (o.w ?? 0) * BASE_W)} height={Math.max(0.5, (o.h ?? 0) * BASE_H)} fill="#ffffff" stroke="none" />;
+      case 'whiteout': {
+        const pair = o.pairId
+          ? (objectsRef.current[o.page] ?? []).find((p) => p.id === o.pairId && p.type === 'text')
+          : undefined;
+        const live = pair && pair.id === editingTextId ? editingTextValue : undefined;
+        const r = whiteoutEffectiveRectPt(o, pair, BASE_W, BASE_H, (l, po) => measureLinePt(l, po), live);
+        return (
+          <rect
+            key={o.id}
+            x={r.x}
+            y={r.y}
+            width={Math.max(0.5, r.w)}
+            height={Math.max(0.5, r.h)}
+            fill={o.coverColor ?? '#ffffff'}
+            stroke="none"
+          />
+        );
+      }
       default:
         return null;
     }
-  }, [BASE_W, BASE_H, measureLinePt]);
+  }, [BASE_W, BASE_H, measureLinePt, editingTextId, editingTextValue]);
 
   const selectedBox = selected ? (selected.type === 'text' ? textObjBox(selected) : { w: (selected.w ?? 0) * BASE_W, h: (selected.h ?? 0) * BASE_H }) : null;
 
@@ -1606,14 +1865,15 @@ export default function PdfEditClient() {
     <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">{children}</p>
   );
 
-  // Ribbon (Word/PowerPoint-style toolbar) button style
+  // Ribbon (Word/PowerPoint-style toolbar) button style — 44px touch targets
+  // on phones, compact on desktop
   const ribbonBtn = (activeState: boolean) =>
-    'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ' +
+    'inline-flex h-10 w-10 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg transition-colors ' +
     (activeState
       ? 'bg-primary text-primary-foreground shadow-sm'
       : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground');
   const ribbonFmt = (activeState: boolean) =>
-    'inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-xs font-bold transition-colors ' +
+    'inline-flex h-10 w-10 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-md text-xs font-bold transition-colors ' +
     (activeState
       ? 'bg-primary/15 text-primary'
       : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground');
@@ -1787,6 +2047,15 @@ export default function PdfEditClient() {
                           role="toolbar"
                           aria-label="Editor tools and formatting"
                           className="shrink-0 flex items-center gap-1.5 border-b border-border/60 bg-background/95 dark:bg-card/95 backdrop-blur px-2 py-1.5 overflow-x-auto custom-scrollbar"
+                          onMouseDown={(ev) => {
+                            // Word behavior: tapping a formatting control while the
+                            // inline editor is open must NOT steal focus — otherwise
+                            // the blur commits the edit and the editor closes after
+                            // every Bold/Italic/Highlight tap. Tool buttons are
+                            // excluded: they legitimately close the editor.
+                            const t = ev.target as HTMLElement;
+                            if (editingTextId && !t.closest('button[aria-label*=" tool —"]')) ev.preventDefault();
+                          }}
                         >
                           {/* Tool cluster */}
                           <div className="flex items-center gap-0.5 shrink-0">
@@ -1912,8 +2181,10 @@ export default function PdfEditClient() {
                               />
                             </label>
                           </div>
-                          {/* Shape / highlight context cluster */}
-                          {(shapeContext || highlightContext) && (
+                          {/* Shape / highlight context cluster — also shown while a
+                              text box is being edited so a SELECTED substring can be
+                              highlighted Word-style (select → tap a color) */}
+                          {(shapeContext || highlightContext || !!editingTextId) && (
                             <>
                               <span className="mx-1 h-6 w-px bg-border shrink-0" aria-hidden="true" />
                               <div className="flex items-center gap-1.5 shrink-0">
@@ -1933,31 +2204,39 @@ export default function PdfEditClient() {
                                     <span className="text-[10px] font-bold tabular-nums w-6 text-right text-muted-foreground">{selected?.strokeW ?? style.strokeW}</span>
                                   </div>
                                 )}
-                                {highlightContext && (
+                                {highlightContext || !!editingTextId ? (
                                   <div className="flex items-center gap-1">
                                     {HIGHLIGHT_PRESETS.slice(0, 6).map((c) => (
                                       <button
                                         key={c}
                                         type="button"
-                                        onClick={() => restyleSelected({ color: c })}
-                                        className={'h-5 w-5 rounded-full border-2 transition-transform hover:scale-110 shrink-0 ' + ((selected?.color ?? style.color) === c ? 'border-primary ring-2 ring-primary/30' : 'border-border')}
+                                        onClick={() => {
+                                          if (editingTextId && lastSelRef.current && lastSelRef.current.end > lastSelRef.current.start) {
+                                            addHighlightFromSelection(c);
+                                          } else {
+                                            restyleSelected({ color: c });
+                                          }
+                                        }}
+                                        className={'h-6 w-6 sm:h-5 sm:w-5 rounded-full border-2 transition-transform hover:scale-110 shrink-0 ' + ((selected?.color ?? style.color) === c ? 'border-primary ring-2 ring-primary/30' : 'border-border')}
                                         style={{ backgroundColor: c }}
                                         aria-label={`Highlight color ${c}`}
-                                        title={c}
+                                        title="Highlight selected text"
                                       />
                                     ))}
-                                    <input
-                                      type="range"
-                                      min={10}
-                                      max={90}
-                                      step={5}
-                                      value={Math.round((selected?.opacity ?? style.opacity) * 100)}
-                                      onChange={(e) => restyleSelected({ opacity: Number(e.target.value) / 100 })}
-                                      className="w-14 lg:w-20 accent-[var(--color-primary, #7c3aed)]"
-                                      aria-label="Highlight opacity"
-                                    />
+                                    {!editingTextId && (
+                                      <input
+                                        type="range"
+                                        min={10}
+                                        max={90}
+                                        step={5}
+                                        value={Math.round((selected?.opacity ?? style.opacity) * 100)}
+                                        onChange={(e) => restyleSelected({ opacity: Number(e.target.value) / 100 })}
+                                        className="w-14 lg:w-20 accent-[var(--color-primary, #7c3aed)]"
+                                        aria-label="Highlight opacity"
+                                      />
+                                    )}
                                   </div>
-                                )}
+                                ) : null}
                               </div>
                             </>
                           )}
@@ -2073,8 +2352,9 @@ export default function PdfEditClient() {
                                       />
                                     );
                                   })}
-                                  {/* resize handle — single selection only (text, image, shapes) */}
-                                  {selectedObjs.length === 1 && selected && selected.type !== 'line' && selected.type !== 'ink' && selectedBox && (
+                                  {/* resize handle — single selection only (shapes + images;
+                                      text resizes via the font-size controls, like Word) */}
+                                  {selectedObjs.length === 1 && selected && selected.type !== 'line' && selected.type !== 'ink' && selected.type !== 'text' && selectedBox && (
                                     <rect
                                       x={selected.x * BASE_W + Math.max(8, selectedBox.w) - 1}
                                       y={selected.y * BASE_H + Math.max(8, selectedBox.h) - 1}
@@ -2183,24 +2463,34 @@ export default function PdfEditClient() {
                                     </div>
                                   );
                                 })()}
-                                {/* Inline text editor */}
+                                {/* Inline text editor — transparent, exactly sized.
+                                    Type/backspace/Enter work like Notepad; the box
+                                    auto-sizes to the content and the paired cover
+                                    grows with it (no background, no dual text). */}
                                 {editingTextId && (() => {
                                   const te = (objectsByPage[currentPage] ?? []).find((o) => o.id === editingTextId);
                                   if (!te) return null;
                                   const fd = getFontById(te.fontId ?? 'helvetica');
                                   const previewCss = getPreviewFontCss(fd, !!te.bold, !!te.italic);
                                   const lines = editingTextValue.split('\n');
-                                  let maxWpx = 120;
+                                  let maxWpx = 60;
                                   for (const l of lines) maxWpx = Math.max(maxWpx, measureLinePt(l, te) * pxPerPt);
                                   const size = te.size ?? 14;
                                   const lh = size * 1.25;
                                   const align = te.align ?? 'left';
+                                  const trackSel = (el: HTMLTextAreaElement) => {
+                                    if (!editingTextId) return;
+                                    lastSelRef.current = { id: editingTextId, start: el.selectionStart ?? 0, end: el.selectionEnd ?? 0 };
+                                  };
                                   return (
                                     <textarea
                                       ref={textareaRef}
                                       value={editingTextValue}
                                       onChange={(ev) => setEditingTextValue(ev.target.value)}
                                       onBlur={commitTextEdit}
+                                      onSelect={(ev) => trackSel(ev.currentTarget)}
+                                      onKeyUp={(ev) => trackSel(ev.currentTarget)}
+                                      onMouseUp={(ev) => trackSel(ev.currentTarget)}
                                       onKeyDown={(ev) => {
                                         if (ev.key === 'Escape') {
                                           ev.preventDefault();
@@ -2220,10 +2510,11 @@ export default function PdfEditClient() {
                                         textDecoration: te.underline ? 'underline' : 'none',
                                         textAlign: align,
                                         color: te.color,
-                                        minWidth: '60px',
-                                        width: `${Math.ceil(maxWpx + 10)}px`,
-                                        height: `${Math.ceil(Math.max(lh * pxPerPt * 1.4, (lines.length + 0.4) * lh * pxPerPt))}px`,
+                                        minWidth: '24px',
+                                        width: `${Math.ceil(maxWpx + 8)}px`,
+                                        height: `${Math.ceil(lines.length * lh * pxPerPt + 4)}px`,
                                         padding: 0,
+                                        touchAction: 'auto',
                                       }}
                                       aria-label="Edit text content"
                                     />
@@ -2293,9 +2584,9 @@ export default function PdfEditClient() {
                           <SectionLabel>Mouse</SectionLabel>
                           <p className="text-[11px] text-muted-foreground leading-relaxed">
                             {editingTextId
-                              ? 'Type, then click outside to finish.'
+                              ? 'Type directly · Backspace deletes · Enter makes a new line · select text and tap a highlight color · click outside to finish.'
                               : activeTool === 'select'
-                                ? 'Click text to edit · click an object to move · drag empty space to multi-select · double-click empty space for new text.'
+                                ? 'Click text to edit it · click an empty spot and start typing · click an object to move it · drag empty space to multi-select.'
                                 : activeTool === 'text'
                                   ? 'Click the page to type.'
                                   : activeTool === 'image'

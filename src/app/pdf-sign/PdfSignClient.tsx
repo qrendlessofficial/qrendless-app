@@ -40,7 +40,7 @@ const FEATURE_CARDS = [
 
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a file, drag and drop, or paste from your clipboard. The first page appears instantly. Your file stays on your device.' },
-  { icon: PenTool, title: '2. Make Your Signature', desc: 'Type your name, draw on the pad, or upload an image. Pick the ink color, then click the page preview to place it. Add a date, checks, or crosses the same way.' },
+  { icon: PenTool, title: '2. Make Your Signature', desc: 'Type your name, draw on the pad, or upload an image. The live preview shows your exact style as you type. Click the page to place it, click again to move it, or use zone buttons for more copies.' },
   { icon: FileDown, title: '3. Apply and Download', desc: 'Click "Apply Signature & Download". The signature, date, and marks are drawn into the pages. Download the signed PDF.' },
 ];
 
@@ -1086,6 +1086,160 @@ export default function PdfSignClient() {
     redrawOverlay();
   }, [redrawOverlay, renderTick]);
 
+  // ─── Live style preview: WYSIWYG of exactly what the next click places ───
+  // Instantly reflects every panel setting (text, font, ink color, size,
+  // bold/italic/underline, spacing, background, border, opacity, rotation)
+  // with zero clicks — the old flow only showed the result after the user
+  // clicked the page, which also stacked duplicate copies.
+  const livePrevRef = useRef<HTMLCanvasElement | null>(null);
+  const drawLivePreview = useCallback(() => {
+    const c = livePrevRef.current;
+    if (!c) return;
+    const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+    const W = 360;
+    const H = 88;
+    if (c.width !== Math.round(W * dpr)) {
+      c.width = Math.round(W * dpr);
+      c.height = Math.round(H * dpr);
+    }
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+    const cx = W / 2;
+    const cy = H / 2;
+    const alpha = clampv(inkOpacity, 10, 100) / 100;
+    const rot = (inkRotation || 0) * Math.PI / 180;
+
+    const drawPlaceholder = (msg: string) => {
+      ctx.save();
+      ctx.fillStyle = '#9ca3af';
+      ctx.font = '12px Helvetica, Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(msg, cx, cy + 4);
+      ctx.restore();
+    };
+
+    if (placeKind === 'check' || placeKind === 'cross') {
+      const s = 36;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(cx, cy);
+      ctx.rotate(-rot);
+      ctx.strokeStyle = inkHex;
+      ctx.lineWidth = 3.5;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      const lines = placeKind === 'check' ? checkLines(-s / 2, s / 2, s) : crossLines(-s / 2, s / 2, s);
+      for (const seg of lines) {
+        ctx.beginPath();
+        ctx.moveTo(seg.a.x, -seg.a.y);
+        ctx.lineTo(seg.b.x, -seg.b.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
+
+    // Image-kind previews (drawn / uploaded signature or initials).
+    const previewImgSrc = placeKind === 'signature' && sigMode === 'draw' ? drawnSig
+      : placeKind === 'signature' && sigMode === 'upload' ? uploadedSig
+        : placeKind === 'initials' && initMode === 'draw' ? initDrawn
+          : null;
+    if (previewImgSrc) {
+      const img = getImage(previewImgSrc.dataUrl);
+      if (img) {
+        const maxW = W * 0.62;
+        const maxH = H * 0.62;
+        const fit = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+        const w = img.naturalWidth * fit;
+        const h = img.naturalHeight * fit;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(cx, cy);
+        ctx.rotate(-rot);
+        ctx.drawImage(img, -w / 2, -h / 2, w, h);
+        ctx.restore();
+      } else {
+        drawPlaceholder('Loading preview…');
+      }
+      return;
+    }
+
+    // Typed text previews (signature / initials / date).
+    const text = placeKind === 'signature' && sigMode === 'type' ? sanitizeWinAnsi(typedName).trim()
+      : placeKind === 'initials' && initMode === 'type' ? sanitizeWinAnsi(initText).trim()
+        : placeKind === 'date' ? sanitizeWinAnsi(dateValue.trim() || todayIso())
+          : '';
+    if (!text) {
+      drawPlaceholder(placeKind === 'signature' && sigMode === 'type' ? 'Type your name — preview updates instantly'
+        : placeKind === 'initials' && initMode === 'type' ? 'Type your initials to see the preview'
+          : 'Pick Type or draw a signature to see the preview');
+      return;
+    }
+    const size = Math.max(6, placeKind === 'initials' ? initTextSize : sigTextSize);
+    const chars = Array.from(text);
+    const spacing = sigLetterSpacing || 0;
+    ctx.save();
+    ctx.font = `${sigBold ? 'bold ' : ''}${sigItalic ? 'italic ' : ''}${size}px ${fontDef.cssFamily}`;
+    ctx.textBaseline = 'alphabetic';
+    let glyphWpx = 0;
+    if (spacing !== 0) {
+      for (const ch of chars) glyphWpx += ctx.measureText(ch).width;
+    } else {
+      glyphWpx = ctx.measureText(text).width;
+    }
+    const totalW = glyphWpx + spacing * Math.max(0, chars.length - 1);
+    const asc = size * 0.85;
+    const desc = size * 0.20;
+    const pad = (sigBgEnabled || sigBorderEnabled)
+      ? Math.max(0, sigBgPadding) + (sigBorderEnabled ? Math.max(0.5, sigBorderWidth) : 0)
+      : 0;
+    const boxW = totalW + pad * 2;
+    const boxH = asc + desc + pad * 2;
+    const fit = Math.min((W * 0.86) / boxW, (H * 0.72) / boxH, 1);
+    ctx.translate(cx, cy);
+    ctx.rotate(-rot);
+    ctx.scale(fit, fit);
+    ctx.globalAlpha = alpha;
+    if (sigBgEnabled) {
+      ctx.fillStyle = sigBgColor;
+      ctx.fillRect(-boxW / 2, -boxH / 2, boxW, boxH);
+    }
+    if (sigBorderEnabled) {
+      ctx.strokeStyle = sigBorderColor;
+      ctx.lineWidth = Math.max(0.5, sigBorderWidth);
+      ctx.strokeRect(-boxW / 2, -boxH / 2, boxW, boxH);
+    }
+    const baseline = -boxH / 2 + pad + asc;
+    const startX = -totalW / 2;
+    ctx.fillStyle = inkHex;
+    if (spacing !== 0) {
+      let cursor = startX;
+      for (const ch of chars) {
+        ctx.fillText(ch, cursor, baseline);
+        cursor += ctx.measureText(ch).width + spacing;
+      }
+    } else {
+      ctx.fillText(text, startX, baseline);
+    }
+    if (sigUnderline) {
+      ctx.strokeStyle = inkHex;
+      ctx.lineWidth = Math.max(0.5, size / 18);
+      ctx.beginPath();
+      ctx.moveTo(startX, baseline + size * 0.18);
+      ctx.lineTo(startX + totalW, baseline + size * 0.18);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }, [placeKind, sigMode, initMode, typedName, initText, dateValue, inkHex, sigTextSize, initTextSize, sigBold, sigItalic, sigUnderline, sigLetterSpacing, sigBgEnabled, sigBgColor, sigBgPadding, sigBorderEnabled, sigBorderColor, sigBorderWidth, inkOpacity, inkRotation, fontDef.cssFamily, drawnSig, uploadedSig, initDrawn, getImage]);
+
+  useEffect(() => {
+    drawLivePreview();
+  }, [drawLivePreview, renderTick]);
+
   // ─── Click the page to place the selected item ─────────────────────────────
   const clientToPdf = useCallback((clientX: number, clientY: number): Pt | null => {
     const overlay = overlayRef.current;
@@ -1159,19 +1313,13 @@ export default function PdfSignClient() {
     }));
   }, []);
 
-  // ─── Placement: shared builder for page clicks, zone taps, and Mosaic ──────
-  // Every path produces the same snapshot-rich items, goes through
-  // commitItems (one undo step), and reports real errors — never silently.
-  const buildAndPlace = useCallback((clickPt: Pt | null, zone: SignZone | null): boolean => {
+  // ─── Current item builder: what the panel settings would place right now ───
+  // Pure builder shared by every placement path (page click, zone tap, Mosaic)
+  // and by the live preview. No anchors, no commit; returns null (with a real
+  // error message set) when the current settings can't produce an item.
+  const buildCurrentItem = useCallback((): { created: Omit<SignItem, 'x' | 'y'>; footprint: { w: number; h: number } } | null => {
     const vp = pageVpRef.current;
-    if (!vp.width || !vp.height) {
-      setCanvasError('Preview still loading — try again.');
-      return false;
-    }
-    if (items.length >= MAX_ITEMS) {
-      setCanvasError(`Item limit reached (${MAX_ITEMS}). Remove some first.`);
-      return false;
-    }
+    if (!vp.width || !vp.height) return null;
     const style = {
       opacity: clampv(inkOpacity, 10, 100) / 100,
       rotation: inkRotation,
@@ -1251,8 +1399,27 @@ export default function PdfSignClient() {
       footprint = { w: CHECK_SIZE, h: CHECK_SIZE };
       newItem = { id: 0, page: pageNum, kind: placeKind === 'check' ? 'check' : 'cross', text: '', size: 0, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: CHECK_SIZE, ...style, letterSpacing: 0, bgEnabled: false, borderEnabled: false };
     }
-    if (!newItem) return false;
+    if (!newItem) return null;
     const created = newItem;
+    return { created, footprint };
+  }, [pageNum, dateValue, drawnSig, uploadedSig, fontDef.cssFamily, fontId, inkHex, inkOpacity, inkRotation, initDrawn, initMode, initText, initTextSize, initWidthPt, placeKind, sigBgColor, sigBgEnabled, sigBgPadding, sigBold, sigBorderColor, sigBorderEnabled, sigBorderWidth, sigFitToPage, sigItalic, sigLetterSpacing, sigMode, sigTextSize, sigUnderline, sigWidthPt, typedName]);
+
+  // ─── Placement: shared path for page clicks, zone taps, and Mosaic ──────
+  // Every path produces the same snapshot-rich items, goes through
+  // commitItems (one undo step), and reports real errors — never silently.
+  const buildAndPlace = useCallback((clickPt: Pt | null, zone: SignZone | null): boolean => {
+    const vp = pageVpRef.current;
+    if (!vp.width || !vp.height) {
+      setCanvasError('Preview still loading — try again.');
+      return false;
+    }
+    if (items.length >= MAX_ITEMS) {
+      setCanvasError(`Item limit reached (${MAX_ITEMS}). Remove some first.`);
+      return false;
+    }
+    const built = buildCurrentItem();
+    if (!built) return false;
+    const { created, footprint } = built;
     const anchors: Pt[] = [];
     if (mosaicOn) {
       const room = MAX_ITEMS - items.length;
@@ -1284,7 +1451,35 @@ export default function PdfSignClient() {
     setCanvasError(null);
     commitItems((prev) => [...prev, ...toAdd]);
     return true;
-  }, [items, commitItems, pageNum, dateValue, drawnSig, uploadedSig, fontDef.cssFamily, fontId, inkHex, inkOpacity, inkRotation, initDrawn, initMode, initText, initTextSize, initWidthPt, mosaicOn, placeKind, sigBgColor, sigBgEnabled, sigBgPadding, sigBold, sigBorderColor, sigBorderEnabled, sigBorderWidth, sigFitToPage, sigItalic, sigLetterSpacing, sigMode, sigTextSize, sigUnderline, sigWidthPt, typedName]);
+  }, [items, commitItems, buildCurrentItem, mosaicOn, inkRotation]);
+
+  // ─── Page click: place once, then move — never stack duplicates ────────
+  // Word/Smallpdf model: an empty-page click places the styled item; when the
+  // same kind is already placed, the click MOVES + restyles that item instead,
+  // so trying colors or fonts never piles up copies. Zone buttons and Mosaic
+  // still add more copies on purpose.
+  const placeOrMove = useCallback((pt: Pt): boolean => {
+    const kinds: SignItem['kind'][] = placeKind === 'signature'
+      ? (sigMode === 'type' ? ['typed'] : ['image'])
+      : placeKind === 'initials'
+        ? (initMode === 'type' ? ['initials-typed'] : ['initials-image'])
+        : placeKind === 'date' ? ['date'] : placeKind === 'check' ? ['check'] : ['cross'];
+    let targetId: number | null = null;
+    for (let i = items.length - 1; i >= 0; i -= 1) {
+      if (kinds.includes(items[i].kind)) { targetId = items[i].id; break; }
+    }
+    if (targetId === null) return buildAndPlace(pt, null);
+    const built = buildCurrentItem();
+    if (!built) return false; // builder already surfaced the real error
+    const tid = targetId;
+    const vp = pageVpRef.current;
+    const created = built.created;
+    commitItems((prev) => prev.map((it) => (it.id === tid
+      ? { ...created, id: it.id, page: pageNum, x: clampv(Math.round(pt.x), 0, Math.round(vp.width)), y: clampv(Math.round(pt.y), 0, Math.round(vp.height)) }
+      : it)));
+    setCanvasError(null);
+    return true;
+  }, [items, placeKind, sigMode, initMode, buildAndPlace, buildCurrentItem, commitItems, pageNum]);
 
   // ─── Pointer on the page: place, drag, or pinch-resize ─────────────────────
   // Same-to-same with the watermark stamp model:
@@ -1323,8 +1518,9 @@ export default function PdfSignClient() {
       sessionItemsRef.current = items;
       setIsDraggingItem(true);
     } else if (e.isPrimary || e.pointerType === 'mouse') {
-      // PLACE the selected item at the click point.
-      buildAndPlace(pt, null);
+      // Place at the click point — or move the existing same-kind item there
+      // (never stacks duplicates; see placeOrMove).
+      placeOrMove(pt);
     }
 
     const onMove = (ev: PointerEvent) => {
@@ -1369,7 +1565,7 @@ export default function PdfSignClient() {
     document.addEventListener('pointermove', onMove);
     document.addEventListener('pointerup', onUp);
     document.addEventListener('pointercancel', onUp);
-  }, [clientToPdf, buildAndPlace, findItemAt, isDraggingItem, isProcessing, isRendering, items, pushHistory, resizeItemTo]);
+  }, [clientToPdf, placeOrMove, findItemAt, isDraggingItem, isProcessing, isRendering, items, pushHistory, resizeItemTo]);
 
   // ─── Wheel resize on placed items (non-passive, watermark same-to-same) ────
   // Over an item → preventDefault + resize; elsewhere the page scrolls on.
@@ -2140,6 +2336,27 @@ export default function PdfSignClient() {
                               </button>
                             ))}
                           </div>
+                        </div>
+
+                        {/* ─── LIVE STYLE PREVIEW — instant WYSIWYG of the current
+                            settings, so users see exactly what a click will place
+                            with zero trial-and-error on the page ─── */}
+                        <div className="border-b border-border/70 py-4">
+                          <div className="flex items-center gap-1.5 mb-2">
+                            <MousePointerClick className="h-3 w-3 text-primary" />
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Live preview</span>
+                            <span className="ml-auto text-[10px] text-muted-foreground">Updates as you type</span>
+                          </div>
+                          <div className="rounded-lg border border-border/70 bg-white overflow-hidden">
+                            <canvas
+                              ref={livePrevRef}
+                              className="block w-full h-[88px]"
+                              aria-label="Live preview of what the current settings will place"
+                            />
+                          </div>
+                          <p className="mt-1.5 text-[10px] leading-snug text-muted-foreground">
+                            Click the page to place it. Click again to move the same {placeKind === 'check' || placeKind === 'cross' ? 'mark' : placeKind} — zone buttons add more copies.
+                          </p>
                         </div>
 
                         {/* ─── SIGNATURE MAKER (Type / Draw / Upload) ─── */}

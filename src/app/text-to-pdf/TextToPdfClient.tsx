@@ -38,6 +38,10 @@ import {
   Redo2,
   Search,
   Eraser,
+  Bold,
+  Italic,
+  Underline,
+  Image as ImageIcon,
 } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -45,8 +49,8 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 // ─── Marketing data ──────────────────────────────────────────────────────────
 
 const FEATURE_CARDS = [
-  { icon: Zap, title: 'Text to PDF in Seconds', desc: 'Paste your text, click "Create PDF", and download. Lines wrap to fit the page automatically — no formatting work needed.', color: 'from-primary-gradient-from to-primary-gradient-to' },
-  { icon: Type, title: 'Real Selectable Text', desc: 'The PDF holds real text drawn with built-in fonts — select it, search it, copy it. Not a screenshot of your notes.', color: 'from-primary to-primary' },
+  { icon: Zap, title: 'Text to PDF in Seconds', desc: 'Type or paste, click "Create PDF", and download. Lines wrap to fit the page automatically — no formatting work needed.', color: 'from-primary-gradient-from to-primary-gradient-to' },
+  { icon: Type, title: 'Edit Like Microsoft Word', desc: 'A Word-style editor: bold, italic, underline, text color, highlighter, and fonts applied to anything you select. Insert images anywhere in the text.', color: 'from-primary to-primary' },
   { icon: SlidersHorizontal, title: 'Every Page Option', desc: 'Page size, orientation, font, font size, margins, and line spacing. Add page numbers and a first-page title if you want them.', color: 'from-amber-600 to-amber-500' },
   { icon: Shield, title: '100% Private', desc: 'Your text never leaves your device. The PDF is built inside your browser with pdf-lib. No uploads. No tracking. No copies.', color: 'from-teal-600 to-teal-500' },
 ];
@@ -59,13 +63,14 @@ const USE_CASES = [
 ];
 
 const HOW_IT_WORKS = [
-  { icon: MousePointerClick, title: '1. Paste Your Text', desc: 'Type, paste from your clipboard, or load a .txt file. A blank line stays a blank line in the PDF.' },
-  { icon: Settings2, title: '2. Set Up the Page', desc: 'Pick page size, orientation, font, size, margins, and line spacing. Add page numbers or a title if you like.' },
+  { icon: MousePointerClick, title: '1. Type or Paste Your Text', desc: 'Type directly, paste from your clipboard, or load a .txt file. Blank lines stay blank lines in the PDF.' },
+  { icon: Settings2, title: '2. Format and Set Up the Page', desc: 'Select text to make it bold, italic, highlighted, or colored — like Word. Pick page size, orientation, font, size, margins, and spacing.' },
   { icon: FileDown, title: '3. Create and Download', desc: 'Click "Create PDF". Check the page count and file size, then download — with any file name you want.' },
 ];
 
 const FAQ_ITEMS = [
   { q: 'Is the text to PDF converter free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Convert one note or a hundred — same free price forever.' },
+  { q: 'Can I format the text like in Word?', a: 'Yes. Select any text and make it bold, italic, or underlined, change its color, or highlight it with the marker colors. You can also apply a different font to a selection and insert images anywhere in the text. Everything you format is drawn into the PDF exactly as you see it.' },
   { q: 'Which characters and languages work?', a: 'The built-in PDF fonts (Helvetica, Times Roman, Courier) cover English and most European languages (the WinAnsi set). Characters they cannot draw — emoji, Chinese, Arabic, and similar — are replaced with "?" so the PDF always builds cleanly.' },
   { q: 'Why does the layout look different from my text editor?', a: 'The PDF uses real fonts and real word wrap. Lines break where they fit on the page for your chosen font, size, margins, and line spacing — not where your editor broke them. That is what makes the text selectable and searchable in the PDF.' },
   { q: 'Is my text uploaded to a server?', a: 'No. Your text never leaves your device. The PDF is built inside your browser with pdf-lib. There is no upload, no server, and no copy saved anywhere. 100% private.' },
@@ -89,10 +94,23 @@ const PAGE_SIZES: Record<PageSize, { w: number; h: number; label: string }> = {
 const MARGIN_PT: Record<MarginKey, number> = { narrow: 36, normal: 54, wide: 72 };
 const SPACING: Record<SpacingKey, number> = { one: 1, one15: 1.15, onehalf: 1.5 };
 
-const FONT_META: Record<FontKey, { regular: 'Helvetica' | 'TimesRoman' | 'Courier'; bold: 'HelveticaBold' | 'TimesRomanBold' | 'CourierBold'; label: string }> = {
-  helvetica: { regular: 'Helvetica', bold: 'HelveticaBold', label: 'Helvetica' },
-  times: { regular: 'TimesRoman', bold: 'TimesRomanBold', label: 'Times' },
-  courier: { regular: 'Courier', bold: 'CourierBold', label: 'Courier' },
+const FONT_META: Record<FontKey, { label: string; css: string }> = {
+  helvetica: { label: 'Helvetica', css: 'Arial, Helvetica, sans-serif' },
+  times: { label: 'Times', css: "'Times New Roman', Times, serif" },
+  courier: { label: 'Courier', css: "'Courier New', Courier, monospace" },
+};
+
+// Editor display factor: 1 pt of PDF text renders as 1.15 px in the editor.
+const EDITOR_PX_PER_PT = 1.15;
+
+const HIGHLIGHT_PRESETS = ['#fde047', '#facc15', '#86efac', '#7dd3fc', '#fda4af', '#d8b4fe'];
+const INK_COLOR = '#17171c';
+
+// Standard-font variants: [regular, bold, italic, boldItalic]
+const FONT_VARIANTS: Record<FontKey, [string, string, string, string]> = {
+  helvetica: ['Helvetica', 'HelveticaBold', 'HelveticaOblique', 'HelveticaBoldOblique'],
+  times: ['TimesRoman', 'TimesRomanBold', 'TimesRomanItalic', 'TimesRomanBoldItalic'],
+  courier: ['Courier', 'CourierBold', 'CourierOblique', 'CourierBoldItalic'],
 };
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -120,7 +138,7 @@ function sanitizeWinAnsi(input: string): string {
     .replace(/[\u200B-\u200F\u2028\u2029\uFEFF]/g, '');
   let out = '';
   for (const ch of s) {
-    if (ch === '\n') { out += '\n'; continue; }
+    if (ch === '\n') { out += ' '; continue; }
     const code = ch.codePointAt(0) ?? 0;
     if (code >= 0x20 && code <= 0x7e) { out += ch; continue; }   // basic ASCII
     if (code >= 0xa0 && code <= 0xff) { out += ch; continue; }   // Latin-1 supplement
@@ -131,47 +149,227 @@ function sanitizeWinAnsi(input: string): string {
   return out;
 }
 
-interface TextMeasurer {
-  widthOfTextAtSize: (text: string, size: number) => number;
+/** Convert any CSS color string (hex / rgb / rgba) to a #rrggbb hex string. */
+function cssColorToHex(css: string | undefined | null, fallback: string): string {
+  if (!css) return fallback;
+  const s = css.trim().toLowerCase();
+  if (s === 'transparent' || s === 'rgba(0, 0, 0, 0)') return fallback;
+  const hexm = s.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/);
+  if (hexm) {
+    const m = hexm[1];
+    if (m.length === 3) return '#' + m.split('').map((c) => c + c).join('');
+    return '#' + m;
+  }
+  const rgbm = s.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+  if (rgbm) {
+    const hex = (v: number) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0');
+    return `#${hex(Number(rgbm[1]))}${hex(Number(rgbm[2]))}${hex(Number(rgbm[3]))}`;
+  }
+  return fallback;
 }
 
-/** Word-wrap one paragraph to fit maxWidth. Long words that cannot fit are hard-split. */
-function wrapParagraph(para: string, measure: TextMeasurer, size: number, maxWidth: number): string[] {
-  const words = para.split(/\s+/).filter(Boolean);
-  const out: string[] = [];
-  let line = '';
-  for (const word of words) {
-    const candidate = line ? line + ' ' + word : word;
-    if (measure.widthOfTextAtSize(candidate, size) <= maxWidth) {
-      line = candidate;
-      continue;
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/** Downscale an image file to a data URL capped at 1400px on the long edge. */
+async function normalizeImageFile(file: File): Promise<{ dataUrl: string; w: number; h: number } | null> {
+  if (!file.type.startsWith('image/')) return null;
+  const rawUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement | null>((resolve) => {
+      const el = new window.Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => resolve(null);
+      el.src = rawUrl;
+    });
+    if (!img) return null;
+    const MAX_EDGE = 1400;
+    const scale = Math.min(1, MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale));
+    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const keepOriginal = scale === 1 && (file.type === 'image/png' || file.type === 'image/jpeg');
+    if (keepOriginal) {
+      const dataUrl = await new Promise<string>((resolve) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result ?? ''));
+        fr.onerror = () => resolve('');
+        fr.readAsDataURL(file);
+      });
+      return dataUrl ? { dataUrl, w, h } : null;
     }
-    if (line) { out.push(line); line = ''; }
-    if (measure.widthOfTextAtSize(word, size) <= maxWidth) {
-      line = word;
-    } else {
-      // Hard-split words wider than the page (URLs, long tokens).
-      let chunk = '';
-      for (const ch of word) {
-        const next = chunk + ch;
-        if (chunk && measure.widthOfTextAtSize(next, size) > maxWidth) {
-          out.push(chunk);
-          chunk = ch;
-        } else {
-          chunk = next;
-        }
-      }
-      line = chunk;
-    }
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    if (!ctx) return null;
+    ctx.drawImage(img, 0, 0, w, h);
+    const mime = file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+    const dataUrl = c.toDataURL(mime, 0.9);
+    return dataUrl ? { dataUrl, w, h } : null;
+  } finally {
+    URL.revokeObjectURL(rawUrl);
   }
-  if (line) out.push(line);
-  return out;
+}
+
+// ─── Rich text DOM parsing (editor DOM → styled runs) ────────────────────────
+
+interface TextRun {
+  kind: 'text';
+  text: string;
+  bold: boolean;
+  italic: boolean;
+  underline: boolean;
+  color?: string;
+  highlight?: string;
+  fontCss?: string;
+  sizePx?: number;
+}
+
+interface ImageRun {
+  kind: 'image';
+  src: string;
+  wPx: number;
+  hPx: number;
+}
+
+type Run = TextRun | ImageRun;
+
+interface RunStyle {
+  bold: boolean;
+  italic: boolean;
+  underline: boolean;
+  color?: string;
+  highlight?: string;
+  fontCss?: string;
+  sizePx?: number;
+}
+
+const BLOCK_TAGS = new Set(['DIV', 'P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'PRE', 'UL', 'OL', 'LI', 'SECTION', 'ARTICLE', 'TABLE', 'TR']);
+
+function parsePx(el: HTMLElement): number | undefined {
+  const fs = el.style?.fontSize;
+  if (!fs) return undefined;
+  const m = fs.match(/^([\d.]+)px$/);
+  return m ? Number(m[1]) : undefined;
+}
+
+function mergeStyle(el: HTMLElement, st: RunStyle): RunStyle {
+  const next: RunStyle = { ...st };
+  const tag = el.tagName;
+  if (tag === 'B' || tag === 'STRONG') next.bold = true;
+  const fw = el.style?.fontWeight;
+  if (fw && (fw === 'bold' || Number(fw) >= 600)) next.bold = true;
+  if (tag === 'I' || tag === 'EM') next.italic = true;
+  if (el.style?.fontStyle === 'italic') next.italic = true;
+  if (tag === 'U') next.underline = true;
+  const td = el.style?.textDecorationLine || el.style?.textDecoration;
+  if (td && td.includes('underline')) next.underline = true;
+  const color = el.style?.color;
+  if (color) next.color = cssColorToHex(color, next.color ?? INK_COLOR);
+  const bg = el.style?.backgroundColor;
+  if (bg) {
+    const hex = cssColorToHex(bg, '');
+    if (hex) next.highlight = hex;
+  }
+  const fam = el.style?.fontFamily;
+  if (fam) next.fontCss = fam;
+  const px = parsePx(el);
+  if (px) next.sizePx = px;
+  return next;
+}
+
+function collectRuns(node: Node, st: RunStyle, out: Run[]): void {
+  if (node.nodeType === Node.TEXT_NODE) {
+    const t = node.textContent ?? '';
+    if (t.length > 0) out.push({ kind: 'text', text: t, ...st });
+    return;
+  }
+  if (node.nodeType !== Node.ELEMENT_NODE) return;
+  const el = node as HTMLElement;
+  if (el.tagName === 'BR') { out.push({ kind: 'text', text: '\n', ...st }); return; }
+  if (el.tagName === 'IMG') {
+    out.push({
+      kind: 'image',
+      src: el.getAttribute('src') ?? '',
+      wPx: el.naturalWidth || el.clientWidth || 200,
+      hPx: el.naturalHeight || el.clientHeight || 150,
+    });
+    return;
+  }
+  const next = mergeStyle(el, st);
+  for (const c of Array.from(el.childNodes)) collectRuns(c, next, out);
+}
+
+function runsHaveContent(runs: Run[]): boolean {
+  return runs.some((r) => (r.kind === 'image' && r.src) || (r.kind === 'text' && r.text.trim().length > 0));
+}
+
+/**
+ * Walk the editor DOM into paragraphs of styled runs. Every block element is
+ * a paragraph; <br> splits paragraphs; lists produce one paragraph per item;
+ * images become image runs inside the flow.
+ */
+function collectParagraphs(root: HTMLElement): Run[][] {
+  const paras: Run[][] = [];
+  const pushPara = (runs: Run[]) => {
+    // Split runs on explicit newline markers (from <br> inside inline trees).
+    let cur: Run[] = [];
+    for (const r of runs) {
+      if (r.kind === 'text' && r.text.includes('\n')) {
+        const parts = r.text.split('\n');
+        parts.forEach((p, i) => {
+          if (i > 0) { paras.push(cur); cur = []; }
+          if (p.length > 0) cur.push({ ...r, text: p });
+        });
+      } else {
+        cur.push(r);
+      }
+    }
+    paras.push(cur);
+  };
+  const visit = (parent: Node, st: RunStyle) => {
+    let buf: Run[] = [];
+    const flush = () => {
+      if (runsHaveContent(buf)) pushPara(buf);
+      else paras.push([]);
+      buf = [];
+    };
+    for (const child of Array.from(parent.childNodes)) {
+      if (child.nodeType === Node.TEXT_NODE) {
+        const t = child.textContent ?? '';
+        if (t.length > 0) buf.push({ kind: 'text', text: t, ...st });
+        continue;
+      }
+      if (child.nodeType !== Node.ELEMENT_NODE) continue;
+      const el = child as HTMLElement;
+      if (el.tagName === 'BR') { flush(); continue; }
+      if (BLOCK_TAGS.has(el.tagName)) {
+        flush();
+        if (el.tagName === 'UL' || el.tagName === 'OL') {
+          for (const li of Array.from(el.children)) {
+            const runs: Run[] = [];
+            collectRuns(li, st, runs);
+            pushPara(runs);
+          }
+        } else {
+          const runs: Run[] = [];
+          collectRuns(el, st, runs);
+          pushPara(runs);
+        }
+      } else {
+        collectRuns(el, st, buf);
+      }
+    }
+    flush();
+  };
+  visit(root, { bold: false, italic: false, underline: false });
+  return paras;
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function TextToPdfClient() {
-  const [text, setText] = useState('');
+  const [docText, setDocText] = useState('');
   const [txtName, setTxtName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -194,13 +392,76 @@ export default function TextToPdfClient() {
   const [addTitle, setAddTitle] = useState(false);
   const [title, setTitle] = useState('');
 
-  const hasInput = text.trim().length > 0;
+  const hasInput = docText.trim().length > 0;
 
+  // Persistent editor HTML — survives landing ↔ workspace view switches.
+  const htmlRef = useRef('');
+  const editorRef = useRef<HTMLDivElement | null>(null);
   const drawerWsRef = useRef<HTMLDivElement | null>(null);
   const backdropRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const txtInputRef = useRef<HTMLInputElement>(null);
+  const imgInputRef = useRef<HTMLInputElement>(null);
   const resultUrlRef = useRef<string | null>(null);
+
+  // ─── Result reset ─────────────────────────────────────────────────────────
+  const resetResult = useCallback(() => {
+    if (resultUrlRef.current && resultUrlRef.current.startsWith('blob:')) {
+      URL.revokeObjectURL(resultUrlRef.current);
+      resultUrlRef.current = null;
+    }
+    setHasResult(false);
+    setResultBytes(null);
+    setResultSize(0);
+    setResultPages(0);
+    setProgress(0);
+  }, []);
+  const resetResultRef = useRef(resetResult);
+  useEffect(() => { resetResultRef.current = resetResult; }, [resetResult]);
+
+  // ─── Editor wiring ────────────────────────────────────────────────────────
+  const syncFromEditor = useCallback(() => {
+    const el = editorRef.current;
+    if (!el) return;
+    htmlRef.current = el.innerHTML;
+    // innerText reflects the real visible text (Word-like stats + gating)
+    setDocText(el.innerText);
+  }, []);
+
+  const handleEditorInput = useCallback(() => {
+    syncFromEditor();
+    resetResultRef.current();
+  }, [syncFromEditor]);
+
+  const focusEditor = useCallback((caretEnd = true) => {
+    const el = editorRef.current;
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    if (caretEnd) {
+      try {
+        const sel = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        range.collapse(false);
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+      } catch { /* ignore */ }
+    }
+  }, []);
+
+  const exec = useCallback((cmd: string, value?: string) => {
+    const el = editorRef.current;
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    try {
+      document.execCommand('styleWithCSS', false, 'true');
+      document.execCommand(cmd, false, value);
+    } catch { /* ignore unsupported commands */ }
+    syncFromEditor();
+    resetResultRef.current();
+  }, [syncFromEditor]);
+
+  // ─── Result reset moved above (resetResultRef) ───
 
   // Instant drawer response: flip the drawer DOM synchronously in the tap frame.
   const openSettingsNow = () => {
@@ -231,15 +492,16 @@ export default function TextToPdfClient() {
       if (resultUrlRef.current && resultUrlRef.current.startsWith('blob:')) {
         URL.revokeObjectURL(resultUrlRef.current);
       }
+      if (previewUrlRef.current) { URL.revokeObjectURL(previewUrlRef.current); previewUrlRef.current = null; }
     };
   }, []);
 
   // ─── Live stats (characters, words, estimated pages) ───────────────────────
   const stats = useMemo(() => {
-    const characters = text.length;
-    const words = text.trim() ? text.trim().split(/\s+/).filter(Boolean).length : 0;
+    const characters = docText.length;
+    const words = docText.trim() ? docText.trim().split(/\s+/).filter(Boolean).length : 0;
     let estPages = 0;
-    if (text.trim()) {
+    if (docText.trim()) {
       const size = PAGE_SIZES[pageSize];
       let pw = size.w;
       let ph = size.h;
@@ -253,7 +515,7 @@ export default function TextToPdfClient() {
       const charsPerLine = Math.max(8, Math.floor(usableW / charW));
       const linesPerPage = Math.max(1, Math.floor(usableH / lineHeight));
       let totalLines = 0;
-      for (const para of text.split('\n')) {
+      for (const para of docText.split('\n')) {
         const p = para.trim();
         if (!p) totalLines += 1;
         else totalLines += Math.max(1, Math.ceil(p.length / charsPerLine));
@@ -261,91 +523,65 @@ export default function TextToPdfClient() {
       estPages = Math.max(1, Math.ceil(totalLines / linesPerPage));
     }
     return { characters, words, estPages };
-  }, [text, pageSize, orientation, font, fontSize, marginKey, spacingKey, addTitle, title]);
+  }, [docText, pageSize, orientation, font, fontSize, marginKey, spacingKey, addTitle, title]);
 
-  // ─── Result reset on every content/settings change ─────────────────────────
-  const resetResult = useCallback(() => {
-    if (resultUrlRef.current && resultUrlRef.current.startsWith('blob:')) {
-      URL.revokeObjectURL(resultUrlRef.current);
-      resultUrlRef.current = null;
-    }
-    setHasResult(false);
-    setResultBytes(null);
-    setResultSize(0);
-    setResultPages(0);
-    setProgress(0);
-  }, []);
-
-  // ─── Word-style text editing: undo/redo history + find & replace ───────────
-  const textRef = useRef('');
-  useEffect(() => { textRef.current = text; }, [text]);
-  const textUndoRef = useRef<string[]>([]);
-  const textRedoRef = useRef<string[]>([]);
-  const lastTypingPushRef = useRef(0);
+  // ─── Find & Replace (over the editor's text nodes) ─────────────────────────
   const findInputRef = useRef<HTMLInputElement | null>(null);
   const [findOpen, setFindOpen] = useState(false);
   const [findStr, setFindStr] = useState('');
   const [replStr, setReplStr] = useState('');
 
-  const pushUndoable = useCallback((prev: string, next: string, coalesce: boolean) => {
-    if (prev === next) return;
-    const now = Date.now();
-    // Typing bursts coalesce into ONE undo step (Word behavior); discrete
-    // operations (paste, replace all, upload, clear) always get their own.
-    if (!coalesce || now - lastTypingPushRef.current > 700) {
-      textUndoRef.current.push(prev);
-      if (textUndoRef.current.length > 300) textUndoRef.current.shift();
-      textRedoRef.current = [];
-    }
-    lastTypingPushRef.current = now;
-  }, []);
-
-  const onTextChange = useCallback((v: string, coalesce = false) => {
-    pushUndoable(textRef.current, v, coalesce);
-    setText(v);
-    resetResult();
-  }, [pushUndoable, resetResult]);
-
-  const undoText = useCallback(() => {
-    const prev = textUndoRef.current.pop();
-    if (prev === undefined) return;
-    textRedoRef.current.push(textRef.current);
-    lastTypingPushRef.current = 0;
-    setText(prev);
-    resetResult();
-  }, [resetResult]);
-
-  const redoText = useCallback(() => {
-    const next = textRedoRef.current.pop();
-    if (next === undefined) return;
-    textUndoRef.current.push(textRef.current);
-    setText(next);
-    resetResult();
-  }, [resetResult]);
-
-  const escapeRegExp = useCallback((s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), []);
   const findCount = useMemo(() => {
-    if (!findStr) return 0;
-    try { return (text.match(new RegExp(escapeRegExp(findStr), 'gi')) || []).length; } catch { return 0; }
-  }, [text, findStr, escapeRegExp]);
+    if (!findStr || !docText) return 0;
+    let count = 0;
+    let idx = docText.toLowerCase().indexOf(findStr.toLowerCase());
+    while (idx !== -1) { count += 1; idx = docText.toLowerCase().indexOf(findStr.toLowerCase(), idx + Math.max(1, findStr.length)); }
+    return count;
+  }, [docText, findStr]);
 
-  const replaceFirstMatch = useCallback(() => {
-    if (!findStr) return;
-    try {
-      const re = new RegExp(escapeRegExp(findStr), 'i');
-      onTextChange(text.replace(re, replStr.replace(/\$/g, '$$$$')));
-    } catch { /* invalid pattern — ignore */ }
-  }, [findStr, replStr, text, onTextChange, escapeRegExp]);
+  const replaceMatches = useCallback((all: boolean) => {
+    const el = editorRef.current;
+    if (!el || !findStr) return;
+    const needle = findStr.toLowerCase();
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let replaced = 0;
+    const nodes: Text[] = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode as Text);
+    for (const node of nodes) {
+      const data = node.data ?? '';
+      const lower = data.toLowerCase();
+      let idx = lower.indexOf(needle);
+      if (idx === -1) continue;
+      if (!all) {
+        node.data = data.slice(0, idx) + replStr + data.slice(idx + findStr.length);
+        replaced += 1;
+        break;
+      }
+      let out = '';
+      let pos = 0;
+      while (idx !== -1) {
+        out += data.slice(pos, idx) + replStr;
+        pos = idx + findStr.length;
+        idx = lower.indexOf(needle, pos);
+      }
+      out += data.slice(pos);
+      node.data = out;
+      replaced += 1;
+    }
+    if (replaced > 0) { syncFromEditor(); resetResultRef.current(); }
+  }, [findStr, replStr, syncFromEditor]);
 
-  const replaceAllMatches = useCallback(() => {
-    if (!findStr) return;
-    try {
-      const re = new RegExp(escapeRegExp(findStr), 'gi');
-      onTextChange(text.replace(re, replStr.replace(/\$/g, '$$$$')));
-    } catch { /* invalid pattern — ignore */ }
-  }, [findStr, replStr, text, onTextChange, escapeRegExp]);
+  // ─── Paste from clipboard / .txt upload ───────────────────────────────────
+  const insertTextIntoEditor = useCallback((plain: string) => {
+    const el = editorRef.current;
+    if (!el) return;
+    const clean = sanitizeWinAnsi(plain);
+    const html = clean.split('\n').map((line) => (line ? `<div>${escapeHtml(line)}</div>` : '<div><br></div>')).join('');
+    el.insertAdjacentHTML(el.innerHTML.trim().length > 0 ? 'beforeend' : 'afterbegin', html);
+    syncFromEditor();
+    resetResultRef.current();
+  }, [syncFromEditor]);
 
-  // ─── Paste from clipboard ──────────────────────────────────────────────────
   const handlePasteFromClipboard = useCallback(async () => {
     setError(null);
     try {
@@ -354,13 +590,13 @@ export default function TextToPdfClient() {
         setError('Clipboard empty — copy text first.');
         return;
       }
-      onTextChange(text && !text.endsWith('\n') ? text + '\n' + clip : text + clip);
+      insertTextIntoEditor(clip);
+      focusEditor(true);
     } catch {
       setError('Clipboard blocked — paste with Ctrl/Cmd+V.');
     }
-  }, [onTextChange, text]);
+  }, [insertTextIntoEditor, focusEditor]);
 
-  // ─── .txt file upload ──────────────────────────────────────────────────────
   const handleTxtFile = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -376,17 +612,69 @@ export default function TextToPdfClient() {
     }
     try {
       const content = await file.text();
-      onTextChange(content);
+      if (editorRef.current) editorRef.current.innerHTML = '';
+      htmlRef.current = '';
+      insertTextIntoEditor(content);
       setTxtName(file.name);
       setError(null);
     } catch {
       setError('Could not read file — use plain .txt.');
     }
-  }, [onTextChange]);
+  }, [insertTextIntoEditor]);
 
-  // ─── Engine: wrap lines → build pages → draw bottom-up ─────────────────────
-  // Shared builder: used by "Create PDF" AND the debounced live preview.
+  // ─── Image insert at caret ────────────────────────────────────────────────
+  const handleImageChosen = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError('Please pick an image file (PNG, JPG, WebP, GIF).');
+      return;
+    }
+    void (async () => {
+      const norm = await normalizeImageFile(file);
+      if (!norm) { setError('Could not read that image file.'); return; }
+      const el = editorRef.current;
+      if (!el) return;
+      el.focus({ preventScroll: true });
+      const sel = window.getSelection();
+      const img = document.createElement('img');
+      img.src = norm.dataUrl;
+      img.style.maxWidth = '100%';
+      if (sel && sel.rangeCount > 0 && el.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+        const range = sel.getRangeAt(0);
+        range.deleteContents();
+        range.insertNode(img);
+        const after = document.createRange();
+        after.setStartAfter(img);
+        after.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(after);
+      } else {
+        el.appendChild(img);
+      }
+      syncFromEditor();
+      resetResultRef.current();
+    })();
+  }, [syncFromEditor]);
+
+  // ─── Clear / reset ────────────────────────────────────────────────────────
+  const clearEditor = useCallback(() => {
+    if (editorRef.current) editorRef.current.innerHTML = '';
+    htmlRef.current = '';
+    setDocText('');
+    setTxtName(null);
+    setError(null);
+    resetResult();
+  }, [resetResult]);
+
+  // ─── Engine: rich DOM → wrapped lines → drawn PDF ─────────────────────────
+  // Fonts come from the module-level FONT_VARIANTS table (3 families × 4 real
+  // bold/italic variants).
+
   const buildPdfBytes = useCallback(async (): Promise<{ bytes: Uint8Array; pages: number }> => {
+    const el = editorRef.current;
+    if (!el) throw new Error('The editor is not ready yet — try again.');
     const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
 
     const size = PAGE_SIZES[pageSize];
@@ -395,58 +683,57 @@ export default function TextToPdfClient() {
     if (orientation === 'landscape') { const t = pw; pw = ph; ph = t; }
     const margin = MARGIN_PT[marginKey];
     const lineHeight = fontSize * 1.2 * SPACING[spacingKey];
-    const textWidth = pw - margin * 2;
+    const usableW = pw - margin * 2;
+    const usableH = ph - margin * 2;
 
     const doc = await PDFDocument.create();
-    const meta = FONT_META[font];
-    const bodyFont = await doc.embedFont(StandardFonts[meta.regular]);
-    const boldFont = await doc.embedFont(StandardFonts[meta.bold]);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pdf-lib font union type
+    const fontCache = new Map<string, any>();
+    const getFont = async (family: FontKey, bold: boolean, ital: boolean) => {
+      const key = `${family}|${bold ? 1 : 0}|${ital ? 1 : 0}`;
+      let f = fontCache.get(key);
+      if (f) return f;
+      const variant = FONT_VARIANTS[family][(bold ? 1 : 0) + (ital ? 2 : 0)];
+      f = await doc.embedFont(StandardFonts[variant as keyof typeof StandardFonts]);
+      fontCache.set(key, f);
+      return f;
+    };
+    const cssToFamily = (css?: string): FontKey => {
+      if (!css) return font;
+      const s = css.toLowerCase();
+      if (s.includes('courier') || s.includes('mono')) return 'courier';
+      if (s.includes('times') || s.includes('georgia') || s.includes('garamond') || s.includes('serif')) return 'times';
+      return 'helvetica';
+    };
 
-    // Sanitize + wrap every paragraph; an empty paragraph = one blank line.
-    // Form feeds (\f) start a new page — the PDFCraft create-from-text
-    // convention. Each form-feed section is sanitized on its own and a page
-    // break is inserted between sections.
-    const sections = text.split('\f');
-    const lines: string[] = [];
-    const blanks: boolean[] = [];
-    const pageBreaks: boolean[] = [];
-    sections.forEach((section, sectionIdx) => {
-      if (sectionIdx > 0) {
-        lines.push('');
-        blanks.push(true);
-        pageBreaks.push(true);
-      }
-      const clean = sanitizeWinAnsi(section);
-      for (const para of clean.split('\n')) {
-        if (!para.trim()) {
-          lines.push('');
-          blanks.push(true);
-          pageBreaks.push(false);
-          continue;
-        }
-        for (const ln of wrapParagraph(para, bodyFont, fontSize, textWidth)) {
-          lines.push(ln);
-          blanks.push(false);
-          pageBreaks.push(false);
-        }
-      }
-    });
-    if (lines.length === 0) { lines.push(''); blanks.push(true); pageBreaks.push(false); }
-
-    // Optional title block on the first page (bold, centered, up to 3 lines).
-    let titleLines: string[] = [];
-    let titleSize = 0;
-    if (addTitle && title.trim()) {
-      titleSize = Math.min(32, fontSize + 6);
-      titleLines = wrapParagraph(sanitizeWinAnsi(title.trim()), boldFont, titleSize, textWidth).slice(0, 3);
-    }
+    const paras = collectParagraphs(el);
 
     let page = doc.addPage([pw, ph]);
     let y = ph - margin - fontSize * 0.8; // first baseline
     const minY = margin;
+    const newPage = () => {
+      page = doc.addPage([pw, ph]);
+      y = ph - margin - fontSize * 0.8;
+    };
+    const ensureSpace = (needed: number) => {
+      if (y - needed < minY) newPage();
+    };
 
-    if (titleLines.length > 0) {
-      for (const tl of titleLines) {
+    // Optional title block on the first page (bold, centered, up to 3 lines).
+    if (addTitle && title.trim()) {
+      const titleSize = Math.min(32, fontSize + 6);
+      const boldFont = await getFont(font, true, false);
+      const tLines: string[] = [];
+      const rawTitle = sanitizeWinAnsi(title.trim());
+      let line = '';
+      for (const word of rawTitle.split(/\s+/).filter(Boolean)) {
+        const candidate = line ? line + ' ' + word : word;
+        if (boldFont.widthOfTextAtSize(candidate, titleSize) <= usableW) { line = candidate; continue; }
+        if (line) tLines.push(line);
+        line = word;
+      }
+      if (line) tLines.push(line);
+      for (const tl of tLines.slice(0, 3)) {
         const w = boldFont.widthOfTextAtSize(tl, titleSize);
         page.drawText(tl, { x: (pw - w) / 2, y, size: titleSize, font: boldFont, color: rgb(0.09, 0.09, 0.11) });
         y -= titleSize * 1.25;
@@ -454,36 +741,153 @@ export default function TextToPdfClient() {
       y -= titleSize * 0.6; // gap under the title
     }
 
-    // Draw lines bottom-up; start a new page when the margin is reached or
-    // when the text contains a form feed (PDFCraft create-from-text rule).
-    for (let i = 0; i < lines.length; i += 1) {
-      if (pageBreaks[i]) {
-        page = doc.addPage([pw, ph]);
-        y = ph - margin - fontSize * 0.8;
-        continue;
-      }
-      if (y < minY) {
-        page = doc.addPage([pw, ph]);
-        y = ph - margin - fontSize * 0.8;
-      }
-      if (!blanks[i]) {
-        page.drawText(lines[i], { x: margin, y, size: fontSize, font: bodyFont, color: rgb(0.09, 0.09, 0.11) });
+    const hexRgb = (hex: string) => {
+      const m = hex.replace('#', '');
+      const full = m.length === 3 ? m.split('').map((c) => c + c).join('') : m;
+      const num = parseInt(full, 16);
+      return rgb(((num >> 16) & 255) / 255, ((num >> 8) & 255) / 255, (num & 255) / 255);
+    };
+
+    interface Part {
+      text: string;
+      family: FontKey;
+      bold: boolean;
+      ital: boolean;
+      size: number;
+      color: string;
+      highlight?: string;
+      underline: boolean;
+      width: number;
+    }
+    type DrawLine = { parts: Part[]; width: number };
+
+    const drawLine = async (line: DrawLine) => {
+      ensureSpace(lineHeight);
+      let x = margin;
+      for (const part of line.parts) {
+        if (part.highlight) {
+          page.drawRectangle({
+            x,
+            y: y - part.size * 0.25,
+            width: Math.max(1, part.width),
+            height: part.size * 1.08,
+            color: hexRgb(part.highlight),
+            opacity: 1,
+          });
+        }
+        const f = await getFont(part.family, part.bold, part.ital);
+        page.drawText(part.text, { x, y, size: part.size, font: f, color: hexRgb(part.color) });
+        if (part.underline) {
+          page.drawRectangle({
+            x,
+            y: y - part.size * 0.18,
+            width: Math.max(1, part.width),
+            height: Math.max(0.5, part.size * 0.055),
+            color: hexRgb(part.color),
+          });
+        }
+        x += part.width;
       }
       y -= lineHeight;
+    };
+
+    for (const runs of paras) {
+      if (!runsHaveContent(runs)) {
+        ensureSpace(lineHeight);
+        y -= lineHeight;
+        continue;
+      }
+      let line: DrawLine = { parts: [], width: 0 };
+      const flushLine = async () => {
+        if (line.parts.length === 0) return;
+        await drawLine(line);
+        line = { parts: [], width: 0 };
+      };
+
+      for (const run of runs) {
+        if (run.kind === 'image') {
+          if (!run.src) continue;
+          await flushLine();
+          // CSS px → pt at 96dpi, fit width, cap height, page-break if needed.
+          let wpt = run.wPx * 0.75;
+          let hpt = run.hPx * 0.75;
+          const scaleW = Math.min(1, usableW / Math.max(1, wpt));
+          wpt *= scaleW; hpt *= scaleW;
+          const maxH = usableH * 0.8;
+          if (hpt > maxH) { const s = maxH / hpt; wpt *= s; hpt *= s; }
+          ensureSpace(hpt);
+          try {
+            const isPng = run.src.startsWith('data:image/png');
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pdf-lib image union
+            const img: any = isPng ? await doc.embedPng(run.src) : await doc.embedJpg(run.src);
+            page.drawImage(img, { x: margin, y: y - hpt, width: wpt, height: hpt });
+            y -= hpt + lineHeight * 0.35;
+          } catch {
+            // Unreadable image — skip it rather than fail the whole PDF.
+          }
+          continue;
+        }
+        if (!run.text) continue;
+        const family = cssToFamily(run.fontCss);
+        const size = run.sizePx ? Math.max(6, Math.min(96, Math.round((run.sizePx / EDITOR_PX_PER_PT) * 10) / 10)) : fontSize;
+        const runStyle = { family, bold: run.bold, ital: run.italic, size, color: run.color ?? INK_COLOR, highlight: run.highlight, underline: run.underline };
+        // Tokenize into words + whitespace, keeping styles attached.
+        const tokens = run.text.split(/(\s+)/).filter((t) => t.length > 0);
+        for (const token of tokens) {
+          const clean = sanitizeWinAnsi(token);
+          if (!clean) continue;
+          const isSpace = /^\s+$/.test(clean);
+          const f = await getFont(runStyle.family, runStyle.bold, runStyle.ital);
+          let width = 0;
+          try { width = f.widthOfTextAtSize(clean, runStyle.size); } catch { width = clean.length * runStyle.size * 0.5; }
+          if (isSpace && line.parts.length === 0) continue; // no leading space
+          if (line.width + width > usableW && line.parts.length > 0 && !isSpace) {
+            await flushLine();
+          }
+          // Hard-split tokens wider than the whole line (long URLs).
+          if (!isSpace && width > usableW) {
+            let chunk = '';
+            for (const ch of clean) {
+              const next = chunk + ch;
+              let w2 = 0;
+              try { w2 = f.widthOfTextAtSize(next, runStyle.size); } catch { w2 = next.length * runStyle.size * 0.5; }
+              if (chunk && w2 > usableW) {
+                line.parts.push({ text: chunk, ...runStyle, width: (() => { try { return f.widthOfTextAtSize(chunk, runStyle.size); } catch { return chunk.length * runStyle.size * 0.5; } })() });
+                line.width += 0; // recomputed below
+                await flushLine();
+                chunk = ch;
+              } else {
+                chunk = next;
+              }
+            }
+            if (chunk) {
+              let wc = 0;
+              try { wc = f.widthOfTextAtSize(chunk, runStyle.size); } catch { wc = chunk.length * runStyle.size * 0.5; }
+              line.parts.push({ text: chunk, ...runStyle, width: wc });
+              line.width += wc;
+            }
+            continue;
+          }
+          line.parts.push({ text: clean, ...runStyle, width });
+          line.width += width;
+        }
+      }
+      await flushLine();
     }
 
     // Optional page numbers, bottom center of every page.
     if (addPageNumbers) {
       const pages = doc.getPages();
       const numSize = Math.max(8, Math.min(10, fontSize - 2));
+      const numFont = await getFont(font, false, false);
       pages.forEach((p, idx) => {
         const label = String(idx + 1);
-        const w = bodyFont.widthOfTextAtSize(label, numSize);
+        const w = numFont.widthOfTextAtSize(label, numSize);
         p.drawText(label, {
           x: (pw - w) / 2,
           y: Math.max(12, margin / 2 - numSize / 2),
           size: numSize,
-          font: bodyFont,
+          font: numFont,
           color: rgb(0.45, 0.45, 0.5),
         });
       });
@@ -491,11 +895,11 @@ export default function TextToPdfClient() {
 
     const outBytes = await doc.save();
     return { bytes: new Uint8Array(outBytes), pages: doc.getPageCount() };
-  }, [text, pageSize, orientation, font, fontSize, marginKey, spacingKey, addPageNumbers, addTitle, title]);
+  }, [pageSize, orientation, font, fontSize, marginKey, spacingKey, addPageNumbers, addTitle, title]);
 
   const handleCreate = useCallback(async () => {
-    if (!text.trim()) return;
-    if (text.length > 400000) {
+    if (!docText.trim()) return;
+    if (docText.length > 400000) {
       setError('Over 400,000 characters — split into smaller parts.');
       return;
     }
@@ -518,7 +922,7 @@ export default function TextToPdfClient() {
       setProgress(0);
       closeSettingsNow();
     }
-  }, [text, buildPdfBytes, closeSettingsNow]);
+  }, [docText, buildPdfBytes, closeSettingsNow]);
 
   // ─── Debounced live preview: rebuild the PDF as text/settings change ───────
   const [previewFile, setPreviewFile] = useState<File | null>(null);
@@ -526,7 +930,7 @@ export default function TextToPdfClient() {
   const previewUrlRef = useRef<string | null>(null);
   const previewSeqRef = useRef(0);
   useEffect(() => {
-    if (!hasInput || !text.trim() || text.length > 200000) {
+    if (!hasInput || !docText.trim() || docText.length > 200000 || hasResult) {
       setPreviewFile(null);
       return;
     }
@@ -547,15 +951,9 @@ export default function TextToPdfClient() {
       } finally {
         if (seq === previewSeqRef.current) setIsPreviewBuilding(false);
       }
-    }, 600);
+    }, 700);
     return () => clearTimeout(timer);
-  }, [hasInput, text, buildPdfBytes]);
-  // Revoke the preview blob on unmount
-  useEffect(() => {
-    return () => {
-      if (previewUrlRef.current) { URL.revokeObjectURL(previewUrlRef.current); previewUrlRef.current = null; }
-    };
-  }, []);
+  }, [hasInput, docText, hasResult, buildPdfBytes]);
 
   // ─── Download ──────────────────────────────────────────────────────────────
   const handleDownload = useCallback(() => {
@@ -580,40 +978,220 @@ export default function TextToPdfClient() {
 
   const handleReset = useCallback(() => {
     resetResult();
-    setText('');
-    setTxtName(null);
+    clearEditor();
     setTitle('');
     setError(null);
-  }, [resetResult]);
+  }, [resetResult, clearEditor]);
 
   const handleBackToWorkspace = useCallback(() => {
     resetResult();
     setError(null);
   }, [resetResult]);
 
-  const textAreaNode = (minH: string, ariaLabel: string) => (
-    <textarea
-      value={text}
-      onChange={(e) => onTextChange(e.target.value, true)}
-      onKeyDown={(e) => {
-        // Word-parity shortcuts inside the editor (deterministic history —
-        // the browser's native undo stack is unreliable on controlled
-        // React textareas, so undo/redo run through our own stack).
-        const k = e.key.toLowerCase();
-        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && k === 'z') { e.preventDefault(); undoText(); }
-        else if ((e.ctrlKey || e.metaKey) && (k === 'y' || (e.shiftKey && k === 'z'))) { e.preventDefault(); redoText(); }
-        else if ((e.ctrlKey || e.metaKey) && k === 'f') {
-          e.preventDefault();
-          setFindOpen(true);
-          setTimeout(() => findInputRef.current?.focus(), 30);
-        }
-      }}
-      placeholder={'Paste or type your text here...\n\nEach blank line stays a blank line in the PDF.'}
-      spellCheck={false}
-      className={'w-full rounded-lg border border-border/60 bg-background px-3 py-2 text-xs sm:text-[13px] font-mono leading-relaxed text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary resize-y ' + minH}
-      aria-label={ariaLabel}
-    />
+  // When the first characters flip the landing → workspace switch, the editor
+  // DOM is replaced. Keep the user typing: focus the new editor at the end
+  // (same gesture chain on desktop; a single tap resumes on mobile).
+  const prevHasInputRef = useRef(false);
+  useEffect(() => {
+    if (hasInput && !prevHasInputRef.current) {
+      const raf = requestAnimationFrame(() => focusEditor(true));
+      return () => cancelAnimationFrame(raf);
+    }
+    prevHasInputRef.current = hasInput;
+  }, [hasInput, focusEditor]);
+  useEffect(() => { prevHasInputRef.current = hasInput; }, [hasInput]);
+
+  // ─── The rich editor node (shared by landing card + workspace pane) ────────
+  const editorStyle: React.CSSProperties = {
+    fontFamily: FONT_META[font].css,
+    fontSize: `${fontSize * EDITOR_PX_PER_PT}px`,
+    lineHeight: 1.2 * SPACING[spacingKey],
+    color: INK_COLOR,
+  };
+  const editorBoxClass = 'w-full min-h-[300px] max-h-[440px] overflow-y-auto rounded-lg border border-border/60 bg-white text-foreground px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary rich-editor';
+
+  // Inline ref factory: seeds the editor DOM only on mount. The div is a
+  // stable element across settings re-renders — changing font/size never
+  // remounts it, so the caret and focus always survive.
+  const editorSeedProps = (seed: string) => ({
+    ref: (node: HTMLDivElement | null) => {
+      editorRef.current = node;
+      if (node && node.dataset.seeded !== '1') {
+        node.innerHTML = seed;
+        node.dataset.seeded = '1';
+      }
+    },
+  });
+
+  const editorKeyHandler = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const k = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && k === 'f') {
+      e.preventDefault();
+      setFindOpen(true);
+      setTimeout(() => findInputRef.current?.focus(), 30);
+    }
+  };
+
+  const toolbarBtn = (activeState: boolean) =>
+    'inline-flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-md text-sm font-bold transition-colors ' +
+    (activeState
+      ? 'bg-primary/15 text-primary'
+      : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground');
+
+  const keepSelection = (e: React.MouseEvent) => e.preventDefault();
+
+  const fmtBar = (
+    <div
+      role="toolbar"
+      aria-label="Text formatting"
+      className="flex items-center gap-1 flex-wrap rounded-lg border border-border/60 bg-card/80 px-1.5 py-1.5 mb-2"
+    >
+      <select
+        value={font}
+        onChange={(e) => {
+          const v = e.target.value as FontKey;
+          const sel = window.getSelection();
+          if (sel && !sel.isCollapsed) exec('fontName', FONT_META[v].css.split(',')[0].replace(/'/g, ''));
+          setFont(v);
+          resetResult();
+        }}
+        className="h-11 sm:h-8 w-28 sm:w-32 rounded-md border border-border bg-card px-1.5 text-xs font-semibold text-foreground shrink-0"
+        aria-label="Font family"
+        title="Font family (applies to selected text, or the whole document)"
+      >
+        {(Object.keys(FONT_META) as FontKey[]).map((k) => (
+          <option key={k} value={k}>{FONT_META[k].label}</option>
+        ))}
+      </select>
+      <button type="button" onMouseDown={keepSelection} onClick={() => exec('bold')} className={toolbarBtn(false)} aria-label="Bold" title="Bold (Ctrl+B)">
+        <Bold className="h-4 w-4" />
+      </button>
+      <button type="button" onMouseDown={keepSelection} onClick={() => exec('italic')} className={toolbarBtn(false)} aria-label="Italic" title="Italic (Ctrl+I)">
+        <Italic className="h-4 w-4" />
+      </button>
+      <button type="button" onMouseDown={keepSelection} onClick={() => exec('underline')} className={toolbarBtn(false)} aria-label="Underline" title="Underline (Ctrl+U)">
+        <Underline className="h-4 w-4" />
+      </button>
+      <span className="mx-0.5 h-6 w-px bg-border" aria-hidden="true" />
+      {HIGHLIGHT_PRESETS.map((c) => (
+        <button
+          key={c}
+          type="button"
+          onMouseDown={keepSelection}
+          onClick={() => exec('hiliteColor', c)}
+          className="h-6 w-6 rounded-full border-2 border-border transition-transform hover:scale-110 shrink-0"
+          style={{ backgroundColor: c }}
+          aria-label={`Highlight with color ${c}`}
+          title="Highlight selected text"
+        />
+      ))}
+      <label
+        className="relative inline-flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-md border border-border cursor-pointer"
+        title="Text color"
+        aria-label="Pick text color"
+      >
+        <span className="h-4 w-4 rounded-sm border border-border" style={{ backgroundColor: INK_COLOR }} />
+        <input
+          type="color"
+          defaultValue={INK_COLOR}
+          onChange={(e) => exec('foreColor', e.target.value)}
+          className="absolute inset-0 opacity-0 cursor-pointer"
+          aria-label="Pick text color"
+        />
+      </label>
+      <span className="mx-0.5 h-6 w-px bg-border" aria-hidden="true" />
+      <button
+        type="button"
+        onMouseDown={keepSelection}
+        onClick={() => imgInputRef.current?.click()}
+        className={toolbarBtn(false)}
+        aria-label="Insert image at cursor"
+        title="Insert image at the cursor"
+      >
+        <ImageIcon className="h-4 w-4" />
+      </button>
+      <button type="button" onMouseDown={keepSelection} onClick={() => exec('undo')} className={toolbarBtn(false)} aria-label="Undo" title="Undo (Ctrl+Z)">
+        <Undo2 className="h-4 w-4" />
+      </button>
+      <button type="button" onMouseDown={keepSelection} onClick={() => exec('redo')} className={toolbarBtn(false)} aria-label="Redo" title="Redo (Ctrl+Y)">
+        <Redo2 className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        onMouseDown={keepSelection}
+        onClick={() => { setFindOpen((o) => !o); setTimeout(() => findInputRef.current?.focus(), 30); }}
+        className={'inline-flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-md border transition-colors ' + (findOpen ? 'border-primary bg-primary/10 text-primary' : 'border-border/60 bg-card text-foreground hover:bg-muted/60')}
+        aria-label="Find and replace text"
+        title="Find & Replace (Ctrl+F)"
+      >
+        <Search className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        onMouseDown={keepSelection}
+        onClick={() => { if (docText) clearEditor(); }}
+        disabled={!docText}
+        className="inline-flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-md border border-border/60 bg-card text-foreground hover:bg-muted/60 hover:text-red-600 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+        aria-label="Clear all text"
+        title="Clear all text"
+      >
+        <Eraser className="h-4 w-4" />
+      </button>
+    </div>
   );
+
+  const findPanel = findOpen ? (
+    <div className="rounded-lg border border-border/60 bg-card/60 p-2 mb-2 space-y-1.5">
+      <div className="flex items-center gap-1.5">
+        <Input
+          ref={findInputRef}
+          value={findStr}
+          onChange={(e) => setFindStr(e.target.value)}
+          placeholder="Find"
+          className="h-9 sm:h-8 text-xs"
+          aria-label="Find text"
+        />
+        <span className="text-[10px] text-muted-foreground tabular-nums whitespace-nowrap min-w-[52px] text-right">
+          {findStr ? (findCount === 0 ? 'No matches' : `${findCount} match${findCount === 1 ? '' : 'es'}`) : ''}
+        </span>
+      </div>
+      <div className="flex items-center gap-1.5">
+        <Input
+          value={replStr}
+          onChange={(e) => setReplStr(e.target.value)}
+          placeholder="Replace with"
+          className="h-9 sm:h-8 text-xs"
+          aria-label="Replace text"
+        />
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => replaceMatches(false)}
+          disabled={!findStr || findCount === 0}
+          className="h-9 sm:h-8 rounded-md px-2.5 text-[11px] font-semibold"
+          aria-label="Replace first match"
+        >
+          Replace
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => replaceMatches(true)}
+          disabled={!findStr || findCount === 0}
+          className="h-9 sm:h-8 rounded-md px-2.5 text-[11px] font-semibold"
+          aria-label="Replace all matches"
+        >
+          All
+        </Button>
+      </div>
+    </div>
+  ) : null;
+
+  const errorBox = error ? (
+    <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2" role="alert">
+      {error}
+    </div>
+  ) : null;
 
   const statsGrid = (
     <div className="grid grid-cols-3 gap-2">
@@ -632,54 +1210,23 @@ export default function TextToPdfClient() {
     </div>
   );
 
-  const clipboardButtons = (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button
-        type="button"
-        variant="outline"
-        onClick={handlePasteFromClipboard}
-        className="h-11 rounded-lg px-4 text-xs font-semibold gap-1.5"
-        aria-label="Paste text from your clipboard"
-      >
-        <ClipboardPaste className="h-4 w-4" /> Paste from clipboard
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => txtInputRef.current?.click()}
-        className="h-11 rounded-lg px-4 text-xs font-semibold gap-1.5"
-        aria-label="Upload a .txt file"
-      >
-        <FileUp className="h-4 w-4" /> Upload .txt file
-      </Button>
-      {text && (
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() => { onTextChange(''); setTxtName(null); setError(null); }}
-          className="h-11 rounded-lg px-4 text-xs font-semibold text-muted-foreground hover:text-red-600 gap-1.5"
-          aria-label="Clear all text"
-        >
-          <X className="h-4 w-4" /> Clear
-        </Button>
-      )}
-    </div>
-  );
-
-  const errorBox = error ? (
-    <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2" role="alert">
-      {error}
-    </div>
-  ) : null;
-
   return (
     <ContentPageShell>
+      <style>{`
+        .rich-editor:empty:before {
+          content: attr(data-placeholder);
+          color: rgba(0,0,0,0.35);
+          pointer-events: none;
+        }
+        .rich-editor img { max-width: 100%; height: auto; display: inline-block; vertical-align: baseline; margin: 2px 0; }
+        .rich-editor div { min-height: 1em; }
+      `}</style>
       <div className={hasInput ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {!hasInput && (
           <PdfToolHero
             icon={<Type className="h-5 w-5 sm:h-6 sm:w-6" />}
             title="Text to PDF"
-            tagline="Turn plain text into a clean, printable PDF. Paste text or load a .txt file, pick the page setup, and download real selectable text — 100% browser-based, your text never leaves your device."
+            tagline="Turn text into a clean, printable PDF — with Word-style bold, italic, highlight, colors, and images. Paste text or load a .txt file, pick the page setup, and download real selectable text. 100% browser-based, your text never leaves your device."
           />
         )}
 
@@ -696,9 +1243,43 @@ export default function TextToPdfClient() {
                         <span className="text-[10px] text-muted-foreground truncate max-w-[50%]" title={txtName}>From {txtName}</span>
                       )}
                     </div>
-                    {textAreaNode('min-h-[240px]', 'Text to convert into a PDF')}
+                    {fmtBar}
+                    {findPanel}
+                    <div
+                      {...editorSeedProps(htmlRef.current)}
+                      contentEditable
+                      suppressContentEditableWarning
+                      role="textbox"
+                      aria-multiline="true"
+                      aria-label="Rich text editor — type, paste, and format your document"
+                      spellCheck={false}
+                      className={editorBoxClass}
+                      style={editorStyle}
+                      onInput={handleEditorInput}
+                      onKeyDown={editorKeyHandler}
+                      data-placeholder="Type or paste your text here…"
+                    />
+                    <div className="flex flex-wrap items-center gap-2 mt-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handlePasteFromClipboard}
+                        className="h-11 rounded-lg px-4 text-xs font-semibold gap-1.5"
+                        aria-label="Paste text from your clipboard"
+                      >
+                        <ClipboardPaste className="h-4 w-4" /> Paste from clipboard
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => txtInputRef.current?.click()}
+                        className="h-11 rounded-lg px-4 text-xs font-semibold gap-1.5"
+                        aria-label="Upload a .txt file"
+                      >
+                        <FileUp className="h-4 w-4" /> Upload .txt file
+                      </Button>
+                    </div>
                   </div>
-                  {clipboardButtons}
                   <input
                     ref={txtInputRef}
                     type="file"
@@ -781,7 +1362,7 @@ export default function TextToPdfClient() {
                       <Button variant="outline" onClick={handleReset} className="rounded-full px-5 py-2.5 h-auto">
                         <ArrowLeft className="h-3.5 w-3.5" /> Start over
                       </Button>
-                      <a href="/" className="text-xs sm:text-sm text-muted-foreground hover:text-foreground underline underline-offset-4">Back to home</a>
+                      <a href="/" className="text-xs sm:text-xs text-muted-foreground hover:text-foreground underline underline-offset-4">Back to home</a>
                     </div>
                   </CardContent>
                 </Card>
@@ -827,6 +1408,15 @@ export default function TextToPdfClient() {
                     aria-hidden="true"
                     tabIndex={-1}
                   />
+                  <input
+                    ref={imgInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    onChange={handleImageChosen}
+                    className="hidden"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                  />
                   <PdfToolWorkspace
                     title="Text to PDF"
                     icon={<Type className="h-5 w-5" />}
@@ -846,21 +1436,19 @@ export default function TextToPdfClient() {
                     actionLabel="Create PDF"
                     onAction={handleCreate}
                     isProcessing={isProcessing}
-                    actionDisabled={isProcessing || !text.trim()}
-                    actionHint={text.trim()
+                    actionDisabled={isProcessing || !docText.trim()}
+                    actionHint={docText.trim()
                       ? `About ${stats.estPages} page${stats.estPages === 1 ? '' : 's'} · Unsupported characters become "?".`
                       : 'Type or paste some text first.'}
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto">
-                        {/* Live PDF preview — rebuilds as text or settings change */}
+                        {/* Live PDF preview — rebuilds as text or settings change.
+                            No caption bar under the preview on purpose. */}
                         <div className="flex-1 min-h-[280px]">
                           <PdfPagePreview
                             file={previewFile}
-                            hint={isPreviewBuilding
-                              ? 'Building preview…'
-                              : text.length > 200000
-                                ? 'Preview paused for very long text — Create PDF still works.'
-                                : 'Live preview — updates as you type.'}
+                            hint={null}
+                            captionText={isPreviewBuilding ? 'Building preview…' : null}
                             ariaLabel="Live preview of the generated PDF"
                           />
                         </div>
@@ -868,100 +1456,31 @@ export default function TextToPdfClient() {
                     }
                     rightPane={
                       <div className="w-full space-y-4">
-                        {/* Your text — Word-style editor: toolbar + find &
-                            replace + undo/redo, direct typing and backspace */}
+                        {/* Your text — Word-style rich editor: direct typing,
+                            backspace, selection formatting, highlighter, images */}
                         <div>
                           <div className="flex items-center justify-between gap-2 mb-1.5">
                             <div className="text-[11px] font-bold text-foreground uppercase tracking-wider">Your text</div>
-                            <div className="flex items-center gap-1">
-                              <button
-                                type="button"
-                                onClick={undoText}
-                                disabled={textUndoRef.current.length === 0}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border/60 bg-card text-foreground hover:bg-muted/60 disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                                aria-label="Undo text edit"
-                                title="Undo (Ctrl+Z)"
-                              >
-                                <Undo2 className="h-4 w-4" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={redoText}
-                                disabled={textRedoRef.current.length === 0}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border/60 bg-card text-foreground hover:bg-muted/60 disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                                aria-label="Redo text edit"
-                                title="Redo (Ctrl+Y)"
-                              >
-                                <Redo2 className="h-4 w-4" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => { setFindOpen((o) => !o); setTimeout(() => findInputRef.current?.focus(), 30); }}
-                                className={'inline-flex h-8 w-8 items-center justify-center rounded-md border transition-colors ' + (findOpen ? 'border-primary bg-primary/10 text-primary' : 'border-border/60 bg-card text-foreground hover:bg-muted/60')}
-                                aria-label="Find and replace text"
-                                title="Find & Replace (Ctrl+F)"
-                              >
-                                <Search className="h-4 w-4" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => { if (text) onTextChange(''); }}
-                                disabled={!text}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border/60 bg-card text-foreground hover:bg-muted/60 disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                                aria-label="Clear all text"
-                                title="Clear all text"
-                              >
-                                <Eraser className="h-4 w-4" />
-                              </button>
-                            </div>
+                            <span className="text-[10px] text-muted-foreground tabular-nums">
+                              {stats.words.toLocaleString()} word{stats.words === 1 ? '' : 's'}
+                            </span>
                           </div>
-                          {findOpen && (
-                            <div className="rounded-lg border border-border/60 bg-card/60 p-2 mb-2 space-y-1.5">
-                              <div className="flex items-center gap-1.5">
-                                <Input
-                                  ref={findInputRef}
-                                  value={findStr}
-                                  onChange={(e) => setFindStr(e.target.value)}
-                                  placeholder="Find"
-                                  className="h-8 text-xs"
-                                  aria-label="Find text"
-                                />
-                                <span className="text-[10px] text-muted-foreground tabular-nums whitespace-nowrap min-w-[52px] text-right">
-                                  {findStr ? (findCount === 0 ? 'No matches' : `${findCount} match${findCount === 1 ? '' : 'es'}`) : ''}
-                                </span>
-                              </div>
-                              <div className="flex items-center gap-1.5">
-                                <Input
-                                  value={replStr}
-                                  onChange={(e) => setReplStr(e.target.value)}
-                                  placeholder="Replace with"
-                                  className="h-8 text-xs"
-                                  aria-label="Replace text"
-                                />
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  onClick={replaceFirstMatch}
-                                  disabled={!findStr || findCount === 0}
-                                  className="h-8 rounded-md px-2.5 text-[11px] font-semibold"
-                                  aria-label="Replace first match"
-                                >
-                                  Replace
-                                </Button>
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  onClick={replaceAllMatches}
-                                  disabled={!findStr || findCount === 0}
-                                  className="h-8 rounded-md px-2.5 text-[11px] font-semibold"
-                                  aria-label="Replace all matches"
-                                >
-                                  All
-                                </Button>
-                              </div>
-                            </div>
-                          )}
-                          {textAreaNode('min-h-[300px]', 'Text to convert into a PDF')}
+                          {fmtBar}
+                          {findPanel}
+                          <div
+                            {...editorSeedProps(htmlRef.current)}
+                            contentEditable
+                            suppressContentEditableWarning
+                            role="textbox"
+                            aria-multiline="true"
+                            aria-label="Rich text editor — type, paste, and format your document"
+                            spellCheck={false}
+                            className={editorBoxClass}
+                            style={editorStyle}
+                            onInput={handleEditorInput}
+                            onKeyDown={editorKeyHandler}
+                            data-placeholder="Type or paste your text here…"
+                          />
                           <div className="flex flex-wrap items-center gap-2 mt-2">
                             <Button
                               type="button"
@@ -1016,7 +1535,7 @@ export default function TextToPdfClient() {
 
                         {/* Font */}
                         <div>
-                          <div className="text-[11px] font-bold text-foreground uppercase tracking-wider">Font</div>
+                          <div className="text-[11px] font-bold text-foreground uppercase tracking-wider">Document font</div>
                           <PdfPillSelect<FontKey>
                             value={font}
                             onChange={(v) => { setFont(v); resetResult(); }}
@@ -1026,6 +1545,7 @@ export default function TextToPdfClient() {
                               { value: 'courier', label: 'Courier' },
                             ]}
                           />
+                          <p className="text-[11px] text-muted-foreground mt-1">Default for text without its own font. Select text and use the toolbar to override it.</p>
                         </div>
 
                         {/* Font size */}
