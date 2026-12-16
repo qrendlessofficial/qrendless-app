@@ -147,10 +147,13 @@ export default function JpgToPdfClient() {
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [hasResult, setHasResult] = useState<boolean>(false);
   const [rotations, setRotations] = useState<Record<string, number>>({}); // card rotate buttons — bake into the output PDF (same-to-same with Merge PDF)
-  // Live output preview: which image's page layout is shown (defaults to the
-  // first image; ‹ › flips through the rest). Every setting change re-renders
-  // it instantly because the preview is pure derived state.
+  // Live output preview: hidden until the user explicitly asks for it (the eye
+  // "Preview this page" button on a card) — no extra canvas appears just from
+  // uploading. Once open it can be closed with the ✕ button or by tapping the
+  // same eye again, and every setting change re-renders it instantly because
+  // the preview is pure derived state.
   const [previewIdx, setPreviewIdx] = useState<number>(0);
+  const [previewOpen, setPreviewOpen] = useState<boolean>(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pdfBlobUrlRef = useRef<string | null>(null);
   const itemUrlsRef = useRef<string[]>([]);
@@ -443,11 +446,24 @@ export default function JpgToPdfClient() {
     setIsProcessing(false);
     setRotations({});
     setPreviewIdx(0);
+    setPreviewOpen(false);
   }, []);
 
   // ─── Live output preview derived state (updates on EVERY setting change) ──
   const pvIdx = imageItems.length > 0 ? Math.min(previewIdx, imageItems.length - 1) : 0;
   const pvItem = imageItems[pvIdx] ?? null;
+  const isPreviewed = previewOpen && pvItem != null;
+
+  // Eye button behavior: open the preview on that page, switch pages while it
+  // is open, or close it when the already-shown page's eye is tapped again.
+  const togglePreview = useCallback((idx: number) => {
+    if (previewOpen && pvIdx === idx) {
+      setPreviewOpen(false);
+    } else {
+      setPreviewIdx(idx);
+      setPreviewOpen(true);
+    }
+  }, [previewOpen, pvIdx]);
   const pvRot = pvItem ? ((rotations[pvItem.id] ?? 0) % 360 + 360) % 360 : 0;
   const pvLayout = pvItem ? computePageLayout(pvItem.width, pvItem.height, pageSize, orientation, margin, fitDpi) : null;
   // A rotated page (90°/270°) is shown with the swapped visible aspect — the
@@ -642,6 +658,18 @@ export default function JpgToPdfClient() {
                                   style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${(rotations[imageItems[0].id] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
                                   draggable={false}
                                 />
+                                {/* Output-preview eye — tap to SHOW the page mock below,
+                                    tap again to hide it (same behavior as bulk cards) */}
+                                <button
+                                  type="button"
+                                  onClick={() => togglePreview(0)}
+                                  aria-pressed={isPreviewed}
+                                  title={isPreviewed ? 'Hide output preview' : 'Show in output preview'}
+                                  className={'absolute bottom-2 left-2 inline-flex h-7 w-7 items-center justify-center rounded-md shadow-sm active:scale-90 transition-all ' + (isPreviewed ? 'bg-primary text-primary-foreground' : 'bg-black/60 text-white hover:bg-black/80')}
+                                >
+                                  <Eye className="h-3.5 w-3.5" />
+                                  <span className="sr-only">Show page 1 in the output preview</span>
+                                </button>
                                 <button
                                   type="button"
                                   onClick={() => removeItem(imageItems[0].id)}
@@ -691,7 +719,7 @@ export default function JpgToPdfClient() {
                               disabled={isProcessing}
                               ariaLabel="Images — each image becomes one PDF page in this order"
                               renderItem={(item, idx) => {
-                                const isPreviewed = pvIdx === idx;
+                                const isPreviewed = previewOpen && pvIdx === idx;
                                 return (
                                   <div className="relative rounded-lg bg-card dark:bg-slate-900 shadow-sm dark:shadow-md overflow-hidden border border-border dark:border-slate-700 flex flex-col">
                                     {/* Thumbnail — real image render for EVERY card */}
@@ -735,12 +763,13 @@ export default function JpgToPdfClient() {
                                         </button>
                                       </div>
                                       {/* Preview eye (bottom-left) — shows THIS page
-                                          in the Output preview box below */}
+                                          in the Output preview box below; tap the
+                                          same eye again to close the preview */}
                                       <button
                                         type="button"
-                                        onClick={(e) => { e.stopPropagation(); setPreviewIdx(idx); }}
+                                        onClick={(e) => { e.stopPropagation(); togglePreview(idx); }}
                                         aria-pressed={isPreviewed}
-                                        title={isPreviewed ? 'Shown in Output preview' : 'Preview this page'}
+                                        title={isPreviewed ? 'Hide output preview' : 'Preview this page'}
                                         className={'absolute bottom-1.5 left-1.5 inline-flex h-7 w-7 items-center justify-center rounded-md shadow-sm active:scale-90 transition-all ' + (isPreviewed ? 'bg-primary text-primary-foreground' : 'bg-black/60 text-white hover:bg-black/80')}
                                       >
                                         <Eye className="h-3.5 w-3.5" />
@@ -777,13 +806,16 @@ export default function JpgToPdfClient() {
                             />
                           </div>
                         )}
-                        {/* ── Live output preview — mirrors the page pdf-lib will build, updates instantly with every setting ── */}
-                        {pvItem && pvLayout && (
+                        {/* ── Live output preview — mirrors the page pdf-lib will build.
+                            Hidden until requested (eye button); closable with ✕ or the
+                            same eye; updates instantly with every setting change. ── */}
+                        {previewOpen && pvItem && pvLayout && (
                           <div className="mt-3 shrink-0 rounded-md border border-border/40 bg-background/60 p-3">
                             <div className="flex items-center justify-between mb-2">
                               <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Output preview — page {pvIdx + 1} of {imageItems.length}</span>
-                              {imageItems.length > 1 && (
-                                <span className="inline-flex items-center gap-1" role="group" aria-label="Preview another image">
+                              <span className="inline-flex items-center gap-1">
+                                {imageItems.length > 1 && (
+                                  <span className="inline-flex items-center gap-1" role="group" aria-label="Preview another image">
                                   <button
                                     type="button"
                                     onClick={() => setPreviewIdx((i) => Math.max(0, i - 1))}
@@ -803,8 +835,20 @@ export default function JpgToPdfClient() {
                                   >
                                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
                                   </button>
-                                </span>
-                              )}
+                                  </span>
+                                )}
+                                {/* Close (✕) — hides the output preview so the user
+                                    sees only their images again */}
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewOpen(false)}
+                                  aria-label="Close output preview"
+                                  title="Close preview"
+                                  className="inline-flex h-7 w-7 items-center justify-center border border-border/60 text-foreground hover:bg-muted transition-colors cursor-pointer"
+                                >
+                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                                </button>
+                              </span>
                             </div>
                             <div className="flex justify-center py-2">
                               <div

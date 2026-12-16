@@ -35,8 +35,11 @@ import {
   RotateCw,
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
+  ArrowDown,
   Check,
   X,
+  Copy,
   Type,
 } from '@/components/shared/sprite-icons';
 
@@ -98,8 +101,9 @@ interface Placement {
   xFrac: number;      // top-left corner, fraction of page width from left
   yFrac: number;      // top-left corner, fraction of page height from top
   widthFrac: number;  // image width as fraction of page width
+  heightFrac: number; // image height as fraction of page height (free resize support)
   opacity: number;    // 0..1
-  rotation: number;   // degrees, clockwise
+  rotation: number;   // degrees, clockwise (rotates about the box CENTER, same as the live preview)
   // PDFCraft parity (content_update on an AddedImage): flips mirror the
   // picture inside its box; crop trims each side by a fraction (0..0.95,
   // left+right ≤ 0.95, bottom+top ≤ 0.95) as a clipping rect around the
@@ -168,6 +172,51 @@ function effectiveCrop(crop: CropFrac, flipH: boolean, flipV: boolean): CropFrac
 }
 
 type ApplyMode = 'specific' | 'all';
+
+// PowerPoint-style resize handles: 4 corners + 4 edge midpoints.
+type ResizeHandle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
+
+const RESIZE_HANDLES: Array<{ id: ResizeHandle; style: React.CSSProperties }> = [
+  { id: 'nw', style: { left: -5, top: -5, cursor: 'nwse-resize' } },
+  { id: 'n', style: { left: '50%', top: -5, marginLeft: -5, cursor: 'ns-resize' } },
+  { id: 'ne', style: { right: -5, top: -5, cursor: 'nesw-resize' } },
+  { id: 'e', style: { right: -5, top: '50%', marginTop: -5, cursor: 'ew-resize' } },
+  { id: 'se', style: { right: -5, bottom: -5, cursor: 'nwse-resize' } },
+  { id: 's', style: { left: '50%', bottom: -5, marginLeft: -5, cursor: 'ns-resize' } },
+  { id: 'sw', style: { left: -5, bottom: -5, cursor: 'nesw-resize' } },
+  { id: 'w', style: { left: -5, top: '50%', marginTop: -5, cursor: 'ew-resize' } },
+];
+
+// Active pointer interaction (points space for geometry, client px for deltas).
+interface DragState {
+  kind: 'move' | 'resize' | 'rotate';
+  id: number;
+  startClientX: number;
+  startClientY: number;
+  orig: Placement;
+  handle?: ResizeHandle;
+  keepAspect?: boolean;
+  centerClient?: { x: number; y: number };
+  startPointerAngle?: number;
+}
+
+// Snap an image edge/center to a set of guide targets. Returns the adjusted
+// position plus the guide lines that lit up (fractions of the page box).
+function snapAxis(
+  pos: number,
+  size: number,
+  targets: number[],
+  threshold: number,
+): { value: number; guides: number[] } {
+  let best = { value: pos, guides: [] as number[], dist: threshold };
+  for (const t of targets) {
+    for (const v of [pos, pos + size / 2, pos + size]) {
+      const d = Math.abs(v - t);
+      if (d <= best.dist) best = { value: pos + (t - v), guides: [t], dist: d };
+    }
+  }
+  return { value: best.value, guides: best.guides };
+}
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -256,6 +305,13 @@ export default function PdfAddImageClient() {
   const [images, setImages] = useState<PdfImage[]>([]);
   const [activeImageId, setActiveImageId] = useState<number | null>(null);
   const [placements, setPlacements] = useState<Placement[]>([]);
+  // PowerPoint-style selection: one placement at a time. The selection drives
+  // the blue border + handles + floating pill, and binds the sidebar sliders
+  // (size / opacity / rotation / flip / crop) to THAT placement live.
+  const [selectedPlId, setSelectedPlId] = useState<number | null>(null);
+  const [guides, setGuides] = useState<{ xs: number[]; ys: number[] }>({ xs: [], ys: [] });
+  const [isRotating, setIsRotating] = useState(false);
+  const [dropHint, setDropHint] = useState(false);
   const [sizePct, setSizePct] = useState(30);
   const [opacityPct, setOpacityPct] = useState(100);
   const [rotationDeg, setRotationDeg] = useState(0);
@@ -281,11 +337,80 @@ export default function PdfAddImageClient() {
   const renderTaskRef = useRef<{ cancel: () => void } | null>(null);
   const idRef = useRef(0);
   const clickLayerRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef<DragState | null>(null);
+  const lastTapRef = useRef<{ t: number; x: number; y: number } | null>(null);
+  const dragDepthRef = useRef(0);
+  const blobUrlsRef = useRef<Map<number, string>>(new Map());
+  const placementsRef = useRef<Placement[]>([]);
+  useEffect(() => { placementsRef.current = placements; }, [placements]);
+  // Latest-value refs so pointer handlers and factories always read fresh
+  // settings without re-binding callbacks every render.
+  const imagesRef = useRef<PdfImage[]>([]);
+  useEffect(() => { imagesRef.current = images; }, [images]);
+  const sizePctRef = useRef(30);
+  useEffect(() => { sizePctRef.current = sizePct; }, [sizePct]);
+  const opacityPctRef = useRef(100);
+  useEffect(() => { opacityPctRef.current = opacityPct; }, [opacityPct]);
+  const rotationDegRef = useRef(0);
+  useEffect(() => { rotationDegRef.current = rotationDeg; }, [rotationDeg]);
+  const flipHRef = useRef(false);
+  useEffect(() => { flipHRef.current = flipHorizontal; }, [flipHorizontal]);
+  const flipVRef = useRef(false);
+  useEffect(() => { flipVRef.current = flipVertical; }, [flipVertical]);
+  const cropLeftRef = useRef(0);
+  useEffect(() => { cropLeftRef.current = cropLeftPct; }, [cropLeftPct]);
+  const cropBottomRef = useRef(0);
+  useEffect(() => { cropBottomRef.current = cropBottomPct; }, [cropBottomPct]);
+  const cropRightRef = useRef(0);
+  useEffect(() => { cropRightRef.current = cropRightPct; }, [cropRightPct]);
+  const cropTopRef = useRef(0);
+  useEffect(() => { cropTopRef.current = cropTopPct; }, [cropTopPct]);
+  const applyModeRef = useRef<ApplyMode>('specific');
+  useEffect(() => { applyModeRef.current = applyMode; }, [applyMode]);
+  const numPagesRef = useRef(0);
+  useEffect(() => { numPagesRef.current = numPages; }, [numPages]);
+  const pageNumRef = useRef(1);
+  useEffect(() => { pageNumRef.current = pageNum; }, [pageNum]);
+
+  // Full-resolution object URL per image (the 96px chip thumb would look
+  // blurry once a placement is dragged to a big size on the page).
+  const getImgUrl = useCallback((im: PdfImage): string => {
+    const cached = blobUrlsRef.current.get(im.id);
+    if (cached) return cached;
+    const url = URL.createObjectURL(new Blob([im.pngBytes as unknown as BlobPart], { type: 'image/png' }));
+    blobUrlsRef.current.set(im.id, url);
+    return url;
+  }, []);
+  useEffect(() => {
+    return () => {
+      blobUrlsRef.current.forEach((u) => URL.revokeObjectURL(u));
+      blobUrlsRef.current = new Map();
+    };
+  }, []);
 
   const originalFile = files[0] ?? null;
   const activeImage = images.find((im) => im.id === activeImageId) ?? images[0] ?? null;
   const pagePlacements = useMemo(() => placements.filter((p) => p.page === pageNum), [placements, pageNum]);
   const pagesWithPlacements = useMemo(() => new Set(placements.map((p) => p.page)).size, [placements]);
+  const selectedPl = useMemo(
+    () => (selectedPlId != null ? placements.find((p) => p.id === selectedPlId) ?? null : null),
+    [placements, selectedPlId],
+  );
+  // Sidebar sliders read the SELECTED placement when one exists (live edit),
+  // otherwise they show the defaults for the next placement.
+  const selSizePct = Math.round((selectedPl ? selectedPl.widthFrac : sizePct / 100) * 100);
+  const selOpacityPct = Math.round((selectedPl ? selectedPl.opacity : opacityPct / 100) * 100);
+  const selRotationDeg = selectedPl ? selectedPl.rotation : rotationDeg;
+  const selFlipH = selectedPl ? selectedPl.flipH : flipHorizontal;
+  const selFlipV = selectedPl ? selectedPl.flipV : flipVertical;
+  const selCrop = selectedPl
+    ? selectedPl.crop
+    : { left: cropLeftPct / 100, bottom: cropBottomPct / 100, right: cropRightPct / 100, top: cropTopPct / 100 };
+
+  const activeImageRef = useRef<PdfImage | null>(null);
+  useEffect(() => { activeImageRef.current = activeImage; }, [activeImage]);
+  const selectedPlIdRef = useRef<number | null>(null);
+  useEffect(() => { selectedPlIdRef.current = selectedPlId; }, [selectedPlId]);
 
   const openSettingsNow = () => {
     if (drawerWsRef.current) drawerWsRef.current.classList.add('drawer-open');
@@ -304,6 +429,39 @@ export default function PdfAddImageClient() {
     idRef.current += 1;
     return idRef.current;
   };
+
+  // ─── Placement factory (aspect-correct default box, centered) ──────────────
+  const makePlacement = useCallback((imageId: number, dims: { w: number; h: number }, atFrac: { x: number; y: number } | null, page: number): Placement => {
+    const vp = pageVpRef.current;
+    const vpW = vp.width > 0 ? vp.width : 612;
+    const vpH = vp.height > 0 ? vp.height : 792;
+    const widthFrac = clampv(sizePctRef.current / 100, 0.03, 1);
+    // Height fraction of the PAGE HEIGHT that preserves the pixel aspect:
+    // drawH_pt = widthFrac * vpW * (h/w) → heightFrac = drawH_pt / vpH.
+    const ratio = dims.h / Math.max(1, dims.w);
+    const heightFrac = clampv((widthFrac * vpW * ratio) / vpH, 0.02, 1);
+    const x = atFrac ? clampv(atFrac.x, -0.25, 0.99) : clampv((1 - widthFrac) / 2, 0, 0.99);
+    const y = atFrac ? clampv(atFrac.y, -0.25, 0.99) : clampv((1 - heightFrac) / 2, 0, 0.99);
+    return {
+      id: nextId(),
+      imageId,
+      page,
+      xFrac: x,
+      yFrac: y,
+      widthFrac,
+      heightFrac,
+      opacity: opacityPctRef.current / 100,
+      rotation: rotationDegRef.current,
+      flipH: flipHRef.current,
+      flipV: flipVRef.current,
+      crop: {
+        left: cropLeftRef.current / 100,
+        bottom: cropBottomRef.current / 100,
+        right: cropRightRef.current / 100,
+        top: cropTopRef.current / 100,
+      },
+    };
+  }, []);
 
   // ─── PDF upload ─────────────────────────────────────────────────────────────
   const resetResult = useCallback(() => {
@@ -379,7 +537,7 @@ export default function PdfAddImageClient() {
   }, [addFiles]);
 
   // ─── Image upload ───────────────────────────────────────────────────────────
-  const addImages = useCallback(async (incoming: File[] | FileList) => {
+  const addImages = useCallback(async (incoming: File[] | FileList, placeAtFrac?: { x: number; y: number }) => {
     const list = Array.from(incoming).filter(
       (f) => /^image\//.test(f.type) || /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(f.name)
     );
@@ -388,8 +546,12 @@ export default function PdfAddImageClient() {
       return;
     }
     let firstNewId: number | null = null;
+    // Collect normalized images first, then place them in one pass so the
+    // live preview shows each uploaded image IMMEDIATELY (drop point or
+    // centered) without requiring an extra click on the page.
+    const normalized: Array<{ id: number; name: string; thumb: string; pngBytes: Uint8Array; w: number; h: number }> = [];
     for (const f of list) {
-      if (images.length >= MAX_IMAGES) {
+      if (imagesRef.current.length + normalized.length >= MAX_IMAGES) {
         setCanvasError(`Up to ${MAX_IMAGES} images per job. Remove one to add another.`);
         break;
       }
@@ -397,16 +559,35 @@ export default function PdfAddImageClient() {
         const norm = await fileToNormalizedPng(f);
         const id = nextId();
         if (firstNewId === null) firstNewId = id;
-        setImages((prev) => [
-          ...prev,
-          { id, name: f.name, thumb: norm.thumb, pngBytes: norm.pngBytes, w: norm.w, h: norm.h },
-        ]);
+        normalized.push({ id, name: f.name, thumb: norm.thumb, pngBytes: norm.pngBytes, w: norm.w, h: norm.h });
       } catch {
         setCanvasError(`"${f.name}" could not be read — try a PNG or JPG instead.`);
       }
     }
+    if (normalized.length === 0) return;
+    setImages((prev) => [...prev, ...normalized]);
     if (firstNewId !== null) setActiveImageId(firstNewId);
-  }, [images.length]);
+
+    const newPlacements: Placement[] = [];
+    for (const im of normalized) {
+      const base = makePlacement(im.id, { w: im.w, h: im.h }, placeAtFrac ?? null, pageNumRef.current);
+      if (applyModeRef.current === 'all') {
+        for (let p = 1; p <= Math.max(1, numPagesRef.current); p += 1) {
+          newPlacements.push({ ...base, id: nextId(), page: p });
+        }
+      } else {
+        newPlacements.push(base);
+      }
+    }
+    setPlacements((prev) => {
+      const room = Math.max(0, MAX_PLACEMENTS - prev.length);
+      const add = newPlacements.slice(0, room);
+      return [...prev, ...add];
+    });
+    // Select the box on the open page (so handles + pill show instantly).
+    const onOpen = newPlacements.find((p) => p.page === pageNumRef.current) ?? newPlacements[0];
+    if (onOpen) setSelectedPlId(onOpen.id);
+  }, [makePlacement]);
 
   const handleImageInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files?.length) void addImages(e.target.files);
@@ -425,6 +606,8 @@ export default function PdfAddImageClient() {
   const goToPage = useCallback((n: number) => {
     if (!numPages) return;
     setPageNum(Math.min(Math.max(1, n), numPages));
+    setSelectedPlId(null);
+    setGuides({ xs: [], ys: [] });
   }, [numPages]);
 
   // ─── Render the current page with pdfjs ────────────────────────────────────
@@ -513,48 +696,205 @@ export default function PdfAddImageClient() {
     return () => ro.disconnect();
   }, [originalFile]);
 
-  // ─── Click-to-place on the preview ─────────────────────────────────────────
-  const handleLayerClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    if (isProcessing || isRendering) return;
+  // ─── PowerPoint-style interaction layer ────────────────────────────────────
+  // One placement at a time is SELECTABLE. Clicking empty page space only
+  // deselects (clean print preview); a NEW image is placed by double-tap /
+  // double-click on empty space, dragging a chip from the sidebar, or
+  // uploading (which places instantly). This kills the old behavior where
+  // every single click stacked yet another copy of the image.
+
+  const computeSnapTargets = useCallback((selfId: number) => {
+    const xs: number[] = [0, 0.5, 1];
+    const ys: number[] = [0, 0.5, 1];
+    for (const p of placementsRef.current) {
+      if (p.id === selfId || p.page !== pageNumRef.current) continue;
+      xs.push(p.xFrac, p.xFrac + p.widthFrac / 2, p.xFrac + p.widthFrac);
+      ys.push(p.yFrac, p.yFrac + p.heightFrac / 2, p.yFrac + p.heightFrac);
+    }
+    return { xs, ys };
+  }, []);
+
+  const updatePlacement = useCallback((id: number, patch: Partial<Placement>) => {
+    setPlacements((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+  }, []);
+
+  // Place the active image at a client point (double-tap / drop target).
+  const placeActiveAt = useCallback((clientX: number, clientY: number) => {
     const layer = clickLayerRef.current;
-    const vp = pageVpRef.current;
-    if (!layer || vp.width <= 0 || vp.height <= 0) return;
-    if (!activeImage) {
+    if (!layer || isProcessing || isRendering) return;
+    const img = activeImageRef.current;
+    if (!img) {
       setCanvasError('Upload an image first.');
       return;
     }
     const rect = layer.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
-    const xFrac = clampv((e.clientX - rect.left) / rect.width, 0, 0.99);
-    const yFrac = clampv((e.clientY - rect.top) / rect.height, 0, 0.99);
-    if (placements.length >= MAX_PLACEMENTS) {
+    if (placementsRef.current.length >= MAX_PLACEMENTS) {
       setCanvasError('Too many placements on this PDF. Apply or remove some first.');
       return;
     }
     setCanvasError(null);
-    const base: Placement = {
-      id: nextId(),
-      imageId: activeImage.id,
-      page: pageNum,
-      xFrac,
-      yFrac,
-      widthFrac: sizePct / 100,
-      opacity: opacityPct / 100,
-      rotation: rotationDeg,
-      flipH: flipHorizontal,
-      flipV: flipVertical,
-      crop: { left: cropLeftPct / 100, bottom: cropBottomPct / 100, right: cropRightPct / 100, top: cropTopPct / 100 },
-    };
-    if (applyMode === 'all') {
+    const at = { x: (clientX - rect.left) / rect.width, y: (clientY - rect.top) / rect.height };
+    const base = makePlacement(img.id, { w: img.w, h: img.h }, at, pageNumRef.current);
+    if (applyModeRef.current === 'all') {
       const all: Placement[] = [];
-      for (let p = 1; p <= numPages; p += 1) {
-        all.push({ ...base, id: nextId(), page: p });
-      }
-      setPlacements((prev) => [...prev, ...all]);
+      for (let p = 1; p <= Math.max(1, numPagesRef.current); p += 1) all.push({ ...base, id: nextId(), page: p });
+      setPlacements((prev) => {
+        const room = Math.max(0, MAX_PLACEMENTS - prev.length);
+        return [...prev, ...all.slice(0, room)];
+      });
     } else {
       setPlacements((prev) => [...prev, base]);
     }
-  }, [activeImage, applyMode, isProcessing, isRendering, numPages, opacityPct, placements.length, pageNum, rotationDeg, sizePct, flipHorizontal, flipVertical, cropLeftPct, cropBottomPct, cropRightPct, cropTopPct]);
+    setSelectedPlId(base.id);
+    setGuides({ xs: [], ys: [] });
+  }, [isProcessing, isRendering, makePlacement]);
+
+  // Pointerdown on EMPTY page space: deselect, and detect double-tap /
+  // double-click to place. Two taps within 350ms and 24px count as one.
+  const onLayerPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (isProcessing || isRendering) return;
+    // Only the layer itself (not a placement box / handle — those stopPropagation).
+    const now = Date.now();
+    const last = lastTapRef.current;
+    if (last && now - last.t < 350 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 24) {
+      lastTapRef.current = null;
+      placeActiveAt(e.clientX, e.clientY);
+      return;
+    }
+    lastTapRef.current = { t: now, x: e.clientX, y: e.clientY };
+    if (selectedPlId != null) setSelectedPlId(null);
+    if (guides.xs.length || guides.ys.length) setGuides({ xs: [], ys: [] });
+  }, [guides, isProcessing, isRendering, placeActiveAt, selectedPlId]);
+
+  // Start MOVING a placement (grab the image box itself).
+  const onBoxPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>, pl: Placement) => {
+    if (isProcessing || isRendering) return;
+    e.stopPropagation();
+    try { clickLayerRef.current?.setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
+    setSelectedPlId(pl.id);
+    dragRef.current = {
+      kind: 'move',
+      id: pl.id,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      orig: pl,
+    };
+  }, [isProcessing, isRendering]);
+
+  // Start RESIZING from one of the 8 handles. Corners keep the box aspect
+  // (Shift = free), edges resize one dimension.
+  const onHandlePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>, pl: Placement, handle: ResizeHandle) => {
+    if (isProcessing || isRendering) return;
+    e.stopPropagation();
+    try { clickLayerRef.current?.setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
+    setSelectedPlId(pl.id);
+    dragRef.current = {
+      kind: 'resize',
+      id: pl.id,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      orig: pl,
+      handle,
+      keepAspect: handle.length === 2 ? !e.shiftKey : false,
+    };
+  }, [isProcessing, isRendering]);
+
+  // Start ROTATING about the box center (live angle badge).
+  const onRotatePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>, pl: Placement) => {
+    if (isProcessing || isRendering) return;
+    e.stopPropagation();
+    const layer = clickLayerRef.current;
+    if (!layer) return;
+    const rect = layer.getBoundingClientRect();
+    const cx = rect.left + rect.width * (pl.xFrac + pl.widthFrac / 2);
+    const cy = rect.top + rect.height * (pl.yFrac + pl.heightFrac / 2);
+    try { layer.setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
+    setSelectedPlId(pl.id);
+    setIsRotating(true);
+    dragRef.current = {
+      kind: 'rotate',
+      id: pl.id,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      orig: pl,
+      centerClient: { x: cx, y: cy },
+      startPointerAngle: Math.atan2(e.clientY - cy, e.clientX - cx),
+    };
+  }, [isProcessing, isRendering]);
+
+  // Resize geometry (FRACTION space — deltas are fractions of the page box).
+  // Anchor is the opposite corner/edge. Corners keep the box's own aspect.
+  const resizeBox = (orig: Placement, handle: ResizeHandle, dxFrac: number, dyFrac: number, keepAspect: boolean, minWFrac: number, minHFrac: number) => {
+    let l = orig.xFrac;
+    let t = orig.yFrac;
+    let r = orig.xFrac + orig.widthFrac;
+    let b = orig.yFrac + orig.heightFrac;
+    if (handle.includes('w')) l = Math.min(orig.xFrac + dxFrac, r - minWFrac);
+    if (handle.includes('e')) r = Math.max(orig.xFrac + orig.widthFrac + dxFrac, l + minWFrac);
+    if (handle.includes('n')) t = Math.min(orig.yFrac + dyFrac, b - minHFrac);
+    if (handle.includes('s')) b = Math.max(orig.yFrac + orig.heightFrac + dyFrac, t + minHFrac);
+    const w = r - l;
+    let h = b - t;
+    if (keepAspect && handle.length === 2) {
+      const ratio = orig.heightFrac / Math.max(0.0001, orig.widthFrac);
+      h = w * ratio;
+      if (handle.includes('n')) t = b - h;
+      else b = t + h;
+    }
+    return { x: l, y: t, w, h };
+  };
+
+  const onLayerPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const st = dragRef.current;
+    const layer = clickLayerRef.current;
+    if (!st || !layer) return;
+    const rect = layer.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const vp = pageVpRef.current;
+    const vpW = vp.width > 0 ? vp.width : 612;
+    const vpH = vp.height > 0 ? vp.height : 792;
+    const dxFrac = (e.clientX - st.startClientX) / rect.width;
+    const dyFrac = (e.clientY - st.startClientY) / rect.height;
+
+    if (st.kind === 'move') {
+      let nx = clampv(st.orig.xFrac + dxFrac, -0.49, 0.99);
+      let ny = clampv(st.orig.yFrac + dyFrac, -0.49, 0.99);
+      // Snap within 6 CSS px of page edges/center and sibling boxes.
+      const thrX = 6 / rect.width;
+      const thrY = 6 / rect.height;
+      const targets = computeSnapTargets(st.id);
+      const sx = snapAxis(nx, st.orig.widthFrac, targets.xs, thrX);
+      const sy = snapAxis(ny, st.orig.heightFrac, targets.ys, thrY);
+      nx = sx.value;
+      ny = sy.value;
+      setGuides({ xs: sx.guides, ys: sy.guides });
+      updatePlacement(st.id, { xFrac: nx, yFrac: ny });
+    } else if (st.kind === 'resize' && st.handle) {
+      const keep = st.handle.length === 2 ? (st.keepAspect !== e.shiftKey) : false;
+      const r = resizeBox(st.orig, st.handle, dxFrac, dyFrac, keep, 12 / vpW, 12 / vpH);
+      updatePlacement(st.id, {
+        xFrac: clampv(r.x, -0.49, 0.99),
+        yFrac: clampv(r.y, -0.49, 0.99),
+        widthFrac: clampv(r.w, 0.01, 1.6),
+        heightFrac: clampv(r.h, 0.01, 1.6),
+      });
+    } else if (st.kind === 'rotate' && st.centerClient) {
+      const cur = Math.atan2(e.clientY - st.centerClient.y, e.clientX - st.centerClient.x);
+      let deg = (st.orig.rotation ?? 0) + ((cur - (st.startPointerAngle ?? 0)) * 180) / Math.PI;
+      // Gentle magnets at 0/45/90/… so users can straighten an image fast.
+      const nearest = Math.round(deg / 45) * 45;
+      if (Math.abs(deg - nearest) < 3) deg = nearest;
+      deg = ((deg % 360) + 360) % 360;
+      updatePlacement(st.id, { rotation: Math.round(deg) });
+    }
+  }, [computeSnapTargets, updatePlacement]);
+
+  const onLayerPointerUp = useCallback(() => {
+    dragRef.current = null;
+    setIsRotating(false);
+    setGuides({ xs: [], ys: [] });
+  }, []);
 
   // ─── Remove helpers ────────────────────────────────────────────────────────
   const undoLast = useCallback(() => {
@@ -562,7 +902,8 @@ export default function PdfAddImageClient() {
       for (let i = prev.length - 1; i >= 0; i -= 1) {
         if (prev[i].page === pageNum) {
           const copy = prev.slice();
-          copy.splice(i, 1);
+          const [removed] = copy.splice(i, 1);
+          if (removed && removed.id === selectedPlIdRef.current) setSelectedPlId(null);
           return copy;
         }
       }
@@ -573,11 +914,79 @@ export default function PdfAddImageClient() {
 
   const removePlacement = useCallback((id: number) => {
     setPlacements((prev) => prev.filter((p) => p.id !== id));
+    setSelectedPlId((cur) => (cur === id ? null : cur));
     setCanvasError(null);
   }, []);
 
+  // Duplicate: copy the selected placement slightly offset, same page,
+  // on top (array order = z-order), then select the copy.
+  const duplicatePlacement = useCallback((id: number) => {
+    const src = placementsRef.current.find((p) => p.id === id);
+    if (!src) return;
+    if (placementsRef.current.length >= MAX_PLACEMENTS) {
+      setCanvasError('Too many placements on this PDF. Apply or remove some first.');
+      return;
+    }
+    const copy: Placement = {
+      ...src,
+      id: nextId(),
+      xFrac: clampv(src.xFrac + 0.03, -0.25, 0.99),
+      yFrac: clampv(src.yFrac + 0.03, -0.25, 0.99),
+    };
+    setPlacements((prev) => [...prev, copy]);
+    setSelectedPlId(copy.id);
+    setCanvasError(null);
+  }, []);
+
+  // Bring forward / send backward — reorder within this page (later in the
+  // array = drawn on top in both the live preview and the exported PDF).
+  const reorderPlacement = useCallback((id: number, dir: 1 | -1) => {
+    setPlacements((prev) => {
+      const idx = prev.findIndex((p) => p.id === id);
+      if (idx < 0) return prev;
+      const page = prev[idx].page;
+      // Neighbors on the SAME page only — z-order is per page.
+      let j = idx + dir;
+      while (j >= 0 && j < prev.length && prev[j].page !== page) j += dir;
+      if (j < 0 || j >= prev.length) return prev;
+      const next = prev.slice();
+      const [item] = next.splice(idx, 1);
+      next.splice(j, 0, item);
+      return next;
+    });
+  }, []);
+
+  // Keyboard: Delete/Backspace removes the selected image, arrow keys nudge
+  // it (Shift = bigger step) — the Word/PowerPoint feel. Skips when the user
+  // is typing in an input.
+  useEffect(() => {
+    if (selectedPlId == null) return;
+    const onKey = (e: KeyboardEvent) => {
+      const tgt = e.target as HTMLElement | null;
+      if (tgt && (tgt.tagName === 'INPUT' || tgt.tagName === 'TEXTAREA' || tgt.isContentEditable)) return;
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        removePlacement(selectedPlId);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        const step = e.shiftKey ? 0.01 : 0.0025;
+        const p = placementsRef.current.find((q) => q.id === selectedPlId);
+        if (!p) return;
+        const patch: Partial<Placement> = {};
+        if (e.key === 'ArrowLeft') patch.xFrac = clampv(p.xFrac - step, -0.49, 0.99);
+        if (e.key === 'ArrowRight') patch.xFrac = clampv(p.xFrac + step, -0.49, 0.99);
+        if (e.key === 'ArrowUp') patch.yFrac = clampv(p.yFrac - step, -0.49, 0.99);
+        if (e.key === 'ArrowDown') patch.yFrac = clampv(p.yFrac + step, -0.49, 0.99);
+        updatePlacement(selectedPlId, patch);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selectedPlId, removePlacement, updatePlacement]);
+
   const clearPage = useCallback(() => {
     setPlacements((prev) => prev.filter((p) => p.page !== pageNum));
+    setSelectedPlId(null);
     setCanvasError(null);
   }, [pageNum]);
 
@@ -585,6 +994,17 @@ export default function PdfAddImageClient() {
     setImages((prev) => prev.filter((im) => im.id !== id));
     setPlacements((prev) => prev.filter((p) => p.imageId !== id));
     setActiveImageId((cur) => (cur === id ? null : cur));
+    // Deselect if the selected box belongs to the removed image.
+    const sel = selectedPlIdRef.current;
+    if (sel != null) {
+      const sp = placementsRef.current.find((p) => p.id === sel);
+      if (sp && sp.imageId === id) setSelectedPlId(null);
+    }
+    const url = blobUrlsRef.current.get(id);
+    if (url) {
+      URL.revokeObjectURL(url);
+      blobUrlsRef.current.delete(id);
+    }
   }, []);
 
   // ─── Apply: embed images into the PDF with pdf-lib ─────────────────────────
@@ -596,7 +1016,7 @@ export default function PdfAddImageClient() {
     setHasResult(false);
     setResultBytes(null);
     try {
-      const { PDFDocument, degrees, pushGraphicsState, popGraphicsState, moveTo, lineTo, closePath, clip, endPath } = await import('pdf-lib');
+      const { PDFDocument, pushGraphicsState, popGraphicsState, moveTo, lineTo, closePath, clip, endPath, translate, rotateDegrees } = await import('pdf-lib');
       setProgress(10);
       const srcBytes = new Uint8Array(await originalFile.arrayBuffer());
       const doc = await PDFDocument.load(srcBytes.slice(), { ignoreEncryption: true });
@@ -635,66 +1055,58 @@ export default function PdfAddImageClient() {
           const emb = await getVariant(pl);
           if (!emb) continue;
           const drawW = Math.max(1, pl.widthFrac * W);
-          const img = images.find((im) => im.id === pl.imageId);
-          const ratio = img && img.w > 0 ? img.h / img.w : 1;
-          const drawH = Math.max(1, drawW * ratio);
-          const x = clampv(pl.xFrac * W, 0, W);
-          const y = clampv(H - pl.yFrac * H - drawH, 0, Math.max(0, H - drawH));
+          const drawH = Math.max(1, (pl.heightFrac ?? 0) > 0 ? pl.heightFrac * H : drawW);
+          // Preview is drawn in top-left Y-down space; the PDF is Y-up.
+          // No clamping here — a box partly off the page exports exactly as
+          // the preview shows (viewers clip it at the page edge).
+          const x = pl.xFrac * W;
+          const y = H - pl.yFrac * H - drawH;
           const op = clampv(pl.opacity, 0, 1);
-          // PDFCraft crop: clip around the unchanged pixels — the visible
-          // sub-rect of the box, rotated with the picture around the same
-          // anchor pdf-lib rotates the image about.
+          // Rotation mirrors the live preview EXACTLY: the box pivots about
+          // its own CENTER (same as CSS transform-origin center). The CTM is
+          // translated to the center, rotated, and translated back, then the
+          // image is drawn at its unrotated spot — no anchor-corner math.
+          // DOM rotate(+θ) is clockwise on screen; PDF +angle is counter-
+          // clockwise, so the CTM gets -θ.
+          const rot = ((pl.rotation ?? 0) % 360 + 360) % 360;
+          const cx = x + drawW / 2;
+          const cy = y + drawH / 2;
+          // PDFCraft crop: clip the visible sub-rect INSIDE the (possibly
+          // rotated) box — the crop insets stay glued to the picture edges,
+          // exactly like the preview's clip-path on the <img>.
           const ec = effectiveCrop(pl.crop, pl.flipH, pl.flipV);
           const hasCrop = ec.left > 0.0001 || ec.right > 0.0001 || ec.bottom > 0.0001 || ec.top > 0.0001;
+          pg.pushOperators(pushGraphicsState());
+          if (rot !== 0) {
+            pg.pushOperators(
+              translate(cx, cy),
+              rotateDegrees(-rot),
+              translate(-cx, -cy),
+            );
+          }
           if (hasCrop) {
             const subW = drawW * Math.max(0, 1 - ec.left - ec.right);
             const subH = drawH * Math.max(0, 1 - ec.bottom - ec.top);
             const vx0 = x + drawW * ec.left;
             const vy0 = y + drawH * ec.bottom;
-            const rotRad = (pl.rotation * Math.PI) / 180;
-            const cosR = Math.cos(rotRad);
-            const sinR = Math.sin(rotRad);
-            const corners: Array<[number, number]> = (
-              [
-                [vx0, vy0],
-                [vx0 + subW, vy0],
-                [vx0 + subW, vy0 + subH],
-                [vx0, vy0 + subH],
-              ] as Array<[number, number]>
-            ).map(([cx, cy]) => {
-              const dx = cx - x;
-              const dy = cy - y;
-              return [x + dx * cosR - dy * sinR, y + dx * sinR + dy * cosR] as [number, number];
-            });
             pg.pushOperators(
-              pushGraphicsState(),
-              moveTo(corners[0][0], corners[0][1]),
-              lineTo(corners[1][0], corners[1][1]),
-              lineTo(corners[2][0], corners[2][1]),
-              lineTo(corners[3][0], corners[3][1]),
+              moveTo(vx0, vy0),
+              lineTo(vx0 + subW, vy0),
+              lineTo(vx0 + subW, vy0 + subH),
+              lineTo(vx0, vy0 + subH),
               closePath(),
               clip(),
               endPath(),
             );
-            pg.drawImage(emb, {
-              x,
-              y,
-              width: drawW,
-              height: drawH,
-              opacity: op,
-              rotate: degrees(pl.rotation),
-            });
-            pg.pushOperators(popGraphicsState());
-          } else {
-            pg.drawImage(emb, {
-              x,
-              y,
-              width: drawW,
-              height: drawH,
-              opacity: op,
-              rotate: degrees(pl.rotation),
-            });
           }
+          pg.drawImage(emb, {
+            x,
+            y,
+            width: drawW,
+            height: drawH,
+            opacity: op,
+          });
+          pg.pushOperators(popGraphicsState());
         }
         setProgress(10 + Math.round(((idx + 1) / Math.max(1, pageNos.length)) * 85));
       }
@@ -743,6 +1155,8 @@ export default function PdfAddImageClient() {
     setImages([]);
     setActiveImageId(null);
     setPlacements([]);
+    setSelectedPlId(null);
+    setGuides({ xs: [], ys: [] });
     setFlipHorizontal(false);
     setFlipVertical(false);
     setCropLeftPct(0);
@@ -767,7 +1181,7 @@ export default function PdfAddImageClient() {
           <PdfToolHero
             icon={<ImagePlus className="h-5 w-5 sm:h-6 sm:w-6" />}
             title="Add Image to PDF"
-            tagline="Place logos, photos, stamps, and signatures anywhere on any PDF page — click where it goes, set the size, and download. 100% browser-based; nothing is uploaded."
+            tagline="Place logos, photos, stamps, and signatures on any PDF page — images appear instantly, then drag, resize, and rotate them like in PowerPoint. 100% browser-based; nothing is uploaded."
           />
         )}
 
@@ -904,7 +1318,7 @@ export default function PdfAddImageClient() {
                     actionHint={
                       placements.length > 0
                         ? `${placements.length} placement${placements.length === 1 ? '' : 's'} on ${pagesWithPlacements} page${pagesWithPlacements === 1 ? '' : 's'} will be embedded into the PDF.`
-                        : 'Click on the page to place your first image.'
+                        : 'Upload an image — it appears on the page instantly, then drag it anywhere.'
                     }
                     infoText="Images are embedded into the pages, so they show in every PDF reader. Nothing is uploaded."
                     leftPane={
@@ -941,75 +1355,213 @@ export default function PdfAddImageClient() {
                             <canvas ref={canvasRef} className="block bg-white" aria-label={`Page ${pageNum} of the PDF`} />
                             <div
                               ref={clickLayerRef}
-                              className="absolute inset-0 cursor-crosshair touch-none"
+                              className={'absolute inset-0 touch-none select-none' + (dropHint ? ' ring-2 ring-inset ring-[#ec4899]' : '')}
                               style={{ touchAction: 'none' }}
-                              onClick={handleLayerClick}
-                              role="button"
-                              tabIndex={0}
-                              aria-label={`Image placement layer for page ${pageNum}. Click to place the selected image here.`}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                  e.preventDefault();
-                                  // Keyboard users place at the center.
-                                  const layer = clickLayerRef.current;
-                                  if (!layer || !activeImage) return;
-                                  const rect = layer.getBoundingClientRect();
-                                  const vp = pageVpRef.current;
-                                  if (rect.width <= 0 || vp.width <= 0) return;
-                                  if (placements.length >= MAX_PLACEMENTS) {
-                                    setCanvasError('Too many placements on this PDF. Apply or remove some first.');
-                                    return;
-                                  }
-                                  const base: Placement = {
-                                    id: nextId(),
-                                    imageId: activeImage.id,
-                                    page: pageNum,
-                                    xFrac: 0.5 - sizePct / 200,
-                                    yFrac: 0.5,
-                                    widthFrac: sizePct / 100,
-                                    opacity: opacityPct / 100,
-                                    rotation: rotationDeg,
-                                    flipH: flipHorizontal,
-                                    flipV: flipVertical,
-                                    crop: { left: cropLeftPct / 100, bottom: cropBottomPct / 100, right: cropRightPct / 100, top: cropTopPct / 100 },
-                                  };
+                              onPointerDown={onLayerPointerDown}
+                              onPointerMove={onLayerPointerMove}
+                              onPointerUp={onLayerPointerUp}
+                              onPointerCancel={onLayerPointerUp}
+                              onDragOver={(e) => { e.preventDefault(); }}
+                              onDragEnter={(e) => { e.preventDefault(); dragDepthRef.current += 1; setDropHint(true); }}
+                              onDragLeave={() => { dragDepthRef.current = Math.max(0, dragDepthRef.current - 1); if (dragDepthRef.current === 0) setDropHint(false); }}
+                              onDrop={(e) => {
+                                e.preventDefault();
+                                dragDepthRef.current = 0;
+                                setDropHint(false);
+                                const imgId = Number(e.dataTransfer.getData('text/plain') || NaN);
+                                if (!isNaN(imgId) && images.some((im) => im.id === imgId)) {
+                                  // Chip dropped from the sidebar — place THIS image here.
+                                  const rect = clickLayerRef.current?.getBoundingClientRect();
+                                  if (!rect || rect.width <= 0) return;
+                                  const im = images.find((q) => q.id === imgId);
+                                  if (!im) return;
+                                  const base = makePlacement(im.id, { w: im.w, h: im.h }, { x: (e.clientX - rect.left) / rect.width, y: (e.clientY - rect.top) / rect.height }, pageNum);
+                                  setPlacements((prev) => [...prev, base]);
+                                  setSelectedPlId(base.id);
                                   setCanvasError(null);
-                                  if (applyMode === 'all') {
-                                    const all: Placement[] = [];
-                                    for (let p = 1; p <= numPages; p += 1) all.push({ ...base, id: nextId(), page: p });
-                                    setPlacements((prev) => [...prev, ...all]);
-                                  } else {
-                                    setPlacements((prev) => [...prev, base]);
+                                } else {
+                                  const dropped = Array.from(e.dataTransfer?.files ?? []);
+                                  const imgs = dropped.filter((f) => /^image\//.test(f.type) || /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(f.name));
+                                  if (imgs.length > 0) {
+                                    const rect = clickLayerRef.current?.getBoundingClientRect();
+                                    const at = rect && rect.width > 0
+                                      ? { x: (e.clientX - rect.left) / rect.width, y: (e.clientY - rect.top) / rect.height }
+                                      : undefined;
+                                    void addImages(imgs, at);
                                   }
                                 }
                               }}
+                              role="button"
+                              tabIndex={0}
+                              aria-label={`Image placement layer for page ${pageNum}. Double-tap to place the selected image; drag images to move them.`}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  // Keyboard users place at the center of the page.
+                                  const layer = clickLayerRef.current;
+                                  if (!layer) return;
+                                  const rect = layer.getBoundingClientRect();
+                                  placeActiveAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
+                                }
+                              }}
                             >
-                              {/* Live placement previews */}
+                              {/* Snap guides — 1px magenta lines across the page,
+                                  lit while dragging/resizing near edges & centers */}
+                              {guides.xs.map((x, i) => (
+                                <div key={`gx-${i}`} className="absolute top-0 bottom-0 pointer-events-none" style={{ left: `${x * 100}%`, width: 1, marginLeft: -0.5, background: '#ec4899', zIndex: 30 }} />
+                              ))}
+                              {guides.ys.map((y, i) => (
+                                <div key={`gy-${i}`} className="absolute left-0 right-0 pointer-events-none" style={{ top: `${y * 100}%`, height: 1, marginTop: -0.5, background: '#ec4899', zIndex: 30 }} />
+                              ))}
+                              {/* Live placement previews — interactive Word/PowerPoint
+                                  style boxes: drag to move, handles to resize, stem to
+                                  rotate. Only the SELECTED box shows controls, so an
+                                  unselected page looks like the exact print preview. */}
                               {pagePlacements.map((pl) => {
                                 const img = images.find((im) => im.id === pl.imageId);
                                 if (!img) return null;
+                                const isSel = selectedPlId === pl.id;
+                                const hasCrop = pl.crop.left > 0.0001 || pl.crop.right > 0.0001 || pl.crop.bottom > 0.0001 || pl.crop.top > 0.0001;
                                 return (
-                                   
-                                  <img
+                                  <div
                                     key={pl.id}
-                                    src={img.thumb}
-                                    alt=""
-                                    aria-hidden="true"
-                                    className="absolute pointer-events-none select-none"
+                                    className="absolute"
                                     style={{
                                       left: `${pl.xFrac * 100}%`,
                                       top: `${pl.yFrac * 100}%`,
                                       width: `${pl.widthFrac * 100}%`,
-                                      opacity: pl.opacity,
-                                      transform: `rotate(${pl.rotation}deg)${pl.flipH ? ' translateX(-100%) scaleX(-1)' : ''}${pl.flipV ? ' translateY(-100%) scaleY(-1)' : ''}`,
-                                      transformOrigin: 'top left',
-                                      // PDFCraft crop preview: clip the visible region inside
-                                      // the unchanged box (top right bottom left insets).
-                                      clipPath: (pl.crop.left > 0.0001 || pl.crop.right > 0.0001 || pl.crop.bottom > 0.0001 || pl.crop.top > 0.0001)
-                                        ? `inset(${pl.crop.top * 100}% ${pl.crop.right * 100}% ${pl.crop.bottom * 100}% ${pl.crop.left * 100}%)`
-                                        : undefined,
+                                      height: `${pl.heightFrac * 100}%`,
+                                      transform: pl.rotation ? `rotate(${pl.rotation}deg)` : undefined,
+                                      transformOrigin: 'center center',
+                                      zIndex: 10,
+                                      touchAction: 'none',
                                     }}
-                                  />
+                                    onPointerDown={(e) => onBoxPointerDown(e, pl)}
+                                    aria-hidden={!isSel}
+                                  >
+                                    <img
+                                      src={getImgUrl(img)}
+                                      alt=""
+                                      draggable={false}
+                                      className="absolute inset-0 w-full h-full select-none"
+                                      style={{
+                                        opacity: pl.opacity,
+                                        transform: `scaleX(${pl.flipH ? -1 : 1}) scaleY(${pl.flipV ? -1 : 1})`,
+                                        transformOrigin: 'center center',
+                                        pointerEvents: 'none',
+                                        // PDFCraft crop preview: clip the visible region inside
+                                        // the unchanged box (top right bottom left insets).
+                                        clipPath: hasCrop
+                                          ? `inset(${pl.crop.top * 100}% ${pl.crop.right * 100}% ${pl.crop.bottom * 100}% ${pl.crop.left * 100}%)`
+                                          : undefined,
+                                      }}
+                                    />
+                                    {isSel && (
+                                      <>
+                                        {/* Thin blue selection border */}
+                                        <div className="absolute inset-0 pointer-events-none" style={{ border: '1.5px solid #2563eb' }} />
+                                        {/* 8-point resize handles (corners proportional, Shift = free) */}
+                                        {RESIZE_HANDLES.map((h) => (
+                                          <div
+                                            key={h.id}
+                                            role="button"
+                                            tabIndex={-1}
+                                            aria-label={`Resize handle ${h.id}`}
+                                            className="absolute rounded-full bg-white shadow-sm"
+                                            style={{
+                                              ...h.style,
+                                              width: 10,
+                                              height: 10,
+                                              border: '1.5px solid #2563eb',
+                                              zIndex: 12,
+                                              touchAction: 'none',
+                                            }}
+                                            onPointerDown={(e) => onHandlePointerDown(e, pl, h.id)}
+                                          />
+                                        ))}
+                                        {/* Rotation stem + handle above the box */}
+                                        <div className="absolute pointer-events-none" style={{ left: '50%', top: -18, width: 1, height: 18, background: '#2563eb' }} />
+                                        <div
+                                          role="button"
+                                          tabIndex={-1}
+                                          aria-label="Rotate image"
+                                          className="absolute rounded-full bg-white shadow-sm"
+                                          style={{
+                                            left: '50%',
+                                            top: -26,
+                                            marginLeft: -6,
+                                            width: 12,
+                                            height: 12,
+                                            border: '1.5px solid #2563eb',
+                                            cursor: 'grab',
+                                            zIndex: 12,
+                                            touchAction: 'none',
+                                          }}
+                                          onPointerDown={(e) => onRotatePointerDown(e, pl)}
+                                        />
+                                        {/* Live angle badge while rotating */}
+                                        {isRotating && (
+                                          <div
+                                            className="absolute pointer-events-none rounded-md bg-[#2563eb] text-white text-[10px] font-bold px-1.5 py-0.5 shadow-md tabular-nums"
+                                            style={{ left: '50%', top: -44, marginLeft: -16, width: 32, textAlign: 'center', zIndex: 14 }}
+                                          >
+                                            {pl.rotation}°
+                                          </div>
+                                        )}
+                                        {/* Floating action pill (Word/PowerPoint style) */}
+                                        <div
+                                          role="toolbar"
+                                          aria-label="Selected image actions"
+                                          className="absolute left-1/2 flex items-center gap-0.5 rounded-full border border-border bg-card/95 dark:bg-slate-900/95 shadow-lg backdrop-blur px-1 py-0.5"
+                                          style={{
+                                            top: -40,
+                                            transform: 'translateX(-50%)',
+                                            zIndex: 20,
+                                            maxWidth: 'calc(100% + 60px)',
+                                          }}
+                                          onPointerDown={(e) => e.stopPropagation()}
+                                        >
+                                          <button
+                                            type="button"
+                                            onClick={() => duplicatePlacement(pl.id)}
+                                            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-foreground hover:bg-muted/70 active:scale-90 transition-all"
+                                            title="Duplicate image"
+                                            aria-label="Duplicate image"
+                                          >
+                                            <Copy className="h-3.5 w-3.5" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => reorderPlacement(pl.id, 1)}
+                                            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-foreground hover:bg-muted/70 active:scale-90 transition-all"
+                                            title="Bring forward"
+                                            aria-label="Bring image forward"
+                                          >
+                                            <ArrowUp className="h-3.5 w-3.5" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => reorderPlacement(pl.id, -1)}
+                                            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-foreground hover:bg-muted/70 active:scale-90 transition-all"
+                                            title="Send backward"
+                                            aria-label="Send image backward"
+                                          >
+                                            <ArrowDown className="h-3.5 w-3.5" />
+                                          </button>
+                                          <span className="mx-0.5 h-4 w-px bg-border" aria-hidden="true" />
+                                          <button
+                                            type="button"
+                                            onClick={() => removePlacement(pl.id)}
+                                            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-red-600 hover:bg-red-500/10 active:scale-90 transition-all"
+                                            title="Delete image"
+                                            aria-label="Delete image"
+                                          >
+                                            <Trash2 className="h-3.5 w-3.5" />
+                                          </button>
+                                        </div>
+                                      </>
+                                    )}
+                                  </div>
                                 );
                               })}
                             </div>
@@ -1024,8 +1576,8 @@ export default function PdfAddImageClient() {
                           ) : (
                             <span className="text-[11px] text-white/80 text-center">
                               {activeImage
-                                ? `Click the page to place "${activeImage.name.length > 22 ? activeImage.name.slice(0, 22) + '…' : activeImage.name}" · ${pagePlacements.length} on this page`
-                                : 'Upload an image in the side panel, then click the page to place it.'}
+                                ? `Uploaded images appear instantly — drag to move, handles to resize, stem to rotate. Double-tap empty space or drag a chip here to place "${activeImage.name.length > 22 ? activeImage.name.slice(0, 22) + '…' : activeImage.name}" again · ${pagePlacements.length} on this page`
+                                : 'Upload an image — it appears on the page instantly, ready to drag anywhere.'}
                             </span>
                           )}
                         </div>
@@ -1065,6 +1617,14 @@ export default function PdfAddImageClient() {
                                   key={im.id}
                                   type="button"
                                   onClick={() => setActiveImageId(im.id)}
+                                  draggable
+                                  onDragStart={(e) => {
+                                    // Drag a chip straight onto the page to place
+                                    // THAT image at the drop point.
+                                    e.dataTransfer.setData('text/plain', String(im.id));
+                                    e.dataTransfer.effectAllowed = 'copy';
+                                  }}
+                                  title="Drag onto the page to place this image, or click to make it the active image"
                                   className={
                                     'w-full flex items-center gap-2 rounded-md border p-1.5 text-left transition-colors ' +
                                     (activeImageId === im.id
@@ -1106,69 +1666,95 @@ export default function PdfAddImageClient() {
                           )}
                         </div>
 
-                        {/* Size */}
+                        {/* Size — edits the SELECTED image live when one is selected,
+                            otherwise sets the default size for the next placement */}
                         <div className="py-4 border-b border-border/70">
                           <div className="flex items-center justify-between">
                             <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Image size</div>
-                            <span className="text-[11px] font-bold text-primary tabular-nums">{sizePct}% of page width</span>
+                            <span className="text-[11px] font-bold text-primary tabular-nums">{selSizePct}% of page width</span>
                           </div>
                           <Slider
-                            value={[sizePct]}
+                            value={[selSizePct]}
                             min={3}
                             max={100}
                             step={1}
-                            onValueChange={(v) => setSizePct(v[0] ?? 30)}
+                            onValueChange={(v) => {
+                              const pct = v[0] ?? 30;
+                              if (selectedPl) {
+                                const oldW = Math.max(0.0001, selectedPl.widthFrac);
+                                const k = pct / 100 / oldW;
+                                updatePlacement(selectedPl.id, {
+                                  widthFrac: clampv(pct / 100, 0.01, 1.5),
+                                  heightFrac: clampv(selectedPl.heightFrac * k, 0.01, 1.5),
+                                });
+                              } else {
+                                setSizePct(pct);
+                              }
+                            }}
                             className="mt-2.5"
                             aria-label="Image width as percent of page width"
                           />
-                          <p className="text-[11px] text-muted-foreground mt-1">Height follows automatically so the picture keeps its shape.</p>
+                          <p className="text-[11px] text-muted-foreground mt-1">
+                            {selectedPl ? 'Editing the selected image — keeps its shape.' : 'Height follows automatically so the picture keeps its shape.'}
+                          </p>
                         </div>
 
-                        {/* Opacity */}
+                        {/* Opacity — selection-bound live slider */}
                         <div className="py-4 border-b border-border/70">
                           <div className="flex items-center justify-between">
                             <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Opacity</div>
-                            <span className="text-[11px] font-bold text-primary tabular-nums">{opacityPct}%</span>
+                            <span className="text-[11px] font-bold text-primary tabular-nums">{selOpacityPct}%</span>
                           </div>
                           <Slider
-                            value={[opacityPct]}
+                            value={[selOpacityPct]}
                             min={5}
                             max={100}
                             step={1}
-                            onValueChange={(v) => setOpacityPct(v[0] ?? 100)}
+                            onValueChange={(v) => {
+                              const pct = v[0] ?? 100;
+                              if (selectedPl) updatePlacement(selectedPl.id, { opacity: pct / 100 });
+                              else setOpacityPct(pct);
+                            }}
                             className="mt-2.5"
                             aria-label="Image opacity in percent"
                           />
                         </div>
 
-                        {/* Rotation */}
+                        {/* Rotation — selection-bound live slider */}
                         <div className="py-4 border-b border-border/70">
                           <div className="flex items-center justify-between">
                             <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Rotation</div>
-                            <span className="text-[11px] font-bold text-primary tabular-nums">{rotationDeg}°</span>
+                            <span className="text-[11px] font-bold text-primary tabular-nums">{selRotationDeg}°</span>
                           </div>
                           <Slider
-                            value={[rotationDeg]}
+                            value={[selRotationDeg]}
                             min={0}
                             max={359}
                             step={1}
-                            onValueChange={(v) => setRotationDeg(v[0] ?? 0)}
+                            onValueChange={(v) => {
+                              const deg = v[0] ?? 0;
+                              if (selectedPl) updatePlacement(selectedPl.id, { rotation: deg });
+                              else setRotationDeg(deg);
+                            }}
                             className="mt-2.5"
                             aria-label="Image rotation in degrees"
                           />
                         </div>
 
-                        {/* ─── Flip (PDFCraft content_update flip_h / flip_v) ─── */}
+                        {/* ─── Flip (PDFCraft content_update flip_h / flip_v) — selection-bound ─── */}
                         <div className="py-4 border-b border-border/70">
                           <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Flip</div>
                           <div className="flex gap-1.5">
                             <button
                               type="button"
-                              aria-pressed={flipHorizontal}
-                              onClick={() => setFlipHorizontal((v) => !v)}
+                              aria-pressed={selFlipH}
+                              onClick={() => {
+                                if (selectedPl) updatePlacement(selectedPl.id, { flipH: !selectedPl.flipH });
+                                else setFlipHorizontal((v) => !v);
+                              }}
                               className={
                                 'inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition-colors ' +
-                                (flipHorizontal
+                                (selFlipH
                                   ? 'border-primary bg-primary/5 text-primary shadow-sm'
                                   : 'border-border bg-background text-muted-foreground hover:bg-muted/50')
                               }
@@ -1177,11 +1763,14 @@ export default function PdfAddImageClient() {
                             </button>
                             <button
                               type="button"
-                              aria-pressed={flipVertical}
-                              onClick={() => setFlipVertical((v) => !v)}
+                              aria-pressed={selFlipV}
+                              onClick={() => {
+                                if (selectedPl) updatePlacement(selectedPl.id, { flipV: !selectedPl.flipV });
+                                else setFlipVertical((v) => !v);
+                              }}
                               className={
                                 'inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition-colors ' +
-                                (flipVertical
+                                (selFlipV
                                   ? 'border-primary bg-primary/5 text-primary shadow-sm'
                                   : 'border-border bg-background text-muted-foreground hover:bg-muted/50')
                               }
@@ -1191,15 +1780,15 @@ export default function PdfAddImageClient() {
                           </div>
                         </div>
 
-                        {/* ─── Crop (PDFCraft content_update crop fractions) ─── */}
+                        {/* ─── Crop (PDFCraft content_update crop fractions) — selection-bound ─── */}
                         <div className="py-4 border-b border-border/70">
                           <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Crop picture</div>
                           <div className="grid grid-cols-2 gap-2">
                             {([
-                              { label: 'Left', value: cropLeftPct, set: setCropLeftPct, other: cropRightPct },
-                              { label: 'Bottom', value: cropBottomPct, set: setCropBottomPct, other: cropTopPct },
-                              { label: 'Right', value: cropRightPct, set: setCropRightPct, other: cropLeftPct },
-                              { label: 'Top', value: cropTopPct, set: setCropTopPct, other: cropBottomPct },
+                              { label: 'Left', value: selCrop.left, setKey: 'left' as const, other: selCrop.right },
+                              { label: 'Bottom', value: selCrop.bottom, setKey: 'bottom' as const, other: selCrop.top },
+                              { label: 'Right', value: selCrop.right, setKey: 'right' as const, other: selCrop.left },
+                              { label: 'Top', value: selCrop.top, setKey: 'top' as const, other: selCrop.bottom },
                             ]).map((side) => (
                               <div key={side.label} className="flex items-center justify-between gap-2">
                                 <span className="text-[10px] text-muted-foreground">{side.label}</span>
@@ -1207,10 +1796,17 @@ export default function PdfAddImageClient() {
                                   type="number"
                                   min={0}
                                   max={Math.max(0, 95 - side.other)}
-                                  value={side.value}
+                                  value={Math.round(side.value * 100)}
                                   onChange={(e) => {
                                     const n = parseInt(e.target.value, 10);
-                                    if (!isNaN(n)) side.set(Math.max(0, Math.min(95, Math.min(n, 95 - side.other))));
+                                    if (isNaN(n)) return;
+                                    const clampedPct = Math.max(0, Math.min(95, Math.min(n, 95 - side.other)));
+                                    if (selectedPl) {
+                                      updatePlacement(selectedPl.id, { crop: { ...selectedPl.crop, [side.setKey]: clampedPct / 100 } });
+                                    } else if (side.setKey === 'left') setCropLeftPct(clampedPct);
+                                    else if (side.setKey === 'bottom') setCropBottomPct(clampedPct);
+                                    else if (side.setKey === 'right') setCropRightPct(clampedPct);
+                                    else setCropTopPct(clampedPct);
                                   }}
                                   className="w-20 text-sm h-8"
                                   aria-label={`Crop ${side.label.toLowerCase()} side in percent`}

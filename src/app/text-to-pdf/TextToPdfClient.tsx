@@ -199,7 +199,19 @@ async function normalizeImageFile(file: File): Promise<{ dataUrl: string; w: num
         fr.onerror = () => resolve('');
         fr.readAsDataURL(file);
       });
-      return dataUrl ? { dataUrl, w, h } : null;
+      // Some browsers/Android pickers mislabel the MIME type — a file can be
+      // declared image/png but actually contain JPEG bytes (or vice versa).
+      // pdf-lib then fails to embed and the image silently disappears from
+      // the saved PDF. Sniff the real bytes: PNG starts "iVBOR", JPEG "/9j/".
+      // If the sniffed format disagrees with the declared one, fall through
+      // to the canvas re-encode below, which always yields a valid data URL.
+      const b64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+      const sniffedPng = b64.startsWith('iVBOR');
+      const sniffedJpg = b64.startsWith('/9j/');
+      const declaredPng = file.type === 'image/png';
+      if (dataUrl && ((sniffedPng && declaredPng) || (sniffedJpg && !declaredPng))) {
+        return { dataUrl, w, h };
+      }
     }
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
