@@ -1,7 +1,7 @@
 'use client';
 
 import { pdfSizeRejection } from '@/lib/pdf-size-guard';
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
@@ -38,6 +38,12 @@ import {
   looksLikeUrl, normalizeUrl,
   type NotepadBlock, type BlockSeg,
 } from '@/lib/notepad-blocks';
+import {
+  computeBlockOffsets,
+  type StageImageObj, type BlockGeom, type BlockOffset,
+} from '@/lib/doc-stage';
+import { drawStageImageOnPage, type EmbedCacheEntry } from '@/lib/stage-image-export';
+import StageImageLayer from '@/components/shared/StageImageLayer';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -103,6 +109,9 @@ interface EditObj {
   align?: 'left' | 'center' | 'right';
   // PowerPoint-style group: objects sharing a groupId select/move/delete together
   groupId?: string;
+  // Stage-image fields (images only) — PowerPoint placement / reflow modes
+  rotation?: number; // degrees clockwise about the box center
+  layout?: 'smart' | 'push' | 'float'; // text reflow mode for images
 }
 
 interface TextStyleState {
@@ -208,6 +217,19 @@ async function normalizeImageFile(file: File): Promise<{ dataUrl: string; w: num
   } finally {
     URL.revokeObjectURL(rawUrl);
   }
+}
+
+// ─── Image-reflow export helpers (image section only) ──────────────────────
+
+// Rough rendered-height estimate (pt) for blocks whose DOM was never mounted
+// — used only by the image-reflow band test during export. Pages the user
+// visited use exact measured heights from blockRtRef instead.
+function estimateBlockHpt(b: NotepadBlock): number {
+  const text = b.html.replace(/<[^>]+>/g, ' ');
+  const hardLines = text.split('\n');
+  const cpl = Math.max(4, Math.floor(b.width / (b.fontSize * 0.5)));
+  const lines = hardLines.reduce((m, ln) => m + Math.max(1, Math.ceil(ln.length / cpl)), 0);
+  return Math.max(b.fontSize * b.lineFactor, lines * b.fontSize * b.lineFactor);
 }
 
 // ─── Notepad caret helpers (module level — pure DOM) ─────────────────────────
@@ -339,6 +361,12 @@ export default function PdfEditClient() {
   // Refs
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  // Image-reflow offsets (image section only): blockId → additive display
+  // offset computed from the image rects. Natural block positions stay
+  // untouched — offsets compose at render/export time and reset to zero the
+  // moment an image moves away or is deleted.
+  const reflowOffsetsRef = useRef<Map<string, BlockOffset>>(new Map());
+  const [reflowTick, setReflowTick] = useState(0);
   const pendingImageClickRef = useRef<{ x: number; y: number } | null>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const pdfDocRef = useRef<any>(null);
@@ -941,6 +969,54 @@ export default function PdfEditClient() {
     setSelectedIds(expandSelection(ids));
   }, [expandSelection]);
 
+  const bumpReflow = useCallback(() => setReflowTick((t) => t + 1), []);
+
+  // ─── Stage image layer handlers (image section only) ───
+  const stageSelect = useCallback((id: string, additive: boolean) => {
+    if (additive) {
+      const expanded = expandSelection([id]);
+      const cur = new Set(selectedIds);
+      const removing = expanded.every((x) => cur.has(x));
+      setSelectedIds(removing ? [...cur].filter((x) => !expanded.includes(x)) : [...new Set([...cur, ...expanded])]);
+      return;
+    }
+    setSelectedIds(selectedIds.includes(id) ? selectedIds : expandSelection([id]));
+  }, [expandSelection, selectedIds]);
+
+  const handleStageImagesChange = useCallback((next: StageImageObj[], commit: boolean) => {
+    const { w: Wpt, h: Hpt } = baseWHRef.current;
+    updateObjects((prev) => ({
+      ...prev,
+      [currentPage]: (prev[currentPage] ?? []).map((o) => {
+        if (o.type !== 'image') return o;
+        const m = next.find((n) => n.id === o.id);
+        if (!m) return o;
+        return { ...o, x: m.x / Wpt, y: m.y / Hpt, w: m.w / Wpt, h: m.h / Hpt, rotation: m.rotation, opacity: m.opacity, layout: m.layout };
+      }),
+    }), commit);
+  }, [currentPage, updateObjects]);
+
+  const stageDuplicate = useCallback((id: string) => {
+    const o = (objectsRef.current[currentPage] ?? []).find((q) => q.id === id);
+    if (!o) return;
+    const copy: EditObj = {
+      ...o,
+      id: makeObjId(),
+      groupId: undefined,
+      x: o.x + 0.02, y: o.y + 0.02,
+      x2: o.x2 != null ? o.x2 + 0.02 : undefined,
+      y2: o.y2 != null ? o.y2 + 0.02 : undefined,
+      points: o.points?.map((p) => ({ x: p.x + 0.02, y: p.y + 0.02 })),
+    };
+    updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), copy] }));
+    setSelectedIds([copy.id]);
+  }, [currentPage, updateObjects]);
+
+  const stageDelete = useCallback((id: string) => {
+    updateObjects((prev) => ({ ...prev, [currentPage]: (prev[currentPage] ?? []).filter((q) => q.id !== id) }));
+    setSelectedIds((cur) => cur.filter((q) => q !== id));
+  }, [currentPage, updateObjects]);
+
   // Bounding box of an object in pt space (for marquee select + floating toolbar)
   const objBBoxPt = useCallback((o: EditObj): { x: number; y: number; w: number; h: number } => {
     const { w: W, h: H } = baseWHRef.current;
@@ -965,6 +1041,7 @@ export default function PdfEditClient() {
     const tol = 6 / pxPerPt; // 6px tolerance in pt
     for (let i = objs.length - 1; i >= 0; i--) {
       const o = objs[i];
+      if (o.type === 'image') continue; // images are handled by StageImageLayer
       if (o.type === 'line' && o.x2 != null && o.y2 != null) {
         const x1 = o.x * w, y1 = o.y * h, x2 = o.x2 * w, y2 = o.y2 * h;
         const dx = x2 - x1, dy = y2 - y1;
@@ -1256,6 +1333,7 @@ export default function PdfEditClient() {
       y: Math.max(0, atFrac.y - drawHpt / H / 2),
       w: drawWpt / W, h: drawHpt / H,
       color: '#111111', imageSrc: dataUrl,
+      rotation: 0, opacity: 1, layout: 'smart',
     };
     updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), obj] }));
     setSelection([obj.id]);
@@ -1396,19 +1474,22 @@ export default function PdfEditClient() {
           if (ob.id === id || ob.y <= b.y + 0.01) continue;
           ob.y += dy;
           const oel = blockElsRef.current.get(ob.id);
-          if (oel) oel.style.top = `${ob.y * pptNow}px`;
+          if (oel) oel.style.top = `${(ob.y + (reflowOffsetsRef.current.get(ob.id)?.dy ?? 0)) * pptNow}px`;
         }
       });
       blockRoRef.current.set(id, ro);
       ro.observe(el);
     };
 
-    const applyBlockStyle = (el: HTMLDivElement, b: NotepadBlock) => {
+    const applyBlockStyle = (el: HTMLDivElement, b: NotepadBlock, off?: BlockOffset) => {
       const fd = getFontById(b.fontId);
       const css = getPreviewFontCss(fd, b.bold, b.italic);
-      el.style.left = `${b.x * ppt}px`;
-      el.style.top = `${b.y * ppt}px`;
-      el.style.width = `${b.width * ppt}px`;
+      const ox = off?.dx ?? 0;
+      const oy = off?.dy ?? 0;
+      const ow = off?.dw ?? 0;
+      el.style.left = `${(b.x + ox) * ppt}px`;
+      el.style.top = `${(b.y + oy) * ppt}px`;
+      el.style.width = `${Math.max(24, b.width + ow) * ppt}px`;
       el.style.fontSize = `${b.fontSize * ppt}px`;
       el.style.lineHeight = String(b.lineFactor);
       el.style.fontFamily = css.fontFamily;
@@ -1418,6 +1499,33 @@ export default function PdfEditClient() {
       el.style.color = b.color;
       el.style.textDecoration = (b.underline || b.link) ? 'underline' : 'none';
     };
+
+    // Image reflow (image section only): additive offsets from the current
+    // image rects so text slides around/below images. Blocks' natural geometry
+    // is never mutated — moving/deleting an image recomputes to zero.
+    const WptNow = baseWHRef.current.w;
+    const stageImgs = (objectsRef.current[currentPage] ?? [])
+      .filter((o) => o.type === 'image' && o.imageSrc)
+      .map((o) => ({
+        id: o.id,
+        page: currentPage,
+        x: o.x * WptNow,
+        y: o.y * baseWHRef.current.h,
+        w: (o.w ?? 0) * WptNow,
+        h: (o.h ?? 0) * baseWHRef.current.h,
+        rotation: o.rotation ?? 0,
+        opacity: o.opacity ?? 1,
+        src: o.imageSrc as string,
+        layout: o.layout ?? 'smart' as const,
+      }));
+    const reflowGeoms = pageBlocks.map((b) => {
+      const meta = blockRtRef.current.get(b.id);
+      const hpt = meta && meta.ppt > 0 ? meta.h / meta.ppt : b.fontSize * b.lineFactor;
+      return { id: b.id, x: b.x, y: b.y, w: b.width, h: hpt };
+    });
+    reflowOffsetsRef.current = stageImgs.length
+      ? computeBlockOffsets(stageImgs, reflowGeoms, WptNow)
+      : new Map();
 
     for (const b of pageBlocks) {
       live.add(b.id);
@@ -1439,7 +1547,7 @@ export default function PdfEditClient() {
         // records the default-font height and the first RO notification then
         // reads the styled height as a "shrink", dragging every lower block
         // upward through the reflow logic.
-        applyBlockStyle(el, b);
+        applyBlockStyle(el, b, reflowOffsetsRef.current.get(b.id));
         layer.appendChild(el);
         blockElsRef.current.set(b.id, el);
         blockRtRef.current.set(b.id, { h: el.offsetHeight, ppt });
@@ -1450,16 +1558,16 @@ export default function PdfEditClient() {
         const want = liveHtmlRef.current.get(b.id) ?? b.html;
         if (el.innerHTML !== want) {
           el.innerHTML = want;
-          applyBlockStyle(el, b);
+          applyBlockStyle(el, b, reflowOffsetsRef.current.get(b.id));
           blockRtRef.current.set(b.id, { h: el.offsetHeight, ppt });
         }
         const meta = blockRtRef.current.get(b.id);
         if (meta && meta.ppt !== ppt) {
-          applyBlockStyle(el, b);
+          applyBlockStyle(el, b, reflowOffsetsRef.current.get(b.id));
           blockRtRef.current.set(b.id, { h: el.offsetHeight, ppt });
         }
       }
-      applyBlockStyle(el, b);
+      applyBlockStyle(el, b, reflowOffsetsRef.current.get(b.id));
     }
     // Remove elements of blocks that no longer exist (undo / page switch).
     for (const [id, el] of [...blockElsRef.current]) {
@@ -1478,7 +1586,7 @@ export default function PdfEditClient() {
       settleBlocks(cur, (b) => (blockElsRef.current.get(b.id)?.offsetHeight ?? 0) / ppt);
       for (const b of cur) {
         const el = blockElsRef.current.get(b.id);
-        if (el) el.style.top = `${b.y * ppt}px`;
+        if (el) el.style.top = `${(b.y + (reflowOffsetsRef.current.get(b.id)?.dy ?? 0)) * ppt}px`;
       }
       const pf = pendingFocusRef.current;
       if (pf) {
@@ -1487,7 +1595,7 @@ export default function PdfEditClient() {
         if (el) { el.focus({ preventScroll: true }); placeCaretEnd(el); }
       }
     });
-  }, [blocksByPage, currentPage, pxPerPt, pdfFile, scheduleFlush, findBlockById]);
+  }, [blocksByPage, currentPage, pxPerPt, pdfFile, scheduleFlush, findBlockById, objectsByPage, reflowTick]);
 
   // ─── Notepad formatting: highlight (inline <mark>), bullets, links ────────
 
@@ -1740,6 +1848,8 @@ export default function PdfEditClient() {
       if (doc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
       doc.registerFontkit(fontkit);
       const pages = doc.getPages();
+      // Embed cache for stage images: one entry per data URL per save.
+      const embedCache = new Map<string, EmbedCacheEntry>();
       setProgressLabel('Drawing edits...');
       setProgress(45);
 
@@ -1804,6 +1914,7 @@ export default function PdfEditClient() {
         b: NotepadBlock,
         pageWpt: number,
         pageHpt: number,
+        off: BlockOffset,
       ) => {
         const html = liveHtmlRef.current.get(b.id) ?? b.html;
         const root = document.createElement('div');
@@ -1819,7 +1930,11 @@ export default function PdfEditClient() {
         if (!segs.some((s) => s.text.trim())) return;
         const fd = getFontById(b.fontId);
         const size = b.fontSize;
-        // Pre-embed every font variant this block needs so measuring is sync.
+        // Effective geometry = natural block + image-reflow offsets (image
+        // section only — text drawing logic itself is untouched).
+        const effX = b.x + off.dx;
+        const effY = b.y + off.dy;
+        const effWidth = Math.max(24, b.width + off.dw);
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const fontMap = new Map<string, any>();
         const fontKey = (bold: boolean, italic: boolean) => `${bold ? 1 : 0}|${italic ? 1 : 0}`;
@@ -1840,15 +1955,15 @@ export default function PdfEditClient() {
           if (!f) return t.length * size * 0.5;
           try { return f.widthOfTextAtSize(t, size); } catch { return t.length * size * 0.5; }
         };
-        const linesW = wrapSegmentsToVisualLines(segs, b.width, measure);
+        const linesW = wrapSegmentsToVisualLines(segs, effWidth, measure);
         const lh = size * b.lineFactor;
         const baselineOffset = ((b.lineFactor - 1) / 2 + 0.8) * size;
         const col = hexToRgb(b.color);
         const textCol = rgb(col.r / 255, col.g / 255, col.b / 255);
         linesW.forEach((line, li) => {
-          let x = b.align === 'left' ? b.x : b.align === 'center' ? b.x + (b.width - line.width) / 2 : b.x + b.width - line.width;
+          let x = b.align === 'left' ? effX : b.align === 'center' ? effX + (effWidth - line.width) / 2 : effX + effWidth - line.width;
           const lineX0 = x;
-          const baselineY = pageHpt - (b.y + li * lh + baselineOffset);
+          const baselineY = pageHpt - (effY + li * lh + baselineOffset);
           for (const run of line.runs) {
             if (run.style.mark) {
               const mc = hexToRgb(run.style.mark);
@@ -1906,6 +2021,31 @@ export default function PdfEditClient() {
         if (blocks.length === 0 && objs.length === 0) continue;
         const page = pages[p - 1];
         const { width, height } = page.getSize();
+        // Image reflow offsets (image section only): exact measured heights
+        // for visited pages, estimate for the rest — the natural block
+        // geometry is never mutated, offsets compose at draw time.
+        const pImgs = objs
+          .filter((o) => o.type === 'image' && o.imageSrc)
+          .map((o) => ({
+            id: o.id,
+            page: p,
+            x: o.x * width,
+            y: o.y * height,
+            w: (o.w ?? 0) * width,
+            h: (o.h ?? 0) * height,
+            rotation: o.rotation ?? 0,
+            opacity: o.opacity ?? 1,
+            src: o.imageSrc as string,
+            layout: o.layout ?? 'smart' as const,
+          }));
+        const pGeoms = blocks.map((b) => {
+          const meta = blockRtRef.current.get(b.id);
+          const hpt = meta && meta.ppt > 0 ? meta.h / meta.ppt : estimateBlockHpt(b);
+          return { id: b.id, x: b.x, y: b.y, w: b.width, h: hpt };
+        });
+        const offs: Map<string, BlockOffset> = pImgs.length
+          ? computeBlockOffsets(pImgs, pGeoms, width)
+          : new Map();
         // 1) Covers: hide the original glyphs the blocks replaced.
         for (const b of blocks) {
           for (const c of b.covers) {
@@ -1922,7 +2062,7 @@ export default function PdfEditClient() {
         }
         // 2) Block text: paragraphs, inline highlights, links.
         for (const b of blocks) {
-          try { await drawBlockText(page, b, width, height); } catch { /* never fail the save on one block */ }
+          try { await drawBlockText(page, b, width, height, offs.get(b.id) ?? { dx: 0, dy: 0, dw: 0 }); } catch { /* never fail the save on one block */ }
         }
         // 3) Objects (images, shapes, highlight/whiteout boxes) — drawn last,
         //    so a whiteout box over a paragraph covers it, like on screen.
@@ -1935,17 +2075,13 @@ export default function PdfEditClient() {
           const col = rgb(c.r / 255, c.g / 255, c.b / 255);
           switch (o.type) {
             case 'image': {
-              if (!o.imageSrc) break;
-              try {
-                const isPng = o.imageSrc.startsWith('data:image/png');
-                const img = isPng ? await doc.embedPng(o.imageSrc) : await doc.embedJpg(o.imageSrc);
-                page.drawImage(img, { x, y: height - yTop - hgt, width: w, height: hgt });
-              } catch {
-                try {
-                  const img = await doc.embedPng(o.imageSrc);
-                  page.drawImage(img, { x, y: height - yTop - hgt, width: w, height: hgt });
-                } catch { /* skip unreadable image */ }
-              }
+              await drawStageImageOnPage(
+                page,
+                { x: o.x, y: o.y, w: o.w ?? 0, h: o.h ?? 0, rotation: o.rotation, opacity: o.opacity, imageSrc: o.imageSrc },
+                width,
+                height,
+                embedCache,
+              );
               break;
             }
             case 'rect':
@@ -2058,12 +2194,34 @@ export default function PdfEditClient() {
   const selected = selectedIds.length
     ? (objectsByPage[currentPage] ?? []).find((o) => o.id === selectedIds[selectedIds.length - 1]) ?? null
     : null;
-  const pageObjs = objectsByPage[currentPage] ?? [];
+  const pageObjs = useMemo<EditObj[]>(() => objectsByPage[currentPage] ?? [], [objectsByPage, currentPage]);
   const selectedObjs = selectedIds.length ? pageObjs.filter((o) => selectedIds.includes(o.id)) : [];
-  const pageBlocks = blocksByPage[currentPage] ?? [];
+  const pageBlocks = useMemo<NotepadBlock[]>(() => blocksByPage[currentPage] ?? [], [blocksByPage, currentPage]);
   const totalObjects = Object.values(objectsByPage).reduce((m, arr) => m + arr.length, 0);
   const totalBlocks = Object.values(blocksByPage).reduce((m, arr) => m + arr.length, 0);
   const { w: BASE_W, h: BASE_H } = baseWHRef.current;
+
+  // Stage image model for the current page (pt space) + natural block geoms
+  // used as PowerPoint snap targets.
+  const stageImages = useMemo<StageImageObj[]>(() => (
+    pageObjs
+      .filter((o) => o.type === 'image' && o.imageSrc)
+      .map((o) => ({
+        id: o.id,
+        page: currentPage,
+        x: o.x * BASE_W,
+        y: o.y * BASE_H,
+        w: (o.w ?? 0) * BASE_W,
+        h: (o.h ?? 0) * BASE_H,
+        rotation: o.rotation ?? 0,
+        opacity: o.opacity ?? 1,
+        src: o.imageSrc as string,
+        layout: o.layout ?? 'smart',
+      }))
+  ), [pageObjs, currentPage, BASE_W, BASE_H]);
+  const pageBlockGeoms = useMemo<BlockGeom[]>(() => (
+    pageBlocks.map((b) => ({ id: b.id, x: b.x, y: b.y, w: b.width, h: 0 }))
+  ), [pageBlocks]);
 
   // ─── SVG preview rendering for one object ───
   const renderObjSvg = useCallback((o: EditObj, _isDraft: boolean) => {
@@ -2109,6 +2267,9 @@ export default function PdfEditClient() {
   const shapeContext = (['rect', 'ellipse', 'line', 'ink'].includes(activeTool)) || (selected ? ['rect', 'ellipse', 'line', 'ink'].includes(selected.type) : false);
   const highlightContext = activeTool === 'highlight' || selected?.type === 'highlight';
   const allGrouped = selectedObjs.length > 0 && selectedObjs.every((o) => o.groupId) && new Set(selectedObjs.map((o) => o.groupId)).size === 1;
+  // When ONLY images are selected, their own pill (Smart Wrap / Push Below /
+  // Float Over / Duplicate / Delete) is the toolbar — hide the generic one.
+  const imagesOnlySelection = selectedObjs.length > 0 && selectedObjs.every((o) => o.type === 'image');
 
   const SectionLabel = ({ children }: { children: React.ReactNode }) => (
     <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">{children}</p>
@@ -2663,8 +2824,9 @@ export default function PdfEditClient() {
                                       strokeDasharray="4 3"
                                     />
                                   ))}
-                                  {/* resize handle — single selection only (shapes + images) */}
-                                  {selectedObjs.length === 1 && selected && selected.type !== 'line' && selected.type !== 'ink' && selectedBox && (
+                                  {/* resize handle — single selection only (shapes; images
+                                      use the StageImageLayer 8-point handles) */}
+                                  {selectedObjs.length === 1 && selected && selected.type !== 'line' && selected.type !== 'ink' && selected.type !== 'image' && selectedBox && (
                                     <rect
                                       x={selected.x * BASE_W + Math.max(8, selectedBox.w) - 1}
                                       y={selected.y * BASE_H + Math.max(8, selectedBox.h) - 1}
@@ -2687,24 +2849,26 @@ export default function PdfEditClient() {
                                     />
                                   )}
                                 </svg>
-                                {/* Images render as DOM elements so dataURLs display natively */}
-                                {pageObjs.filter((o) => o.type === 'image').map((o) => (
-                                  <img
-                                    key={o.id}
-                                    src={o.imageSrc}
-                                    alt="Placed image"
-                                    draggable={false}
-                                    className={'absolute pointer-events-none z-10 ' + (selectedIds.includes(o.id) ? 'outline outline-2 outline-dashed outline-[#7c3aed]' : '')}
-                                    style={{
-                                      left: `${o.x * 100}%`,
-                                      top: `${o.y * 100}%`,
-                                      width: `${(o.w ?? 0) * 100}%`,
-                                      height: `${(o.h ?? 0) * 100}%`,
-                                    }}
-                                  />
-                                ))}
+                                {/* PowerPoint image layer: drag / 8-point resize /
+                                    rotate / snap guides / reflow pill (images only —
+                                    the layer root is click-through so text blocks and
+                                    the overlay below keep working untouched) */}
+                                <StageImageLayer
+                                  images={stageImages}
+                                  pxPerPt={pxPerPt}
+                                  pageWpt={BASE_W}
+                                  pageHpt={BASE_H}
+                                  selectedIds={selectedIds}
+                                  snapBlocks={pageBlockGeoms}
+                                  marginPt={36}
+                                  onSelect={stageSelect}
+                                  onChange={handleStageImagesChange}
+                                  onReflow={bumpReflow}
+                                  onDuplicate={stageDuplicate}
+                                  onDelete={stageDelete}
+                                />
                                 {/* PowerPoint-style floating toolbar above the selection */}
-                                {selUnion && (() => {
+                                {selUnion && !imagesOnlySelection && (() => {
                                   const cx = Math.min(0.9, Math.max(0.1, ((selUnion.x + selUnion.w / 2) / BASE_W) * 100));
                                   const above = selUnion.y / BASE_H > 0.12;
                                   const topPct = above
