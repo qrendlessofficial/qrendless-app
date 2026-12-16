@@ -15,6 +15,7 @@ import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfPagePreview from '@/components/shared/PdfPagePreview';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { looksLikeUrl, normalizeUrl } from '@/lib/notepad-blocks';
 import {
   Type,
   ClipboardPaste,
@@ -42,6 +43,8 @@ import {
   Italic,
   Underline,
   Image as ImageIcon,
+  Link as LinkIcon,
+  List as ListIcon,
 } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -211,6 +214,15 @@ async function normalizeImageFile(file: File): Promise<{ dataUrl: string; w: num
   }
 }
 
+// Word/Google-Docs-style paragraph presets — one tap sizes the selection
+const STYLE_PRESETS = [
+  { id: 'title', label: 'Title', delta: 8, bold: true },
+  { id: 'heading', label: 'Heading', delta: 4, bold: true },
+  { id: 'subheading', label: 'Subheading', delta: 2, bold: true },
+  { id: 'body', label: 'Body', delta: 0, bold: false },
+  { id: 'small', label: 'Small', delta: -2, bold: false },
+] as const;
+
 // ─── Rich text DOM parsing (editor DOM → styled runs) ────────────────────────
 
 interface TextRun {
@@ -223,6 +235,7 @@ interface TextRun {
   highlight?: string;
   fontCss?: string;
   sizePx?: number;
+  link?: string;
 }
 
 interface ImageRun {
@@ -242,6 +255,7 @@ interface RunStyle {
   highlight?: string;
   fontCss?: string;
   sizePx?: number;
+  link?: string;
 }
 
 const BLOCK_TAGS = new Set(['DIV', 'P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'PRE', 'UL', 'OL', 'LI', 'SECTION', 'ARTICLE', 'TABLE', 'TR']);
@@ -275,6 +289,10 @@ function mergeStyle(el: HTMLElement, st: RunStyle): RunStyle {
   if (fam) next.fontCss = fam;
   const px = parsePx(el);
   if (px) next.sizePx = px;
+  if (tag === 'A') {
+    const href = el.getAttribute('href');
+    if (href) { next.link = href; next.underline = true; }
+  }
   return next;
 }
 
@@ -294,6 +312,18 @@ function collectRuns(node: Node, st: RunStyle, out: Run[]): void {
       wPx: el.naturalWidth || el.clientWidth || 200,
       hPx: el.naturalHeight || el.clientHeight || 150,
     });
+    return;
+  }
+  // Lists can be nested inside divs (the browser wraps them freely), so the
+  // marker glyph is added here — wherever the list lives in the tree.
+  if (el.tagName === 'UL' || el.tagName === 'OL') {
+    let idx = 1;
+    for (const li of Array.from(el.children)) {
+      if (el.tagName === 'UL') out.push({ kind: 'text', text: '\u2022 ', ...st });
+      else out.push({ kind: 'text', text: `${idx}. `, ...st });
+      collectRuns(li, st, out);
+      idx += 1;
+    }
     return;
   }
   const next = mergeStyle(el, st);
@@ -346,10 +376,16 @@ function collectParagraphs(root: HTMLElement): Run[][] {
       if (BLOCK_TAGS.has(el.tagName)) {
         flush();
         if (el.tagName === 'UL' || el.tagName === 'OL') {
+          // List items become plain paragraphs with a real marker glyph so the
+          // PDF shows the bullets exactly like the editor does.
+          let idx = 1;
           for (const li of Array.from(el.children)) {
             const runs: Run[] = [];
+            const marker = el.tagName === 'UL' ? '\u2022 ' : `${idx}. `;
+            runs.push({ kind: 'text', text: marker, ...st });
             collectRuns(li, st, runs);
             pushPara(runs);
+            idx += 1;
           }
         } else {
           const runs: Run[] = [];
@@ -462,6 +498,72 @@ export default function TextToPdfClient() {
       document.execCommand('styleWithCSS', false, 'true');
       document.execCommand(cmd, false, value);
     } catch { /* ignore unsupported commands */ }
+    syncFromEditor();
+    resetResultRef.current();
+  }, [syncFromEditor]);
+
+  // Word-style Title/Heading presets: wrap the selected text in a span with
+  // the preset's size + weight so it exports exactly as displayed.
+  const applyStylePreset = useCallback((deltaPt: number, bold: boolean) => {
+    const el = editorRef.current;
+    if (!el) return;
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
+      setError('Select the text first, then pick a style.');
+      return;
+    }
+    const range = sel.getRangeAt(0);
+    if (!el.contains(range.commonAncestorContainer)) return;
+    const sizePx = Math.max(6, (fontSize + deltaPt) * EDITOR_PX_PER_PT);
+    const frag = range.extractContents();
+    const span = document.createElement('span');
+    span.style.fontSize = `${sizePx}px`;
+    if (bold) span.style.fontWeight = '700';
+    span.appendChild(frag);
+    range.insertNode(span);
+    try {
+      const r2 = document.createRange();
+      r2.selectNodeContents(span);
+      sel.removeAllRanges();
+      sel.addRange(r2);
+    } catch { /* ignore */ }
+    syncFromEditor();
+    resetResultRef.current();
+  }, [fontSize, syncFromEditor]);
+
+  // Clickable links (same flow as the PDF Edit tool): selection → clipboard →
+  // prompt, then the selection becomes a real <a> that exports as a URI link.
+  const applyLinkToSelection = useCallback(async () => {
+    const el = editorRef.current;
+    if (!el) return;
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
+      setError('Select the text first, then tap Link.');
+      return;
+    }
+    const range = sel.getRangeAt(0);
+    if (!el.contains(range.commonAncestorContainer)) return;
+    let url: string | null = null;
+    const picked = sel.toString().trim();
+    if (looksLikeUrl(picked)) url = normalizeUrl(picked);
+    if (!url) {
+      try {
+        const clip = await navigator.clipboard?.readText?.();
+        if (clip && looksLikeUrl(clip)) url = normalizeUrl(clip);
+      } catch { /* clipboard blocked → fall through to the prompt */ }
+    }
+    if (!url) {
+      const answer = window.prompt('Paste the link for this text (e.g. https://example.com):', 'https://');
+      if (answer === null) return;
+      url = normalizeUrl(answer);
+    }
+    if (!url) return;
+    const frag = range.extractContents();
+    const a = document.createElement('a');
+    a.href = url;
+    a.style.textDecoration = 'underline';
+    a.appendChild(frag);
+    range.insertNode(a);
     syncFromEditor();
     resetResultRef.current();
   }, [syncFromEditor]);
@@ -680,7 +782,7 @@ export default function TextToPdfClient() {
   const buildPdfBytes = useCallback(async (): Promise<{ bytes: Uint8Array; pages: number }> => {
     const el = editorRef.current;
     if (!el) throw new Error('The editor is not ready yet — try again.');
-    const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+    const { PDFDocument, StandardFonts, rgb, PDFName, PDFArray, PDFString } = await import('pdf-lib');
 
     const size = PAGE_SIZES[pageSize];
     let pw = size.w;
@@ -709,6 +811,27 @@ export default function TextToPdfClient() {
       if (s.includes('courier') || s.includes('mono')) return 'courier';
       if (s.includes('times') || s.includes('georgia') || s.includes('garamond') || s.includes('serif')) return 'times';
       return 'helvetica';
+    };
+
+    // Clickable link annotation over a drawn run (never breaks the save).
+    const addLinkAnnot = (p: typeof page, rect: [number, number, number, number], url: string) => {
+      try {
+        const [x1, y1, x2, y2] = rect;
+        const annot = doc.context.obj({
+          Type: 'Annot',
+          Subtype: 'Link',
+          Rect: [Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)],
+          Border: [0, 0, 0],
+          A: { S: 'URI', URI: PDFString.of(url) },
+        });
+        const ref = doc.context.register(annot);
+        let annots = p.node.lookupMaybe(PDFName.of('Annots'), PDFArray);
+        if (!annots) {
+          annots = doc.context.obj([]);
+          p.node.set(PDFName.of('Annots'), annots);
+        }
+        annots.push(ref);
+      } catch { /* ignore annotation failures */ }
     };
 
     const paras = collectParagraphs(el);
@@ -762,6 +885,7 @@ export default function TextToPdfClient() {
       color: string;
       highlight?: string;
       underline: boolean;
+      link?: string;
       width: number;
     }
     type DrawLine = { parts: Part[]; width: number };
@@ -790,6 +914,9 @@ export default function TextToPdfClient() {
             height: Math.max(0.5, part.size * 0.055),
             color: hexRgb(part.color),
           });
+        }
+        if (part.link) {
+          addLinkAnnot(page, [x, y - part.size * 0.25, x + Math.max(1, part.width), y + part.size * 0.85], part.link);
         }
         x += part.width;
       }
@@ -835,7 +962,7 @@ export default function TextToPdfClient() {
         if (!run.text) continue;
         const family = cssToFamily(run.fontCss);
         const size = run.sizePx ? Math.max(6, Math.min(96, Math.round((run.sizePx / EDITOR_PX_PER_PT) * 10) / 10)) : fontSize;
-        const runStyle = { family, bold: run.bold, ital: run.italic, size, color: run.color ?? INK_COLOR, highlight: run.highlight, underline: run.underline };
+        const runStyle = { family, bold: run.bold, ital: run.italic, size, color: run.color ?? INK_COLOR, highlight: run.highlight, underline: run.underline, link: run.link };
         // Tokenize into words + whitespace, keeping styles attached.
         const tokens = run.text.split(/(\s+)/).filter((t) => t.length > 0);
         for (const token of tokens) {
@@ -1112,6 +1239,22 @@ export default function TextToPdfClient() {
           <option key={k} value={k}>{FONT_META[k].label}</option>
         ))}
       </select>
+      <select
+        defaultValue=""
+        onChange={(e) => {
+          const p = STYLE_PRESETS.find((x) => x.id === e.target.value);
+          if (p) applyStylePreset(p.delta, p.bold);
+          e.target.value = '';
+        }}
+        className="h-11 sm:h-8 w-28 sm:w-32 rounded-md border border-border bg-card px-1.5 text-xs font-semibold text-foreground shrink-0"
+        aria-label="Text style preset"
+        title="Title, Heading, Subheading, Body, Small — applies to the selected text"
+      >
+        <option value="" disabled>Style</option>
+        {STYLE_PRESETS.map((p) => (
+          <option key={p.id} value={p.id}>{p.label}</option>
+        ))}
+      </select>
       <button type="button" onMouseDown={keepSelection} onClick={() => exec('bold')} className={toolbarBtn(false)} aria-label="Bold" title="Bold (Ctrl+B)">
         <Bold className="h-4 w-4" />
       </button>
@@ -1120,6 +1263,26 @@ export default function TextToPdfClient() {
       </button>
       <button type="button" onMouseDown={keepSelection} onClick={() => exec('underline')} className={toolbarBtn(false)} aria-label="Underline" title="Underline (Ctrl+U)">
         <Underline className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        onMouseDown={keepSelection}
+        onClick={() => exec('insertUnorderedList')}
+        className={toolbarBtn(false)}
+        aria-label="Bullet list"
+        title="Bullet list — Enter keeps adding bullets"
+      >
+        <ListIcon className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        onMouseDown={keepSelection}
+        onClick={() => { void applyLinkToSelection(); }}
+        className={toolbarBtn(false)}
+        aria-label="Make selected text a clickable link"
+        title="Link — paste the URL for the selected text"
+      >
+        <LinkIcon className="h-4 w-4" />
       </button>
       <span className="mx-0.5 h-6 w-px bg-border" aria-hidden="true" />
       {HIGHLIGHT_PRESETS.map((c) => (
@@ -1269,6 +1432,10 @@ export default function TextToPdfClient() {
         }
         .rich-editor img { max-width: 100%; height: auto; display: inline-block; vertical-align: baseline; margin: 2px 0; }
         .rich-editor div { min-height: 1em; }
+        .rich-editor ul { list-style: disc; margin: 0; padding-left: 1.6em; }
+        .rich-editor ol { list-style: decimal; margin: 0; padding-left: 1.6em; }
+        .rich-editor li { display: list-item; }
+        .rich-editor a { color: inherit; text-decoration: underline; cursor: pointer; }
       `}</style>
       <div className={hasInput ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* Hidden pickers — mounted ONCE at the root so the toolbar's image

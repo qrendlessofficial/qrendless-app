@@ -2,7 +2,6 @@
 
 import { pdfSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { flushSync } from 'react-dom';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
@@ -31,46 +30,49 @@ import {
 import {
   PDF_FONTS, getFontById, getStandardFontEnum, getPreviewFontCss, FONT_FACE_CSS,
 } from '@/lib/pdf-fonts';
+import { extractPdfTextItems, groupItemsIntoLines } from '@/lib/pdf-text-items';
 import {
-  extractPdfTextItems, findTextItemAt, findWordRangeAt, itemFontSize,
-  groupItemsIntoLines, findLineNear, caretOffsetInLine,
-  type PdfTextItem, type PdfTextLine,
-} from '@/lib/pdf-text-items';
+  collectBlockSegments, segmentsToPlainText, plainTextToHtml,
+  mergeLinesIntoParagraphs, settleBlocks, wrapSegmentsToVisualLines,
+  sanitizeWinAnsi, cssColorToHex, hexToRgb, toggleBulletLines,
+  looksLikeUrl, normalizeUrl,
+  type NotepadBlock, type BlockSeg,
+} from '@/lib/notepad-blocks';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
 // ─── Marketing data ──────────────────────────────────────────────────────────
 const FEATURE_CARDS = [
-  { icon: TypeIcon, title: 'Edit Like Microsoft Word', desc: 'Click any text on the page and edit it in place, or click an empty spot and type. One-tap Title/Heading styles, bullet lists, clickable links, sixteen fonts, bold, italic, underline, alignment, size, and color — a real Word-style formatting bar.', color: 'from-primary-gradient-from to-primary-gradient-to' },
-  { icon: Undo2, title: 'Undo Everything', desc: 'Every add, move, resize, restyle, and delete is recorded. Step back with Undo, forward with Redo, or use Ctrl+Z like in any desktop app.', color: 'from-amber-600 to-amber-500' },
+  { icon: TypeIcon, title: 'Edit Like Notepad & Word', desc: 'Click any paragraph and the cursor drops exactly where you pointed. Type, backspace, press Enter, select and highlight — real paragraph blocks, no boxes, no borders. One-tap Title/Heading styles, bullet lists, clickable links, sixteen fonts, colors and alignment.', color: 'from-primary-gradient-from to-primary-gradient-to' },
+  { icon: Undo2, title: 'Undo Everything', desc: 'Every add, move, restyle, and delete is recorded. Step back with Undo, forward with Redo, or use Ctrl+Z like in any desktop app.', color: 'from-amber-600 to-amber-500' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. pdf-lib and pdf.js do all the work inside your browser. No uploads, no tracking, no server copy.', color: 'from-primary to-primary' },
   { icon: Eye, title: 'Fast on Huge Files', desc: 'Pages render on demand, one at a time, with cancelled stale renders — so even a 1000-page document stays smooth, with no lag and no memory build-up.', color: 'from-teal-600 to-teal-500' },
 ];
 
 const USE_CASES = [
-  { icon: TypeIcon, name: 'Fix a Wrong Word', desc: 'Click the old text, type the correction in the same spot, and save. The editor covers the original and places your new text at the same size and position.' },
-  { icon: PenTool, name: 'Highlight Key Clauses', desc: 'Drag highlight boxes over the fees, dates, and obligations you want the other side to notice — or click a line of text to highlight it instantly.' },
+  { icon: TypeIcon, name: 'Fix a Wrong Word', desc: 'Click the old text, type the correction in the same spot, and save. The original glyphs are erased and your new text takes their place at the same size and position.' },
+  { icon: PenTool, name: 'Highlight Key Clauses', desc: 'Select any words inside a paragraph and tap a marker color — the highlight is part of the text, so it wraps across lines and moves when you edit.' },
   { icon: ImageIcon, name: 'Stamp a Logo', desc: 'Drop your company logo anywhere on the page, resize it, and save — an instant branded document without design software.' },
-  { icon: Square, name: 'Remove Text or Images', desc: 'Click any text to remove it, or drag a whiteout box over content you want gone — old prices, images, signatures, anything.' },
+  { icon: Square, name: 'Remove Text or Images', desc: 'Select text inside a paragraph and press Backspace to delete it, or drag a whiteout box over content you want gone — old prices, images, signatures, anything.' },
   { icon: Pencil, name: 'Sketch a Correction', desc: 'Circle a typo with the ellipse tool, draw with the pen, and add a note. Reviewers see exactly what changed and where.' },
-  { icon: Copy, name: 'Annotate Homework', desc: 'Teachers mark up essays: highlight the thesis, box the paragraph to restructure, and type comments in the margin.' },
+  { icon: Copy, name: 'Annotate Homework', desc: 'Teachers mark up essays: highlight the thesis, retype the paragraph in place, and type comments anywhere on the page.' },
 ];
 
 const HOW_IT_WORKS = [
-  { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a PDF, drag and drop, or paste from clipboard. The page opens in a clean preview — nothing else on screen.' },
-  { icon: Pencil, title: '2. Edit Like Word', desc: 'Click text to edit or remove it, type new text with any font, drop in images, highlight, draw. Everything is movable, resizable, and undoable.' },
-  { icon: FileDown, title: '3. Save and Download', desc: 'Click "Save PDF". Your edits are drawn onto the original document and the finished file is ready to download.' },
+  { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a PDF, drag and drop, or paste from clipboard. The page opens as a clean, editable document — nothing else on screen.' },
+  { icon: Pencil, title: '2. Edit Like Notepad', desc: 'Click text to place the cursor and type, backspace, Enter, select and highlight. Add bullet lists, titles, links, images, and shapes. Everything is undoable.' },
+  { icon: FileDown, title: '3. Save and Download', desc: 'Click "Save PDF". Your edits are written onto the original document and the finished file is ready to download.' },
 ];
 
 const FAQ_ITEMS = [
   { q: 'Is the PDF editor free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Edit one PDF or a hundred — same free price forever.' },
-  { q: 'What can I do with the PDF editor?', a: 'Click existing text to edit it in place or remove it, add new text with 16 fonts and full Word-style formatting (bold, italic, underline, size, alignment, color), apply one-tap Title / Heading / Body styles, build bullet lists with Enter-to-continue, paste clickable links into text, insert images and logos, draw rectangles, ellipses, lines, and freehand pen strokes, drag semi-transparent highlight boxes, cover content with whiteout boxes, and move, resize, or delete anything you placed.' },
+  { q: 'What can I do with the PDF editor?', a: 'Click any paragraph to place the cursor and type, backspace, press Enter, select words and highlight them, build bullet lists that continue on Enter, apply one-tap Title / Heading / Body styles, make text a clickable link, choose from 16 fonts with bold, italic, underline, size, alignment and color, insert images and logos, draw rectangles, ellipses, lines, and freehand pen strokes, drag semi-transparent highlight boxes and whiteout boxes over graphics, and move, resize, or delete anything you placed.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All editing and saving happens inside your browser using pdf-lib and pdf.js. There is no upload, no server copy, no tracking. 100% private.' },
-  { q: 'How does editing existing text work?', a: 'Click any line of text: the whole line becomes one editable text box right where you clicked, with the cursor exactly under your pointer. Type, press Backspace, press Enter — just like Notepad or Word. The editor covers the original glyphs with a patch that matches the page background and grows as you type, so nothing looks duplicated. Backspacing everything removes the line completely; Ctrl+Z brings it back.' },
-  { q: 'Can I undo a mistake?', a: 'Yes. Every change you commit — added, moved, resized, restyled, or deleted — is recorded. Click Undo to step back and Redo to step forward, or use Ctrl+Z and Ctrl+Shift+Z on your keyboard. The history remembers dozens of steps.' },
-  { q: 'Can I edit different pages?', a: 'Yes. Use the page controls in the settings panel to jump to any page — page 1 or page 1000. Your objects stay on the page you drew them on. When you save, every page keeps its own edits.' },
-  { q: 'Will the edited PDF keep its quality?', a: 'Yes. The editor draws your additions onto the original PDF with pdf-lib — the original pages are not re-rendered or recompressed. Your original text and images stay exactly as they were, and your additions are saved as clean vector shapes and text.' },
-  { q: 'Which fonts can I use for added text?', a: 'Sixteen fonts: Helvetica, Times, and Courier with true bold and italic variants, plus premium Google fonts — Roboto, Inter, Poppins, Montserrat, Playfair Display, Dancing Script, Great Vibes, Pacifico, Sacramento, Satisfy, Lobster, Bebas Neue, Anton, and Oswald. Premium fonts are embedded into the saved file so the text looks right on every device.' },
+  { q: 'How does editing existing text work?', a: 'Every paragraph of the page becomes a real editable text block positioned exactly where the original text sits. The original glyphs are erased from the canvas by painting them over with the page\u2019s own background color, so there is never a duplicate or ghost copy behind your text. The cursor lands where you click, Backspace and Enter behave like Notepad, and highlights are inline markers that move with the text. When you save, the same blocks are drawn into the PDF with real fonts.' },
+  { q: 'Can I undo a mistake?', a: 'Yes. Every change you commit — added, moved, restyled, or deleted — is recorded. Click Undo to step back and Redo to step forward, or use Ctrl+Z and Ctrl+Shift+Z on your keyboard. The history remembers dozens of steps.' },
+  { q: 'Can I edit different pages?', a: 'Yes. Use the page controls in the settings panel to jump to any page — page 1 or page 1000. Your edits stay on the page you made them. When you save, every page keeps its own edits.' },
+  { q: 'Will the edited PDF keep its quality?', a: 'Yes. The editor draws your changes onto the original PDF with pdf-lib — the original pages are not re-rendered or recompressed. Your original images and graphics stay exactly as they were, and your text edits are saved as clean vector text.' },
+  { q: 'Which fonts can I use for text?', a: 'Sixteen fonts: Helvetica, Times, and Courier with true bold and italic variants, plus premium Google fonts — Roboto, Inter, Poppins, Montserrat, Playfair Display, Dancing Script, Great Vibes, Pacifico, Sacramento, Satisfy, Lobster, Bebas Neue, Anton, and Oswald. Premium fonts are embedded into the saved file so the text looks right on every device.' },
 ];
 
 // ─── Editor types ────────────────────────────────────────────────────────────
@@ -90,24 +92,15 @@ interface EditObj {
   points?: { x: number; y: number }[];
   color: string;
   strokeW?: number; // PDF points
-  size?: number;    // font size in PDF points
+  size?: number;    // font size in PDF points (legacy field, kept for objects)
   text?: string;
   opacity?: number; // highlight 0..1
   imageSrc?: string; // data URL (png or jpeg only)
-  // Whiteout sampled from the page pixels behind the covered line, so an
-  // edit on a colored page never shows a bright white patch ("background
-  // added" bug). Defaults to white.
-  coverColor?: string;
-  // Word-style text properties
-  fontId?: string;
+  // Word-style text properties (unused for objects; kept out of new code paths)
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;
   align?: 'left' | 'center' | 'right';
-  // Clickable hyperlink (URI annotation on save) carried by this text object
-  link?: string;
-  // When this object is a whiteout paired with a replacement text object
-  pairId?: string;
   // PowerPoint-style group: objects sharing a groupId select/move/delete together
   groupId?: string;
 }
@@ -123,11 +116,11 @@ interface TextStyleState {
 }
 
 const TOOL_META: { id: EditTool; label: string; icon: React.ComponentType<{ className?: string }>; hint: string }[] = [
-  { id: 'select', label: 'Select', icon: MousePointerClick, hint: 'Click text to edit it · click an object to move it · drag empty space to multi-select' },
-  { id: 'text', label: 'Text', icon: TypeIcon, hint: 'Click the page to type new text' },
+  { id: 'select', label: 'Select', icon: MousePointerClick, hint: 'Click a paragraph to place the cursor · click an object to move it · drag empty space to multi-select' },
+  { id: 'text', label: 'Text', icon: TypeIcon, hint: 'Click the page to start typing new text' },
   { id: 'image', label: 'Image', icon: ImageIcon, hint: 'Click the page to place an image' },
-  { id: 'highlight', label: 'Highlight', icon: PenTool, hint: 'Click a line of text or drag a box to highlight' },
-  { id: 'whiteout', label: 'Remove', icon: Eraser, hint: 'Click text to remove it, or drag a box to cover anything' },
+  { id: 'highlight', label: 'Highlight', icon: PenTool, hint: 'Drag a box to highlight graphics — for text, select words and tap a marker color' },
+  { id: 'whiteout', label: 'Remove', icon: Eraser, hint: 'Drag a box to cover images or graphics' },
   { id: 'ink', label: 'Pen', icon: Pencil, hint: 'Draw freehand with the mouse or finger' },
   { id: 'rect', label: 'Rect', icon: Square, hint: 'Drag to draw a rectangle' },
   { id: 'ellipse', label: 'Ellipse', icon: Circle, hint: 'Drag to draw an ellipse' },
@@ -152,88 +145,11 @@ function matchStylePreset(size?: number, bold?: boolean): string {
   return hit ? hit.id : 'custom';
 }
 
-// ─── Notepad-style bullet lists — real "• " characters, WYSIWYG everywhere ─
-const BULLET_PREFIX = '• ';
-const BULLET_RE = /^•\s?/;
-
-function toggleBulletLines(text: string): string {
-  const lines = text.split('\n');
-  const hasBullet = lines.some((l) => BULLET_RE.test(l));
-  return lines
-    .map((l) => (hasBullet ? l.replace(BULLET_RE, '') : l.trim() ? BULLET_PREFIX + l : l))
-    .join('\n');
-}
-
-function looksLikeUrl(s: string): boolean {
-  return /^(https?:\/\/|www\.)[^\s]+$/i.test(s.trim());
-}
-
-function normalizeUrl(s: string): string | null {
-  const t = s.trim();
-  if (!t || /\s/.test(t)) return null;
-  return /^https?:\/\//i.test(t) ? t : `https://${t}`;
-}
-
-function hexToRgb(hex: string): { r: number; g: number; b: number } {
-  const m = hex.replace('#', '');
-  const full = m.length === 3 ? m.split('').map((c) => c + c).join('') : m;
-  const num = parseInt(full, 16);
-  if (Number.isNaN(num)) return { r: 0, g: 0, b: 0 };
-  return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
-}
-
 function formatBytes(bytes: number): string {
   if (!bytes || bytes <= 0) return '—';
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-// Cover rect that never lets the original line peek out: union of the stored
-// cover with the paired replacement text's CURRENT box. While the replacement
-// grows (typing, Enter), the cover grows with it — kills the "dual text" and
-// "extra background" glitches at the root. Skipped when the pair moved away
-// from its birth spot (the cover must keep covering the ORIGINAL location).
-function whiteoutEffectiveRectPt(
-  o: EditObj,
-  pair: EditObj | undefined,
-  pageW: number,
-  pageH: number,
-  measureLine: (line: string, obj: EditObj) => number,
-  liveText?: string,
-): { x: number; y: number; w: number; h: number } {
-  const base = { x: o.x * pageW, y: o.y * pageH, w: (o.w ?? 0) * pageW, h: (o.h ?? 0) * pageH };
-  if (!pair || pair.type !== 'text') return base;
-  if (Math.abs(pair.x - o.x) > 0.05 || Math.abs(pair.y - o.y) > 0.06) return base;
-  const text = liveText ?? pair.text ?? '';
-  const lines = text.split('\n');
-  const size = pair.size ?? 14;
-  let maxW = 0;
-  for (const l of lines) maxW = Math.max(maxW, measureLine(l, pair));
-  const estW = Math.max(maxW, size) + size * 0.6;
-  const estH = lines.length * size * 1.25 + size * 0.25;
-  const x = Math.min(base.x, pair.x * pageW);
-  const y = Math.min(base.y, pair.y * pageH);
-  return {
-    x,
-    y,
-    w: Math.max(base.w, pair.x * pageW + estW - x),
-    h: Math.max(base.h, pair.y * pageH + estH - y),
-  };
-}
-
-// Standard fonts (Helvetica/Times/Courier) can only encode the WinAnsi charset.
-// Strip anything else so saving never crashes on emoji or exotic symbols.
-function sanitizeWinAnsi(s: string): string {
-  let out = '';
-  for (const ch of s) {
-    if (ch === '\t') { out += ' '; continue; }
-    const code = ch.codePointAt(0) ?? 0;
-    const ok = (code >= 0x20 && code <= 0x7e) || (code >= 0xa0 && code <= 0xff)
-      || '\u20AC\u201A\u0192\u201E\u2026\u2020\u2021\u02C6\u2030\u0160\u2039\u0152\u017D\u2018\u2019\u201C\u201D\u2022\u2013\u2014\u02DC\u2122\u0161\u203A\u0153\u017E\u0178'.includes(ch);
-    if (ok) out += ch;
-  }
-  return out;
 }
 
 let objSeq = 0;
@@ -282,6 +198,80 @@ async function normalizeImageFile(file: File): Promise<{ dataUrl: string; w: num
   }
 }
 
+// ─── Notepad caret helpers (module level — pure DOM) ─────────────────────────
+
+/** Place the caret at the end of a contenteditable element. */
+function placeCaretEnd(el: HTMLElement): void {
+  try {
+    const sel = window.getSelection();
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    r.collapse(false);
+    sel?.removeAllRanges();
+    sel?.addRange(r);
+  } catch { /* ignore */ }
+}
+
+/**
+ * Drop text items that sit exactly on top of an earlier twin. Re-uploading a
+ * file that was edited before (whiteout covers + redrawn text) yields BOTH
+ * text layers at the same position; grouping them would duplicate every
+ * paragraph. Items arrive in draw order, so the LATER twin (the one visible
+ * on top) wins.
+ */
+function dedupeOverlappingItems(items: { baselineTopF: number; leftF: number; wF: number }[]): typeof items {
+  const kept: typeof items = [];
+  for (const it of items) {
+    let dupIdx = -1;
+    for (let i = 0; i < kept.length; i++) {
+      const k = kept[i];
+      if (Math.abs(k.baselineTopF - it.baselineTopF) > 0.004) continue;
+      const overlap = Math.min(k.leftF + k.wF, it.leftF + it.wF) - Math.max(k.leftF, it.leftF);
+      const minW = Math.min(k.wF, it.wF);
+      if (minW > 0 && overlap > 0.55 * minW) { dupIdx = i; break; }
+    }
+    if (dupIdx >= 0) kept[dupIdx] = it; // later = drawn on top = the visible one
+    else kept.push(it);
+  }
+  return kept;
+}
+
+/** The block-level line element that hosts the caret, plus its text. */
+function caretLineInfo(el: HTMLElement): { el: HTMLElement; text: string } | null {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0) return null;
+  const r = sel.getRangeAt(0);
+  if (!el.contains(r.startContainer)) return null;
+  let node: Node = r.startContainer;
+  // Caret stored directly on the block element (end-of-block positions):
+  // the current line is the last child div, not the whole block.
+  if (node === el) {
+    const last = el.lastElementChild;
+    if (last && (last.tagName === 'DIV' || last.tagName === 'P')) {
+      return { el: last, text: last.textContent ?? '' };
+    }
+    return { el, text: el.textContent ?? '' };
+  }
+  // Caret at element level inside the block: descend to the child at the offset.
+  if (node.nodeType === Node.ELEMENT_NODE && node.childNodes.length > 0) {
+    const target = node.childNodes[Math.min(r.startOffset, node.childNodes.length - 1)];
+    if (target.nodeType === Node.TEXT_NODE) node = target;
+  }
+  let lineEl = node.nodeType === Node.TEXT_NODE
+    ? node.parentElement
+    : (node as HTMLElement);
+  if (!lineEl || !el.contains(lineEl) || lineEl === el) {
+    const last = el.lastElementChild;
+    if (last && (last.tagName === 'DIV' || last.tagName === 'P')) {
+      return { el: last, text: last.textContent ?? '' };
+    }
+    return { el, text: el.textContent ?? '' };
+  }
+  while (lineEl.parentElement && lineEl.parentElement !== el) lineEl = lineEl.parentElement;
+  if (lineEl === el) return { el, text: el.textContent ?? '' };
+  return { el: lineEl, text: lineEl.textContent ?? '' };
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfEditClient() {
   const [pdfFile, setPdfFile] = useState<File | null>(null);
@@ -306,11 +296,15 @@ export default function PdfEditClient() {
   // is populated (async import), which would otherwise never re-trigger.
   const [pdfReadyTick, setPdfReadyTick] = useState<number>(0);
   const [objectsByPage, setObjectsByPage] = useState<Record<number, EditObj[]>>({});
+  // Notepad blocks (one per paragraph of original text + user-added text)
+  const [blocksByPage, setBlocksByPage] = useState<Record<number, NotepadBlock[]>>({});
   // PowerPoint-style multi-selection: last id = primary (style panel target).
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [activeTool, setActiveTool] = useState<EditTool>('select');
   const [textStyle, setTextStyle] = useState<TextStyleState>({ fontId: 'helvetica', size: 14, bold: false, italic: false, underline: false, color: '#111111', align: 'left' });
   const [style, setStyle] = useState<{ color: string; strokeW: number; opacity: number }>({ color: '#dc2626', strokeW: 2, opacity: 0.35 });
+  // Which notepad block the user last focused (ribbon formatting target).
+  const [focusedBlockId, setFocusedBlockId] = useState<string | null>(null);
   // draft object while dragging (preview only, not committed)
   const [draft, setDraft] = useState<EditObj | null>(null);
   const draftRef = useRef<EditObj | null>(null);
@@ -325,17 +319,6 @@ export default function PdfEditClient() {
     marqueeRef.current = m;
     setMarquee(m);
   }, []);
-  // text being edited inline
-  const [editingTextId, setEditingTextId] = useState<string | null>(null);
-  const [editingTextValue, setEditingTextValue] = useState<string>('');
-  // hovered original-text item (fraction rect) while a text-aware tool is active
-  const [hoverItem, setHoverItem] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
-  const hoverItemKeyRef = useRef<string>('');
-  // Word lines per page (runs merged into visual lines for click-to-edit)
-  const textLinesCacheRef = useRef<Map<number, PdfTextLine[] | null>>(new Map());
-  // last textarea selection (id + range) so ribbon Highlight acts on the
-  // selected substring even after the click that opened the menu
-  const lastSelRef = useRef<{ id: string; start: number; end: number } | null>(null);
 
   // History
   const historyRef = useRef<{ stack: string[]; index: number }>({ stack: [], index: -1 });
@@ -353,9 +336,10 @@ export default function PdfEditClient() {
   const renderTaskRef = useRef<any>(null);
   const baseWHRef = useRef<{ w: number; h: number }>({ w: 612, h: 792 });
   const pageWHCacheRef = useRef<Map<number, { w: number; h: number }>>(new Map());
-  const textItemsCacheRef = useRef<Map<number, PdfTextItem[] | null>>(new Map());
+  const textItemsCacheRef = useRef<Map<number, NonNullable<Awaited<ReturnType<typeof extractPdfTextItems>>> | null>>(new Map());
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const overlayRef = useRef<HTMLDivElement | null>(null);
+  const blocksLayerRef = useRef<HTMLDivElement | null>(null);
   const canvasWrapRef = useRef<HTMLDivElement | null>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
   const dragStateRef = useRef<null | {
@@ -364,15 +348,21 @@ export default function PdfEditClient() {
     obj?: EditObj;
     orig?: EditObj;
     origAll?: EditObj[];
-    pendingLine?: PdfTextLine | null;
-    pendingClickFx?: number;
     moved?: boolean;
   }>(null);
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
-  const measureCtxRef = useRef<CanvasRenderingContext2D | null>(null);
   const fontBytesCacheRef = useRef<Map<string, ArrayBuffer>>(new Map());
-  // double-click / double-tap detection (works for mouse + touch)
-  const lastClickRef = useRef<{ t: number; x: number; y: number } | null>(null);
+  // Notepad block runtime (DOM is the source of truth while typing)
+  const blocksRef = useRef<Record<number, NotepadBlock[]>>({});
+  const blockElsRef = useRef<Map<string, HTMLDivElement>>(new Map());
+  const liveHtmlRef = useRef<Map<string, string>>(new Map());
+  const blockRtRef = useRef<Map<string, { h: number; ppt: number }>>(new Map());
+  const blockRoRef = useRef<Map<string, ResizeObserver>>(new Map());
+  const everTextRef = useRef<Set<string>>(new Set());
+  const pendingFocusRef = useRef<string | null>(null);
+  const focusedBlockRef = useRef<string | null>(null);
+  const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const builtPagesRef = useRef<Set<number>>(new Set());
+  const pxPerPtRef = useRef<number>(1);
 
   // Mobile settings drawer
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
@@ -404,11 +394,23 @@ export default function PdfEditClient() {
   }, []);
 
   useEffect(() => { resultBlobUrlRef.current = resultBlobUrl; }, [resultBlobUrl]);
+  useEffect(() => { pxPerPtRef.current = fitScale * zoom; }, [fitScale, zoom]);
 
-  // ─── History helpers ───
-  const pushHistory = useCallback((objs: Record<number, EditObj[]>) => {
+  // ─── Notepad block runtime helpers ────────────────────────────────────────
+
+  const findBlockById = useCallback((id: string): NotepadBlock | null => {
+    for (const arr of Object.values(blocksRef.current)) {
+      const b = arr.find((x) => x.id === id);
+      if (b) return b;
+    }
+    return null;
+  }, []);
+
+  // ─── History helpers (objects + blocks snapshot together) ───
+  const pushHistory = useCallback(() => {
+    const snap = JSON.stringify({ o: objectsRef.current, b: blocksRef.current });
     const h = historyRef.current;
-    const snap = JSON.stringify(objs);
+    if (h.stack[h.index] === snap) return;
     h.stack = h.stack.slice(0, h.index + 1);
     h.stack.push(snap);
     if (h.stack.length > 50) h.stack.shift();
@@ -417,11 +419,21 @@ export default function PdfEditClient() {
   }, []);
 
   const applySnapshot = useCallback((snap: string) => {
-    const parsed = JSON.parse(snap) as Record<number, EditObj[]>;
-    objectsRef.current = parsed;
-    setObjectsByPage(parsed);
+    const parsed = JSON.parse(snap) as { o: Record<number, EditObj[]>; b: Record<number, NotepadBlock[]> };
+    objectsRef.current = parsed.o ?? {};
+    blocksRef.current = parsed.b ?? {};
+    setObjectsByPage(objectsRef.current);
+    setBlocksByPage(blocksRef.current);
     setSelectedIds([]);
-    setEditingTextId(null);
+    setFocusedBlockId(null);
+    focusedBlockRef.current = null;
+    for (const arr of Object.values(blocksRef.current)) {
+      for (const b of arr) liveHtmlRef.current.set(b.id, b.html);
+    }
+    // The canvas white-out depends on which pages have blocks — after an
+    // undo/redo the page may need its original text back on the canvas, so
+    // force a re-render of the current page.
+    setPdfReadyTick((t) => t + 1);
   }, []);
 
   const undo = useCallback(() => {
@@ -440,6 +452,72 @@ export default function PdfEditClient() {
     setHistoryMeta({ canUndo: h.index > 0, canRedo: h.index < h.stack.length - 1 });
   }, [applySnapshot]);
 
+  // Flush: promote the live DOM state (html + settled positions) into the
+  // history snapshot. The DOM stays the source of truth while typing.
+  const flushBlocks = useCallback(() => {
+    if (flushTimerRef.current) { clearTimeout(flushTimerRef.current); flushTimerRef.current = null; }
+    // Sync the live DOM content into the block records (source of truth for
+    // undo snapshots and PDF export on pages that are not mounted).
+    let htmlChanged = false;
+    for (const arr of Object.values(blocksRef.current)) {
+      for (const b of arr) {
+        const live = liveHtmlRef.current.get(b.id);
+        if (live != null && live !== b.html) { b.html = live; htmlChanged = true; }
+      }
+    }
+    // GC brand-new blocks that never received any text (mis-taps).
+    const next: Record<number, NotepadBlock[]> = {};
+    let changed = false;
+    for (const [k, arr] of Object.entries(blocksRef.current)) {
+      const filtered = arr.filter((b) => {
+        if (b.origin !== 'new') return true;
+        if (everTextRef.current.has(b.id)) return true;
+        // A block the user is currently typing into (or was just handed the
+        // caret) is never GC'd — the flush timer often fires mid-typing.
+        if (focusedBlockRef.current === b.id || pendingFocusRef.current === b.id) return true;
+        const el = blockElsRef.current.get(b.id);
+        const hasText = el ? !!el.textContent?.trim() : !!b.html;
+        return hasText;
+      });
+      if (filtered.length !== arr.length) changed = true;
+      for (const gone of arr) {
+        if (!filtered.includes(gone)) {
+          blockRoRef.current.get(gone.id)?.disconnect();
+          blockRoRef.current.delete(gone.id);
+          blockElsRef.current.get(gone.id)?.remove();
+          blockElsRef.current.delete(gone.id);
+          blockRtRef.current.delete(gone.id);
+          liveHtmlRef.current.delete(gone.id);
+          if (focusedBlockRef.current === gone.id) { focusedBlockRef.current = null; setFocusedBlockId(null); }
+        }
+      }
+      next[Number(k)] = filtered;
+    }
+    if (changed) blocksRef.current = next;
+    pushHistory();
+    if (changed || htmlChanged) setBlocksByPage({ ...blocksRef.current });
+  }, [pushHistory]);
+
+  const scheduleFlush = useCallback((ms: number) => {
+    if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
+    flushTimerRef.current = setTimeout(() => flushBlocks(), ms);
+  }, [flushBlocks]);
+
+  const setBlockProps = useCallback((id: string, patch: Partial<NotepadBlock>, record = true) => {
+    for (const k of Object.keys(blocksRef.current)) {
+      const p = Number(k);
+      if ((blocksRef.current[p] ?? []).some((b) => b.id === id)) {
+        blocksRef.current = {
+          ...blocksRef.current,
+          [p]: (blocksRef.current[p] ?? []).map((b) => (b.id === id ? { ...b, ...patch } : b)),
+        };
+        break;
+      }
+    }
+    setBlocksByPage({ ...blocksRef.current });
+    if (record) pushHistory();
+  }, [pushHistory]);
+
   // ─── Load PDF ───
   const loadPdf = useCallback(async (file: File) => {
     const sizeErr = pdfSizeRejection(file.size, file.name);
@@ -454,16 +532,24 @@ export default function PdfEditClient() {
     setResultSize(0);
     setObjectsByPage({});
     objectsRef.current = {};
+    blocksRef.current = {};
+    setBlocksByPage({});
+    for (const [, ro] of blockRoRef.current) ro.disconnect();
+    blockRoRef.current.clear();
+    blockElsRef.current.clear();
+    liveHtmlRef.current.clear();
+    blockRtRef.current.clear();
+    everTextRef.current.clear();
+    builtPagesRef.current.clear();
     setSelectedIds([]);
+    setFocusedBlockId(null);
+    focusedBlockRef.current = null;
     setCurrentPage(1);
     setZoom(1);
     setActiveTool('select');
     setDraftSynced(null);
-    setEditingTextId(null);
-    setHoverItem(null);
     pageWHCacheRef.current = new Map();
     textItemsCacheRef.current = new Map();
-    textLinesCacheRef.current = new Map();
     historyRef.current = { stack: [], index: -1 };
     setHistoryMeta({ canUndo: false, canRedo: false });
     setPdfFile(file);
@@ -486,7 +572,7 @@ export default function PdfEditClient() {
       setNumPages(pdf.numPages);
       setPdfReadyTick((t) => t + 1);
       setIsReading(false);
-      pushHistory({});
+      pushHistory();
     } catch (err) {
       // eslint-disable-next-line no-console -- intentional developer log: surfaces the real cause for unreadable files
       console.error('loadPdf failed:', err);
@@ -586,261 +672,8 @@ export default function PdfEditClient() {
 
   const pxPerPt = fitScale * zoom;
 
-  // ─── Render current page into canvas (+ extract text items) ───
-  useEffect(() => {
-    if (!pdfFile || !pdfDocRef.current) return;
-    let cancelled = false;
-    let debounceT: ReturnType<typeof setTimeout> | null = null;
-
-    const renderNow = async () => {
-      const pdf = pdfDocRef.current;
-      const canvas = canvasRef.current;
-      if (!pdf || !canvas) return;
-      // cancel any in-flight render first — never stack renders (no lag, no leak)
-      try { renderTaskRef.current?.cancel(); } catch { /* ignore */ }
-      renderTaskRef.current = null;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      try {
-        const page = await pdf.getPage(currentPage);
-        if (cancelled) return;
-        const { w: Wpt, h: Hpt } = baseWHRef.current;
-        // Backing-store clamp: never exceed ~5000px on the long edge.
-        const maxBacking = 5000;
-        const renderScale = Math.min(pxPerPt * dpr, maxBacking / Math.max(Wpt, Hpt));
-        const backingW = Math.max(1, Math.floor(Wpt * renderScale));
-        const backingH = Math.max(1, Math.floor(Hpt * renderScale));
-        const vp = page.getViewport({ scale: renderScale });
-        canvas.width = backingW;
-        canvas.height = backingH;
-        canvas.style.width = `${Math.round(Wpt * pxPerPt)}px`;
-        canvas.style.height = `${Math.round(Hpt * pxPerPt)}px`;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, backingW, backingH);
-        const task = page.render({ canvasContext: ctx, viewport: vp, canvas });
-        renderTaskRef.current = task;
-        await task.promise;
-        renderTaskRef.current = null;
-        if (cancelled) return;
-        // Extract positioned text items for click-to-edit (cached per page).
-        // Runs BEFORE page.cleanup so text geometry is always available.
-        if (!textItemsCacheRef.current.has(currentPage)) {
-          const items = await extractPdfTextItems(page, Wpt, Hpt);
-          if (!cancelled) {
-            textItemsCacheRef.current.set(currentPage, items);
-            textLinesCacheRef.current.set(currentPage, items ? groupItemsIntoLines(items) : null);
-            setHoverItem(null);
-          }
-        }
-        try { await page.cleanup(); } catch { /* ignore */ }
-      } catch (err) {
-        renderTaskRef.current = null;
-        const msg = err instanceof Error ? err.message : String(err);
-        if (!msg.toLowerCase().includes('cancel')) {
-          // eslint-disable-next-line no-console -- unexpected render failure surfaces for debugging
-          console.error('renderPage failed:', err);
-        }
-      }
-    };
-
-    const schedule = (delay: number) => {
-      if (debounceT) clearTimeout(debounceT);
-      debounceT = setTimeout(() => { if (!cancelled) void renderNow(); }, delay);
-    };
-    // Immediate for page changes / new file; tiny debounce for zoom drags.
-    schedule(0);
-
-    return () => {
-      cancelled = true;
-      if (debounceT) clearTimeout(debounceT);
-      try { renderTaskRef.current?.cancel(); } catch { /* ignore */ }
-      renderTaskRef.current = null;
-    };
-  }, [pdfFile, currentPage, pxPerPt, pdfReadyTick]);
-
-  // ─── Coordinate helpers ───
-  const clientToPt = useCallback((clientX: number, clientY: number) => {
-    const overlay = overlayRef.current;
-    if (!overlay) return { x: 0, y: 0, fx: 0, fy: 0 };
-    const rect = overlay.getBoundingClientRect();
-    const { w, h } = baseWHRef.current;
-    const fx = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
-    const fy = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
-    return { x: fx * w, y: fy * h, fx, fy };
-  }, []);
-
-  // ─── Object mutation helpers ───
-  // objectsRef mirrors objectsByPage so updaters read current state directly —
-  // no side effects inside setState updaters (StrictMode-safe).
-  const objectsRef = useRef<Record<number, EditObj[]>>({});
-
-  const updateObjects = useCallback((updater: (prev: Record<number, EditObj[]>) => Record<number, EditObj[]>, record = true) => {
-    const next = updater(objectsRef.current);
-    objectsRef.current = next;
-    setObjectsByPage(next);
-    if (record) pushHistory(next);
-  }, [pushHistory]);
-
-  // ─── Selection helpers (group- and pair-aware, PowerPoint-style) ───
-  // Expands a raw id list: group members move together, and a replace-edit
-  // whiteout+text pair always travels as one unit (fixes "text and its
-  // cover drifting apart").
-  const expandSelection = useCallback((ids: string[]): string[] => {
-    const objs = objectsRef.current[currentPage] ?? [];
-    const want = new Set(ids);
-    const out = new Set<string>();
-    for (const o of objs) {
-      if (want.has(o.id)) {
-        out.add(o.id);
-        if (o.pairId) out.add(o.pairId);
-        if (o.groupId) for (const q of objs) if (q.groupId === o.groupId) out.add(q.id);
-      }
-      if (o.pairId && want.has(o.pairId)) out.add(o.id);
-    }
-    // second pass: pairs of group-added members
-    for (const o of objs) { if (out.has(o.id) && o.pairId) out.add(o.pairId); }
-    return [...out];
-  }, [currentPage]);
-
-  const setSelection = useCallback((ids: string[]) => {
-    setSelectedIds(expandSelection(ids));
-  }, [expandSelection]);
-
-  // ─── Text width measuring (preview + inline editor) ───
-  // Returns the width in PDF POINTS. The measuring canvas uses a 1px = 1pt
-  // nominal mapping (font set to `${size}px`), so measureText already speaks
-  // points — dividing by pxPerPt here used to INFLATE every width by
-  // 1/pxPerPt (≈2.1x at typical fit scales), which made the whiteout cover
-  // and highlight rects smear across neighbouring content.
-  const measureLinePt = useCallback((line: string, o: Pick<EditObj, 'fontId' | 'bold' | 'italic' | 'size'>): number => {
-    if (!measureCtxRef.current) {
-      measureCtxRef.current = document.createElement('canvas').getContext('2d');
-    }
-    const ctx = measureCtxRef.current;
-    const size = o.size ?? 14;
-    if (!ctx) return (line || ' ').length * size * 0.5;
-    const fd = getFontById(o.fontId ?? 'helvetica');
-    const weight = fd.supportsBold && o.bold ? '700' : '400';
-    const ital = fd.supportsItalic && o.italic ? 'italic ' : '';
-    ctx.font = `${ital}${weight} ${size}px ${fd.cssFamily}`;
-    return ctx.measureText(line || ' ').width;
-  }, []);
-
-  const textObjBox = useCallback((o: EditObj): { w: number; h: number } => {
-    const lines = (o.text ?? '').split('\n');
-    const size = o.size ?? 14;
-    const lh = size * 1.25;
-    let maxW = 8;
-    for (const l of lines) maxW = Math.max(maxW, measureLinePt(l, o));
-    return { w: maxW, h: Math.max(size * 1.1, lines.length * lh) };
-  }, [measureLinePt]);
-
-  // Bounding box of an object in pt space (for marquee select + floating toolbar)
-  const objBBoxPt = useCallback((o: EditObj): { x: number; y: number; w: number; h: number } => {
-    const { w: W, h: H } = baseWHRef.current;
-    if (o.type === 'line' && o.x2 != null && o.y2 != null) {
-      return { x: Math.min(o.x, o.x2) * W, y: Math.min(o.y, o.y2) * H, w: Math.abs(o.x2 - o.x) * W, h: Math.abs(o.y2 - o.y) * H };
-    }
-    if (o.type === 'ink' && o.points && o.points.length) {
-      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-      for (const p of o.points) {
-        minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
-        maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y);
-      }
-      return { x: minX * W, y: minY * H, w: (maxX - minX) * W, h: (maxY - minY) * H };
-    }
-    if (o.type === 'text') {
-      const b = textObjBox(o);
-      return { x: o.x * W, y: o.y * H, w: Math.max((o.w ?? 0) * W, b.w), h: Math.max((o.h ?? 0) * H, b.h) };
-    }
-    if (o.type === 'whiteout' && o.pairId) {
-      // The cover's bounding box includes the paired replacement's growth so
-      // marquee select and the floating toolbar track the visible cover.
-      const pair = (objectsRef.current[o.page] ?? []).find((p) => p.id === o.pairId && p.type === 'text');
-      const r = whiteoutEffectiveRectPt(o, pair, W, H, (l, po) => measureLinePt(l, po));
-      return { x: r.x, y: r.y, w: r.w, h: r.h };
-    }
-    return { x: o.x * W, y: o.y * H, w: (o.w ?? 0) * W, h: (o.h ?? 0) * H };
-  }, [textObjBox, measureLinePt]);
-
-  // ─── Hit testing (pt space, topmost last-drawn first) ───
-  const hitTest = useCallback((px: number, py: number): EditObj | null => {
-    const objs = objectsByPage[currentPage] ?? [];
-    const { w, h } = baseWHRef.current;
-    const tol = 6 / pxPerPt; // 6px tolerance in pt
-    for (let i = objs.length - 1; i >= 0; i--) {
-      const o = objs[i];
-      if (o.type === 'line' && o.x2 != null && o.y2 != null) {
-        const x1 = o.x * w, y1 = o.y * h, x2 = o.x2 * w, y2 = o.y2 * h;
-        const dx = x2 - x1, dy = y2 - y1;
-        const len2 = dx * dx + dy * dy;
-        const t = len2 > 0 ? ((px - x1) * dx + (py - y1) * dy) / len2 : 0;
-        const cx = x1 + t * dx, cy = y1 + t * dy;
-        const dist = Math.hypot(px - cx, py - cy);
-        if (dist <= Math.max(tol, (o.strokeW ?? 2) + tol)) return o;
-      } else if (o.type === 'ink' && o.points && o.points.length > 1) {
-        for (let s = 1; s < o.points.length; s++) {
-          const x1 = o.points[s - 1].x * w, y1 = o.points[s - 1].y * h;
-          const x2 = o.points[s].x * w, y2 = o.points[s].y * h;
-          const dx = x2 - x1, dy = y2 - y1;
-          const len2 = dx * dx + dy * dy;
-          const t = len2 > 0 ? ((px - x1) * dx + (py - y1) * dy) / len2 : 0;
-          const cx = x1 + t * dx, cy = y1 + t * dy;
-          if (Math.hypot(px - cx, py - cy) <= Math.max(tol, (o.strokeW ?? 2) + tol)) return o;
-        }
-      } else {
-        let ow = (o.w ?? 0) * w;
-        const oh = (o.h ?? 0) * h;
-        const ox = o.x * w, oy = o.y * h;
-        if (o.type === 'text') {
-          const box = textObjBox(o);
-          ow = Math.max(ow, box.w);
-          const eh = Math.max(oh, box.h);
-          if (px >= ox - tol && px <= ox + ow + tol && py >= oy - tol && py <= oy + eh + tol) return o;
-        } else if (o.type === 'ellipse') {
-          const cx = ox + ow / 2, cy = oy + oh / 2;
-          const rx = ow / 2 + tol, ry = oh / 2 + tol;
-          if (rx > 0 && ry > 0 && ((px - cx) ** 2) / (rx * rx) + ((py - cy) ** 2) / (ry * ry) <= 1) return o;
-        } else {
-          if (px >= ox - tol && px <= ox + ow + tol && py >= oy - tol && py <= oy + oh + tol) return o;
-        }
-      }
-    }
-    return null;
-  }, [objectsByPage, currentPage, pxPerPt, textObjBox]);
-
-  // ─── Inline text editing entry ──
-  // Focus SYNCHRONOUSLY: flushSync renders the textarea inside the pointer
-  // event, so mobile keyboards open on the first tap (no second tap needed)
-  // and the caret lands where the user pointed, Word-style.
-  const focusTextareaNow = useCallback((caret?: number) => {
-    const el = textareaRef.current;
-    if (!el) return;
-    el.focus({ preventScroll: true });
-    if (caret != null) {
-      const max = el.value.length;
-      const pos = Math.max(0, Math.min(max, caret));
-      try { el.setSelectionRange(pos, pos); } catch { /* ignore */ }
-    }
-  }, []);
-
-  const startEditObj = useCallback((obj: EditObj, caret?: number) => {
-    dragStateRef.current = null;
-    setSelection([obj.id]);
-    flushSync(() => {
-      setEditingTextId(obj.id);
-      setEditingTextValue(obj.text ?? '');
-    });
-    focusTextareaNow(caret);
-    setTimeout(() => focusTextareaNow(caret), 60);
-  }, [focusTextareaNow, setSelection]);
-
-
-
-  // ─── Cover color: sample the page pixels around a text line so the cover
-  // matches the actual page background (white, cream, a table cell...) —
-  // editing text on colored pages shows no bright patch anymore.
+  // ─── Cover color: sample the page pixels around a text line so the whiteout
+  // matches the actual page background (white, cream, a table cell...).
   const sampleCoverColor = useCallback((rx: number, ry: number, rw: number, rh: number): string => {
     const canvas = canvasRef.current;
     if (!canvas) return '#ffffff';
@@ -879,120 +712,331 @@ export default function PdfEditClient() {
     }
   }, []);
 
-  // ─── Replace-edit: cover the original LINE + editable replacement ───
-  // ONE cover per visual line (runs merged by groupItemsIntoLines). The old
-  // word-level flow stacked a patch per clicked word — seams, ghost glyphs
-  // and "dual text" everywhere. Now: click text → whole line becomes one
-  // editable box, caret exactly at the click, cover color sampled from the
-  // page. The cover auto-grows while the replacement grows (Enter, longer
-  // text) — see whiteoutEffectiveRect.
-  const createLineReplaceEdit = useCallback((line: PdfTextLine, clickFx: number) => {
-    const { w: W, h: H } = baseWHRef.current;
-    // Anchor item = the run under the click (size + baseline follow it).
-    let anchor = line.items[0];
-    for (const it of line.items) {
-      if (clickFx >= it.leftF && clickFx <= it.leftF + it.wF) { anchor = it; break; }
+  // Visibility test for an original text item: sample the item's own pixels —
+  // if they are (almost) all background color there is nothing to see (the
+  // text sits under a whiteout cover or is an invisible OCR layer), so it
+  // must NOT become an editable block and must NOT be covered again.
+  const isItemInvisible = useCallback((it: { leftF: number; topF: number; wF: number; hF: number }): boolean => {
+    const canvas = canvasRef.current;
+    if (!canvas) return false;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return false;
+    try {
+      const cw = canvas.width, ch = canvas.height;
+      const x0 = Math.max(0, Math.round(it.leftF * cw));
+      const y0 = Math.max(0, Math.round(it.topF * ch));
+      const x1 = Math.min(cw, Math.round((it.leftF + it.wF) * cw));
+      const y1 = Math.min(ch, Math.round((it.topF + it.hF) * ch));
+      const w = x1 - x0, h = y1 - y0;
+      if (w < 2 || h < 2) return true;
+      const data = ctx.getImageData(x0, y0, w, h).data;
+      // Background = median of the box's own border pixels (the box may sit
+      // on a solid fill, so sample inside edges rather than outside bands).
+      const edge: number[] = [];
+      const at = (px: number, py: number) => (py * w + px) * 4;
+      for (let px = 0; px < w; px++) { edge.push(at(px, 0), at(px, h - 1)); }
+      for (let py = 0; py < h; py++) { edge.push(at(0, py), at(w - 1, py)); }
+      const chMed = (k: number) => {
+        const arr = edge.filter((_, i) => i % 4 === k).sort((a, b) => a - b);
+        return arr[Math.floor(arr.length / 2)] ?? 255;
+      };
+      const bgR = chMed(0), bgG = chMed(1), bgB = chMed(2);
+      let diff = 0;
+      const total = w * h;
+      const step = Math.max(1, Math.floor(total / 900));
+      let sampled = 0;
+      for (let i = 0; i < total; i += step) {
+        const o = i * 4;
+        const dr = Math.abs(data[o] - bgR);
+        const dg = Math.abs(data[o + 1] - bgG);
+        const db = Math.abs(data[o + 2] - bgB);
+        if (dr > 30 || dg > 30 || db > 30) diff += 1;
+        sampled += 1;
+      }
+      return sampled > 0 && diff / sampled < 0.02;
+    } catch {
+      return false;
     }
-    const size = itemFontSize(anchor);
-    // Match the ORIGINAL font's class (serif/mono/sans) so the replacement
-    // keeps the paragraph's look — Times body text used to snap to Helvetica,
-    // which read as "the layout broke".
-    const fam = (anchor.fontFamily ?? '').toLowerCase();
-    const replFontId = fam.includes('mono')
-      ? 'courier'
-      : fam.includes('sans')
-        ? 'helvetica'
-        : (fam.includes('serif') || fam.includes('roman') || fam.includes('times') || fam.includes('georgia') || fam.includes('garamond'))
-          ? 'times'
-          : 'helvetica';
-    const padX = 2 / W;
-    const padY = Math.max(0.5 / H, line.hF * 0.22);
-    const cover = sampleCoverColor(line.leftF - padX, line.topF - padY, line.wF + padX * 2, line.hF + padY * 2);
-    const textId = makeObjId();
-    const whiteout: EditObj = {
-      id: makeObjId(), type: 'whiteout', page: currentPage,
-      x: Math.max(0, line.leftF - padX),
-      y: Math.max(0, line.topF - padY),
-      w: Math.min(1, line.wF + padX * 2),
-      h: line.hF + padY * 2,
-      color: '#ffffff',
-      coverColor: cover,
-      pairId: textId,
-    };
-    // First textarea baseline ≈ 0.925 em below its top (lineHeight 1.25).
-    const replacement: EditObj = {
-      id: textId, type: 'text', page: currentPage,
-      x: Math.max(0, line.leftF),
-      y: Math.max(0, anchor.baselineTopF - (size * 0.925) / H),
-      size,
-      text: line.str,
-      color: '#111111',
-      fontId: replFontId,
-      align: 'left',
-    };
-    const caret = caretOffsetInLine(line, clickFx);
-    updateObjects((prev) => ({
-      ...prev,
-      [currentPage]: [...(prev[currentPage] ?? []), whiteout, replacement],
-    }));
-    setActiveTool('select');
-    flushSync(() => {
-      setSelection([textId]);
-      setEditingTextId(textId);
-      setEditingTextValue(line.str);
-    });
-    focusTextareaNow(caret);
-    setTimeout(() => focusTextareaNow(caret), 60);
-  }, [currentPage, updateObjects, setSelection, sampleCoverColor, focusTextareaNow]);
+  }, []);
+  useEffect(() => {
+    if (!pdfFile || !pdfDocRef.current) return;
+    let cancelled = false;
+    let debounceT: ReturnType<typeof setTimeout> | null = null;
 
-  // ─── New text box at a point (Notepad-style: click anywhere, type) ───
-  const addTextAt = useCallback((fx: number, fy: number) => {
-    const id = makeObjId();
-    const obj: EditObj = {
-      id, type: 'text', page: currentPage,
-      x: fx, y: fy,
-      color: textStyle.color, size: textStyle.size,
-      fontId: textStyle.fontId, bold: textStyle.bold, italic: textStyle.italic,
-      underline: textStyle.underline, align: textStyle.align,
-      text: '',
+    const renderNow = async () => {
+      const pdf = pdfDocRef.current;
+      const canvas = canvasRef.current;
+      if (!pdf || !canvas) return;
+      // cancel any in-flight render first — never stack renders (no lag, no leak)
+      try { renderTaskRef.current?.cancel(); } catch { /* ignore */ }
+      renderTaskRef.current = null;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      try {
+        const page = await pdf.getPage(currentPage);
+        if (cancelled) return;
+        const { w: Wpt, h: Hpt } = baseWHRef.current;
+        // Backing-store clamp: never exceed ~5000px on the long edge.
+        const maxBacking = 5000;
+        const renderScale = Math.min(pxPerPt * dpr, maxBacking / Math.max(Wpt, Hpt));
+        const backingW = Math.max(1, Math.floor(Wpt * renderScale));
+        const backingH = Math.max(1, Math.floor(Hpt * renderScale));
+        const vp = page.getViewport({ scale: renderScale });
+        canvas.width = backingW;
+        canvas.height = backingH;
+        canvas.style.width = `${Math.round(Wpt * pxPerPt)}px`;
+        canvas.style.height = `${Math.round(Hpt * pxPerPt)}px`;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, backingW, backingH);
+        const task = page.render({ canvasContext: ctx, viewport: vp, canvas });
+        renderTaskRef.current = task;
+        await task.promise;
+        renderTaskRef.current = null;
+        if (cancelled) return;
+        // Extract positioned text items for the notepad layer (cached per page).
+        if (!textItemsCacheRef.current.has(currentPage)) {
+          const items = await extractPdfTextItems(page, Wpt, Hpt);
+          if (!cancelled) textItemsCacheRef.current.set(currentPage, items);
+        }
+        try { await page.cleanup(); } catch { /* ignore */ }
+        if (cancelled) return;
+        const items = textItemsCacheRef.current.get(currentPage);
+        // Only items whose text the standard/embedded fonts can represent AND
+        // whose glyphs are actually visible on the canvas become editable
+        // blocks — text hidden under whiteout covers or invisible OCR layers
+        // is skipped, and anything exotic stays untouched so no content is
+        // ever lost.
+        const assignable = dedupeOverlappingItems((items ?? [])
+          .filter((it) => it.str.trim() && sanitizeWinAnsi(it.str) === it.str)
+          .filter((it) => !isItemInvisible(it)));
+        // Build the notepad blocks once per page, BEFORE painting covers
+        // (cover colors are sampled from the freshly rendered pixels).
+        if (!builtPagesRef.current.has(currentPage)) {
+          builtPagesRef.current.add(currentPage);
+          if (assignable.length > 0) {
+            const lines = groupItemsIntoLines(assignable);
+            const paras = mergeLinesIntoParagraphs(lines, Wpt, Hpt);
+            const blocks: NotepadBlock[] = paras.map((p) => ({
+              id: makeObjId(),
+              page: currentPage,
+              x: p.xPt,
+              y: p.yPt,
+              width: p.widthPt,
+              fontSize: p.fontSize,
+              fontId: p.fontId,
+              color: '#111111',
+              align: p.align,
+              bold: false,
+              italic: false,
+              underline: false,
+              lineFactor: p.lineFactor,
+              html: plainTextToHtml(p.text),
+              covers: p.items.map((it) => ({
+                x: Math.max(0, it.leftPt - 1),
+                y: Math.max(0, it.topF * Hpt - 1),
+                w: it.widthPt + 2,
+                h: it.hF * Hpt + 2,
+                color: sampleCoverColor(it.leftF, it.topF, it.wF, it.hF),
+              })),
+              origin: 'original' as const,
+            }));
+            blocksRef.current = { ...blocksRef.current, [currentPage]: blocks };
+            for (const b of blocks) liveHtmlRef.current.set(b.id, b.html);
+            setBlocksByPage({ ...blocksRef.current });
+          }
+        }
+        // Fix 1 — erase the original glyphs from the canvas so only graphics,
+        // borders and images remain. The notepad blocks carry the text.
+        // Pages whose blocks were undone away keep their original text. Only
+        // VISIBLE items are covered (hidden OCR layers stay untouched).
+        if (assignable.length > 0 && (blocksRef.current[currentPage]?.length ?? 0) > 0) {
+          const padPt = 1.2;
+          const sx = canvas.width / Wpt;
+          const sy = canvas.height / Hpt;
+          for (const it of assignable) {
+            const x = Math.max(0, (it.leftPt - padPt) * sx);
+            const y = Math.max(0, (it.topF * Hpt - padPt) * sy);
+            const w = (it.widthPt + padPt * 2) * sx;
+            const h = (it.hF * Hpt + padPt * 2) * sy;
+            ctx.fillStyle = sampleCoverColor(it.leftF, it.topF, it.wF, it.hF);
+            ctx.fillRect(x, y, w, h);
+          }
+        }
+      } catch (err) {
+        renderTaskRef.current = null;
+        const msg = err instanceof Error ? err.message : String(err);
+        if (!msg.toLowerCase().includes('cancel')) {
+          // eslint-disable-next-line no-console -- unexpected render failure surfaces for debugging
+          console.error('renderPage failed:', err);
+        }
+      }
     };
-    updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), obj] }));
+
+    const schedule = (delay: number) => {
+      if (debounceT) clearTimeout(debounceT);
+      debounceT = setTimeout(() => { if (!cancelled) void renderNow(); }, delay);
+    };
+    // Immediate for page changes / new file; tiny debounce for zoom drags.
+    schedule(0);
+
+    return () => {
+      cancelled = true;
+      if (debounceT) clearTimeout(debounceT);
+      try { renderTaskRef.current?.cancel(); } catch { /* ignore */ }
+      renderTaskRef.current = null;
+    };
+  }, [pdfFile, currentPage, pxPerPt, pdfReadyTick, sampleCoverColor, isItemInvisible]);
+
+  // ─── Coordinate helpers ───
+  const clientToPt = useCallback((clientX: number, clientY: number) => {
+    const overlay = overlayRef.current;
+    if (!overlay) return { x: 0, y: 0, fx: 0, fy: 0 };
+    const rect = overlay.getBoundingClientRect();
+    const { w, h } = baseWHRef.current;
+    const fx = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+    const fy = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
+    return { x: fx * w, y: fy * h, fx, fy };
+  }, []);
+
+  // ─── Object mutation helpers ───
+  // objectsRef mirrors objectsByPage so updaters read current state directly —
+  // no side effects inside setState updaters (StrictMode-safe).
+  const objectsRef = useRef<Record<number, EditObj[]>>({});
+
+  const updateObjects = useCallback((updater: (prev: Record<number, EditObj[]>) => Record<number, EditObj[]>, record = true) => {
+    const next = updater(objectsRef.current);
+    objectsRef.current = next;
+    setObjectsByPage(next);
+    if (record) pushHistory();
+  }, [pushHistory]);
+
+  // ─── Selection helpers (group-aware, PowerPoint-style) ───
+  const expandSelection = useCallback((ids: string[]): string[] => {
+    const objs = objectsRef.current[currentPage] ?? [];
+    const want = new Set(ids);
+    const out = new Set<string>();
+    for (const o of objs) {
+      if (want.has(o.id)) {
+        out.add(o.id);
+        if (o.groupId) for (const q of objs) if (q.groupId === o.groupId) out.add(q.id);
+      }
+    }
+    return [...out];
+  }, [currentPage]);
+
+  const setSelection = useCallback((ids: string[]) => {
+    setSelectedIds(expandSelection(ids));
+  }, [expandSelection]);
+
+  // Bounding box of an object in pt space (for marquee select + floating toolbar)
+  const objBBoxPt = useCallback((o: EditObj): { x: number; y: number; w: number; h: number } => {
+    const { w: W, h: H } = baseWHRef.current;
+    if (o.type === 'line' && o.x2 != null && o.y2 != null) {
+      return { x: Math.min(o.x, o.x2) * W, y: Math.min(o.y, o.y2) * H, w: Math.abs(o.x2 - o.x) * W, h: Math.abs(o.y2 - o.y) * H };
+    }
+    if (o.type === 'ink' && o.points && o.points.length) {
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const p of o.points) {
+        minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
+        maxX = Math.max(maxX, p.x); maxY = Math.max(maxY, p.y);
+      }
+      return { x: minX * W, y: minY * H, w: (maxX - minX) * W, h: (maxY - minY) * H };
+    }
+    return { x: o.x * W, y: o.y * H, w: (o.w ?? 0) * W, h: (o.h ?? 0) * H };
+  }, []);
+
+  // ─── Hit testing (pt space, topmost last-drawn first) ───
+  const hitTest = useCallback((px: number, py: number): EditObj | null => {
+    const objs = objectsByPage[currentPage] ?? [];
+    const { w, h } = baseWHRef.current;
+    const tol = 6 / pxPerPt; // 6px tolerance in pt
+    for (let i = objs.length - 1; i >= 0; i--) {
+      const o = objs[i];
+      if (o.type === 'line' && o.x2 != null && o.y2 != null) {
+        const x1 = o.x * w, y1 = o.y * h, x2 = o.x2 * w, y2 = o.y2 * h;
+        const dx = x2 - x1, dy = y2 - y1;
+        const len2 = dx * dx + dy * dy;
+        const t = len2 > 0 ? ((px - x1) * dx + (py - y1) * dy) / len2 : 0;
+        const cx = x1 + t * dx, cy = y1 + t * dy;
+        const dist = Math.hypot(px - cx, py - cy);
+        if (dist <= Math.max(tol, (o.strokeW ?? 2) + tol)) return o;
+      } else if (o.type === 'ink' && o.points && o.points.length > 1) {
+        for (let s = 1; s < o.points.length; s++) {
+          const x1 = o.points[s - 1].x * w, y1 = o.points[s - 1].y * h;
+          const x2 = o.points[s].x * w, y2 = o.points[s].y * h;
+          const dx = x2 - x1, dy = y2 - y1;
+          const len2 = dx * dx + dy * dy;
+          const t = len2 > 0 ? ((px - x1) * dx + (py - y1) * dy) / len2 : 0;
+          const cx = x1 + t * dx, cy = y1 + t * dy;
+          if (Math.hypot(px - cx, py - cy) <= Math.max(tol, (o.strokeW ?? 2) + tol)) return o;
+        }
+      } else {
+        const ow = (o.w ?? 0) * w;
+        const oh = (o.h ?? 0) * h;
+        const ox = o.x * w, oy = o.y * h;
+        if (o.type === 'ellipse') {
+          const cx = ox + ow / 2, cy = oy + oh / 2;
+          const rx = ow / 2 + tol, ry = oh / 2 + tol;
+          if (rx > 0 && ry > 0 && ((px - cx) ** 2) / (rx * rx) + ((py - cy) ** 2) / (ry * ry) <= 1) return o;
+        } else {
+          if (px >= ox - tol && px <= ox + ow + tol && py >= oy - tol && py <= oy + oh + tol) return o;
+        }
+      }
+    }
+    return null;
+  }, [objectsByPage, currentPage, pxPerPt]);
+
+  // ─── New notepad block at a point (Notepad-style: click anywhere, type) ───
+  const addBlockAt = useCallback((fx: number, fy: number) => {
+    const { w: W, h: H } = baseWHRef.current;
+    const size = textStyle.size;
+    const x = Math.min(Math.max(4, fx * W), Math.max(4, W - 80));
+    const width = Math.max(80, W - x - 12);
+    const baselineOffset = ((1.25 - 1) / 2 + 0.8) * size;
+    const y = Math.min(Math.max(0, fy * H - baselineOffset), Math.max(0, H - size * 1.4));
+    const b: NotepadBlock = {
+      id: makeObjId(),
+      page: currentPage,
+      x, y, width,
+      fontSize: size,
+      fontId: textStyle.fontId,
+      color: textStyle.color,
+      align: textStyle.align,
+      bold: textStyle.bold,
+      italic: textStyle.italic,
+      underline: textStyle.underline,
+      lineFactor: 1.25,
+      html: '',
+      covers: [],
+      origin: 'new',
+    };
+    blocksRef.current = { ...blocksRef.current, [currentPage]: [...(blocksRef.current[currentPage] ?? []), b] };
+    setBlocksByPage({ ...blocksRef.current });
+    pendingFocusRef.current = b.id;
+    pushHistory();
     setActiveTool('select');
-    flushSync(() => {
-      setSelection([id]);
-      setEditingTextId(id);
-      setEditingTextValue('');
-    });
-    focusTextareaNow(0);
-    setTimeout(() => focusTextareaNow(0), 60);
-  }, [currentPage, textStyle, updateObjects, setSelection, focusTextareaNow]);
+  }, [currentPage, textStyle, pushHistory]);
 
   // ─── Pointer interactions on the overlay ───
   const onOverlayPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     if (!pdfFile) return;
-    // Word behavior: clicking ANYWHERE while typing commits the current edit
-    // first, then this click acts normally (edit another line, move an object,
-    // start a new box). Pointer-downs inside the open editor itself are left
-    // alone so the native caret, selection and IME keep working.
     const tEl = e.target as HTMLElement | null;
-    const insideEditor = !!editingTextId &&
-      (tEl === textareaRef.current || !!textareaRef.current?.contains(tEl) || tEl?.tagName === 'TEXTAREA');
-    if (insideEditor) return;
-    if (editingTextId) commitTextEditRef.current();
+    const inBlock = !!(tEl && typeof tEl.closest === 'function' && tEl.closest('[data-notepad-block]'));
+    const nativeTextTool = activeTool === 'select' || activeTool === 'text';
+    if (inBlock && nativeTextTool) return; // Notepad behavior: native caret placement
+    if (!nativeTextTool) e.preventDefault(); // box tools never steal the caret
     // Capture must never abort the tool action: on some browsers/edge cases
     // (pointer already released, Safari touch quirks, synthetic events)
     // setPointerCapture throws NotFoundError.
     try { (e.currentTarget as HTMLDivElement).setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
     const pt = clientToPt(e.clientX, e.clientY);
-    const { w, h } = baseWHRef.current;
-    const now = performance.now();
-    lastClickRef.current = { t: now, x: pt.x, y: pt.y };
 
     if (activeTool === 'select') {
       const hit = hitTest(pt.x, pt.y);
       if (hit) {
         if (e.shiftKey) {
-          // Shift+click toggles membership (group/pair expanded)
+          // Shift+click toggles membership (group expanded)
           const expanded = expandSelection([hit.id]);
           const cur = new Set(selectedIds);
           const removing = expanded.every((id) => cur.has(id));
@@ -1001,9 +1045,7 @@ export default function PdfEditClient() {
           return;
         }
         // Click (or drag) on an object: select it — plus everything it is
-        // grouped/paired with — and start moving the WHOLE selection together.
-        // A tap that never moves enters inline text editing on pointerup
-        // (tap text = edit immediately, drag text = move — Word behavior).
+        // grouped with — and start moving the WHOLE selection together.
         const alreadyIn = selectedIds.includes(hit.id);
         const target = alreadyIn ? selectedIds : expandSelection([hit.id]);
         if (!alreadyIn) setSelectedIds(target);
@@ -1012,51 +1054,16 @@ export default function PdfEditClient() {
         setMarqueeSynced(null);
         return;
       }
-      // No object under the cursor.
-      // Press on empty space: wait to see if it is a click (→ edit original
-      // text or start a new text box) or a drag (→ marquee multi-select).
-      // findLineNear snaps to the nearest line within a small tolerance so
-      // a click 1-2 px off a thin line never drops a stray new text box on
-      // top of the original glyphs (the old "dual text" bug).
-      const lines = textLinesCacheRef.current.get(currentPage) ?? null;
-      const line = findLineNear(lines, pt.fx, pt.fy);
-      dragStateRef.current = { kind: 'marquee', startX: pt.x, startY: pt.y, pendingLine: line ?? null, pendingClickFx: pt.fx, moved: false };
+      // Press on empty space: a click creates a new text block at the spot
+      // (Notepad), a drag becomes a marquee multi-select of objects.
+      dragStateRef.current = { kind: 'marquee', startX: pt.x, startY: pt.y, moved: false };
       setMarqueeSynced(null);
       return;
     }
 
     if (activeTool === 'text') {
-      const lines = textLinesCacheRef.current.get(currentPage) ?? null;
-      const line = findLineNear(lines, pt.fx, pt.fy);
-      if (line) { createLineReplaceEdit(line, pt.fx); return; }
-      addTextAt(pt.fx, pt.fy);
+      addBlockAt(pt.fx, pt.fy);
       return;
-    }
-
-    if (activeTool === 'whiteout' || activeTool === 'highlight') {
-      const item = findTextItemAt(textItemsCacheRef.current.get(currentPage) ?? null, pt.fx, pt.fy);
-      if (item) {
-        // Instant action on the clicked WORD only (Word-style precision —
-        // pdf.js may merge a whole line into one run; never cover the rest).
-        const range = findWordRangeAt(item, pt.fx, measureCtxRef.current) ?? { leftF: item.leftF, wF: item.wF, str: item.str };
-        const padX = 1 / w, padY = 0.5 / h;
-        const bx0 = Math.max(item.leftF, range.leftF - padX);
-        const bx1 = Math.min(item.leftF + item.wF, range.leftF + range.wF + padX);
-        const obj: EditObj = {
-          id: makeObjId(),
-          type: activeTool === 'whiteout' ? 'whiteout' : 'highlight',
-          page: currentPage,
-          x: Math.max(0, bx0),
-          y: Math.max(0, item.topF - padY),
-          w: Math.max(0.002, bx1 - bx0),
-          h: item.hF + padY * 2,
-          color: activeTool === 'whiteout' ? '#ffffff' : style.color,
-          opacity: activeTool === 'highlight' ? style.opacity : undefined,
-        };
-        updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), obj] }));
-        return;
-      }
-      // fall through to drag-create below
     }
 
     if (activeTool === 'image') {
@@ -1076,7 +1083,7 @@ export default function PdfEditClient() {
       return;
     }
 
-    // drag-creation tools (rect / ellipse / line / whiteout / highlight on empty space)
+    // drag-creation tools (rect / ellipse / line / whiteout / highlight)
     dragStateRef.current = { kind: 'create', startX: pt.x, startY: pt.y };
     setDraftSynced({
       id: 'draft',
@@ -1089,37 +1096,20 @@ export default function PdfEditClient() {
       strokeW: style.strokeW,
       opacity: activeTool === 'highlight' ? style.opacity : undefined,
     });
-  }, [pdfFile, editingTextId, activeTool, clientToPt, hitTest, currentPage, style, updateObjects, setDraftSynced, createLineReplaceEdit, addTextAt, expandSelection, selectedIds, setMarqueeSynced]);
+  }, [pdfFile, activeTool, clientToPt, hitTest, currentPage, style, addBlockAt, expandSelection, selectedIds, setMarqueeSynced, setDraftSynced]);
 
   const onOverlayPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     const pt = clientToPt(e.clientX, e.clientY);
     const { w, h } = baseWHRef.current;
     const st = dragStateRef.current;
-    if (!st) {
-      // Hover highlight over original text for the text-aware tools
-      if (activeTool === 'select' || activeTool === 'text' || activeTool === 'whiteout' || activeTool === 'highlight') {
-        const item = findTextItemAt(textItemsCacheRef.current.get(currentPage) ?? null, pt.fx, pt.fy);
-        const key = item ? `${item.leftF},${item.topF},${item.str}` : '';
-        if (key !== hoverItemKeyRef.current) {
-          hoverItemKeyRef.current = key;
-          setHoverItem(item ? { x: item.leftF, y: item.topF, w: item.wF, h: item.hF } : null);
-        }
-      } else if (hoverItemKeyRef.current !== '') {
-        hoverItemKeyRef.current = '';
-        setHoverItem(null);
-      }
-      return;
-    }
-    setHoverItem(null);
+    if (!st) return;
     if (st.kind !== 'marquee' && st.kind !== 'resize') {
-      // Track whether a press on an object ever became a real drag — a tap
-      // (no move) turns into inline text editing on pointerup.
+      // Track whether a press on an object ever became a real drag.
       if (Math.hypot(pt.x - st.startX, pt.y - st.startY) > 3 / pxPerPt) st.moved = true;
     }
     if (st.kind === 'marquee') {
-      // Tiny movement = still a click (→ edit original text / deselect on up).
       const moved = Math.hypot(pt.x - st.startX, pt.y - st.startY) > 5 / pxPerPt;
-      if (moved) { st.pendingLine = null; st.moved = true; }
+      st.moved = moved;
       setMarqueeSynced(moved
         ? {
             x: Math.min(st.startX, pt.x),
@@ -1167,22 +1157,17 @@ export default function PdfEditClient() {
       const o = st.orig;
       const dx = (pt.x - st.startX) / w;
       const dy = (pt.y - st.startY) / h;
-      let resized: EditObj;
-      if (o.type === 'text') {
-        resized = { ...o, size: Math.max(6, Math.min(96, (o.size ?? 14) * (1 + dy))) };
-      } else {
-        resized = {
-          ...o,
-          w: Math.max(0.01, (o.w ?? 0) + dx),
-          h: Math.max(0.01, (o.h ?? 0) + dy),
-        };
-      }
+      const resized: EditObj = {
+        ...o,
+        w: Math.max(0.01, (o.w ?? 0) + dx),
+        h: Math.max(0.01, (o.h ?? 0) + dy),
+      };
       updateObjects((prev) => ({
         ...prev,
         [currentPage]: (prev[currentPage] ?? []).map((q) => (q.id === o.id ? resized : q)),
       }), false);
     }
-  }, [clientToPt, currentPage, updateObjects, activeTool, setMarqueeSynced, pxPerPt]);
+  }, [clientToPt, currentPage, updateObjects, setMarqueeSynced, pxPerPt]);
 
   const commitDrag = useCallback(() => {
     const st = dragStateRef.current;
@@ -1204,15 +1189,11 @@ export default function PdfEditClient() {
           if (b.x < m.x + m.w && b.x + b.w > m.x && b.y < m.y + m.h && b.y + b.h > m.y) ids.push(o.id);
         }
         setSelection(ids);
-      } else if (st.pendingLine) {
-        // It was a plain click on original text → the WHOLE line becomes one
-        // editable box (Word-style), caret exactly where the user pointed.
-        createLineReplaceEdit(st.pendingLine, st.pendingClickFx ?? st.startX / w);
       } else if (selectedIds.length > 0) {
         setSelection([]);
       } else {
         // Notepad-style: click any empty spot and just start typing.
-        addTextAt(st.startX / w, st.startY / h);
+        addBlockAt(st.startX / w, st.startY / h);
       }
       return;
     }
@@ -1230,9 +1211,6 @@ export default function PdfEditClient() {
       }
       const minPx = 6 / pxPerPt;
       if (d.type === 'line') {
-        // Lines carry their extent in x2/y2 (w/h stay undefined), so the
-        // rect min-size guard below would reject EVERY drawn line. Guard by
-        // endpoint distance instead.
         const dx = ((d.x2 ?? d.x) - d.x) * w;
         const dy = ((d.y2 ?? d.y) - d.y) * h;
         if (Math.hypot(dx, dy) < minPx) return;
@@ -1241,47 +1219,12 @@ export default function PdfEditClient() {
       }
       const committed: EditObj = { ...d, id: makeObjId() };
       updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), committed] }));
-      // Auto-select the fresh shape (PowerPoint behavior) so Backspace/
-      // Delete and the floating toolbar act on it immediately.
       setSelection([committed.id]);
     } else if (st.kind === 'move' || st.kind === 'resize') {
-      if (st.kind === 'move' && !st.moved && st.origAll && st.origAll.length && (() => {
-        // Tap (no drag) on a text box → enter inline editing right there,
-        // with the caret under the pointer. No history entry: nothing moved.
-        // Works for a lone text object AND for its cover/highlight pair:
-        // tapping the already-selected line again MUST edit it (Word/PowerPoint
-        // behavior) — the old single-object-only check silently swallowed taps
-        // whenever the pair was still selected, making clicks feel dead.
-        const textObj = st.origAll.find((o) => o.type === 'text');
-        const pairOnly = st.origAll.every((o) => o.type === 'text' || o.type === 'whiteout' || o.type === 'highlight');
-        if (!textObj || !pairOnly) return false;
-        const o = textObj;
-        const { w: W, h: H } = baseWHRef.current;
-        const size = o.size ?? 14;
-        const lh = size * 1.25;
-        const lines = (o.text ?? '').split('\n');
-        const px = Math.max(0, st.startX - o.x * W);
-        const row = Math.max(0, Math.min(lines.length - 1, Math.floor(px > -1 && st.startY >= o.y * H ? (st.startY - o.y * H) / lh : 0)));
-        let caret = 0;
-        for (let i = 0; i < row; i++) caret += lines[i].length + 1;
-        const rowStr = lines[row] ?? '';
-        let acc = 0;
-        let local = rowStr.length;
-        for (let ci = 0; ci < rowStr.length; ci++) {
-          const cw = measureLinePt(rowStr.slice(0, ci + 1), o) - measureLinePt(rowStr.slice(0, ci), o);
-          const accNext = acc + cw;
-          if (accNext >= px) { local = ci + (accNext - px < cw / 2 ? 0 : 1); break; }
-          acc = accNext;
-        }
-        startEditObj(o, caret + local);
-        return true;
-      })()) {
-        return;
-      }
       // Record history for the completed move/resize (state already updated without record)
-      if (st.moved !== false) pushHistory(objectsRef.current);
+      if (st.moved !== false) pushHistory();
     }
-  }, [currentPage, updateObjects, pxPerPt, pushHistory, objBBoxPt, setSelection, createLineReplaceEdit, setMarqueeSynced, selectedIds, addTextAt, startEditObj, measureLinePt]);
+  }, [currentPage, updateObjects, pxPerPt, pushHistory, objBBoxPt, setSelection, setMarqueeSynced, selectedIds, addBlockAt]);
 
   const onOverlayPointerUp = useCallback(() => {
     commitDrag();
@@ -1351,163 +1294,270 @@ export default function PdfEditClient() {
     })();
   }, [placeImage, loadPdf]);
 
-  // ─── Inline text commit ───
-  // Backspace-to-empty = REMOVE (Notepad/Word semantics):
-  //  · a replacement edit keeps its cover → the original line stays deleted;
-  //  · a brand-new empty box simply disappears. Undo restores either.
-  const commitTextEdit = useCallback(() => {
-    const id = editingTextId;
-    if (!id) return;
-    // Trailing whitespace/newlines are never meaningful once the user leaves
-    // the editor — trimming keeps phantom blank lines out of the saved PDF.
-    const value = editingTextValue.replace(/[\s\u00A0]+$/, '');
-    setEditingTextId(null);
-    lastSelRef.current = null;
-    if (!value.trim()) {
-      // Empty replacement text → drop the text object; KEEP the cover so the
-      // original line stays removed (this is how "delete a line" works).
-      // A standalone empty box just disappears.
-      const all = objectsRef.current[currentPage] ?? [];
-      const obj = all.find((o) => o.id === id);
-      // A replacement text object has NO pairId of its own — the cover (whiteout)
-      // points AT the text via pairId. So "does this edit have a cover" must look
-      // for the twin, not read obj.pairId (that check was inverted, which made
-      // backspace-to-empty restore the original glyphs instead of deleting them).
-      const hadCover = all.some((o) => o.pairId === id) || !!(obj && obj.pairId);
-      const doomed = new Set<string>([id]);
-      if (!hadCover) {
-        for (const arr of Object.values(objectsRef.current)) {
-          for (const o of arr) if (o.pairId === id) doomed.add(o.id);
+  // ─── Notepad block DOM layer ──────────────────────────────────────────────
+  // The blocks are created and styled imperatively (never via React children)
+  // so typing, caret position and selection are NEVER disturbed by re-renders.
+  // React only decides WHICH blocks exist and what their box/font style is.
+  useEffect(() => {
+    const layer = blocksLayerRef.current;
+    if (!layer || !pdfFile) return;
+    const ppt = pxPerPt;
+    const pageBlocks = blocksRef.current[currentPage] ?? [];
+    const live = new Set<string>();
+
+    const attachListeners = (el: HTMLDivElement, id: string) => {
+      el.addEventListener('input', () => {
+        if (el.textContent && el.textContent.trim()) everTextRef.current.add(id);
+        liveHtmlRef.current.set(id, el.innerHTML);
+        scheduleFlush(700);
+      });
+      el.addEventListener('blur', () => scheduleFlush(60));
+      el.addEventListener('focus', () => {
+        focusedBlockRef.current = id;
+        setFocusedBlockId(id);
+      });
+      el.addEventListener('paste', (ev) => {
+        // Word-like: paste is always plain text — foreign markup can never
+        // poison the block or the saved PDF.
+        ev.preventDefault();
+        const text = ev.clipboardData?.getData('text/plain') ?? '';
+        if (text) document.execCommand('insertText', false, text);
+        if (el.textContent && el.textContent.trim()) everTextRef.current.add(id);
+        liveHtmlRef.current.set(id, el.innerHTML);
+        scheduleFlush(60);
+      });
+      el.addEventListener('keydown', (ev) => {
+        const kev = ev as KeyboardEvent;
+        if (kev.key === 'Escape') { kev.preventDefault(); el.blur(); return; }
+        // Notepad bullet lists: Enter continues the list; Enter on an empty
+        // bullet ends it. Line detection is caret-relative so multi-line
+        // paragraphs (a single div holding \n breaks) behave correctly.
+        if (kev.key === 'Enter' && !kev.shiftKey && !kev.isComposing) {
+          const selNow = window.getSelection();
+          if (!selNow || selNow.rangeCount === 0) return;
+          const rg = selNow.getRangeAt(0);
+          const line = caretLineInfo(el);
+          if (!line) return;
+          let currentLine = '';
+          let hasPrecedingBreak = false;
+          try {
+            const pre = document.createRange();
+            pre.setStart(line.el, 0);
+            pre.setEnd(rg.startContainer, rg.startOffset);
+            const preText = pre.toString();
+            const brAt = preText.lastIndexOf('\n');
+            currentLine = brAt >= 0 ? preText.slice(brAt + 1) : preText;
+            hasPrecedingBreak = brAt >= 0;
+          } catch { currentLine = line.text ?? ''; }
+          const m = /^(\s*)\u2022\s?(.*)$/.exec(currentLine);
+          if (!m) return;
+          kev.preventDefault();
+          if (!m[2].trim()) {
+            // Empty bullet → end the list: erase "\u2022 " and the line break.
+            const backspaceCount = 2 + (hasPrecedingBreak ? 1 : 0);
+            for (let i = 0; i < backspaceCount; i++) document.execCommand('delete');
+          } else {
+            // pre-wrap renders the literal \n as a real line break, and the
+            // segment serializer/export treat \n as a hard break — WYSIWYG.
+            document.execCommand('insertText', false, '\n\u2022 ');
+          }
+          if (el.textContent && el.textContent.trim()) everTextRef.current.add(id);
+          liveHtmlRef.current.set(id, el.innerHTML);
+          scheduleFlush(60);
+        }
+      });
+      const ro = new ResizeObserver(() => {
+        // Fix 4 — auto-reflow: when this block's height changes, shift every
+        // lower block on the same page by the same delta (up or down).
+        const meta = blockRtRef.current.get(id);
+        const cur = blockElsRef.current.get(id);
+        if (!meta || !cur) return;
+        const pptNow = pxPerPtRef.current;
+        const newH = cur.offsetHeight;
+        if (meta.ppt !== pptNow) { blockRtRef.current.set(id, { h: newH, ppt: pptNow }); return; }
+        const dy = (newH - meta.h) / pptNow;
+        blockRtRef.current.set(id, { h: newH, ppt: pptNow });
+        if (Math.abs(dy) < 0.75) return;
+        const b = findBlockById(id);
+        if (!b) return;
+        for (const ob of blocksRef.current[b.page] ?? []) {
+          if (ob.id === id || ob.y <= b.y + 0.01) continue;
+          ob.y += dy;
+          const oel = blockElsRef.current.get(ob.id);
+          if (oel) oel.style.top = `${ob.y * pptNow}px`;
+        }
+      });
+      blockRoRef.current.set(id, ro);
+      ro.observe(el);
+    };
+
+    const applyBlockStyle = (el: HTMLDivElement, b: NotepadBlock) => {
+      const fd = getFontById(b.fontId);
+      const css = getPreviewFontCss(fd, b.bold, b.italic);
+      el.style.left = `${b.x * ppt}px`;
+      el.style.top = `${b.y * ppt}px`;
+      el.style.width = `${b.width * ppt}px`;
+      el.style.fontSize = `${b.fontSize * ppt}px`;
+      el.style.lineHeight = String(b.lineFactor);
+      el.style.fontFamily = css.fontFamily;
+      el.style.fontWeight = String(css.fontWeight);
+      el.style.fontStyle = css.fontStyle;
+      el.style.textAlign = b.align;
+      el.style.color = b.color;
+      el.style.textDecoration = (b.underline || b.link) ? 'underline' : 'none';
+    };
+
+    for (const b of pageBlocks) {
+      live.add(b.id);
+      let el = blockElsRef.current.get(b.id);
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'notepad-block';
+        el.contentEditable = 'true';
+        el.spellcheck = false;
+        el.dataset.notepadBlock = '1';
+        el.setAttribute('role', 'textbox');
+        el.setAttribute('aria-multiline', 'true');
+        el.setAttribute('aria-label', 'Editable paragraph');
+        const html = liveHtmlRef.current.get(b.id) ?? b.html;
+        el.innerHTML = html;
+        liveHtmlRef.current.set(b.id, html);
+        // Style FIRST, then measure and observe: the ResizeObserver baseline
+        // must be the FINAL font size — measuring before applyBlockStyle
+        // records the default-font height and the first RO notification then
+        // reads the styled height as a "shrink", dragging every lower block
+        // upward through the reflow logic.
+        applyBlockStyle(el, b);
+        layer.appendChild(el);
+        blockElsRef.current.set(b.id, el);
+        blockRtRef.current.set(b.id, { h: el.offsetHeight, ppt });
+        attachListeners(el, b.id);
+      } else {
+        // Resync content only when the DOM diverges from the live record
+        // (undo/redo or page switch) — never while the user is typing.
+        const want = liveHtmlRef.current.get(b.id) ?? b.html;
+        if (el.innerHTML !== want) {
+          el.innerHTML = want;
+          applyBlockStyle(el, b);
+          blockRtRef.current.set(b.id, { h: el.offsetHeight, ppt });
+        }
+        const meta = blockRtRef.current.get(b.id);
+        if (meta && meta.ppt !== ppt) {
+          applyBlockStyle(el, b);
+          blockRtRef.current.set(b.id, { h: el.offsetHeight, ppt });
         }
       }
-      updateObjects((prev) => {
-        const next: Record<number, EditObj[]> = {};
-        for (const [k, arr] of Object.entries(prev)) next[Number(k)] = arr.filter((o) => !doomed.has(o.id));
-        return next;
-      });
-      setSelectedIds([]);
-      return;
+      applyBlockStyle(el, b);
     }
-    updateObjects((prev) => ({
-      ...prev,
-      [currentPage]: (prev[currentPage] ?? []).map((o) => (o.id === id ? { ...o, text: value } : o)),
-    }));
-  }, [editingTextId, editingTextValue, currentPage, updateObjects]);
-
-  // Refs so earlier-defined handlers (overlay pointer-down) and the JSX can
-  // call these latest callbacks without dependency-ordering problems.
-  const commitTextEditRef = useRef<() => void>(() => {});
-  const syncEditingValueRef = useRef<() => void>(() => {});
-  const syncEditingValue = useCallback(() => {
-    // Focus moved into the formatting ribbon while typing: sync the draft
-    // into the object WITHOUT closing the editor, so font/size/color/bullet/
-    // link taps apply to the text being typed (Word behavior).
-    const id = editingTextId;
-    if (!id) return;
-    const value = editingTextValue;
-    if (!value.trim()) return;
-    updateObjects((prev) => ({
-      ...prev,
-      [currentPage]: (prev[currentPage] ?? []).map((o) => (o.id === id ? { ...o, text: value } : o)),
-    }));
-  }, [editingTextId, editingTextValue, currentPage, updateObjects]);
-  syncEditingValueRef.current = syncEditingValue;
-  commitTextEditRef.current = commitTextEdit;
-
-  // ─── Word-style highlight of the SELECTED substring inside the inline
-  // editor (select text → pick a color). Computes exact per-line rects so
-  // the highlight lands precisely under the selection and saves correctly.
-  const addHighlightFromSelection = useCallback((color: string) => {
-    const id = editingTextId;
-    const sel = lastSelRef.current;
-    if (!id || !sel || sel.end <= sel.start) return;
-    const te = (objectsRef.current[currentPage] ?? []).find((o) => o.id === id);
-    if (!te) return;
-    const value = editingTextValue;
-    const { w: W, h: H } = baseWHRef.current;
-    const size = te.size ?? 14;
-    const lh = size * 1.25;
-    const lines = value.split('\n');
-    const widths = lines.map((l) => measureLinePt(l, te));
-    const maxW = Math.max(...widths, 1);
-    const align = te.align ?? 'left';
-    let off = 0;
-    const created: EditObj[] = [];
-    for (let i = 0; i < lines.length; i++) {
-      const ls = off;
-      const le = off + lines[i].length;
-      off = le + 1;
-      const s = Math.max(sel.start, ls) - ls;
-      const e = Math.min(sel.end, le) - ls;
-      if (e <= s) continue;
-      const preW = measureLinePt(lines[i].slice(0, s), te);
-      const midW = measureLinePt(lines[i].slice(s, e), te);
-      const rowLeft = align === 'left' ? te.x * W : align === 'center' ? te.x * W + (maxW - widths[i]) / 2 : te.x * W + (maxW - widths[i]);
-      const x0 = rowLeft + preW;
-      const rowTop = te.y * H + i * lh + size * 0.15;
-      created.push({
-        id: makeObjId(), type: 'highlight', page: currentPage,
-        x: x0 / W, y: rowTop / H,
-        w: Math.max(0.002, midW) / W, h: (size * 1.1) / H,
-        color, opacity: style.opacity,
-      });
+    // Remove elements of blocks that no longer exist (undo / page switch).
+    for (const [id, el] of [...blockElsRef.current]) {
+      if (!live.has(id)) {
+        blockRoRef.current.get(id)?.disconnect();
+        blockRoRef.current.delete(id);
+        el.remove();
+        blockElsRef.current.delete(id);
+        blockRtRef.current.delete(id);
+      }
     }
-    if (created.length === 0) return;
-    updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), ...created] }));
-  }, [editingTextId, editingTextValue, currentPage, style.opacity, updateObjects, measureLinePt]);
+    // Settle overlaps (a paragraph wrapping taller than its original lines
+    // pushes everything below it down) and focus freshly created blocks.
+    requestAnimationFrame(() => {
+      const cur = blocksRef.current[currentPage] ?? [];
+      settleBlocks(cur, (b) => (blockElsRef.current.get(b.id)?.offsetHeight ?? 0) / ppt);
+      for (const b of cur) {
+        const el = blockElsRef.current.get(b.id);
+        if (el) el.style.top = `${b.y * ppt}px`;
+      }
+      const pf = pendingFocusRef.current;
+      if (pf) {
+        pendingFocusRef.current = null;
+        const el = blockElsRef.current.get(pf);
+        if (el) { el.focus({ preventScroll: true }); placeCaretEnd(el); }
+      }
+    });
+  }, [blocksByPage, currentPage, pxPerPt, pdfFile, scheduleFlush, findBlockById]);
 
-  // ─── Notepad-style bullet lists (real "• " characters — WYSIWYG) ──────────
-  const toggleBullets = useCallback(() => {
-    if (editingTextId) {
-      setEditingTextValue((v) => toggleBulletLines(v));
-      return;
-    }
-    const hasTarget = (objectsRef.current[currentPage] ?? []).some((o) => o.type === 'text' && selectedIds.includes(o.id));
-    if (!hasTarget) return;
-    updateObjects((prev) => ({
-      ...prev,
-      [currentPage]: (prev[currentPage] ?? []).map((o) => (o.type === 'text' && selectedIds.includes(o.id) ? { ...o, text: toggleBulletLines(o.text ?? '') } : o)),
-    }));
-  }, [editingTextId, currentPage, selectedIds, updateObjects]);
+  // ─── Notepad formatting: highlight (inline <mark>), bullets, links ────────
 
-  // ─── Clickable links (Word-style): selection → clipboard → prompt ────────
-  const setLinkOnTargets = useCallback((url: string | undefined) => {
-    updateObjects((prev) => ({
-      ...prev,
-      [currentPage]: (prev[currentPage] ?? []).map((o) => (o.type === 'text' && (editingTextId ? o.id === editingTextId : selectedIds.includes(o.id))
-        ? { ...o, link: url, underline: url ? true : o.underline }
-        : o)),
-    }));
-  }, [editingTextId, currentPage, selectedIds, updateObjects]);
-
-  const applyLinkToSelection = useCallback(async () => {
-    const targets = (objectsRef.current[currentPage] ?? []).filter((o) => o.type === 'text' && (editingTextId ? o.id === editingTextId : selectedIds.includes(o.id)));
-    if (targets.length === 0) return;
-    // Toggle: clicking Link on already-linked text removes the link.
-    if (targets.every((o) => !!o.link)) { setLinkOnTargets(undefined); return; }
-    let url: string | null = null;
-    const sel = lastSelRef.current;
-    if (sel && sel.end > sel.start) {
-      const picked = editingTextValue.slice(sel.start, sel.end).trim();
-      if (looksLikeUrl(picked)) url = normalizeUrl(picked);
-    }
-    if (!url) {
+  // Fix 5 — the highlight is an inline <mark> INSIDE the paragraph text, so
+  // it wraps across lines, moves on Enter, and deletes cleanly with Backspace.
+  const applyMarkToSelection = useCallback((color: string) => {
+    const id = focusedBlockRef.current;
+    const el = id ? blockElsRef.current.get(id) : null;
+    if (!el || !id) return;
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return;
+    const range = sel.getRangeAt(0);
+    if (!el.contains(range.commonAncestorContainer)) return;
+    const markOf = (n: Node | null): HTMLElement | null => {
+      const base = n && n.nodeType === Node.TEXT_NODE ? n.parentElement : (n as HTMLElement | null);
+      return base && base !== el ? (base.closest('mark') as HTMLElement | null) : null;
+    };
+    const mStart = markOf(range.startContainer);
+    const mEnd = markOf(range.endContainer);
+    if (mStart && mStart === mEnd && cssColorToHex(mStart.style.backgroundColor, '') === color) {
+      // Toggle off: unwrap the existing mark.
+      const parent = mStart.parentNode;
+      if (parent) {
+        while (mStart.firstChild) parent.insertBefore(mStart.firstChild, mStart);
+        parent.removeChild(mStart);
+        el.normalize();
+      }
+    } else {
+      const frag = range.extractContents();
+      const mark = document.createElement('mark');
+      mark.style.backgroundColor = color;
+      mark.style.color = 'inherit';
+      mark.appendChild(frag);
+      range.insertNode(mark);
+      el.normalize();
       try {
-        const clip = await navigator.clipboard?.readText?.();
-        if (clip && looksLikeUrl(clip)) url = normalizeUrl(clip);
-      } catch { /* clipboard blocked → fall through to the prompt */ }
+        const after = document.createRange();
+        after.setStartAfter(mark);
+        after.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(after);
+      } catch { /* ignore */ }
     }
+    if (el.textContent && el.textContent.trim()) everTextRef.current.add(id);
+    liveHtmlRef.current.set(id, el.innerHTML);
+    scheduleFlush(60);
+  }, [scheduleFlush]);
+
+  const toggleBullets = useCallback(() => {
+    const id = focusedBlockRef.current;
+    const el = id ? blockElsRef.current.get(id) : null;
+    if (!id || !el) return;
+    const text = segmentsToPlainText(collectBlockSegments(el));
+    const html = plainTextToHtml(toggleBulletLines(text));
+    el.innerHTML = html;
+    if (el.textContent && el.textContent.trim()) everTextRef.current.add(id);
+    liveHtmlRef.current.set(id, html);
+    flushBlocks();
+  }, [flushBlocks]);
+
+  const applyLinkToBlock = useCallback(async () => {
+    const id = focusedBlockRef.current;
+    const b = id ? findBlockById(id) : null;
+    if (!b || !id) return;
+    // Toggle: clicking Link on already-linked text removes the link.
+    if (b.link) { setBlockProps(id, { link: undefined }); return; }
+    let url: string | null = null;
+    try {
+      const clip = await navigator.clipboard?.readText?.();
+      if (clip && looksLikeUrl(clip)) url = normalizeUrl(clip);
+    } catch { /* clipboard blocked → fall through to the prompt */ }
     if (!url) {
       const answer = window.prompt('Paste the link for this text (e.g. https://example.com):', 'https://');
       if (answer === null) return; // cancelled
       url = normalizeUrl(answer);
     }
     if (!url) return;
-    setLinkOnTargets(url);
-  }, [editingTextId, editingTextValue, currentPage, selectedIds, setLinkOnTargets]);
+    setBlockProps(id, { link: url });
+  }, [findBlockById, setBlockProps]);
 
-  // ─── Restyle helpers ───
-  const restyleSelected = useCallback((patch: Partial<EditObj>) => {
+  // ─── Restyle helpers (focused block first, then selected objects) ───
+  const restyleSelected = useCallback((patch: Partial<EditObj> & Partial<NotepadBlock>) => {
     // Mirror the change into the matching defaults for the next object
     const { color, strokeW, opacity, fontId, size, bold, italic, underline, align } = patch;
     if (color != null) setStyle((s) => ({ ...s, color }));
@@ -1524,22 +1574,38 @@ export default function PdfEditClient() {
         ...(align != null ? { align } : {}),
       }));
     }
+    // A focused notepad block wins (Word behavior: the paragraph being edited
+    // is restyled instantly).
+    const bid = focusedBlockRef.current;
+    if (bid) {
+      const b = findBlockById(bid);
+      if (b) {
+        const bp: Partial<NotepadBlock> = {};
+        if (color != null) bp.color = color;
+        if (fontId != null) bp.fontId = fontId;
+        if (size != null) bp.fontSize = size;
+        if (bold != null) bp.bold = bold;
+        if (italic != null) bp.italic = italic;
+        if (underline != null) bp.underline = underline;
+        if (align != null) bp.align = align;
+        setBlockProps(bid, bp);
+        return;
+      }
+    }
     if (selectedIds.length === 0) return;
     // Apply the patch to EVERY selected object so a multi-selected set of
-    // text boxes or shapes can be restyled in one click — instantly.
+    // shapes can be restyled in one click — instantly.
     updateObjects((prev) => ({
       ...prev,
       [currentPage]: (prev[currentPage] ?? []).map((o) => (selectedIds.includes(o.id) ? { ...o, ...patch } : o)),
     }), false);
-    pushHistory(objectsRef.current);
-  }, [selectedIds, currentPage, updateObjects, pushHistory]);
+    pushHistory();
+  }, [selectedIds, currentPage, updateObjects, pushHistory, findBlockById, setBlockProps]);
 
   const duplicateSelection = useCallback(() => {
     const objs = objectsRef.current[currentPage] ?? [];
     const sel = objs.filter((o) => selectedIds.includes(o.id));
     if (sel.length === 0) return;
-    // A duplicated replace-pair keeps its whiteout↔text pairing; every
-    // duplicated group stays grouped under its own new id.
     const idMap = new Map<string, string>();
     for (const o of sel) idMap.set(o.id, makeObjId());
     const gidMap = new Map<string, string>();
@@ -1547,7 +1613,6 @@ export default function PdfEditClient() {
     const copies: EditObj[] = sel.map((o) => ({
       ...o,
       id: idMap.get(o.id) ?? makeObjId(),
-      pairId: o.pairId && idMap.has(o.pairId) ? (idMap.get(o.pairId) as string) : undefined,
       groupId: o.groupId ? gidMap.get(o.groupId) : undefined,
       x: o.x + 0.02, y: o.y + 0.02,
       x2: o.x2 != null ? o.x2 + 0.02 : undefined,
@@ -1579,13 +1644,7 @@ export default function PdfEditClient() {
 
   const deleteSelection = useCallback(() => {
     if (selectedIds.length === 0) return;
-    // If deleting one half of a replace-edit pair, remove both halves.
     const doomed = new Set<string>(selectedIds);
-    for (const arr of Object.values(objectsRef.current)) {
-      for (const o of arr) {
-        if (doomed.has(o.id) && o.pairId) doomed.add(o.pairId);
-      }
-    }
     updateObjects((prev) => {
       const next: Record<number, EditObj[]> = {};
       for (const [k, arr] of Object.entries(prev)) {
@@ -1596,7 +1655,7 @@ export default function PdfEditClient() {
     setSelectedIds([]);
   }, [selectedIds, updateObjects]);
 
-  // ─── Keyboard: undo/redo/delete/nudge ───
+  // ─── Keyboard: undo/redo/delete/nudge (objects; blocks handle their own keys) ───
   const nudgeSelection = useCallback((dxPt: number, dyPt: number) => {
     if (selectedIds.length === 0) return;
     const { w, h } = baseWHRef.current;
@@ -1633,7 +1692,6 @@ export default function PdfEditClient() {
         e.preventDefault(); nudgeSelection(0, 1);
       } else if (e.key === 'Escape') {
         setSelectedIds([]);
-        setEditingTextId(null);
       }
     };
     window.addEventListener('keydown', handler);
@@ -1643,9 +1701,13 @@ export default function PdfEditClient() {
   // ─── Save via pdf-lib ───
   const handleSave = useCallback(async () => {
     if (!pdfFile || !numPages) return;
-    const totalObjects = Object.values(objectsRef.current).reduce((m, arr) => m + arr.length, 0);
-    if (totalObjects === 0) {
-      setError('Add something first: pick a tool and click or drag on the page.');
+    flushBlocks();
+    const allBlocks = blocksRef.current;
+    const allObjects = objectsRef.current;
+    const blockCount = Object.values(allBlocks).reduce((m, arr) => m + arr.length, 0);
+    const objectCount = Object.values(allObjects).reduce((m, arr) => m + arr.length, 0);
+    if (blockCount === 0 && objectCount === 0) {
+      setError('Add something first: click a paragraph to edit it, or pick a tool and drag on the page.');
       return;
     }
     setError(null);
@@ -1673,14 +1735,14 @@ export default function PdfEditClient() {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const fontCache = new Map<string, any>();
       const warnings: string[] = [];
-      const getFont = async (o: EditObj) => {
-        const fd = getFontById(o.fontId ?? 'helvetica');
-        const bold = !!(fd.supportsBold && o.bold);
-        const italic = !!(fd.supportsItalic && o.italic);
-        const key = `${fd.id}|${bold ? 1 : 0}|${italic ? 1 : 0}`;
+      const getFontFor = async (fontId: string, bold: boolean, italic: boolean) => {
+        const fd = getFontById(fontId);
+        const b = !!(fd.supportsBold && bold);
+        const i = !!(fd.supportsItalic && italic);
+        const key = `${fd.id}|${b ? 1 : 0}|${i ? 1 : 0}`;
         let f = fontCache.get(key);
         if (f) return f;
-        const stdEnum = getStandardFontEnum(fd, bold, italic);
+        const stdEnum = getStandardFontEnum(fd, b, i);
         if (stdEnum) {
           f = await doc.embedFont(StandardFonts[stdEnum]);
         } else if (fd.source === 'custom' && fd.ttfFile) {
@@ -1725,11 +1787,133 @@ export default function PdfEditClient() {
         } catch { /* ignore annotation failures */ }
       };
 
+      const drawBlockText = async (
+        page: (typeof pages)[number],
+        b: NotepadBlock,
+        pageWpt: number,
+        pageHpt: number,
+      ) => {
+        const html = liveHtmlRef.current.get(b.id) ?? b.html;
+        const root = document.createElement('div');
+        root.innerHTML = html;
+        const segs: BlockSeg[] = collectBlockSegments(root);
+        // Drop trailing blank lines — they are never meaningful content.
+        while (segs.length > 0) {
+          const last = segs[segs.length - 1];
+          const trimmed = last.text.replace(/\n+$/, '');
+          if (trimmed === '') segs.pop();
+          else { last.text = trimmed; break; }
+        }
+        if (!segs.some((s) => s.text.trim())) return;
+        const fd = getFontById(b.fontId);
+        const size = b.fontSize;
+        // Pre-embed every font variant this block needs so measuring is sync.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const fontMap = new Map<string, any>();
+        const fontKey = (bold: boolean, italic: boolean) => `${bold ? 1 : 0}|${italic ? 1 : 0}`;
+        const needed = new Set<string>();
+        for (const s of segs) needed.add(fontKey(!!s.bold, !!s.italic));
+        for (const k of needed) {
+          const [bv, iv] = k.split('|').map((x) => x === '1');
+          fontMap.set(k, await getFontFor(b.fontId, bv, iv));
+        }
+        // Pre-embed the Helvetica fallback so per-run failures never need an
+        // await inside the (synchronous) line loop.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        let helvFallback: any = null;
+        try { helvFallback = await getFontFor('helvetica', false, false); } catch { /* ignore */ }
+        const measure = (text: string, st: { bold?: boolean; italic?: boolean }): number => {
+          const f = fontMap.get(fontKey(!!st.bold, !!st.italic));
+          const t = fd.source === 'standard' ? sanitizeWinAnsi(text) : text;
+          if (!f) return t.length * size * 0.5;
+          try { return f.widthOfTextAtSize(t, size); } catch { return t.length * size * 0.5; }
+        };
+        const linesW = wrapSegmentsToVisualLines(segs, b.width, measure);
+        const lh = size * b.lineFactor;
+        const baselineOffset = ((b.lineFactor - 1) / 2 + 0.8) * size;
+        const col = hexToRgb(b.color);
+        const textCol = rgb(col.r / 255, col.g / 255, col.b / 255);
+        linesW.forEach((line, li) => {
+          let x = b.align === 'left' ? b.x : b.align === 'center' ? b.x + (b.width - line.width) / 2 : b.x + b.width - line.width;
+          const lineX0 = x;
+          const baselineY = pageHpt - (b.y + li * lh + baselineOffset);
+          for (const run of line.runs) {
+            if (run.style.mark) {
+              const mc = hexToRgb(run.style.mark);
+              page.drawRectangle({
+                x,
+                y: baselineY - size * 0.22,
+                width: Math.max(0.5, run.width),
+                height: size * 1.06,
+                color: rgb(mc.r / 255, mc.g / 255, mc.b / 255),
+                opacity: 1,
+              });
+            }
+            const f = fontMap.get(fontKey(!!run.style.bold, !!run.style.italic));
+            const text = fd.source === 'standard' ? sanitizeWinAnsi(run.text) : run.text;
+            if (text) {
+              try {
+                page.drawText(text, { x, y: baselineY, size, font: f, color: textCol });
+              } catch {
+                // Custom font failed on these characters — fall back silently.
+                if (helvFallback) {
+                  try {
+                    page.drawText(sanitizeWinAnsi(text), { x, y: baselineY, size, font: helvFallback, color: textCol });
+                    if (!warnings.length) warnings.push('Some characters were saved with Helvetica because the chosen font could not render them.');
+                  } catch { /* give up on this run */ }
+                }
+              }
+            }
+            if (run.underline) {
+              page.drawRectangle({
+                x,
+                y: baselineY - size * 0.18,
+                width: Math.max(0.5, run.width),
+                height: Math.max(0.5, size * 0.055),
+                color: textCol,
+                opacity: 1,
+              });
+            }
+            x += run.width;
+          }
+          if (b.link && line.width > 0) {
+            addLinkAnnot(page, [lineX0, baselineY - size * 0.25, lineX0 + line.width, baselineY + size * 0.85], b.link);
+          }
+        });
+        if (fd.source === 'standard') {
+          const all = segs.map((s) => s.text).join('');
+          if (sanitizeWinAnsi(all) !== all && !warnings.some((w) => w.startsWith('Some characters'))) {
+            warnings.push('Some characters were saved with Helvetica because the chosen font could not render them.');
+          }
+        }
+      };
+
       for (let p = 1; p <= pages.length; p++) {
-        const objs = objectsRef.current[p];
-        if (!objs || objs.length === 0) continue;
+        const blocks = allBlocks[p] ?? [];
+        const objs = allObjects[p] ?? [];
+        if (blocks.length === 0 && objs.length === 0) continue;
         const page = pages[p - 1];
         const { width, height } = page.getSize();
+        // 1) Covers: hide the original glyphs the blocks replaced.
+        for (const b of blocks) {
+          for (const c of b.covers) {
+            const cc = hexToRgb(c.color);
+            page.drawRectangle({
+              x: c.x,
+              y: height - c.y - c.h,
+              width: Math.max(0.5, c.w),
+              height: Math.max(0.5, c.h),
+              color: rgb(cc.r / 255, cc.g / 255, cc.b / 255),
+              opacity: 1,
+            });
+          }
+        }
+        // 2) Block text: paragraphs, inline highlights, links.
+        for (const b of blocks) {
+          try { await drawBlockText(page, b, width, height); } catch { /* never fail the save on one block */ }
+        }
+        // 3) Objects (images, shapes, highlight/whiteout boxes) — drawn last,
+        //    so a whiteout box over a paragraph covers it, like on screen.
         for (const o of objs) {
           const x = o.x * width;
           const yTop = o.y * height;
@@ -1738,58 +1922,6 @@ export default function PdfEditClient() {
           const c = hexToRgb(o.color);
           const col = rgb(c.r / 255, c.g / 255, c.b / 255);
           switch (o.type) {
-            case 'text': {
-              const raw = (o.text ?? '');
-              if (!raw.trim()) break;
-              try {
-                const font = await getFont(o);
-                const fd = getFontById(o.fontId ?? 'helvetica');
-                const isStandard = fd.source === 'standard';
-                const size = o.size ?? 14;
-                const lh = size * 1.25;
-                const rawLines = raw.split('\n');
-                const lines = isStandard ? rawLines.map((l) => sanitizeWinAnsi(l)) : rawLines;
-                const widths = lines.map((l) => {
-                  try { return font.widthOfTextAtSize(l, size); } catch { return l.length * size * 0.5; }
-                });
-                const maxW = Math.max(...widths, 1);
-                const align = o.align ?? 'left';
-                lines.forEach((line, i) => {
-                  let lx = x;
-                  if (align === 'center') lx = x + (maxW - widths[i]) / 2;
-                  else if (align === 'right') lx = x + maxW - widths[i];
-                  const baselineY = height - yTop - size * 0.925 - i * lh;
-                  page.drawText(line, { x: lx, y: baselineY, size, font, color: col });
-                  if ((o.underline || o.link) && line.trim()) {
-                    const th = Math.max(0.5, size * 0.055);
-                    page.drawRectangle({
-                      x: lx,
-                      y: baselineY - size * 0.18,
-                      width: widths[i],
-                      height: th,
-                      color: col,
-                      opacity: 1,
-                    });
-                  }
-                  if (o.link && line.trim()) {
-                    addLinkAnnot(page, [lx, baselineY - size * 0.25, lx + widths[i], baselineY + size * 0.85], o.link);
-                  }
-                });
-              } catch {
-                // Custom font failed to encode this text — retry with Helvetica.
-                try {
-                  const font = await doc.embedFont(StandardFonts.Helvetica);
-                  const size = o.size ?? 14;
-                  const lh = size * 1.25;
-                  const lines = raw.split('\n').map((l) => sanitizeWinAnsi(l));
-                  lines.forEach((line, i) => {
-                    page.drawText(line, { x, y: height - yTop - size * 0.925 - i * lh, size, font, color: col });
-                  });
-                  warnings.push('Some text was saved with Helvetica because the chosen font could not render those characters.');
-                } catch { /* give up on this object silently */ }
-              }
-              break;
-            }
             case 'image': {
               if (!o.imageSrc) break;
               try {
@@ -1833,33 +1965,18 @@ export default function PdfEditClient() {
               break;
             }
             case 'whiteout': {
-              // Expand the cover to fully hide the original line even after
-              // the replacement grew, and paint it with the SAMPLED page
-              // background color (no bright patch on colored pages).
-              let wx = x, wy = yTop, ww = w, wh = hgt;
-              if (o.pairId) {
-                const pair = objs.find((p) => p.id === o.pairId && p.type === 'text');
-                if (pair) {
-                  try {
-                    const font = await getFont(pair);
-                    const r = whiteoutEffectiveRectPt(o, pair, width, height, (line, po) => {
-                      try { return font.widthOfTextAtSize(line, po.size ?? 14); } catch { return line.length * (po.size ?? 14) * 0.55; }
-                    });
-                    wx = r.x; wy = r.y; ww = r.w; wh = r.h;
-                  } catch { /* keep the stored cover rect */ }
-                }
-              }
-              const cc = hexToRgb(o.coverColor ?? '#ffffff');
               page.drawRectangle({
-                x: wx,
-                y: height - wy - wh,
-                width: Math.max(0.5, ww),
-                height: Math.max(0.5, wh),
-                color: rgb(cc.r / 255, cc.g / 255, cc.b / 255),
+                x,
+                y: height - yTop - hgt,
+                width: Math.max(0.5, w),
+                height: Math.max(0.5, hgt),
+                color: rgb(hexToRgb(o.color ?? '#ffffff').r / 255, hexToRgb(o.color ?? '#ffffff').g / 255, hexToRgb(o.color ?? '#ffffff').b / 255),
                 opacity: 1,
               });
               break;
             }
+            default:
+              break;
           }
         }
       }
@@ -1873,13 +1990,13 @@ export default function PdfEditClient() {
       setResultSize(blob.size);
       setProgress(100);
       setProgressLabel('Done!');
-      setSaveWarnings(warnings.length ? `${warnings[0]} (${new Set(warnings).size} item${new Set(warnings).size === 1 ? '' : 's'} affected.)` : null);
+      setSaveWarnings(warnings.length ? warnings[0] : null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong while saving. Please try again.');
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, numPages]);
+  }, [pdfFile, numPages, flushBlocks]);
 
   const handleDownload = useCallback(() => {
     if (!resultBlobUrl || !pdfFile) return;
@@ -1905,15 +2022,23 @@ export default function PdfEditClient() {
     setSaveWarnings(null);
     setObjectsByPage({});
     objectsRef.current = {};
+    blocksRef.current = {};
+    setBlocksByPage({});
+    for (const [, ro] of blockRoRef.current) ro.disconnect();
+    blockRoRef.current.clear();
+    blockElsRef.current.clear();
+    liveHtmlRef.current.clear();
+    blockRtRef.current.clear();
+    everTextRef.current.clear();
+    builtPagesRef.current.clear();
     setSelectedIds([]);
+    setFocusedBlockId(null);
+    focusedBlockRef.current = null;
     setActiveTool('select');
     setDraftSynced(null);
     setMarqueeSynced(null);
-    setEditingTextId(null);
-    setHoverItem(null);
     pageWHCacheRef.current = new Map();
     textItemsCacheRef.current = new Map();
-    textLinesCacheRef.current = new Map();
     historyRef.current = { stack: [], index: -1 };
     setHistoryMeta({ canUndo: false, canRedo: false });
   }, [setDraftSynced, setMarqueeSynced]);
@@ -1923,53 +2048,15 @@ export default function PdfEditClient() {
     : null;
   const pageObjs = objectsByPage[currentPage] ?? [];
   const selectedObjs = selectedIds.length ? pageObjs.filter((o) => selectedIds.includes(o.id)) : [];
+  const pageBlocks = blocksByPage[currentPage] ?? [];
   const totalObjects = Object.values(objectsByPage).reduce((m, arr) => m + arr.length, 0);
+  const totalBlocks = Object.values(blocksByPage).reduce((m, arr) => m + arr.length, 0);
   const { w: BASE_W, h: BASE_H } = baseWHRef.current;
 
   // ─── SVG preview rendering for one object ───
-  const renderObjSvg = useCallback((o: EditObj, isDraft: boolean) => {
+  const renderObjSvg = useCallback((o: EditObj, _isDraft: boolean) => {
     const common = { stroke: o.color, strokeWidth: o.strokeW ?? 2, fill: 'none' as const };
     switch (o.type) {
-      case 'text': {
-        const lines = (o.text ?? '').split('\n');
-        const size = o.size ?? 14;
-        const lh = size * 1.25;
-        const fd = getFontById(o.fontId ?? 'helvetica');
-        const weight = fd.supportsBold && o.bold ? 700 : 400;
-        const ital = fd.supportsItalic && o.italic ? 'italic' : 'normal';
-        const widths = lines.map((l) => measureLinePt(l, o));
-        const maxW = Math.max(...widths, 4);
-        const anchorX = o.x * BASE_W;
-        const align = o.align ?? 'left';
-        const tx = align === 'center' ? anchorX + maxW / 2 : align === 'right' ? anchorX + maxW : anchorX;
-        const anchor = align === 'center' ? 'middle' : align === 'right' ? 'end' : 'start';
-        const baseY0 = o.y * BASE_H + size * 0.925;
-        return (
-          <g key={o.id} opacity={isDraft ? 0.8 : 1}>
-            {o.underline && lines.map((l, i) => {
-              if (!l.trim()) return null; // no underline on blank lines
-              const wl = widths[i];
-              const lx0 = align === 'center' ? tx - wl / 2 : align === 'right' ? tx - wl : tx;
-              const uy = baseY0 + i * lh + size * 0.18;
-              return <line key={`u${i}`} x1={lx0} y1={uy} x2={lx0 + wl} y2={uy} stroke={o.color} strokeWidth={Math.max(0.6, size * 0.055)} />;
-            })}
-            <text
-              x={tx}
-              y={baseY0}
-              textAnchor={anchor}
-              fontSize={size}
-              fill={o.color}
-              fontFamily={fd.cssFamily}
-              fontWeight={weight}
-              fontStyle={ital}
-            >
-              {lines.map((line, i) => (
-                <tspan key={i} x={tx} y={baseY0 + i * lh}>{line || ' '}</tspan>
-              ))}
-            </text>
-          </g>
-        );
-      }
       case 'image':
         return null; // images render as absolutely-positioned <img> below
       case 'rect':
@@ -1984,30 +2071,14 @@ export default function PdfEditClient() {
       }
       case 'highlight':
         return <rect key={o.id} x={o.x * BASE_W} y={o.y * BASE_H} width={Math.max(0.5, (o.w ?? 0) * BASE_W)} height={Math.max(0.5, (o.h ?? 0) * BASE_H)} fill={o.color} fillOpacity={o.opacity ?? 0.35} stroke="none" />;
-      case 'whiteout': {
-        const pair = o.pairId
-          ? (objectsRef.current[o.page] ?? []).find((p) => p.id === o.pairId && p.type === 'text')
-          : undefined;
-        const live = pair && pair.id === editingTextId ? editingTextValue : undefined;
-        const r = whiteoutEffectiveRectPt(o, pair, BASE_W, BASE_H, (l, po) => measureLinePt(l, po), live);
-        return (
-          <rect
-            key={o.id}
-            x={r.x}
-            y={r.y}
-            width={Math.max(0.5, r.w)}
-            height={Math.max(0.5, r.h)}
-            fill={o.coverColor ?? '#ffffff'}
-            stroke="none"
-          />
-        );
-      }
+      case 'whiteout':
+        return <rect key={o.id} x={o.x * BASE_W} y={o.y * BASE_H} width={Math.max(0.5, (o.w ?? 0) * BASE_W)} height={Math.max(0.5, (o.h ?? 0) * BASE_H)} fill={o.color ?? '#ffffff'} stroke="none" />;
       default:
         return null;
     }
-  }, [BASE_W, BASE_H, measureLinePt, editingTextId, editingTextValue]);
+  }, [BASE_W, BASE_H]);
 
-  const selectedBox = selected ? (selected.type === 'text' ? textObjBox(selected) : { w: (selected.w ?? 0) * BASE_W, h: (selected.h ?? 0) * BASE_H }) : null;
+  const selectedBox = selected ? { w: (selected.w ?? 0) * BASE_W, h: (selected.h ?? 0) * BASE_H } : null;
 
   // Union bounding box of everything selected (pt space) — floating toolbar anchor.
   const selUnion = (() => {
@@ -2025,7 +2096,6 @@ export default function PdfEditClient() {
   // ─── Context flags ───
   const shapeContext = (['rect', 'ellipse', 'line', 'ink'].includes(activeTool)) || (selected ? ['rect', 'ellipse', 'line', 'ink'].includes(selected.type) : false);
   const highlightContext = activeTool === 'highlight' || selected?.type === 'highlight';
-  const activeFontDef = getFontById(selected?.type === 'text' ? (selected.fontId ?? 'helvetica') : textStyle.fontId);
   const allGrouped = selectedObjs.length > 0 && selectedObjs.every((o) => o.groupId) && new Set(selectedObjs.map((o) => o.groupId)).size === 1;
 
   const SectionLabel = ({ children }: { children: React.ReactNode }) => (
@@ -2044,33 +2114,65 @@ export default function PdfEditClient() {
     (activeState
       ? 'bg-primary/15 text-primary'
       : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground');
+  // Keep the block focused + its DOM selection alive when a ribbon button is
+  // tapped (Word behavior) — formatting must apply to the selected words.
+  const keepFocus = (e: React.MouseEvent) => e.preventDefault();
 
-  // Values shown in the formatting ribbon: selected text object wins, else defaults
-  const fmtFontId = selected?.type === 'text' ? (selected.fontId ?? 'helvetica') : textStyle.fontId;
-  const fmtSize = selected?.type === 'text' ? Math.round(selected.size ?? 14) : textStyle.size;
-  const fmtBold = selected?.type === 'text' ? !!selected.bold : textStyle.bold;
-  const fmtItalic = selected?.type === 'text' ? !!selected.italic : textStyle.italic;
-  const fmtUnderline = selected?.type === 'text' ? !!selected.underline : textStyle.underline;
-  const fmtAlign = selected?.type === 'text' ? (selected.align ?? 'left') : textStyle.align;
-  const fmtColor = selected?.type === 'text' ? selected.color : textStyle.color;
+  // Values shown in the formatting ribbon: focused block wins, else defaults
+  const focusedBlock = focusedBlockId ? (blocksByPage[currentPage] ?? []).find((b) => b.id === focusedBlockId) ?? null : null;
+  const fmtFontId = focusedBlock ? focusedBlock.fontId : textStyle.fontId;
+  const fmtSize = focusedBlock ? Math.round(focusedBlock.fontSize) : textStyle.size;
+  const fmtBold = focusedBlock ? focusedBlock.bold : textStyle.bold;
+  const fmtItalic = focusedBlock ? focusedBlock.italic : textStyle.italic;
+  const fmtUnderline = focusedBlock ? focusedBlock.underline : textStyle.underline;
+  const fmtAlign = focusedBlock ? focusedBlock.align : textStyle.align;
+  const fmtColor = focusedBlock ? focusedBlock.color : textStyle.color;
+  const activeFontDef = getFontById(fmtFontId);
   const stylePresetId = matchStylePreset(fmtSize, fmtBold);
-  const bulletsActive = editingTextId
-    ? editingTextValue.split('\n').some((l) => BULLET_RE.test(l))
-    : selectedObjs.some((o) => o.type === 'text' && (o.text ?? '').split('\n').some((l) => BULLET_RE.test(l)));
-  const linkActive = editingTextId
-    ? !!(objectsByPage[currentPage] ?? []).find((o) => o.id === editingTextId)?.link
-    : selectedObjs.some((o) => o.type === 'text' && !!o.link);
-  const hasTextTarget = !!editingTextId || selectedObjs.some((o) => o.type === 'text');
+  const hasTextTarget = !!focusedBlock;
+  const bulletsActive = focusedBlock
+    ? (() => {
+        const el = blockElsRef.current.get(focusedBlock.id);
+        const txt = el ? (el.textContent ?? '') : segmentsToPlainText(collectBlockSegmentsFromHtml(focusedBlock.html));
+        return txt.includes('\u2022');
+      })()
+    : false;
+  const linkActive = !!focusedBlock?.link;
 
   return (
     <ContentPageShell>
       <style dangerouslySetInnerHTML={{ __html: FONT_FACE_CSS }} />
+      <style>{`
+        .notepad-block {
+          position: absolute;
+          margin: 0;
+          padding: 0;
+          border: none;
+          outline: none;
+          background: transparent;
+          white-space: pre-wrap;
+          word-break: break-word;
+          overflow-wrap: break-word;
+          cursor: text;
+          z-index: 5;
+          touch-action: auto;
+          caret-color: #2563eb;
+          -webkit-user-modify: read-write;
+          min-height: 1em;
+        }
+        .notepad-block:hover { background: rgba(37, 99, 235, 0.04); }
+        .notepad-block:focus { background: transparent; }
+        .notepad-block mark { color: inherit; padding: 0 1px; border-radius: 1px; background-color: #fde047; }
+        .notepad-block b, .notepad-block strong { font-weight: 700; }
+        .notepad-block::selection { background: rgba(37, 99, 235, 0.22); }
+        .pdf-obj-svg { pointer-events: none; }
+      `}</style>
       <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {!pdfFile && (
           <PdfToolHero
             icon={<Pencil className="h-5 w-5 sm:h-6 sm:w-6" />}
             title="PDF Edit"
-            tagline="A Word-style PDF editor in your browser — click any text to edit or remove it, type new text with 16 fonts, bold, italic, underline and alignment, drop in images, highlight, draw, and whiteout anything. Move, resize, undo, redo, and save. 100% browser-based — your PDF never leaves your device."
+            tagline="A Notepad-grade PDF editor in your browser — click any paragraph and type, backspace, Enter, select and highlight like in Word. Bullet lists, titles, links, 16 fonts, images, shapes, full undo. 100% browser-based — your PDF never leaves your device."
           />
         )}
 
@@ -2105,12 +2207,13 @@ export default function PdfEditClient() {
                         <div className="flex-1 min-w-0">
                           <div className="text-xs sm:text-sm font-bold text-foreground">Your edited PDF is ready!</div>
                           <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5">
-                            {totalObjects} edit{totalObjects === 1 ? '' : 's'} applied · {formatBytes(resultSize)}
+                            {totalBlocks + totalObjects} edit{totalBlocks + totalObjects === 1 ? '' : 's'} applied · {formatBytes(resultSize)}
                           </div>
                         </div>
                         <Button
                           onClick={handleDownload}
                           className="rounded-full px-6 py-2.5 h-auto bg-primary hover:bg-primary/90 text-primary-foreground"
+                          aria-label="Download the edited PDF"
                         >
                           <Download className="h-4 w-4" /> Download
                         </Button>
@@ -2210,32 +2313,17 @@ export default function PdfEditClient() {
                       </button>
                     }
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
-                    /* ── LEFT: Word/PowerPoint-style ribbon toolbar on top,
-                       the page canvas below it, and the scrollable page
-                       thumbnail rail on the right (multi-page PDFs only).
-                       Click text = edit · click object = move · drag empty =
-                       marquee multi-select · double-click empty = new text. ── */
+                    /* ── LEFT: Word/Notepad-style ribbon toolbar on top, the page
+                       canvas below it, and the scrollable page thumbnail rail on
+                       the right (multi-page PDFs only). Click text = place the
+                       cursor · click object = move · drag empty = marquee. ── */
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0">
                         {/* ── RIBBON: tools + live formatting (Word Home-tab style) ── */}
                         <div
                           role="toolbar"
                           aria-label="Editor tools and formatting"
-                          data-ribbon="1"
                           className="shrink-0 flex items-center gap-1.5 border-b border-border/60 bg-background/95 dark:bg-card/95 backdrop-blur px-2 py-1.5 overflow-x-auto custom-scrollbar"
-                          onMouseDown={(ev) => {
-                            // Word behavior: tapping a formatting control while the
-                            // inline editor is open must NOT steal focus — otherwise
-                            // the blur commits the edit and the editor closes after
-                            // every Bold/Italic/Highlight tap. Tool buttons are
-                            // excluded: they legitimately close the editor. Native
-                            // form controls (select/input/label) must still receive
-                            // the event so dropdowns open — the editor survives via
-                            // the relatedTarget-aware blur handler instead.
-                            const t = ev.target as HTMLElement;
-                            const native = t.tagName === 'SELECT' || t.tagName === 'INPUT' || t.tagName === 'LABEL';
-                            if (editingTextId && !native && !t.closest('button[aria-label*=" tool —"]')) ev.preventDefault();
-                          }}
                         >
                           {/* Tool cluster */}
                           <div className="flex items-center gap-0.5 shrink-0">
@@ -2243,7 +2331,7 @@ export default function PdfEditClient() {
                               <button
                                 key={t.id}
                                 type="button"
-                                onClick={() => { setActiveTool(t.id); if (t.id !== 'select') { setSelectedIds([]); setEditingTextId(null); } }}
+                                onClick={() => { setActiveTool(t.id); if (t.id !== 'select') { setSelectedIds([]); } }}
                                 aria-pressed={activeTool === t.id}
                                 title={t.hint}
                                 aria-label={`${t.label} tool — ${t.hint}`}
@@ -2255,7 +2343,7 @@ export default function PdfEditClient() {
                           </div>
                           <span className="mx-1 h-6 w-px bg-border shrink-0" aria-hidden="true" />
                           {/* Text formatting cluster (always visible — applies to the
-                              selected text box instantly, or sets defaults for new text) */}
+                              focused paragraph instantly, or sets defaults for new text) */}
                           <div className="flex items-center gap-1 shrink-0">
                             <select
                               value={fmtFontId}
@@ -2285,6 +2373,7 @@ export default function PdfEditClient() {
                             </select>
                             <button
                               type="button"
+                              onMouseDown={keepFocus}
                               onClick={() => restyleSelected({ size: Math.max(6, fmtSize - 1) })}
                               className={ribbonFmt(false)}
                               aria-label="Smaller text"
@@ -2307,6 +2396,7 @@ export default function PdfEditClient() {
                             />
                             <button
                               type="button"
+                              onMouseDown={keepFocus}
                               onClick={() => restyleSelected({ size: Math.min(96, fmtSize + 1) })}
                               className={ribbonFmt(false)}
                               aria-label="Bigger text"
@@ -2317,6 +2407,7 @@ export default function PdfEditClient() {
                             <span className="w-1" />
                             <button
                               type="button"
+                              onMouseDown={keepFocus}
                               onClick={() => restyleSelected({ bold: !fmtBold })}
                               disabled={!activeFontDef.supportsBold}
                               title={activeFontDef.supportsBold ? 'Bold' : `${activeFontDef.name} has no bold variant`}
@@ -2327,6 +2418,7 @@ export default function PdfEditClient() {
                             </button>
                             <button
                               type="button"
+                              onMouseDown={keepFocus}
                               onClick={() => restyleSelected({ italic: !fmtItalic })}
                               disabled={!activeFontDef.supportsItalic}
                               title={activeFontDef.supportsItalic ? 'Italic' : `${activeFontDef.name} has no italic variant`}
@@ -2337,6 +2429,7 @@ export default function PdfEditClient() {
                             </button>
                             <button
                               type="button"
+                              onMouseDown={keepFocus}
                               onClick={() => restyleSelected({ underline: !fmtUnderline })}
                               title="Underline"
                               aria-pressed={fmtUnderline}
@@ -2351,6 +2444,7 @@ export default function PdfEditClient() {
                                 <button
                                   key={a}
                                   type="button"
+                                  onMouseDown={keepFocus}
                                   onClick={() => restyleSelected({ align: a })}
                                   title={`Align ${a}`}
                                   aria-pressed={fmtAlign === a}
@@ -2377,6 +2471,7 @@ export default function PdfEditClient() {
                             </label>
                             <button
                               type="button"
+                              onMouseDown={keepFocus}
                               onClick={toggleBullets}
                               disabled={!hasTextTarget}
                               aria-pressed={bulletsActive}
@@ -2388,7 +2483,8 @@ export default function PdfEditClient() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => { void applyLinkToSelection(); }}
+                              onMouseDown={keepFocus}
+                              onClick={() => { void applyLinkToBlock(); }}
                               disabled={!hasTextTarget}
                               aria-pressed={linkActive}
                               title={linkActive ? 'Remove link' : 'Make this text a clickable link (paste the URL)'}
@@ -2398,10 +2494,10 @@ export default function PdfEditClient() {
                               <LinkIcon className="h-4 w-4" />
                             </button>
                           </div>
-                          {/* Shape / highlight context cluster — also shown while a
-                              text box is being edited so a SELECTED substring can be
-                              highlighted Word-style (select → tap a color) */}
-                          {(shapeContext || highlightContext || !!editingTextId) && (
+                          {/* Shape / highlight context cluster — marker colors also
+                              highlight a SELECTED substring inside a paragraph
+                              Word-style (select → tap a color) */}
+                          {(shapeContext || highlightContext || hasTextTarget) && (
                             <>
                               <span className="mx-1 h-6 w-px bg-border shrink-0" aria-hidden="true" />
                               <div className="flex items-center gap-1.5 shrink-0">
@@ -2421,15 +2517,16 @@ export default function PdfEditClient() {
                                     <span className="text-[10px] font-bold tabular-nums w-6 text-right text-muted-foreground">{selected?.strokeW ?? style.strokeW}</span>
                                   </div>
                                 )}
-                                {highlightContext || !!editingTextId ? (
+                                {highlightContext || hasTextTarget ? (
                                   <div className="flex items-center gap-1">
                                     {HIGHLIGHT_PRESETS.slice(0, 6).map((c) => (
                                       <button
                                         key={c}
                                         type="button"
+                                        onMouseDown={keepFocus}
                                         onClick={() => {
-                                          if (editingTextId && lastSelRef.current && lastSelRef.current.end > lastSelRef.current.start) {
-                                            addHighlightFromSelection(c);
+                                          if (hasTextTarget) {
+                                            applyMarkToSelection(c);
                                           } else {
                                             restyleSelected({ color: c });
                                           }
@@ -2437,10 +2534,10 @@ export default function PdfEditClient() {
                                         className={'h-6 w-6 sm:h-5 sm:w-5 rounded-full border-2 transition-transform hover:scale-110 shrink-0 ' + ((selected?.color ?? style.color) === c ? 'border-primary ring-2 ring-primary/30' : 'border-border')}
                                         style={{ backgroundColor: c }}
                                         aria-label={`Highlight color ${c}`}
-                                        title="Highlight selected text"
+                                        title="Highlight the selected text"
                                       />
                                     ))}
-                                    {!editingTextId && (
+                                    {!hasTextTarget && highlightContext && (
                                       <input
                                         type="range"
                                         min={10}
@@ -2501,12 +2598,13 @@ export default function PdfEditClient() {
                                 </div>
                               )}
                               <canvas ref={canvasRef} className="block bg-white" aria-label={`PDF page ${currentPage} preview`} />
-                              {/* Overlay: SVG in pt space + interaction layer */}
+                              {/* Overlay: notepad text blocks (bottom), object SVG +
+                                  interaction layer (top) */}
                               <div
                                 ref={overlayRef}
                                 className="absolute inset-0"
                                 style={{
-                                  cursor: editingTextId ? 'text' : activeTool === 'select' ? (hoverItem ? 'text' : 'default') : activeTool === 'image' ? 'copy' : 'crosshair',
+                                  cursor: activeTool === 'select' ? 'default' : activeTool === 'image' ? 'copy' : 'crosshair',
                                   touchAction: activeTool === 'ink' || activeTool === 'select' ? 'none' : 'auto',
                                 }}
                                 onPointerDown={onOverlayPointerDown}
@@ -2514,13 +2612,15 @@ export default function PdfEditClient() {
                                 onPointerUp={onOverlayPointerUp}
                                 onPointerCancel={onOverlayPointerUp}
                               >
+                                {/* Notepad blocks — imperative DOM (never React children) */}
+                                <div ref={blocksLayerRef} className="absolute inset-0" aria-label="Editable text layer" />
                                 <svg
-                                  className="absolute inset-0 w-full h-full"
+                                  className="absolute inset-0 w-full h-full pdf-obj-svg"
                                   viewBox={`0 0 ${BASE_W} ${BASE_H}`}
                                   preserveAspectRatio="none"
                                   aria-hidden="true"
                                 >
-                                  {pageObjs.filter((o) => o.type !== 'image' && o.id !== editingTextId).map((o) => renderObjSvg(o, false))}
+                                  {pageObjs.filter((o) => o.type !== 'image').map((o) => renderObjSvg(o, false))}
                                   {draft ? renderObjSvg(draft, true) : null}
                                   {/* marquee multi-select rect */}
                                   {marquee && (
@@ -2537,41 +2637,22 @@ export default function PdfEditClient() {
                                       strokeDasharray="4 3"
                                     />
                                   )}
-                                  {/* hover highlight over original text */}
-                                  {hoverItem && !draft && !marquee && !editingTextId && (
-                                    <rect
-                                      x={hoverItem.x * BASE_W}
-                                      y={hoverItem.y * BASE_H}
-                                      width={hoverItem.w * BASE_W}
-                                      height={hoverItem.h * BASE_H}
-                                      fill={activeTool === 'highlight' ? style.color : activeTool === 'whiteout' ? '#f43f5e' : '#7c3aed'}
-                                      fillOpacity={0.18}
-                                      stroke={activeTool === 'highlight' ? style.color : activeTool === 'whiteout' ? '#f43f5e' : '#7c3aed'}
-                                      strokeOpacity={0.7}
-                                      strokeWidth={1}
-                                      strokeDasharray="3 2"
-                                    />
-                                  )}
                                   {/* selection outlines (every selected object) */}
-                                  {selectedObjs.filter((o) => o.type !== 'image' && o.id !== editingTextId).map((o) => {
-                                    const b = o.type === 'text' ? textObjBox(o) : { w: (o.w ?? 0) * BASE_W, h: (o.h ?? 0) * BASE_H };
-                                    return (
-                                      <rect
-                                        key={`sel-${o.id}`}
-                                        x={o.x * BASE_W - 3}
-                                        y={o.y * BASE_H - 3}
-                                        width={Math.max(8, b.w) + 6}
-                                        height={Math.max(8, b.h) + 6}
-                                        fill="none"
-                                        stroke="#7c3aed"
-                                        strokeWidth={1.5}
-                                        strokeDasharray="4 3"
-                                      />
-                                    );
-                                  })}
-                                  {/* resize handle — single selection only (shapes + images;
-                                      text resizes via the font-size controls, like Word) */}
-                                  {selectedObjs.length === 1 && selected && selected.type !== 'line' && selected.type !== 'ink' && selected.type !== 'text' && selectedBox && (
+                                  {selectedObjs.filter((o) => o.type !== 'image').map((o) => (
+                                    <rect
+                                      key={`sel-${o.id}`}
+                                      x={o.x * BASE_W - 3}
+                                      y={o.y * BASE_H - 3}
+                                      width={Math.max(8, (o.w ?? 0) * BASE_W) + 6}
+                                      height={Math.max(8, (o.h ?? 0) * BASE_H) + 6}
+                                      fill="none"
+                                      stroke="#7c3aed"
+                                      strokeWidth={1.5}
+                                      strokeDasharray="4 3"
+                                    />
+                                  ))}
+                                  {/* resize handle — single selection only (shapes + images) */}
+                                  {selectedObjs.length === 1 && selected && selected.type !== 'line' && selected.type !== 'ink' && selectedBox && (
                                     <rect
                                       x={selected.x * BASE_W + Math.max(8, selectedBox.w) - 1}
                                       y={selected.y * BASE_H + Math.max(8, selectedBox.h) - 1}
@@ -2580,7 +2661,7 @@ export default function PdfEditClient() {
                                       fill="#7c3aed"
                                       stroke="#ffffff"
                                       strokeWidth={1.5}
-                                      style={{ cursor: 'nwse-resize' }}
+                                      style={{ cursor: 'nwse-resize', pointerEvents: 'auto' }}
                                       onPointerDown={(ev) => {
                                         ev.stopPropagation();
                                         try { (overlayRef.current as HTMLDivElement)?.setPointerCapture?.(ev.pointerId); } catch { /* ignore */ }
@@ -2601,7 +2682,7 @@ export default function PdfEditClient() {
                                     src={o.imageSrc}
                                     alt="Placed image"
                                     draggable={false}
-                                    className={'absolute pointer-events-none ' + (selectedIds.includes(o.id) ? 'outline outline-2 outline-dashed outline-[#7c3aed]' : '')}
+                                    className={'absolute pointer-events-none z-10 ' + (selectedIds.includes(o.id) ? 'outline outline-2 outline-dashed outline-[#7c3aed]' : '')}
                                     style={{
                                       left: `${o.x * 100}%`,
                                       top: `${o.y * 100}%`,
@@ -2611,7 +2692,7 @@ export default function PdfEditClient() {
                                   />
                                 ))}
                                 {/* PowerPoint-style floating toolbar above the selection */}
-                                {selUnion && !editingTextId && (() => {
+                                {selUnion && (() => {
                                   const cx = Math.min(0.9, Math.max(0.1, ((selUnion.x + selUnion.w / 2) / BASE_W) * 100));
                                   const above = selUnion.y / BASE_H > 0.12;
                                   const topPct = above
@@ -2629,16 +2710,6 @@ export default function PdfEditClient() {
                                       }}
                                       onPointerDown={(e) => e.stopPropagation()}
                                     >
-                                      {selected?.type === 'text' && (
-                                        <button
-                                          type="button"
-                                          onClick={() => startEditObj(selected)}
-                                          className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-bold text-primary hover:bg-primary/10 transition-colors"
-                                          title="Edit this text"
-                                        >
-                                          <TypeIcon className="h-3.5 w-3.5" /> Edit
-                                        </button>
-                                      )}
                                       {selectedObjs.length >= 2 && !allGrouped && (
                                         <button
                                           type="button"
@@ -2680,100 +2751,6 @@ export default function PdfEditClient() {
                                     </div>
                                   );
                                 })()}
-                                {/* Inline text editor — transparent, exactly sized.
-                                    Type/backspace/Enter work like Notepad; the box
-                                    auto-sizes to the content and the paired cover
-                                    grows with it (no background, no dual text). */}
-                                {editingTextId && (() => {
-                                  const te = (objectsByPage[currentPage] ?? []).find((o) => o.id === editingTextId);
-                                  if (!te) return null;
-                                  const fd = getFontById(te.fontId ?? 'helvetica');
-                                  const previewCss = getPreviewFontCss(fd, !!te.bold, !!te.italic);
-                                  const lines = editingTextValue.split('\n');
-                                  let maxWpx = 60;
-                                  for (const l of lines) maxWpx = Math.max(maxWpx, measureLinePt(l, te) * pxPerPt);
-                                  const size = te.size ?? 14;
-                                  const lh = size * 1.25;
-                                  const align = te.align ?? 'left';
-                                  const trackSel = (el: HTMLTextAreaElement) => {
-                                    if (!editingTextId) return;
-                                    lastSelRef.current = { id: editingTextId, start: el.selectionStart ?? 0, end: el.selectionEnd ?? 0 };
-                                  };
-                                  return (
-                                    <textarea
-                                      ref={textareaRef}
-                                      value={editingTextValue}
-                                      onChange={(ev) => setEditingTextValue(ev.target.value)}
-                                      onBlur={(ev) => {
-                                        const to = ev.relatedTarget as HTMLElement | null;
-                                        if (to && to.closest('[data-ribbon]')) {
-                                          // Focus moved into the formatting ribbon —
-                                          // keep the editor open and just sync the
-                                          // text so ribbon taps apply to it.
-                                          syncEditingValueRef.current();
-                                          return;
-                                        }
-                                        commitTextEdit();
-                                      }}
-                                      onSelect={(ev) => trackSel(ev.currentTarget)}
-                                      onKeyUp={(ev) => trackSel(ev.currentTarget)}
-                                      onMouseUp={(ev) => trackSel(ev.currentTarget)}
-                                      onKeyDown={(ev) => {
-                                        if (ev.key === 'Enter' && !ev.shiftKey && !ev.nativeEvent.isComposing) {
-                                          // Word/Notepad bullet lists: Enter continues
-                                          // the list; Enter on an empty bullet ends it.
-                                          const el = ev.currentTarget;
-                                          const pos = el.selectionStart ?? 0;
-                                          const end = el.selectionEnd ?? pos;
-                                          const lineStart = el.value.lastIndexOf('\n', Math.max(0, pos - 1)) + 1;
-                                          const line = el.value.slice(lineStart, Math.max(lineStart, pos));
-                                          const m = /^(\s*)•\s?(.*)$/.exec(line);
-                                          if (m) {
-                                            ev.preventDefault();
-                                            if (!m[2].trim()) {
-                                              const next = el.value.slice(0, lineStart) + m[1] + el.value.slice(end);
-                                              flushSync(() => setEditingTextValue(next));
-                                              focusTextareaNow(lineStart + m[1].length);
-                                              return;
-                                            }
-                                            const ins = `\n${m[1]}• `;
-                                            const next = el.value.slice(0, pos) + ins + el.value.slice(end);
-                                            flushSync(() => setEditingTextValue(next));
-                                            focusTextareaNow(pos + ins.length);
-                                            return;
-                                          }
-                                        }
-                                        if (ev.key === 'Escape') {
-                                          ev.preventDefault();
-                                          commitTextEdit();
-                                        }
-                                        ev.stopPropagation();
-                                      }}
-                                      className="absolute z-10 bg-transparent border-0 caret-current resize-none overflow-hidden outline-none focus:outline-none"
-                                      style={{
-                                        left: `${te.x * 100}%`,
-                                        top: `${te.y * 100}%`,
-                                        fontSize: `${size * pxPerPt}px`,
-                                        lineHeight: 1.25,
-                                        fontFamily: previewCss.fontFamily,
-                                        fontWeight: previewCss.fontWeight,
-                                        fontStyle: previewCss.fontStyle,
-                                        textDecoration: te.underline ? 'underline' : 'none',
-                                        textAlign: align,
-                                        color: te.color,
-                                        minWidth: '24px',
-                                        width: `${Math.ceil(maxWpx + 8)}px`,
-                                        height: `${Math.ceil(lines.length * lh * pxPerPt + 4)}px`,
-                                        padding: 0,
-                                        touchAction: 'auto',
-                                      }}
-                                      aria-label="Edit text content"
-                                      spellCheck={false}
-                                      autoCapitalize="off"
-                                      autoCorrect="off"
-                                    />
-                                  );
-                                })()}
                               </div>
                             </div>
                           </div>
@@ -2786,7 +2763,7 @@ export default function PdfEditClient() {
                             pdfDoc={pdfDocRef.current}
                             numPages={numPages ?? 0}
                             pageNum={currentPage}
-                            onSelect={(n) => { setCurrentPage(n); setSelectedIds([]); setEditingTextId(null); }}
+                            onSelect={(n) => { flushBlocks(); setCurrentPage(n); setSelectedIds([]); }}
                             ariaLabel="PDF pages"
                           />
                         </div>
@@ -2815,12 +2792,13 @@ export default function PdfEditClient() {
                           <PdfSettingsPageNav
                             page={currentPage}
                             numPages={numPages}
-                            onPageChange={(n) => { setCurrentPage(n); setSelectedIds([]); setEditingTextId(null); }}
+                            onPageChange={(n) => { flushBlocks(); setCurrentPage(n); setSelectedIds([]); }}
                           />
                         </div>
 
                         {/* Undo / Redo — shared control, same in every tool */}
                         <div className="py-4 border-b border-border/70">
+                          <SectionLabel>Undo / Redo</SectionLabel>
                           <PdfSettingsUndoRedo
                             canUndo={historyMeta.canUndo}
                             canRedo={historyMeta.canRedo}
@@ -2829,7 +2807,7 @@ export default function PdfEditClient() {
                             disabled={isProcessing}
                           />
                           <p className="mt-1.5 text-[10px] text-muted-foreground">
-                            {totalObjects} edit{totalObjects === 1 ? '' : 's'} · page {currentPage} has {pageObjs.length}
+                            {totalBlocks + totalObjects} edit{totalBlocks + totalObjects === 1 ? '' : 's'} · page {currentPage}: {pageBlocks.length} paragraph{pageBlocks.length === 1 ? '' : 's'}, {pageObjs.length} object{pageObjs.length === 1 ? '' : 's'}
                           </p>
                         </div>
 
@@ -2837,17 +2815,15 @@ export default function PdfEditClient() {
                         <div className="py-4">
                           <SectionLabel>Mouse</SectionLabel>
                           <p className="text-[11px] text-muted-foreground leading-relaxed">
-                            {editingTextId
-                              ? 'Type directly · Backspace deletes · Enter makes a new line (bullets keep going) · use the bar above for font, color, bullets and links · click outside to finish.'
-                              : activeTool === 'select'
-                                ? 'Click text to edit it · click an empty spot and start typing · click an object to move it · drag empty space to multi-select.'
-                                : activeTool === 'text'
-                                  ? 'Click the page to type.'
-                                  : activeTool === 'image'
-                                    ? 'Click the page to place an image.'
-                                    : activeTool === 'ink'
-                                      ? 'Drag to draw.'
-                                      : 'Drag on the page.'}
+                            {activeTool === 'select'
+                              ? 'Click a paragraph to place the cursor — type, backspace, Enter, select and highlight · click an object to move it · drag empty space to multi-select · click empty space to start new text.'
+                              : activeTool === 'text'
+                                ? 'Click the page to start typing.'
+                                : activeTool === 'image'
+                                  ? 'Click the page to place an image.'
+                                  : activeTool === 'ink'
+                                    ? 'Drag to draw.'
+                                    : 'Drag on the page.'}
                           </p>
                         </div>
 
@@ -2861,9 +2837,9 @@ export default function PdfEditClient() {
                     actionLabel="Save PDF"
                     onAction={handleSave}
                     isProcessing={isProcessing}
-                    actionDisabled={!numPages || totalObjects === 0}
+                    actionDisabled={!numPages || (totalObjects === 0 && totalBlocks === 0)}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : `${totalObjects} edit${totalObjects === 1 ? '' : 's'} on ${numPages ?? '?'} page${numPages === 1 ? '' : 's'}`}
+                    actionHint={isProcessing && progressLabel ? progressLabel : `${totalBlocks + totalObjects} edit${totalBlocks + totalObjects === 1 ? '' : 's'} on ${numPages ?? '?'} page${numPages === 1 ? '' : 's'}`}
                   />
                   </div>
                 </div>
@@ -2911,7 +2887,7 @@ export default function PdfEditClient() {
           ariaLabel="pdf-edit illustration"
           eager={false}
           />
-        <FeatureList title='The Best Free PDF Editor' sub='Word-style text editing, 16 fonts, images, shapes, highlight, whiteout, full undo. No signup, no watermark, no limits. 100% browser-based.' features={FEATURE_CARDS} band="light" />
+        <FeatureList title='The Best Free PDF Editor' sub='Notepad-grade text editing, 16 fonts, images, shapes, highlight, whiteout, full undo. No signup, no watermark, no limits. 100% browser-based.' features={FEATURE_CARDS} band="light" />
         <HowItWorksSteps title='Edit a PDF in 3 Steps' steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
         <UseCaseList title='Edit PDFs for Every Job' sub='Forms, contracts, brands, homework, and corrections — one editor covers them all.' useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
 
@@ -2929,7 +2905,7 @@ export default function PdfEditClient() {
                   PDF Edit: The Complete A-to-Z Guide
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about editing PDFs in your browser — Word-style text editing, how whiteout works, what undo remembers, and why the saved file stays clean.
+                  Everything you need to know about editing PDFs in your browser — Notepad-style paragraph editing, how the original text is hidden, what undo remembers, and why the saved file stays clean.
                 </p>
               </div>
 
@@ -2937,26 +2913,26 @@ export default function PdfEditClient() {
 
                 <h3>What Is an Online PDF Editor?</h3>
                 <p>
-                  An <strong>online PDF editor</strong> is a tool that lets you change a PDF — fix text, remove content, add new text and images, highlight, and draw — without installing software. You upload nothing: the file opens in your browser, you edit right on the page, and the tool saves a new PDF with your changes drawn on top of the original pages.
+                  An <strong>online PDF editor</strong> is a tool that lets you change a PDF — fix text, remove content, add new text and images, highlight, and draw — without installing software. You upload nothing: the file opens in your browser, you edit right on the page, and the tool saves a new PDF with your changes written onto the original pages.
                 </p>
                 <p>
-                  This editor works like a word processor: click any text on the page to edit it in place, or click an empty spot to type something new. A Word-style formatting bar gives you 16 fonts, size, bold, italic, underline, alignment, and color. Images, shapes, highlights, whiteout boxes, and a freehand pen cover everything else. Every change is undoable, every page is editable, and the saved file stays clean — no watermarks, no recompression of your original pages.
+                  This editor works like Notepad or Word: click any paragraph and the text cursor drops exactly where you pointed. Type, press Backspace, press Enter, select words and highlight them — the page behaves like a real document. A Word-style formatting bar adds 16 fonts, size, bold, italic, underline, alignment, color, bullet lists, titles, and clickable links. Images, shapes, highlight boxes, whiteout boxes, and a freehand pen cover everything else. Every change is undoable, every page is editable, and the saved file stays clean — no watermarks, no recompression of your original pages.
                 </p>
 
                 <h3>Why Use Our Free PDF Editor?</h3>
                 <p>Here are five reasons people pick our tool:</p>
                 <ul>
                   <li>
-                    <strong>Click-to-edit text.</strong> Select the Text tool and click a word: the editor covers the original glyphs and opens an editable box at the same position and size, pre-filled with the original content. Type your correction and save.
+                    <strong>Notepad-grade text editing.</strong> Every paragraph becomes a real editable text block at the original position, size, and font class. The cursor lands under your pointer, Backspace deletes letters, Enter wraps lines, and everything below flows down automatically.
                   </li>
                   <li>
-                    <strong>Word-style formatting.</strong> Sixteen fonts with true bold and italic for the standard families, font size, underline, alignment, and color — the text controls you already know.
+                    <strong>No ghost text, no duplicate lines.</strong> The original glyphs are erased from the page canvas with the page&apos;s own background color, so you always see exactly one copy of your text — the one you are editing.
                   </li>
                   <li>
-                    <strong>Full undo and redo.</strong> Every add, move, resize, restyle, and delete is recorded. Ctrl+Z steps back, Ctrl+Shift+Z steps forward — dozens of steps deep.
+                    <strong>Highlights that move with the text.</strong> Highlights are inline markers inside the paragraph, so they wrap across lines and travel with your edits instead of staying frozen on the page.
                   </li>
                   <li>
-                    <strong>Fast on big documents.</strong> Pages render one at a time on demand with stale renders cancelled, so a 1000-page file stays smooth — no lag, no crash, no memory build-up.
+                    <strong>Full undo and redo.</strong> Every add, move, restyle, and delete is recorded. Ctrl+Z steps back, Ctrl+Shift+Z steps forward — dozens of steps deep.
                   </li>
                   <li>
                     <strong>100% browser-based.</strong> No software to install, no account, no upload. pdf-lib and pdf.js do all the work inside your browser.
@@ -2965,26 +2941,26 @@ export default function PdfEditClient() {
 
                 <h3>How the Editor Works: A Simple Explanation</h3>
                 <p>
-                  The editor uses two libraries together. <strong>pdf.js</strong> draws the current page onto the screen so you can see exactly where everything sits, and also maps every run of text so the editor knows what you clicked. <strong>pdf-lib</strong> does the saving: it takes the original PDF and, for every object you placed, draws it onto the real page with real PDF drawing commands — text with embedded fonts, images at their placed size, shapes as vector outlines, highlights as translucent rectangles, whiteout as solid white.
+                  The editor uses two libraries together. <strong>pdf.js</strong> draws the current page onto the screen, maps every run of text to its exact position, and then the editor erases the original glyphs by painting their boxes with the page background color — only graphics, borders, and images remain on the canvas. Each paragraph is rebuilt as a transparent, editable text block sitting exactly where the original text was, so what you see is a real document you can type into. <strong>pdf-lib</strong> does the saving: it covers the original text areas with the same background rectangles and draws your edited paragraphs with real fonts, inline highlights, links, and your images and shapes on top.
                 </p>
                 <p>
-                  Because the objects you create are stored separately until you save, nothing is permanent while you work. Move a box ten times, undo six steps, delete the rest — the original PDF is untouched the whole time. Only when you click Save PDF does the tool write your final objects into a new file.
+                  Because the blocks you edit are stored separately until you save, nothing is permanent while you work. Undo twenty steps, delete a paragraph, bring it back — the original PDF is untouched the whole time. Only when you click Save PDF does the tool write your final edits into a new file.
                 </p>
 
                 <h3>Step-by-Step: Editing a PDF</h3>
                 <p>Follow these four steps for a typical edit:</p>
                 <ol>
                   <li>
-                    <strong>Add your PDF.</strong> Click the drop zone, drag a file in, or paste from clipboard. The first page opens in a clean preview.
+                    <strong>Add your PDF.</strong> Click the drop zone, drag a file in, or paste from clipboard. The first page opens as a clean, editable document.
                   </li>
                   <li>
-                    <strong>Edit text.</strong> Pick the Text tool and click a word to change it, or click empty space to add new text. Use the formatting panel for font, size, bold, italic, underline, alignment, and color. Pick Remove and click a word to delete it.
+                    <strong>Edit text.</strong> Click any paragraph and type — the cursor starts exactly where you clicked. Select words to highlight them, tap the bullet button for lists, pick Title or Heading for headings, and paste a link to make text clickable.
                   </li>
                   <li>
-                    <strong>Adjust and fix.</strong> Use the Select tool to click anything you placed — drag to move, pull the corner handle to resize, restyle in the panel, press Delete to remove. Zoom and page controls live in the settings panel.
+                    <strong>Adjust and fix.</strong> Use the tools to place images, draw shapes, highlight graphics, or whiteout anything you want gone. Click anything you placed to drag it, resize it, restyle it, or delete it.
                   </li>
                   <li>
-                    <strong>Save and download.</strong> Click Save PDF. The tool draws every object onto the real pages and offers the finished file. Download it and open it in any viewer to confirm.
+                    <strong>Save and download.</strong> Click Save PDF. The tool writes every edit onto the real pages and offers the finished file. Download it and open it in any viewer to confirm.
                   </li>
                 </ol>
 
@@ -2995,7 +2971,7 @@ export default function PdfEditClient() {
                     <strong>Fixing a wrong date on a form.</strong> A renter clicks the old date, types the correct one in the same spot, and saves. Thirty seconds, no design software.
                   </li>
                   <li>
-                    <strong>Reviewing a contract.</strong> A consultant highlights the payment clause, boxes the deadline with an ellipse, and types &quot;please confirm before signing&quot; next to it. The marked-up file goes back to the client the same hour.
+                    <strong>Reviewing a contract.</strong> A consultant highlights the payment clause by selecting the words and tapping a marker color, circles the deadline with an ellipse, and types &quot;please confirm before signing&quot; in the margin. The marked-up file goes back to the client the same hour.
                   </li>
                   <li>
                     <strong>Branding a handout.</strong> A tutor drops the academy logo on the cover page of a worksheet, resizes it to fit the top corner, and saves. Every future handout starts from the branded copy.
@@ -3015,7 +2991,7 @@ export default function PdfEditClient() {
                     <strong>Freelancers and consultants.</strong> Updating contract numbers and marking changes before sending drafts back to clients.
                   </li>
                   <li>
-                    <strong>Small businesses.</strong> Adding a logo to quotes and delivery notes, and whiteing out last month&apos;s prices.
+                    <strong>Small businesses.</strong> Adding a logo to quotes and delivery notes, and whiting out last month&apos;s prices.
                   </li>
                   <li>
                     <strong>Anyone with a form.</strong> Typing into PDFs that were never designed to be filled in, then printing or sharing the result.
@@ -3025,13 +3001,13 @@ export default function PdfEditClient() {
                 <h3>Tips for Clean, Reliable Edits</h3>
                 <ul>
                   <li>
-                    <strong>Match the original look.</strong> After clicking existing text, set the color to match the document before you retype — the editor cannot read the original color, so it starts with your chosen color.
+                    <strong>Match the original look.</strong> Paragraphs keep their original size and font class automatically. If a heading needs to be bigger or bolder, tap the Title or Heading preset — one click restyles the whole block.
                   </li>
                   <li>
                     <strong>Zoom in for fine placement.</strong> Drag the zoom slider in the settings panel to 150–200% when placing small text or aligning a highlight with a line.
                   </li>
                   <li>
-                    <strong>Use whiteout for permanent removal.</strong> A whiteout box covers content with solid white, which is exactly what most &quot;text removal&quot; in free editors does. For legally safe redaction, pair it with the PDF Redact tool.
+                    <strong>Use whiteout for graphics.</strong> A whiteout box covers images, stamps, and old signatures with solid background color. Text is removed by selecting it and pressing Backspace — cleaner and always aligned.
                   </li>
                   <li>
                     <strong>Undo is your safety net.</strong> Every step is recorded, so experiment freely — the original file is never modified until you save.
@@ -3040,7 +3016,7 @@ export default function PdfEditClient() {
 
                 <h3>Frequently Asked Questions About Editing PDFs</h3>
                 <p>
-                  People usually ask whether the tool can change text that is already in the file. Yes — click it with the Text tool and type over it; the editor covers the original glyphs and places your new text at the same position and size. They also ask about privacy: the PDF is processed entirely in your browser with pdf.js and pdf-lib, so it is never uploaded anywhere. And about quality: your original pages are never re-compressed, so the saved file looks exactly like the original plus your edits.
+                  People usually ask whether the tool can change text that is already in the file. Yes — click the paragraph and type; the original glyphs are erased and your text takes their place at the same size and position. They also ask about privacy: the PDF is processed entirely in your browser with pdf.js and pdf-lib, so it is never uploaded anywhere. And about quality: your original pages are never re-compressed, so the saved file looks exactly like the original plus your edits.
                 </p>
               </article>
             </div>
@@ -3056,4 +3032,12 @@ export default function PdfEditClient() {
       </div>
     </ContentPageShell>
   );
+}
+
+// Helper used only by the ribbon's bullet-active flag when the focused block
+// element is not mounted (e.g. right after a page switch).
+function collectBlockSegmentsFromHtml(html: string): BlockSeg[] {
+  const root = document.createElement('div');
+  root.innerHTML = html;
+  return collectBlockSegments(root);
 }
