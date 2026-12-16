@@ -55,16 +55,21 @@ export interface BlockOffset {
   dw: number;
 }
 
-/** Clearance between an image's bottom and resumed text (spec: 14 pt). */
-export const REFLOW_GAP_PT = 14;
+/** Clearance between an image's bottom and resumed text (spec: 12 pt). */
+export const REFLOW_GAP_PT = 12;
 /** Clearance between a side-wrapped image edge and wrapped text. */
 export const SIDE_GAP_PT = 10;
 /** Default inserted-image width cap as a fraction of the page column. */
 export const IMAGE_MAX_WIDTH_FRAC = 0.45;
 /** Fraction of the text column width above which an image pushes text below. */
 export const WIDE_IMAGE_FRAC = 0.55;
-/** Minimum side text width before "wrap beside" degrades to "push below". */
-export const MIN_SIDE_TEXT_PT = 90;
+/** Minimum side text width before "wrap beside" degrades to "push below".
+ *  Fix 1: an image that leaves less than this much horizontal room NEVER
+ *  squeezes the paragraph into a narrow broken column — the block is pushed
+ *  cleanly below the image instead. */
+export const MIN_SIDE_TEXT_PT = 120;
+/** Blocks are never pushed below this margin from the page bottom (Fix 1). */
+export const REFLOW_BOTTOM_MARGIN_PT = 36;
 
 export function emptyOffsets(blocks: BlockGeom[]): Map<string, BlockOffset> {
   const m = new Map<string, BlockOffset>();
@@ -80,20 +85,35 @@ export function emptyOffsets(blocks: BlockGeom[]): Map<string, BlockOffset> {
  * typing-driven reflow (ResizeObserver cascade), and removing/moving an image
  * recomputes everything back to zero automatically.
  *
+ * Fix 1 guarantees (image section only):
+ *   · blocks are pushed/shrunk by ADDITIVE offsets derived deterministically
+ *     from their natural (baseTop, baseLeft, baseWidth) — never mutated — so
+ *     moving/deleting an image restores the exact original layout with zero
+ *     drift;
+ *   · a block is never pushed past the page bottom (pageHpt − bottomMargin);
+ *   · a block is never squeezed narrower than MIN_SIDE_TEXT_PT — if the
+ *     image leaves less room, the block degrades to a clean push-below.
+ *
  * Layout modes (prompt §3):
  *   smart (default)
  *     · image wider than 55% of the text column → intersecting text is pushed
- *       below imageBottom + 14 pt (top & bottom wrap);
+ *       below imageBottom + 12 pt (top & bottom wrap);
  *     · narrower image → intersecting text wraps beside it: blocks shift
  *       right (image left) or shrink width (image right), Word-style;
  *   push  → always treats the image as wide (top & bottom zones);
  *   float → overlays text, no paragraph ever moves (logo/stamp/signature).
+ *
+ * @param pageHpt      Page height in pt — enables the bottom clamp. Omitted
+ *                     (= Infinity) keeps the old unconstrained behavior.
+ * @param bottomMargin Minimum space a pushed block keeps from the page bottom.
  */
 export function computeBlockOffsets(
   images: StageImageObj[],
   blocks: BlockGeom[],
   pageWpt: number,
   marginPt = 36,
+  pageHpt = Number.POSITIVE_INFINITY,
+  bottomMargin = REFLOW_BOTTOM_MARGIN_PT,
 ): Map<string, BlockOffset> {
   const offsets = emptyOffsets(blocks);
   if (blocks.length === 0 || images.length === 0) return offsets;
@@ -137,9 +157,15 @@ export function computeBlockOffsets(
         const inBand = b.y < imgBot + REFLOW_GAP_PT && b.y + b.h > imgTop;
         if (!inBand && effTop >= floor) continue; // naturally below the stack
         if (floor > effTop) {
-          off.dy += floor - effTop;
-          off.dx = 0;
-          off.dw = 0;
+          // Fix 1: clamp the push so a block never lands past the page bottom
+          // margin (no more paragraphs pushed out of bounds at page end).
+          const maxTop = pageHpt - bottomMargin - b.h;
+          const target = Math.min(floor, Math.max(0, maxTop));
+          if (target > effTop) {
+            off.dy += target - effTop;
+            off.dx = 0;
+            off.dw = 0;
+          }
         }
         const next = sorted[i + 1];
         const pitch = next ? Math.max(2, next.y - b.y) : 0;
@@ -151,8 +177,12 @@ export function computeBlockOffsets(
 
     // Narrow image → side wrap: the image must horizontally overlap the
     // block to matter (per-block, vertical growth handled by the host's
-    // ResizeObserver cascade).
-    for (const b of blocks) {
+    // ResizeObserver cascade). Blocks are processed top-down and degraded
+    // pushes STACK below each other (Fix 1: two paragraphs squeezed by the
+    // same image can never land on the same y and overlap).
+    const sortedNarrow = [...blocks].sort((a, b) => a.y - b.y);
+    let degradedFloor = -1;
+    for (const b of sortedNarrow) {
       const off = offsets.get(b.id) ?? { dx: 0, dy: 0, dw: 0 };
       const effTop = b.y + off.dy;
       const band = effTop < imgBot + REFLOW_GAP_PT && effTop + b.h > imgTop;
@@ -169,10 +199,18 @@ export function computeBlockOffsets(
                 off.dx += shift;
                 off.dw -= shift;
               } else {
-                // No room beside → degrade to push-below.
-                const need = imgBot + REFLOW_GAP_PT - effTop;
-                if (need > off.dy) off.dy = need;
+                // Fix 1: no room beside → degrade to push-below, clamped to
+                // the page bottom margin and stacked under any earlier
+                // degraded block (never off-page, never a sliver, never
+                // overlapping a sibling).
+                const maxTop = pageHpt - bottomMargin - b.h;
+                const target = Math.max(
+                  Math.min(imgBot + REFLOW_GAP_PT, Math.max(0, maxTop)),
+                  degradedFloor,
+                );
+                if (target > effTop) off.dy = target - effTop;
                 off.dx = 0; off.dw = 0;
+                degradedFloor = b.y + off.dy + Math.max(b.h, 1) + 2;
               }
             }
           } else {
@@ -184,9 +222,14 @@ export function computeBlockOffsets(
               if (newW >= MIN_SIDE_TEXT_PT) {
                 off.dw -= shrink;
               } else {
-                const need = imgBot + REFLOW_GAP_PT - effTop;
-                if (need > off.dy) off.dy = need;
+                const maxTop = pageHpt - bottomMargin - b.h;
+                const target = Math.max(
+                  Math.min(imgBot + REFLOW_GAP_PT, Math.max(0, maxTop)),
+                  degradedFloor,
+                );
+                if (target > effTop) off.dy = target - effTop;
                 off.dx = 0; off.dw = 0;
+                degradedFloor = b.y + off.dy + Math.max(b.h, 1) + 2;
               }
             }
           }

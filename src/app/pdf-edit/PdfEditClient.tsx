@@ -21,6 +21,7 @@ import {
   Slash, Undo2, Redo2, Trash2, Minus, Plus, Copy,
   Bold, Italic, Underline, AlignLeft, AlignCenter, AlignRight,
   Combine, Layers, Link as LinkIcon, List as ListIcon,
+  ChevronDown, CalendarDays, Sigma, SplitSquareHorizontal, StickyNote, Table2, X,
 } from '@/components/shared/sprite-icons';
 import {
   PdfSettingsPageNav,
@@ -44,6 +45,7 @@ import {
 } from '@/lib/doc-stage';
 import { drawStageImageOnPage, type EmbedCacheEntry } from '@/lib/stage-image-export';
 import StageImageLayer from '@/components/shared/StageImageLayer';
+import TableNoteLayer from '@/components/shared/TableNoteLayer';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -82,7 +84,7 @@ const FAQ_ITEMS = [
 ];
 
 // ─── Editor types ────────────────────────────────────────────────────────────
-type EditTool = 'select' | 'text' | 'image' | 'rect' | 'ellipse' | 'line' | 'ink' | 'highlight' | 'whiteout';
+type EditTool = 'select' | 'text' | 'image' | 'rect' | 'ellipse' | 'line' | 'ink' | 'highlight' | 'whiteout' | 'table' | 'note';
 
 interface EditObj {
   id: string;
@@ -112,6 +114,13 @@ interface EditObj {
   // Stage-image fields (images only) — PowerPoint placement / reflow modes
   rotation?: number; // degrees clockwise about the box center
   layout?: 'smart' | 'push' | 'float'; // text reflow mode for images
+  // Table fields (type 'table' — Insert + menu): uniform grid of editable cells
+  rows?: number;
+  cols?: number;
+  cells?: string[]; // row-major plain text
+  cellFontSize?: number;
+  // Sticky-note fields (type 'note' — Insert + menu)
+  collapsed?: boolean;
 }
 
 interface TextStyleState {
@@ -121,7 +130,7 @@ interface TextStyleState {
   italic: boolean;
   underline: boolean;
   color: string;
-  align: 'left' | 'center' | 'right';
+  align: 'left' | 'center' | 'right' | 'justify';
 }
 
 const TOOL_META: { id: EditTool; label: string; icon: React.ComponentType<{ className?: string }>; hint: string }[] = [
@@ -165,6 +174,189 @@ let objSeq = 0;
 function makeObjId(): string {
   objSeq += 1;
   return `o${Date.now().toString(36)}${objSeq}`;
+}
+
+// ─── More-Text menu helpers (module level — pure DOM, caret-safe) ─────────
+
+/** Map every text node that intersects `range` through `fn` (per node).
+ *  Unlike execCommand, this PRESERVES inline styling (bold/mark/del/sub). */
+function mapRangeTextNodes(range: Range, fn: (s: string) => string): number {
+  const startN = range.startContainer;
+  const endN = range.endContainer;
+  const root = range.commonAncestorContainer;
+  let touched = 0;
+  const apply = (tn: Text, s: number, e: number) => {
+    if (e <= s) return;
+    const original = tn.data.slice(s, e);
+    const out = fn(original);
+    if (out !== original) {
+      tn.replaceData(s, e - s, out);
+      touched += 1;
+    }
+  };
+  if (root.nodeType === Node.TEXT_NODE) {
+    apply(root as Text, range.startOffset, range.endOffset);
+    return touched;
+  }
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node = walker.nextNode();
+  while (node) {
+    const tn = node as Text;
+    const s = tn === startN ? range.startOffset : 0;
+    const e = tn === endN ? Math.min(range.endOffset, tn.data.length) : tn.data.length;
+    apply(tn, s, e);
+    if (tn === endN) break;
+    node = walker.nextNode();
+  }
+  return touched;
+}
+
+/** Lowercase / Uppercase / Capitalize over the selection (or the word under
+ *  the caret when the selection is collapsed — Word behavior). */
+function transformSelectionCase(mode: 'lower' | 'upper' | 'cap'): boolean {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0) return false;
+  const r0 = sel.getRangeAt(0);
+  let range = r0;
+  if (r0.collapsed) {
+    const node = r0.startContainer;
+    if (node.nodeType !== Node.TEXT_NODE) return false;
+    const text = node.textContent ?? '';
+    const off = r0.startOffset;
+    const isW = (c: string) => /[\w'\u2019-]/.test(c);
+    let s = off;
+    let e = off;
+    while (s > 0 && isW(text[s - 1])) s -= 1;
+    while (e < text.length && isW(text[e])) e += 1;
+    if (s === e) return false;
+    range = document.createRange();
+    range.setStart(node, s);
+    range.setEnd(node, e);
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+  const text = range.toString();
+  if (!text.trim()) return false;
+  const out = mode === 'lower'
+    ? text.toLowerCase()
+    : mode === 'upper'
+      ? text.toUpperCase()
+      : text.replace(/\b\w/g, (m) => m.toUpperCase());
+  // Single text node → keep the caret right after the transformed word.
+  if (range.startContainer === range.endContainer && range.startContainer.nodeType === Node.TEXT_NODE) {
+    mapRangeTextNodes(range, () => out);
+    try {
+      const after = document.createRange();
+      after.setStart(range.startContainer, range.startOffset + out.length);
+      after.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(after);
+    } catch { /* ignore */ }
+    return true;
+  }
+  let lastNode: Text | null = null;
+  let lastEnd = 0;
+  const walkerCapture = (s: string) => {
+    lastEnd = s.length; // per-node end offset after transform
+    return s;
+  };
+  // Transform node-by-node so per-run styling survives.
+  const startN = range.startContainer;
+  const endN = range.endContainer;
+  const root = range.commonAncestorContainer;
+  const conv = (s: string) => (mode === 'lower' ? s.toLowerCase() : mode === 'upper' ? s.toUpperCase() : s.replace(/\b\w/g, (m) => m.toUpperCase()));
+  if (root.nodeType === Node.TEXT_NODE) {
+    const tn = root as Text;
+    const s = range.startOffset;
+    const e = range.endOffset;
+    const out2 = conv(tn.data.slice(s, e));
+    tn.replaceData(s, e - s, out2);
+    try {
+      const after = document.createRange();
+      after.setStart(tn, s + out2.length);
+      after.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(after);
+    } catch { /* ignore */ }
+    return true;
+  }
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node = walker.nextNode();
+  while (node) {
+    const tn = node as Text;
+    const s = tn === startN ? range.startOffset : 0;
+    const e = tn === endN ? Math.min(range.endOffset, tn.data.length) : tn.data.length;
+    if (e > s) {
+      const piece = tn.data.slice(s, e);
+      const out2 = conv(piece);
+      tn.replaceData(s, e - s, out2);
+      lastNode = tn;
+      lastEnd = s + out2.length;
+    }
+    if (tn === endN) break;
+    node = walker.nextNode();
+  }
+  void walkerCapture;
+  if (lastNode) {
+    try {
+      const after = document.createRange();
+      after.setStart(lastNode, Math.min(lastEnd, lastNode.data.length));
+      after.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(after);
+    } catch { /* ignore */ }
+  }
+  return true;
+}
+
+/** Toggle an inline wrapper tag (<del>/<sub>/<sup>) around the selection. */
+function toggleInlineWrap(tag: 'del' | 'sub' | 'sup'): boolean {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return false;
+  const range = sel.getRangeAt(0);
+  const elOf = (n: Node): HTMLElement | null => {
+    const base = n.nodeType === Node.TEXT_NODE ? n.parentElement : (n as HTMLElement);
+    return base ?? null;
+  };
+  const wStart = elOf(range.startContainer)?.closest(tag) ?? null;
+  const wEnd = elOf(range.endContainer)?.closest(tag) ?? null;
+  if (wStart && wStart === wEnd) {
+    const parent = wStart.parentNode;
+    if (parent) {
+      while (wStart.firstChild) parent.insertBefore(wStart.firstChild, wStart);
+      parent.removeChild(wStart);
+    }
+    return true;
+  }
+  const frag = range.extractContents();
+  const wrapper = document.createElement(tag);
+  wrapper.appendChild(frag);
+  range.insertNode(wrapper);
+  try {
+    const after = document.createRange();
+    after.selectNodeContents(wrapper);
+    sel.removeAllRanges();
+    sel.addRange(after);
+  } catch { /* ignore */ }
+  return true;
+}
+
+// ─── Equation formatting (Insert + menu) ─────────────────────────────────────
+const EQ_SUP = '\u2070\u00B9\u00B2\u00B3\u2074\u2075\u2076\u2077\u2078\u2079';
+const EQ_SUB = '\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089';
+
+/** Turn plain math notation into formatted symbols: sqrt( → √(, +/- → ±,
+ *  <= ≥ ≠, ^n / _n → superscript/subscript digits. */
+export function formatEquation(s: string): string {
+  return s
+    .replace(/sqrt\s*\(/g, '\u221A(')
+    .replace(/\bsqrt\b/g, '\u221A')
+    .replace(/\+\/-/g, '\u00B1')
+    .replace(/<=/g, '\u2264')
+    .replace(/>=/g, '\u2265')
+    .replace(/!=/g, '\u2260')
+    .replace(/\^([0-9])/g, (_m, d) => EQ_SUP[Number(d)])
+    .replace(/_([0-9])/g, (_m, d) => EQ_SUB[Number(d)]);
 }
 
 // Read an image file into a png/jpeg data URL, downscaling huge images so a
@@ -368,6 +560,19 @@ export default function PdfEditClient() {
   const reflowOffsetsRef = useRef<Map<string, BlockOffset>>(new Map());
   const [reflowTick, setReflowTick] = useState(0);
   const pendingImageClickRef = useRef<{ x: number; y: number } | null>(null);
+  // Insert + menu state: user-inserted blank pages (Page Break), ribbon
+  // dropdowns, equation bar and the sticky-note export toggle.
+  const insertedPagesRef = useRef<Set<number>>(new Set());
+  const [insertedPageCount, setInsertedPageCount] = useState<number>(0);
+  const [openMenu, setOpenMenu] = useState<null | 'text' | 'align' | 'insert'>(null);
+  const [menuAnchor, setMenuAnchor] = useState<{ left: number; top: number } | null>(null);
+  const menuPanelRef = useRef<HTMLDivElement | null>(null);
+  const [gridHover, setGridHover] = useState<{ r: number; c: number } | null>(null);
+  const [eqOpen, setEqOpen] = useState<boolean>(false);
+  const [eqText, setEqText] = useState<string>('');
+  const [includeNotes, setIncludeNotes] = useState<boolean>(true);
+  const includeNotesRef = useRef<boolean>(true);
+  useEffect(() => { includeNotesRef.current = includeNotes; }, [includeNotes]);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const pdfDocRef = useRef<any>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -399,6 +604,7 @@ export default function PdfEditClient() {
   const blockRoRef = useRef<Map<string, ResizeObserver>>(new Map());
   const everTextRef = useRef<Set<string>>(new Set());
   const pendingFocusRef = useRef<string | null>(null);
+  const pendingInsertRef = useRef<string | null>(null);
   const focusedBlockRef = useRef<string | null>(null);
   const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const builtPagesRef = useRef<Set<number>>(new Set());
@@ -446,9 +652,13 @@ export default function PdfEditClient() {
     return null;
   }, []);
 
-  // ─── History helpers (objects + blocks snapshot together) ───
+  // ─── History helpers (objects + blocks + inserted pages snapshot together) ───
   const pushHistory = useCallback(() => {
-    const snap = JSON.stringify({ o: objectsRef.current, b: blocksRef.current });
+    const snap = JSON.stringify({
+      o: objectsRef.current,
+      b: blocksRef.current,
+      ip: [...insertedPagesRef.current].sort((a, b) => a - b),
+    });
     const h = historyRef.current;
     if (h.stack[h.index] === snap) return;
     h.stack = h.stack.slice(0, h.index + 1);
@@ -459,9 +669,12 @@ export default function PdfEditClient() {
   }, []);
 
   const applySnapshot = useCallback((snap: string) => {
-    const parsed = JSON.parse(snap) as { o: Record<number, EditObj[]>; b: Record<number, NotepadBlock[]> };
+    const parsed = JSON.parse(snap) as { o: Record<number, EditObj[]>; b: Record<number, NotepadBlock[]>; ip?: number[] };
     objectsRef.current = parsed.o ?? {};
     blocksRef.current = parsed.b ?? {};
+    const ip = new Set<number>(parsed.ip ?? []);
+    insertedPagesRef.current = ip;
+    setInsertedPageCount(ip.size);
     setObjectsByPage(objectsRef.current);
     setBlocksByPage(blocksRef.current);
     setSelectedIds([]);
@@ -543,6 +756,115 @@ export default function PdfEditClient() {
     flushTimerRef.current = setTimeout(() => flushBlocks(), ms);
   }, [flushBlocks]);
 
+  // Fix 2 — Backspace at the very start of a block merges it into the
+  // previous block on the page: content moves to the previous block's end
+  // (inline styles preserved), the caret lands exactly at the junction, the
+  // emptied block is removed and every block below pulls smoothly upward.
+  const mergeBlockBackspace = useCallback((el: HTMLDivElement, id: string): boolean => {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return false;
+    const r = sel.getRangeAt(0);
+    if (!r.collapsed) return false; // a real selection → native delete
+    let atStart = false;
+    try {
+      const pre = document.createRange();
+      pre.selectNodeContents(el);
+      pre.setEnd(r.startContainer, r.startOffset);
+      atStart = pre.toString().length === 0;
+    } catch { return false; }
+    if (!atStart) return false;
+
+    const b = findBlockById(id);
+    if (!b) return false;
+    const arr = blocksRef.current[b.page] ?? [];
+    const order = [...arr].sort((p, q) => (p.y - q.y) || (p.x - q.x));
+    const idx = order.findIndex((x) => x.id === id);
+    if (idx <= 0) return false; // first block on the page → nothing to merge into
+    const prevId = order[idx - 1].id;
+    const prevEl = blockElsRef.current.get(prevId);
+    if (!prevEl || prevEl === el) return false;
+
+    // Insertion host: the previous block's last line (or the block itself
+    // when it holds bare text nodes).
+    let host: HTMLElement = prevEl;
+    const lastDiv = prevEl.lastElementChild;
+    if (lastDiv && (lastDiv.tagName === 'DIV' || lastDiv.tagName === 'P')) host = lastDiv;
+
+    // Source: the current block's first line.
+    const firstLineEl = el.firstElementChild;
+    const firstLine = firstLineEl && (firstLineEl.tagName === 'DIV' || firstLineEl.tagName === 'P') ? firstLineEl : null;
+    const inserted: Node[] = [];
+    if (firstLine) {
+      while (firstLine.firstChild) {
+        const n = firstLine.firstChild;
+        host.appendChild(n);
+        inserted.push(n);
+      }
+      firstLine.remove();
+    } else {
+      while (el.firstChild) {
+        const n = el.firstChild;
+        host.appendChild(n);
+        inserted.push(n);
+      }
+    }
+
+    // Caret exactly at the merge junction (before the moved content).
+    try {
+      const rg = document.createRange();
+      if (inserted.length > 0) rg.setStartBefore(inserted[0]);
+      else rg.selectNodeContents(host);
+      rg.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(rg);
+    } catch { placeCaretEnd(host); }
+    prevEl.focus({ preventScroll: true });
+
+    focusedBlockRef.current = prevId;
+    setFocusedBlockId(prevId);
+    liveHtmlRef.current.set(prevId, prevEl.innerHTML);
+    if ((prevEl.textContent ?? '').trim()) everTextRef.current.add(prevId);
+
+    // Does the current block still hold typed content (rest of its lines)?
+    const curHasContent = (() => {
+      if ((el.textContent ?? '').trim()) return true;
+      const lines = Array.from(el.children).filter((c) => c.tagName === 'DIV' || c.tagName === 'P');
+      return lines.some((c) => (c.textContent ?? '').trim().length > 0);
+    })();
+
+    if (!curHasContent) {
+      // Remove the emptied block and reclaim its exact footprint: every block
+      // below pulls smoothly upward by the removed height (Word deletes the
+      // paragraph's line box), then the previous block's ResizeObserver
+      // cascade re-applies whatever the merged text actually grew — zero
+      // drift, natural inter-paragraph spacing preserved.
+      const pptNow = pxPerPtRef.current || 1;
+      const removedH = el.offsetHeight / pptNow;
+      blockRoRef.current.get(id)?.disconnect();
+      blockRoRef.current.delete(id);
+      el.remove();
+      blockElsRef.current.delete(id);
+      blockRtRef.current.delete(id);
+      liveHtmlRef.current.delete(id);
+      const remaining = (blocksRef.current[b.page] ?? []).filter((x) => x.id !== id);
+      const below = remaining.filter((x) => x.y > b.y).sort((p, q) => p.y - q.y);
+      if (below.length > 0 && removedH > 0) {
+        for (const ob of below) {
+          ob.y -= removedH;
+          const oel = blockElsRef.current.get(ob.id);
+          if (oel) oel.style.top = `${(ob.y + (reflowOffsetsRef.current.get(ob.id)?.dy ?? 0)) * pptNow}px`;
+        }
+      }
+      blocksRef.current = { ...blocksRef.current, [b.page]: remaining };
+    } else {
+      liveHtmlRef.current.set(id, el.innerHTML);
+      if ((el.textContent ?? '').trim()) everTextRef.current.add(id);
+    }
+    setBlocksByPage({ ...blocksRef.current });
+    scheduleFlush(60);
+    return true;
+  }, [findBlockById, scheduleFlush]);
+
   const setBlockProps = useCallback((id: string, patch: Partial<NotepadBlock>, record = true) => {
     for (const k of Object.keys(blocksRef.current)) {
       const p = Number(k);
@@ -581,6 +903,8 @@ export default function PdfEditClient() {
     blockRtRef.current.clear();
     everTextRef.current.clear();
     builtPagesRef.current.clear();
+    insertedPagesRef.current.clear();
+    setInsertedPageCount(0);
     setSelectedIds([]);
     setFocusedBlockId(null);
     focusedBlockRef.current = null;
@@ -588,6 +912,10 @@ export default function PdfEditClient() {
     setZoom(1);
     setActiveTool('select');
     setDraftSynced(null);
+    setOpenMenu(null);
+    setEqOpen(false);
+    setEqText('');
+    pendingInsertRef.current = null;
     pageWHCacheRef.current = new Map();
     textItemsCacheRef.current = new Map();
     historyRef.current = { stack: [], index: -1 };
@@ -661,12 +989,15 @@ export default function PdfEditClient() {
     return () => window.removeEventListener('paste', handlePaste);
   }, [loadPdf]);
 
-  // ─── Page dimensions (handles mixed page sizes) ───
+  // ─── Page dimensions (handles mixed page sizes + user-inserted blanks) ───
   const ensurePageDims = useCallback(async (pageNo: number): Promise<{ w: number; h: number }> => {
     const cached = pageWHCacheRef.current.get(pageNo);
     if (cached) return cached;
     const pdf = pdfDocRef.current;
     if (!pdf) return baseWHRef.current;
+    // User-inserted blank pages (Page Break) do not exist in the pdf.js
+    // document yet — they inherit the previous page's dimensions.
+    if (pageNo > pdf.numPages) return baseWHRef.current;
     const page = await pdf.getPage(Math.min(Math.max(1, pageNo), pdf.numPages));
     const vp = page.getViewport({ scale: 1 });
     const dims = { w: vp.width, h: vp.height };
@@ -812,15 +1143,12 @@ export default function PdfEditClient() {
       renderTaskRef.current = null;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       try {
-        const page = await pdf.getPage(currentPage);
-        if (cancelled) return;
         const { w: Wpt, h: Hpt } = baseWHRef.current;
         // Backing-store clamp: never exceed ~5000px on the long edge.
         const maxBacking = 5000;
         const renderScale = Math.min(pxPerPt * dpr, maxBacking / Math.max(Wpt, Hpt));
         const backingW = Math.max(1, Math.floor(Wpt * renderScale));
         const backingH = Math.max(1, Math.floor(Hpt * renderScale));
-        const vp = page.getViewport({ scale: renderScale });
         canvas.width = backingW;
         canvas.height = backingH;
         canvas.style.width = `${Math.round(Wpt * pxPerPt)}px`;
@@ -829,6 +1157,13 @@ export default function PdfEditClient() {
         if (!ctx) return;
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, backingW, backingH);
+        // User-inserted blank page (Page Break): paint a clean white page and
+        // skip pdf.js rendering/text extraction — the notepad layer effect
+        // places any blocks the user added below the break.
+        if (currentPage > pdf.numPages) return;
+        const page = await pdf.getPage(currentPage);
+        if (cancelled) return;
+        const vp = page.getViewport({ scale: renderScale });
         const task = page.render({ canvasContext: ctx, viewport: vp, canvas });
         renderTaskRef.current = task;
         await task.promise;
@@ -1419,6 +1754,15 @@ export default function PdfEditClient() {
       el.addEventListener('keydown', (ev) => {
         const kev = ev as KeyboardEvent;
         if (kev.key === 'Escape') { kev.preventDefault(); el.blur(); return; }
+        // Fix 2 — Backspace at offset 0 merges this block into the previous
+        // one (Word behavior): pull the lower lines up cleanly at the merge
+        // junction. Plain Backspace inside text keeps native char deletion.
+        if (kev.key === 'Backspace' && !kev.ctrlKey && !kev.metaKey && !kev.altKey && !kev.isComposing) {
+          if (mergeBlockBackspace(el, id)) {
+            kev.preventDefault();
+            return;
+          }
+        }
         // Notepad bullet lists: Enter continues the list; Enter on an empty
         // bullet ends it. Line detection is caret-relative so multi-line
         // paragraphs (a single div holding \n breaks) behave correctly.
@@ -1487,9 +1831,16 @@ export default function PdfEditClient() {
       const ox = off?.dx ?? 0;
       const oy = off?.dy ?? 0;
       const ow = off?.dw ?? 0;
-      el.style.left = `${(b.x + ox) * ppt}px`;
+      // Fix 1 — the clean baseline geometry is always exposed on the element
+      // (baseTop / baseLeft / baseWidth); image offsets compose ON TOP of it
+      // and every reframe recomputes deterministically from the baseline.
+      el.dataset.baseLeft = String(b.x);
+      el.dataset.baseTop = String(b.y);
+      el.dataset.baseWidth = String(b.width);
+      const indent = b.indentPt ?? 0;
+      el.style.left = `${(b.x + ox + indent) * ppt}px`;
       el.style.top = `${(b.y + oy) * ppt}px`;
-      el.style.width = `${Math.max(24, b.width + ow) * ppt}px`;
+      el.style.width = `${Math.max(24, b.width + ow - indent) * ppt}px`;
       el.style.fontSize = `${b.fontSize * ppt}px`;
       el.style.lineHeight = String(b.lineFactor);
       el.style.fontFamily = css.fontFamily;
@@ -1524,7 +1875,7 @@ export default function PdfEditClient() {
       return { id: b.id, x: b.x, y: b.y, w: b.width, h: hpt };
     });
     reflowOffsetsRef.current = stageImgs.length
-      ? computeBlockOffsets(stageImgs, reflowGeoms, WptNow)
+      ? computeBlockOffsets(stageImgs, reflowGeoms, WptNow, 36, baseWHRef.current.h)
       : new Map();
 
     for (const b of pageBlocks) {
@@ -1592,10 +1943,23 @@ export default function PdfEditClient() {
       if (pf) {
         pendingFocusRef.current = null;
         const el = blockElsRef.current.get(pf);
-        if (el) { el.focus({ preventScroll: true }); placeCaretEnd(el); }
+        if (el) {
+          el.focus({ preventScroll: true });
+          placeCaretEnd(el);
+          // Insert + menu items (Date / Equation) with no focused block:
+          // drop the text once the fresh block has the caret.
+          const ins = pendingInsertRef.current;
+          if (ins) {
+            pendingInsertRef.current = null;
+            document.execCommand('insertText', false, ins);
+            liveHtmlRef.current.set(pf, el.innerHTML);
+            if ((el.textContent ?? '').trim()) everTextRef.current.add(pf);
+            scheduleFlush(60);
+          }
+        }
       }
     });
-  }, [blocksByPage, currentPage, pxPerPt, pdfFile, scheduleFlush, findBlockById, objectsByPage, reflowTick]);
+  }, [blocksByPage, currentPage, pxPerPt, pdfFile, scheduleFlush, findBlockById, mergeBlockBackspace, objectsByPage, reflowTick]);
 
   // ─── Notepad formatting: highlight (inline <mark>), bullets, links ────────
 
@@ -1675,6 +2039,324 @@ export default function PdfEditClient() {
     if (!url) return;
     setBlockProps(id, { link: url });
   }, [findBlockById, setBlockProps]);
+
+  // ─── More Text menu (Aa): case ops + strikethrough + sub/sup ─────────────
+
+  // Runs an inline text command against the focused block's selection and
+  // syncs the live DOM state (same flow as highlight/bullets).
+  const runInlineTextCmd = useCallback((fn: () => boolean) => {
+    const id = focusedBlockRef.current;
+    const el = id ? blockElsRef.current.get(id) : null;
+    if (!el || !id) return;
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return;
+    if (!el.contains(sel.getRangeAt(0).commonAncestorContainer)) return;
+    if (fn()) {
+      el.normalize();
+      if ((el.textContent ?? '').trim()) everTextRef.current.add(id);
+      liveHtmlRef.current.set(id, el.innerHTML);
+      scheduleFlush(60);
+    }
+  }, [scheduleFlush]);
+
+  const selectionCase = useCallback((mode: 'lower' | 'upper' | 'cap') => {
+    runInlineTextCmd(() => transformSelectionCase(mode));
+  }, [runInlineTextCmd]);
+
+  const selectionStrike = useCallback(() => {
+    runInlineTextCmd(() => toggleInlineWrap('del'));
+  }, [runInlineTextCmd]);
+
+  const selectionScript = useCallback((kind: 'sub' | 'sup') => {
+    runInlineTextCmd(() => toggleInlineWrap(kind));
+  }, [runInlineTextCmd]);
+
+  // ─── Align menu: alignment + outdent/indent ────────────────────────────────
+
+  const setBlockAlign = useCallback((a: 'left' | 'center' | 'right' | 'justify') => {
+    const bid = focusedBlockRef.current;
+    if (bid) {
+      const b = findBlockById(bid);
+      if (b) { setBlockProps(bid, { align: a }); return; }
+    }
+    // No focused paragraph: set the default for new text blocks.
+    setTextStyle((s) => ({ ...s, align: a }));
+  }, [findBlockById, setBlockProps]);
+
+  const adjustBlockIndent = useCallback((delta: number) => {
+    const bid = focusedBlockRef.current;
+    if (!bid) return;
+    const b = findBlockById(bid);
+    if (!b) return;
+    const cur = b.indentPt ?? 0;
+    const next = Math.max(0, Math.min(240, cur + delta));
+    if (next === cur) return;
+    setBlockProps(bid, { indentPt: next });
+  }, [findBlockById, setBlockProps]);
+
+  // ─── Insert + menu ─────────────────────────────────────────────────────────
+
+  // Insert plain text at the caret of the focused block (Date / Equation).
+  const insertTextAtCaret = useCallback((text: string) => {
+    const id = focusedBlockRef.current;
+    const el = id ? blockElsRef.current.get(id) : null;
+    if (el && id) {
+      el.focus({ preventScroll: true });
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0 || !el.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+        placeCaretEnd(el);
+      }
+      document.execCommand('insertText', false, text);
+      if ((el.textContent ?? '').trim()) everTextRef.current.add(id);
+      liveHtmlRef.current.set(id, el.innerHTML);
+      scheduleFlush(60);
+      return;
+    }
+    // No focused paragraph: create one and drop the text in when it appears.
+    pendingInsertRef.current = text;
+    addBlockAt(0.25, 0.4);
+  }, [addBlockAt, scheduleFlush]);
+
+  const insertHorizontalRule = useCallback(() => {
+    const { w: W, h: H } = baseWHRef.current;
+    const bid = focusedBlockRef.current;
+    const b = bid ? findBlockById(bid) : null;
+    const rt = b ? blockRtRef.current.get(b.id) : null;
+    const hPt = b ? (rt && rt.ppt > 0 ? rt.h / rt.ppt : b.fontSize * b.lineFactor) : 0;
+    const yPt = b ? Math.min(H - 24, b.y + hPt + 8) : H * 0.45;
+    // Reflow: blocks below the divider slide down cleanly (content-level
+    // insertion, recorded in history like any other edit).
+    for (const ob of blocksRef.current[currentPage] ?? []) {
+      if (ob.y > yPt - 1) ob.y += 16;
+    }
+    const hr: EditObj = {
+      id: makeObjId(), type: 'line', page: currentPage,
+      x: 36 / W, y: yPt / H, x2: (W - 36) / W, y2: yPt / H,
+      color: '#94a3b8', strokeW: 1,
+    };
+    updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), hr] }));
+    setBlocksByPage({ ...blocksRef.current });
+    setSelection([hr.id]);
+    setOpenMenu(null);
+  }, [currentPage, findBlockById, setSelection, updateObjects]);
+
+  const insertPageBreak = useCallback(() => {
+    flushBlocks();
+    const { w: W, h: H } = baseWHRef.current;
+    const cur = currentPage;
+    const nextPage = cur + 1;
+    const bid = focusedBlockRef.current;
+    const focused = bid ? findBlockById(bid) : null;
+
+    // Split the focused paragraph at the caret when the caret sits mid-block;
+    // the lines from the caret down become the new page's first paragraph.
+    let splitHtml: string | null = null;
+    let breakY: number;
+    if (focused) {
+      const el = blockElsRef.current.get(focused.id);
+      const rt = blockRtRef.current.get(focused.id);
+      const hPt = rt && rt.ppt > 0 ? rt.h / rt.ppt : focused.fontSize * focused.lineFactor;
+      breakY = focused.y + hPt;
+      if (el) {
+        const sel = window.getSelection();
+        const line = sel && sel.rangeCount > 0 ? caretLineInfo(el) : null;
+        if (sel && sel.rangeCount > 0 && line && el.contains(line.el)) {
+          try {
+            const rg = sel.getRangeAt(0);
+            const pre = document.createRange();
+            pre.setStart(line.el, 0);
+            pre.setEnd(rg.startContainer, rg.startOffset);
+            const lineIdx = (pre.toString().match(/\n/g) ?? []).length;
+            const lines = segmentsToPlainText(collectBlockSegments(el)).split('\n');
+            if (lineIdx > 0 && lineIdx < lines.length) {
+              const top = lines.slice(0, lineIdx).join('\n');
+              const bottom = lines.slice(lineIdx).join('\n');
+              if (top.trim() && bottom.trim()) {
+                el.innerHTML = plainTextToHtml(top);
+                liveHtmlRef.current.set(focused.id, el.innerHTML);
+                splitHtml = plainTextToHtml(bottom);
+              }
+            }
+          } catch { /* fall back to a clean block-level split */ }
+        }
+      }
+    } else {
+      breakY = H / 2;
+    }
+
+    // Shift every page key after the current one by +1 (blocks + objects).
+    const shiftRec = <T,>(rec: Record<number, T>): Record<number, T> => {
+      const out: Record<number, T> = {};
+      for (const [k, v] of Object.entries(rec)) {
+        const n = Number(k);
+        out[n > cur ? n + 1 : n] = v;
+      }
+      return out;
+    };
+    blocksRef.current = shiftRec(blocksRef.current);
+    objectsRef.current = shiftRec(objectsRef.current);
+
+    // Move blocks below the break onto the new page (y relative to the top).
+    const kept: NotepadBlock[] = [];
+    const moved: NotepadBlock[] = [];
+    for (const b of blocksRef.current[cur] ?? []) {
+      if (b.y >= breakY - 0.5) moved.push({ ...b, page: nextPage, y: Math.max(8, b.y - breakY + 36) });
+      else kept.push(b);
+    }
+    if (splitHtml && focused) {
+      moved.unshift({ ...focused, id: makeObjId(), page: nextPage, y: 36, html: splitHtml, covers: [], origin: 'new' });
+    }
+    blocksRef.current = { ...blocksRef.current, [cur]: kept, [nextPage]: [...(blocksRef.current[nextPage] ?? []), ...moved] };
+
+    const keptO: EditObj[] = [];
+    const movedO: EditObj[] = [];
+    for (const o of objectsRef.current[cur] ?? []) {
+      const oy = o.y * H;
+      if (oy >= breakY - 0.5) {
+        movedO.push({
+          ...o,
+          page: nextPage,
+          y: Math.max(0.01, (oy - breakY + 36) / H),
+          points: o.points?.map((p) => ({ ...p, y: Math.max(0.0001, (p.y * H - breakY + 36) / H) })),
+        });
+      } else keptO.push(o);
+    }
+    objectsRef.current = { ...objectsRef.current, [cur]: keptO, [nextPage]: [...(objectsRef.current[nextPage] ?? []), ...movedO] };
+
+    insertedPagesRef.current.add(nextPage);
+    setInsertedPageCount((c) => c + 1);
+    setObjectsByPage({ ...objectsRef.current });
+    setBlocksByPage({ ...blocksRef.current });
+    setSelectedIds([]);
+    setFocusedBlockId(null);
+    focusedBlockRef.current = null;
+    setOpenMenu(null);
+    pushHistory();
+    setCurrentPage(nextPage);
+    void W;
+  }, [currentPage, findBlockById, flushBlocks, pushHistory]);
+
+  const insertTable = useCallback((rows: number, cols: number) => {
+    const { w: W, h: H } = baseWHRef.current;
+    const bid = focusedBlockRef.current;
+    const b = bid ? findBlockById(bid) : null;
+    const rt = b ? blockRtRef.current.get(b.id) : null;
+    const hPt = b ? (rt && rt.ppt > 0 ? rt.h / rt.ppt : b.fontSize * b.lineFactor) : 0;
+    const yPt = b ? Math.min(H - rows * 26 - 12, b.y + hPt + 10) : H * 0.35;
+    const rowHpt = rows * 26;
+    // Auto-reflow: blocks below the table slide down cleanly on insert.
+    for (const ob of blocksRef.current[currentPage] ?? []) {
+      if (ob.y > yPt - 1) ob.y += rowHpt + 8;
+    }
+    const obj: EditObj = {
+      id: makeObjId(), type: 'table', page: currentPage,
+      x: 36 / W, y: yPt / H,
+      w: (W - 72) / W, h: rowHpt / H,
+      color: '#475569',
+      rows, cols,
+      cells: Array.from({ length: rows * cols }, () => ''),
+      cellFontSize: 10,
+    };
+    updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), obj] }));
+    setBlocksByPage({ ...blocksRef.current });
+    setSelection([obj.id]);
+    setOpenMenu(null);
+  }, [currentPage, findBlockById, setSelection, updateObjects]);
+
+  const insertStickyNote = useCallback(() => {
+    const { w: W, h: H } = baseWHRef.current;
+    const bid = focusedBlockRef.current;
+    const b = bid ? findBlockById(bid) : null;
+    const rt = b ? blockRtRef.current.get(b.id) : null;
+    const hPt = b ? (rt && rt.ppt > 0 ? rt.h / rt.ppt : b.fontSize * b.lineFactor) : 0;
+    const yPt = b ? Math.min(H - 130, b.y + hPt + 12) : 48;
+    const obj: EditObj = {
+      id: makeObjId(), type: 'note', page: currentPage,
+      x: Math.max(4, (W - 174) / W), y: yPt / H,
+      w: 150 / W, h: 110 / H,
+      color: '#fde047', text: '', collapsed: false,
+    };
+    updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), obj] }));
+    setSelection([obj.id]);
+    setOpenMenu(null);
+  }, [currentPage, findBlockById, setSelection, updateObjects]);
+
+  const insertDate = useCallback(() => {
+    const stamp = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    insertTextAtCaret(stamp);
+    setOpenMenu(null);
+  }, [insertTextAtCaret]);
+
+  const insertEquationText = useCallback(() => {
+    const formatted = formatEquation(eqText).trim();
+    if (!formatted) return;
+    insertTextAtCaret(formatted);
+    setEqText('');
+    setEqOpen(false);
+    setOpenMenu(null);
+  }, [eqText, insertTextAtCaret]);
+
+  const insertImageOneClick = useCallback(() => {
+    // Fix 3 — one click = the OS file picker / mobile gallery immediately.
+    pendingImageClickRef.current = { x: 0.5, y: 0.4 };
+    setOpenMenu(null);
+    imageInputRef.current?.click();
+  }, []);
+
+  // Patch any object (tables / notes typing + gestures; images use their own
+  // StageImageLayer path — untouched).
+  const patchObject = useCallback((id: string, patch: Partial<EditObj>, commit: boolean) => {
+    updateObjects((prev) => ({
+      ...prev,
+      [currentPage]: (prev[currentPage] ?? []).map((o) => (o.id === id ? { ...o, ...patch } : o)),
+    }), commit);
+  }, [currentPage, updateObjects]);
+
+  const deleteObjectById = useCallback((id: string) => {
+    updateObjects((prev) => ({ ...prev, [currentPage]: (prev[currentPage] ?? []).filter((q) => q.id !== id) }));
+    setSelectedIds((c) => c.filter((q) => q !== id));
+  }, [currentPage, updateObjects]);
+
+  // Close the ribbon dropdown when clicking anywhere outside it.
+  useEffect(() => {
+    if (!openMenu) return;
+    const onDocPointer = (ev: PointerEvent) => {
+      const t = ev.target as HTMLElement | null;
+      if (t && typeof t.closest === 'function' && t.closest('[data-ribbon-menu]')) return;
+      setOpenMenu(null);
+    };
+    document.addEventListener('pointerdown', onDocPointer);
+    return () => document.removeEventListener('pointerdown', onDocPointer);
+  }, [openMenu]);
+
+  // ─── Ribbon menu keyboard shortcuts ───────────────────────────────────────
+  // All combos work INSIDE contenteditable blocks (this listener intentionally
+  // does not bail on text targets) and never touch plain typing keys.
+  useEffect(() => {
+    if (!pdfFile) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setOpenMenu(null); setEqOpen(false); return; }
+      const mod = e.ctrlKey || e.metaKey;
+      if (!mod) return;
+      const k = e.key.toLowerCase();
+      // More Text menu
+      if (e.altKey && !e.shiftKey && (k === '4' || e.code === 'Digit4')) { e.preventDefault(); selectionCase('lower'); return; }
+      if (e.altKey && !e.shiftKey && (k === '5' || e.code === 'Digit5')) { e.preventDefault(); selectionCase('upper'); return; }
+      if (e.altKey && !e.shiftKey && (k === '6' || e.code === 'Digit6')) { e.preventDefault(); selectionCase('cap'); return; }
+      if (e.shiftKey && !e.altKey && k === 'x') { e.preventDefault(); selectionStrike(); return; }
+      if (!e.shiftKey && !e.altKey && k === ',') { e.preventDefault(); selectionScript('sub'); return; }
+      if (!e.shiftKey && !e.altKey && k === '.') { e.preventDefault(); selectionScript('sup'); return; }
+      // Align menu
+      if (e.altKey && !e.shiftKey && k === 'l') { e.preventDefault(); setBlockAlign('left'); return; }
+      if (e.altKey && !e.shiftKey && k === 'e') { e.preventDefault(); setBlockAlign('center'); return; }
+      if (e.altKey && !e.shiftKey && k === 'r') { e.preventDefault(); setBlockAlign('right'); return; }
+      if (e.altKey && !e.shiftKey && k === 'j') { e.preventDefault(); setBlockAlign('justify'); return; }
+      if (!e.altKey && k === '[') { e.preventDefault(); adjustBlockIndent(-24); return; }
+      if (!e.altKey && k === ']') { e.preventDefault(); adjustBlockIndent(24); return; }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [pdfFile, selectionCase, selectionStrike, selectionScript, setBlockAlign, adjustBlockIndent]);
 
   // ─── Restyle helpers (focused block first, then selected objects) ───
   const restyleSelected = useCallback((patch: Partial<EditObj> & Partial<NotepadBlock>) => {
@@ -1792,7 +2474,12 @@ export default function PdfEditClient() {
     if (!pdfFile) return;
     const handler = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      // Fix 2 — never swallow typing keys (Backspace included) while the user
+      // is editing a notepad block or any other text field: both the event
+      // target AND the focused element must be text-entry surfaces to bail.
+      const ae = document.activeElement as HTMLElement | null;
+      const isTextEntry = (el: HTMLElement | null) => !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+      if (isTextEntry(t) || isTextEntry(ae)) return;
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         undo();
@@ -1847,7 +2534,18 @@ export default function PdfEditClient() {
       const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
       if (doc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
       doc.registerFontkit(fontkit);
-      const pages = doc.getPages();
+      let pages = doc.getPages();
+      // Create the user-inserted blank pages (Page Break) so doc page count
+      // matches the display page count, then refresh the page list.
+      const inserted = [...insertedPagesRef.current].sort((a, b) => a - b);
+      if (inserted.length > 0) {
+        for (const disp of inserted) {
+          const srcPage = pages[Math.max(0, Math.min(pages.length - 1, disp - 2))];
+          const s = srcPage?.getSize() ?? { width: 612, height: 792 };
+          doc.insertPage(disp - 1, [s.width, s.height]);
+        }
+        pages = doc.getPages();
+      }
       // Embed cache for stage images: one entry per data URL per save.
       const embedCache = new Map<string, EmbedCacheEntry>();
       setProgressLabel('Drawing edits...');
@@ -1930,11 +2628,12 @@ export default function PdfEditClient() {
         if (!segs.some((s) => s.text.trim())) return;
         const fd = getFontById(b.fontId);
         const size = b.fontSize;
-        // Effective geometry = natural block + image-reflow offsets (image
-        // section only — text drawing logic itself is untouched).
-        const effX = b.x + off.dx;
+        // Effective geometry = natural block + paragraph indent + image-reflow
+        // offsets (image section only — text drawing logic itself unchanged).
+        const indent = b.indentPt ?? 0;
+        const effX = b.x + off.dx + indent;
         const effY = b.y + off.dy;
-        const effWidth = Math.max(24, b.width + off.dw);
+        const effWidth = Math.max(24, b.width + off.dw - indent);
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const fontMap = new Map<string, any>();
         const fontKey = (bold: boolean, italic: boolean) => `${bold ? 1 : 0}|${italic ? 1 : 0}`;
@@ -1949,11 +2648,16 @@ export default function PdfEditClient() {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         let helvFallback: any = null;
         try { helvFallback = await getFontFor('helvetica', false, false); } catch { /* ignore */ }
-        const measure = (text: string, st: { bold?: boolean; italic?: boolean }): number => {
+        const measure = (text: string, st: { bold?: boolean; italic?: boolean; sub?: boolean; sup?: boolean }): number => {
           const f = fontMap.get(fontKey(!!st.bold, !!st.italic));
           const t = fd.source === 'standard' ? sanitizeWinAnsi(text) : text;
-          if (!f) return t.length * size * 0.5;
-          try { return f.widthOfTextAtSize(t, size); } catch { return t.length * size * 0.5; }
+          let w: number;
+          if (!f) w = t.length * size * 0.5;
+          else {
+            try { w = f.widthOfTextAtSize(t, size); } catch { w = t.length * size * 0.5; }
+          }
+          // Subscript / superscript render at 0.75× — wrap metrics match.
+          return st.sub || st.sup ? w * 0.75 : w;
         };
         const linesW = wrapSegmentsToVisualLines(segs, effWidth, measure);
         const lh = size * b.lineFactor;
@@ -1961,17 +2665,29 @@ export default function PdfEditClient() {
         const col = hexToRgb(b.color);
         const textCol = rgb(col.r / 255, col.g / 255, col.b / 255);
         linesW.forEach((line, li) => {
-          let x = b.align === 'left' ? effX : b.align === 'center' ? effX + (effWidth - line.width) / 2 : effX + effWidth - line.width;
+          const isLastLine = li === linesW.length - 1;
+          // Justify: stretch every line except the last one of the block.
+          const justifyExtra = b.align === 'justify' && !isLastLine && line.runs.length > 1
+            ? Math.max(0, effWidth - line.width) / (line.runs.length - 1)
+            : 0;
+          let x = b.align === 'center'
+            ? effX + (effWidth - line.width) / 2
+            : b.align === 'right'
+              ? effX + effWidth - line.width
+              : effX; // left + justify both start at the left edge
           const lineX0 = x;
           const baselineY = pageHpt - (effY + li * lh + baselineOffset);
-          for (const run of line.runs) {
+          line.runs.forEach((run, ri) => {
+            // Sub / sup runs render at 0.75× size with a vertical offset.
+            const runSize = run.style.sub || run.style.sup ? size * 0.75 : size;
+            const runBaseY = baselineY + (run.style.sup ? size * 0.33 : run.style.sub ? -size * 0.15 : 0);
             if (run.style.mark) {
               const mc = hexToRgb(run.style.mark);
               page.drawRectangle({
                 x,
-                y: baselineY - size * 0.22,
+                y: runBaseY - runSize * 0.22,
                 width: Math.max(0.5, run.width),
-                height: size * 1.06,
+                height: runSize * 1.06,
                 color: rgb(mc.r / 255, mc.g / 255, mc.b / 255),
                 opacity: 1,
               });
@@ -1980,29 +2696,42 @@ export default function PdfEditClient() {
             const text = fd.source === 'standard' ? sanitizeWinAnsi(run.text) : run.text;
             if (text) {
               try {
-                page.drawText(text, { x, y: baselineY, size, font: f, color: textCol });
+                page.drawText(text, { x, y: runBaseY, size: runSize, font: f, color: textCol });
               } catch {
                 // Custom font failed on these characters — fall back silently.
                 if (helvFallback) {
                   try {
-                    page.drawText(sanitizeWinAnsi(text), { x, y: baselineY, size, font: helvFallback, color: textCol });
+                    page.drawText(sanitizeWinAnsi(text), { x, y: runBaseY, size: runSize, font: helvFallback, color: textCol });
                     if (!warnings.length) warnings.push('Some characters were saved with Helvetica because the chosen font could not render them.');
                   } catch { /* give up on this run */ }
                 }
               }
             }
+            // Strikethrough: a crisp line through the text midpoint.
+            if (run.style.strike) {
+              page.drawRectangle({
+                x,
+                y: runBaseY - runSize * 0.28,
+                width: Math.max(0.5, run.width),
+                height: Math.max(0.5, runSize * 0.05),
+                color: textCol,
+                opacity: 1,
+              });
+            }
             if (run.underline) {
               page.drawRectangle({
                 x,
-                y: baselineY - size * 0.18,
+                y: runBaseY - runSize * 0.18,
                 width: Math.max(0.5, run.width),
-                height: Math.max(0.5, size * 0.055),
+                height: Math.max(0.5, runSize * 0.055),
                 color: textCol,
                 opacity: 1,
               });
             }
             x += run.width;
-          }
+            // Justify distributes the leftover width between runs.
+            if (justifyExtra > 0 && ri < line.runs.length - 1) x += justifyExtra;
+          });
           if (b.link && line.width > 0) {
             addLinkAnnot(page, [lineX0, baselineY - size * 0.25, lineX0 + line.width, baselineY + size * 0.85], b.link);
           }
@@ -2044,7 +2773,7 @@ export default function PdfEditClient() {
           return { id: b.id, x: b.x, y: b.y, w: b.width, h: hpt };
         });
         const offs: Map<string, BlockOffset> = pImgs.length
-          ? computeBlockOffsets(pImgs, pGeoms, width)
+          ? computeBlockOffsets(pImgs, pGeoms, width, 36, height)
           : new Map();
         // 1) Covers: hide the original glyphs the blocks replaced.
         for (const b of blocks) {
@@ -2123,6 +2852,81 @@ export default function PdfEditClient() {
               });
               break;
             }
+            case 'table': {
+              // Insert + menu table: crisp grid lines + wrapped cell text.
+              const rows = Math.max(1, o.rows ?? 1);
+              const cols = Math.max(1, o.cols ?? 1);
+              const cw = w / cols;
+              const chh = hgt / rows;
+              const cellFs = Math.max(5, Math.min(o.cellFontSize ?? 10, chh * 0.55));
+              try {
+                const tf = await getFontFor(o.fontId ?? 'helvetica', false, false);
+                const cells = o.cells ?? [];
+                // Grid lines
+                for (let ri = 0; ri <= rows; ri++) {
+                  const yy = height - yTop - ri * chh;
+                  page.drawLine({ start: { x, y: yy }, end: { x: x + w, y: yy }, color: col, thickness: 1 });
+                }
+                for (let ci = 0; ci <= cols; ci++) {
+                  const xx = x + ci * cw;
+                  page.drawLine({ start: { x: xx, y: height - yTop }, end: { x: xx, y: height - yTop - hgt }, color: col, thickness: 1 });
+                }
+                const cellCol = rgb(0.07, 0.07, 0.09);
+                for (let ri = 0; ri < rows; ri++) {
+                  for (let ci = 0; ci < cols; ci++) {
+                    const t = sanitizeWinAnsi(cells[ri * cols + ci] ?? '');
+                    if (!t.trim()) continue;
+                    const wrapW = Math.max(8, cw - 6);
+                    const meas = (tt: string): number => {
+                      try { return tf.widthOfTextAtSize(tt, cellFs); } catch { return tt.length * cellFs * 0.5; }
+                    };
+                    const cellLines = wrapSegmentsToVisualLines([{ text: t }], wrapW, meas);
+                    let baseTop = yTop + ri * chh + 3 + cellFs * 0.85;
+                    for (const ln of cellLines) {
+                      if (baseTop > yTop + (ri + 1) * chh - 2) break; // clip at the cell bottom
+                      const lineText = ln.runs.map((r) => r.text).join('');
+                      if (lineText) {
+                        try {
+                          page.drawText(lineText, { x: x + ci * cw + 3, y: height - baseTop, size: cellFs, font: tf, color: cellCol });
+                        } catch { /* skip a line that cannot encode */ }
+                      }
+                      baseTop += cellFs * 1.2;
+                    }
+                  }
+                }
+              } catch { /* never fail the save on one table */ }
+              break;
+            }
+            case 'note': {
+              // Insert + menu sticky note: yellow card + wrapped comment.
+              if (!includeNotesRef.current) break;
+              try {
+                page.drawRectangle({ x, y: height - yTop - hgt, width: Math.max(0.5, w), height: Math.max(0.5, hgt), color: col, opacity: 1 });
+                const headH = Math.min(14, hgt);
+                page.drawRectangle({ x, y: height - yTop - headH, width: Math.max(0.5, w), height: Math.max(0.5, headH), color: rgb(0.98, 0.82, 0.35), opacity: 1 });
+                const t = sanitizeWinAnsi(o.text ?? '');
+                if (t.trim()) {
+                  const nf = await getFontFor('helvetica', false, false);
+                  const nfs = 9;
+                  const meas = (tt: string): number => {
+                    try { return nf.widthOfTextAtSize(tt, nfs); } catch { return tt.length * nfs * 0.5; }
+                  };
+                  const noteLines = wrapSegmentsToVisualLines([{ text: t }], Math.max(8, w - 8), meas);
+                  let baseTop = yTop + headH + 4 + nfs * 0.85;
+                  for (const ln of noteLines) {
+                    if (baseTop > yTop + hgt - 3) break;
+                    const lineText = ln.runs.map((r) => r.text).join('');
+                    if (lineText) {
+                      try {
+                        page.drawText(lineText, { x: x + 4, y: height - baseTop, size: nfs, font: nf, color: rgb(0.18, 0.12, 0) });
+                      } catch { /* skip */ }
+                    }
+                    baseTop += nfs * 1.25;
+                  }
+                }
+              } catch { /* never fail the save on one note */ }
+              break;
+            }
             default:
               break;
           }
@@ -2179,12 +2983,18 @@ export default function PdfEditClient() {
     blockRtRef.current.clear();
     everTextRef.current.clear();
     builtPagesRef.current.clear();
+    insertedPagesRef.current.clear();
+    setInsertedPageCount(0);
     setSelectedIds([]);
     setFocusedBlockId(null);
     focusedBlockRef.current = null;
     setActiveTool('select');
     setDraftSynced(null);
     setMarqueeSynced(null);
+    setOpenMenu(null);
+    setEqOpen(false);
+    setEqText('');
+    pendingInsertRef.current = null;
     pageWHCacheRef.current = new Map();
     textItemsCacheRef.current = new Map();
     historyRef.current = { stack: [], index: -1 };
@@ -2229,6 +3039,9 @@ export default function PdfEditClient() {
     switch (o.type) {
       case 'image':
         return null; // images render as absolutely-positioned <img> below
+      case 'table':
+      case 'note':
+        return null; // rendered by the interactive TableNoteLayer below
       case 'rect':
         return <rect key={o.id} x={o.x * BASE_W} y={o.y * BASE_H} width={Math.max(0.5, (o.w ?? 0) * BASE_W)} height={Math.max(0.5, (o.h ?? 0) * BASE_H)} {...common} />;
       case 'ellipse':
@@ -2303,6 +3116,47 @@ export default function PdfEditClient() {
   const activeFontDef = getFontById(fmtFontId);
   const stylePresetId = matchStylePreset(fmtSize, fmtBold);
   const hasTextTarget = !!focusedBlock;
+  // Display page count = pdf.js pages + user-inserted blanks (Page Break).
+  const displayNumPages = (numPages ?? 0) + insertedPageCount;
+  const pageTables = useMemo(() => (
+    pageObjs
+      .filter((o) => o.type === 'table')
+      .map((o) => ({
+        id: o.id, page: o.page, x: o.x, y: o.y, w: o.w ?? 0, h: o.h ?? 0,
+        rows: Math.max(1, o.rows ?? 1), cols: Math.max(1, o.cols ?? 1),
+        cells: o.cells ?? [], color: o.color || '#475569',
+      }))
+  ), [pageObjs]);
+  const pageNotes = useMemo(() => (
+    pageObjs
+      .filter((o) => o.type === 'note')
+      .map((o) => ({
+        id: o.id, page: o.page, x: o.x, y: o.y, w: o.w ?? 0, h: o.h ?? 0,
+        text: o.text ?? '', color: o.color || '#fde047', collapsed: o.collapsed ?? false,
+      }))
+  ), [pageObjs]);
+
+  // Ribbon dropdown helpers — fixed-position panels escape the ribbon's
+  // overflow-x clipping; anchors are captured from the trigger button rect.
+  const openRibbonMenu = (m: 'text' | 'align' | 'insert', e: React.MouseEvent<HTMLButtonElement>) => {
+    if (openMenu === m) { setOpenMenu(null); return; }
+    const r = e.currentTarget.getBoundingClientRect();
+    setMenuAnchor({ left: Math.min(r.left, window.innerWidth - 280), top: r.bottom + 6 });
+    setGridHover(null);
+    setOpenMenu(m);
+  };
+  const MenuItem = ({ label, hint, active, onClick }: { label: React.ReactNode; hint?: string; active?: boolean; onClick: () => void }) => (
+    <button
+      type="button"
+      onMouseDown={keepFocus}
+      onClick={onClick}
+      className={'flex w-full items-center justify-between gap-6 rounded-md px-3 py-1.5 text-left text-xs font-semibold transition-colors ' + (active ? 'bg-primary/15 text-primary' : 'text-foreground hover:bg-muted/60')}
+    >
+      <span className="min-w-0 truncate">{label}</span>
+      {hint && <span className="shrink-0 text-[10px] font-medium text-muted-foreground tabular-nums">{hint}</span>}
+    </button>
+  );
+  const MenuDivider = () => <div className="my-1 h-px bg-border/70" aria-hidden="true" />;
   const bulletsActive = focusedBlock
     ? (() => {
         const el = blockElsRef.current.get(focusedBlock.id);
@@ -2337,6 +3191,9 @@ export default function PdfEditClient() {
         .notepad-block:focus { background: transparent; }
         .notepad-block mark { color: inherit; padding: 0 1px; border-radius: 1px; background-color: #fde047; }
         .notepad-block b, .notepad-block strong { font-weight: 700; }
+        .notepad-block del, .notepad-block s { text-decoration: line-through; }
+        .notepad-block sub { vertical-align: sub; font-size: 0.75em; }
+        .notepad-block sup { vertical-align: super; font-size: 0.75em; }
         .notepad-block::selection { background: rgba(37, 99, 235, 0.22); }
         .pdf-obj-svg { pointer-events: none; }
       `}</style>
@@ -2666,6 +3523,49 @@ export default function PdfEditClient() {
                             >
                               <LinkIcon className="h-4 w-4" />
                             </button>
+                            {/* ── Three ribbon dropdown menus: More Text (Aa),
+                                Align, Insert + — highlighted text keeps its
+                                selection (keepFocus on every trigger/item) ── */}
+                            <span className="w-1" />
+                            <button
+                              type="button"
+                              data-ribbon-menu="trigger"
+                              onMouseDown={keepFocus}
+                              onClick={(e) => openRibbonMenu('text', e)}
+                              aria-haspopup="menu"
+                              aria-expanded={openMenu === 'text'}
+                              title="More text formatting — case, strikethrough, subscript, superscript"
+                              aria-label="More text formatting"
+                              className="inline-flex h-9 items-center gap-0.5 rounded-lg px-2 text-xs font-bold text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                            >
+                              Aa <ChevronDown className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              data-ribbon-menu="trigger"
+                              onMouseDown={keepFocus}
+                              onClick={(e) => openRibbonMenu('align', e)}
+                              aria-haspopup="menu"
+                              aria-expanded={openMenu === 'align'}
+                              title="Alignment and indentation"
+                              aria-label="Alignment and indentation menu"
+                              className="inline-flex h-9 items-center gap-0.5 rounded-lg px-2 text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                            >
+                              <AlignLeft className="h-4 w-4" /> <ChevronDown className="h-3 w-3" />
+                            </button>
+                            <button
+                              type="button"
+                              data-ribbon-menu="trigger"
+                              onMouseDown={keepFocus}
+                              onClick={(e) => openRibbonMenu('insert', e)}
+                              aria-haspopup="menu"
+                              aria-expanded={openMenu === 'insert'}
+                              title="Insert elements — rule, page break, image, table, sticky note, date, equation"
+                              aria-label="Insert elements menu"
+                              className="inline-flex h-9 items-center gap-1 rounded-lg px-2 text-xs font-bold text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                            >
+                              <Plus className="h-4 w-4" /> Insert
+                            </button>
                           </div>
                           {/* Shape / highlight context cluster — marker colors also
                               highlight a SELECTED substring inside a paragraph
@@ -2751,6 +3651,79 @@ export default function PdfEditClient() {
                             </button>
                           </div>
                         </div>
+
+                        {/* ── Ribbon dropdown panels (fixed position — escapes the
+                            ribbon's horizontal-scroll clipping; closes on outside
+                            click / Escape; selection inside blocks is preserved) ── */}
+                        {openMenu && menuAnchor && (
+                          <div
+                            ref={menuPanelRef}
+                            data-ribbon-menu="panel"
+                            role="menu"
+                            aria-label={openMenu === 'text' ? 'More text formatting' : openMenu === 'align' ? 'Alignment and indentation' : 'Insert elements'}
+                            className="fixed z-[220] w-[240px] rounded-xl border border-border bg-card/95 dark:bg-slate-900/95 shadow-xl backdrop-blur py-1.5 px-1"
+                            style={{ left: menuAnchor.left, top: menuAnchor.top }}
+                          >
+                            {openMenu === 'text' && (
+                              <>
+                                <MenuItem label="Lowercase" hint="Ctrl+Alt+4" onClick={() => { selectionCase('lower'); setOpenMenu(null); }} />
+                                <MenuItem label="Uppercase" hint="Ctrl+Alt+5" onClick={() => { selectionCase('upper'); setOpenMenu(null); }} />
+                                <MenuItem label="Capitalize" hint="Ctrl+Alt+6" onClick={() => { selectionCase('cap'); setOpenMenu(null); }} />
+                                <MenuDivider />
+                                <MenuItem label={<span className="line-through">Strikethrough</span>} hint="Ctrl+Shift+X" onClick={() => { selectionStrike(); setOpenMenu(null); }} />
+                                <MenuItem label={<span>X<sub className="text-[9px]">2</sub> Subscript</span>} hint="Ctrl+," onClick={() => { selectionScript('sub'); setOpenMenu(null); }} />
+                                <MenuItem label={<span>X<sup className="text-[9px]">2</sup> Superscript</span>} hint="Ctrl+." onClick={() => { selectionScript('sup'); setOpenMenu(null); }} />
+                              </>
+                            )}
+                            {openMenu === 'align' && (
+                              <>
+                                <MenuItem label="Left" hint="Ctrl+Alt+L" active={fmtAlign === 'left'} onClick={() => { setBlockAlign('left'); setOpenMenu(null); }} />
+                                <MenuItem label="Center" hint="Ctrl+Alt+E" active={fmtAlign === 'center'} onClick={() => { setBlockAlign('center'); setOpenMenu(null); }} />
+                                <MenuItem label="Right" hint="Ctrl+Alt+R" active={fmtAlign === 'right'} onClick={() => { setBlockAlign('right'); setOpenMenu(null); }} />
+                                <MenuItem label="Justify" hint="Ctrl+Alt+J" active={fmtAlign === 'justify'} onClick={() => { setBlockAlign('justify'); setOpenMenu(null); }} />
+                                <MenuDivider />
+                                <MenuItem label="Outdent" hint="Ctrl+[" onClick={() => { adjustBlockIndent(-24); setOpenMenu(null); }} />
+                                <MenuItem label="Indent" hint="Ctrl+]" onClick={() => { adjustBlockIndent(24); setOpenMenu(null); }} />
+                              </>
+                            )}
+                            {openMenu === 'insert' && (
+                              <>
+                                <MenuItem label={<span className="inline-flex items-center gap-2"><Minus className="h-3.5 w-3.5 text-muted-foreground" /> Horizontal Rule</span>} onClick={() => insertHorizontalRule()} />
+                                <MenuItem label={<span className="inline-flex items-center gap-2"><SplitSquareHorizontal className="h-3.5 w-3.5 text-muted-foreground" /> Page Break</span>} onClick={() => insertPageBreak()} />
+                                <MenuItem label={<span className="inline-flex items-center gap-2"><ImageIcon className="h-3.5 w-3.5 text-muted-foreground" /> Image</span>} onClick={() => insertImageOneClick()} />
+                                {/* Table: compact Word-style grid picker (3 × 3 default) */}
+                                <div className="px-3 pt-1 pb-2">
+                                  <div className="mb-1.5 inline-flex items-center gap-2 text-xs font-semibold text-foreground">
+                                    <Table2 className="h-3.5 w-3.5 text-muted-foreground" /> Table
+                                    <span className="text-[10px] font-bold text-muted-foreground tabular-nums">{gridHover?.c ?? 3} × {gridHover?.r ?? 3}</span>
+                                  </div>
+                                  <div className="grid grid-cols-5 gap-1" style={{ width: 120 }}>
+                                    {Array.from({ length: 25 }, (_, i) => {
+                                      const r = Math.floor(i / 5) + 1;
+                                      const c = (i % 5) + 1;
+                                      const on = gridHover && r <= gridHover.r && c <= gridHover.c;
+                                      return (
+                                        <button
+                                          key={i}
+                                          type="button"
+                                          onMouseDown={keepFocus}
+                                          onMouseEnter={() => setGridHover({ r, c })}
+                                          onClick={() => insertTable(r, c)}
+                                          aria-label={`Insert ${c} by ${r} table`}
+                                          className={'h-5 w-5 rounded-sm border transition-colors ' + (on ? 'bg-primary/25 border-primary' : 'border-border bg-muted/40 hover:bg-muted')}
+                                        />
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                                <MenuDivider />
+                                <MenuItem label={<span className="inline-flex items-center gap-2"><StickyNote className="h-3.5 w-3.5 text-muted-foreground" /> Sticky Note</span>} onClick={() => insertStickyNote()} />
+                                <MenuItem label={<span className="inline-flex items-center gap-2"><CalendarDays className="h-3.5 w-3.5 text-muted-foreground" /> Date</span>} onClick={() => insertDate()} />
+                                <MenuItem label={<span className="inline-flex items-center gap-2"><Sigma className="h-3.5 w-3.5 text-muted-foreground" /> Equation</span>} onClick={() => { setEqOpen(true); setOpenMenu(null); }} />
+                              </>
+                            )}
+                          </div>
+                        )}
 
                         {/* ── CANVAS + THUMB RAIL ── */}
                         <div className="flex-1 min-h-0 flex">
@@ -2867,6 +3840,19 @@ export default function PdfEditClient() {
                                   onDuplicate={stageDuplicate}
                                   onDelete={stageDelete}
                                 />
+                                {/* Insert + objects: editable tables + sticky notes
+                                    (click-through root — text blocks below keep working) */}
+                                <TableNoteLayer
+                                  pxPerPt={pxPerPt}
+                                  pageWpt={BASE_W}
+                                  pageHpt={BASE_H}
+                                  selectedIds={selectedIds}
+                                  onSelect={stageSelect}
+                                  onPatch={(id, patch, commit) => patchObject(id, patch as Partial<EditObj>, commit)}
+                                  onDelete={deleteObjectById}
+                                  tables={pageTables}
+                                  notes={pageNotes}
+                                />
                                 {/* PowerPoint-style floating toolbar above the selection */}
                                 {selUnion && !imagesOnlySelection && (() => {
                                   const cx = Math.min(0.9, Math.max(0.1, ((selUnion.x + selUnion.w / 2) / BASE_W) * 100));
@@ -2906,6 +3892,72 @@ export default function PdfEditClient() {
                                           <Layers className="h-3.5 w-3.5" /> Ungroup
                                         </button>
                                       )}
+                                      {/* Table row/column quick ops (Insert + tables) */}
+                                      {selectedObjs.length === 1 && selected?.type === 'table' && (
+                                        <>
+                                          <span className="mx-0.5 h-5 w-px bg-border" aria-hidden="true" />
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              const nextCells = [...(selected.cells ?? [])];
+                                              for (let c = 0; c < (selected.cols ?? 1); c++) nextCells.push('');
+                                              patchObject(selected.id, { rows: (selected.rows ?? 1) + 1, cells: nextCells }, true);
+                                            }}
+                                            className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-bold text-foreground hover:bg-muted/60 transition-colors"
+                                            title="Add row"
+                                          >
+                                            <Plus className="h-3.5 w-3.5" /> Row
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              const rows = Math.max(1, (selected.rows ?? 1) - 1);
+                                              patchObject(selected.id, { rows, cells: (selected.cells ?? []).slice(0, rows * (selected.cols ?? 1)) }, true);
+                                            }}
+                                            disabled={(selected.rows ?? 1) <= 1}
+                                            className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-bold text-foreground hover:bg-muted/60 transition-colors disabled:opacity-30 disabled:pointer-events-none"
+                                            title="Remove row"
+                                          >
+                                            <Minus className="h-3.5 w-3.5" /> Row
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              const old = selected.cells ?? [];
+                                              const rows = selected.rows ?? 1;
+                                              const cols = selected.cols ?? 1;
+                                              const next: string[] = [];
+                                              for (let r = 0; r < rows; r++) {
+                                                for (let c = 0; c < cols; c++) next.push(old[r * cols + c] ?? '');
+                                                next.push('');
+                                              }
+                                              patchObject(selected.id, { cols: cols + 1, cells: next }, true);
+                                            }}
+                                            className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-bold text-foreground hover:bg-muted/60 transition-colors"
+                                            title="Add column"
+                                          >
+                                            <Plus className="h-3.5 w-3.5" /> Col
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              const old = selected.cells ?? [];
+                                              const rows = selected.rows ?? 1;
+                                              const cols = Math.max(1, (selected.cols ?? 1) - 1);
+                                              const next: string[] = [];
+                                              for (let r = 0; r < rows; r++) {
+                                                for (let c = 0; c < cols; c++) next.push(old[r * (selected.cols ?? 1) + c] ?? '');
+                                              }
+                                              patchObject(selected.id, { cols, cells: next }, true);
+                                            }}
+                                            disabled={(selected.cols ?? 1) <= 1}
+                                            className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-bold text-foreground hover:bg-muted/60 transition-colors disabled:opacity-30 disabled:pointer-events-none"
+                                            title="Remove column"
+                                          >
+                                            <Minus className="h-3.5 w-3.5" /> Col
+                                          </button>
+                                        </>
+                                      )}
                                       <button
                                         type="button"
                                         onClick={duplicateSelection}
@@ -2937,7 +3989,7 @@ export default function PdfEditClient() {
                               scroll smoothly (single-page docs: hidden). */}
                           <PdfPageThumbRail
                             pdfDoc={pdfDocRef.current}
-                            numPages={numPages ?? 0}
+                            numPages={displayNumPages}
                             pageNum={currentPage}
                             onSelect={(n) => { flushBlocks(); setCurrentPage(n); setSelectedIds([]); }}
                             ariaLabel="PDF pages"
@@ -2962,14 +4014,30 @@ export default function PdfEditClient() {
                           />
                         </div>
 
-                        {/* Page navigation — shared control, same in every tool */}
+                        {/* Page navigation — shared control, same in every tool.
+                            displayNumPages includes user-inserted blank pages. */}
                         <div className="py-4 border-b border-border/70">
                           <SectionLabel>Page</SectionLabel>
                           <PdfSettingsPageNav
                             page={currentPage}
-                            numPages={numPages}
+                            numPages={displayNumPages}
                             onPageChange={(n) => { flushBlocks(); setCurrentPage(n); setSelectedIds([]); }}
                           />
+                        </div>
+
+                        {/* Sticky notes: include / exclude from the saved PDF */}
+                        <div className="py-4 border-b border-border/70">
+                          <SectionLabel>Sticky Notes</SectionLabel>
+                          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
+                            <input
+                              type="checkbox"
+                              checked={includeNotes}
+                              onChange={(e) => setIncludeNotes(e.target.checked)}
+                              className="h-4 w-4 accent-[var(--color-primary, #7c3aed)]"
+                              aria-label="Include sticky notes in the saved PDF"
+                            />
+                            Include sticky notes in the saved PDF
+                          </label>
                         </div>
 
                         {/* Undo / Redo — shared control, same in every tool */}
@@ -3015,8 +4083,65 @@ export default function PdfEditClient() {
                     isProcessing={isProcessing}
                     actionDisabled={!numPages || (totalObjects === 0 && totalBlocks === 0)}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : `${totalBlocks + totalObjects} edit${totalBlocks + totalObjects === 1 ? '' : 's'} on ${numPages ?? '?'} page${numPages === 1 ? '' : 's'}`}
+                    actionHint={isProcessing && progressLabel ? progressLabel : `${totalBlocks + totalObjects} edit${totalBlocks + totalObjects === 1 ? '' : 's'} on ${displayNumPages || '?'} page${displayNumPages === 1 ? '' : 's'}`}
                   />
+                  {/* ── Equation bar (Insert + menu): common math symbols + smart
+                      formatting (sqrt, +/-, <=, >=, !=, ^n, _n) with live preview ── */}
+                  {eqOpen && (
+                    <div
+                      role="dialog"
+                      aria-label="Insert equation"
+                      className="fixed bottom-6 left-1/2 z-[230] w-[min(600px,92vw)] -translate-x-1/2 rounded-xl border border-border bg-card/95 dark:bg-slate-900/95 shadow-xl backdrop-blur"
+                    >
+                      <div className="flex items-center gap-1 border-b border-border/60 px-2 py-1.5">
+                        {['\u00B1', '\u00D7', '\u00F7', '\u221A', '\u2211', '\u03C0', '\u2264', '\u2265', '\u2260', '\u00BD', '\u221E', '\u00B0', '\u00B2', '\u00B3'].map((sym) => (
+                          <button
+                            key={sym}
+                            type="button"
+                            onClick={() => setEqText((t) => t + sym)}
+                            className="h-7 min-w-7 rounded-md px-1 text-sm font-semibold text-foreground hover:bg-muted/60 transition-colors"
+                            aria-label={`Insert ${sym}`}
+                          >
+                            {sym}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => setEqOpen(false)}
+                          className="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
+                          aria-label="Close equation bar"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <div className="px-3 py-2">
+                        <input
+                          type="text"
+                          value={eqText}
+                          onChange={(e) => setEqText(e.target.value)}
+                          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); insertEquationText(); } }}
+                          placeholder="Type an equation — sqrt(x), a^2, x_1, +/-, <= — or tap a symbol"
+                          aria-label="Equation input"
+                          className="h-9 w-full rounded-md border border-border bg-background px-2.5 text-sm font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                          autoFocus
+                        />
+                        <div className="mt-2 flex items-center justify-between gap-3">
+                          <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                            Preview: <span className="font-semibold text-foreground">{formatEquation(eqText) || '\u2014'}</span>
+                          </p>
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={insertEquationText}
+                            disabled={!formatEquation(eqText).trim()}
+                            className="rounded-full px-4"
+                          >
+                            Insert into text
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                   </div>
                 </div>
               )}

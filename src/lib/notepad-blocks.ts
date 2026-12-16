@@ -37,10 +37,13 @@ export interface NotepadBlock {
   fontSize: number;
   fontId: string;
   color: string;
-  align: 'left' | 'center' | 'right';
+  align: 'left' | 'center' | 'right' | 'justify';
   bold: boolean;
   italic: boolean;
   underline: boolean;
+  /** Paragraph indent in pt — shifts the left edge in, shrinking the wrap
+   *  width by the same amount (Ctrl+] / Ctrl+[ via the Align menu). */
+  indentPt?: number;
   /** Line height as a multiple of font size (matches the original leading). */
   lineFactor: number;
   /** Clickable link applied to the whole block (URI annotation on export). */
@@ -61,6 +64,12 @@ export interface BlockSeg {
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;
+  /** Inline <del> line-through (More Text menu). */
+  strike?: boolean;
+  /** Inline <sub> (More Text menu). */
+  sub?: boolean;
+  /** Inline <sup> (More Text menu). */
+  sup?: boolean;
 }
 
 // ─── Character sanitizing ────────────────────────────────────────────────────
@@ -126,13 +135,19 @@ interface SegStyle {
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;
+  strike?: boolean;
+  sub?: boolean;
+  sup?: boolean;
 }
 
 function segStyleEqual(a: SegStyle, b: SegStyle): boolean {
   return (a.mark ?? null) === (b.mark ?? null)
     && !!a.bold === !!b.bold
     && !!a.italic === !!b.italic
-    && !!a.underline === !!b.underline;
+    && !!a.underline === !!b.underline
+    && !!a.strike === !!b.strike
+    && !!a.sub === !!b.sub
+    && !!a.sup === !!b.sup;
 }
 
 function accumulateStyle(el: HTMLElement, st: SegStyle): SegStyle {
@@ -146,6 +161,13 @@ function accumulateStyle(el: HTMLElement, st: SegStyle): SegStyle {
   if (tag === 'U') next.underline = true;
   const td = el.style?.textDecorationLine || el.style?.textDecoration;
   if (td && td.includes('underline')) next.underline = true;
+  // More Text menu inline styles: <del> strikethrough, <sub>, <sup>.
+  if (tag === 'DEL' || tag === 'S') next.strike = true;
+  if (td && td.includes('line-through')) next.strike = true;
+  if (tag === 'SUB') next.sub = true;
+  if (el.style?.verticalAlign === 'sub') next.sub = true;
+  if (tag === 'SUP') next.sup = true;
+  if (el.style?.verticalAlign === 'super') next.sup = true;
   if (tag === 'MARK') {
     const bg = cssColorToHex(el.style?.backgroundColor ?? el.getAttribute('bgcolor'), null as unknown as string);
     if (bg) next.mark = bg;
@@ -212,6 +234,9 @@ export interface SegStyleKey {
   mark?: string | null;
   bold?: boolean;
   italic?: boolean;
+  strike?: boolean;
+  sub?: boolean;
+  sup?: boolean;
 }
 
 export interface WrappedRun {
@@ -229,7 +254,7 @@ export interface WrappedLine {
 export type MeasureFn = (text: string, style: SegStyleKey) => number;
 
 function styleKeyOf(s: BlockSeg): SegStyleKey & { underline: boolean } {
-  return { mark: s.mark ?? null, bold: !!s.bold, italic: !!s.italic, underline: !!s.underline };
+  return { mark: s.mark ?? null, bold: !!s.bold, italic: !!s.italic, underline: !!s.underline, strike: !!s.strike, sub: !!s.sub, sup: !!s.sup };
 }
 
 /**
@@ -437,9 +462,17 @@ export function mergeLinesIntoParagraphs(lines: PdfTextLine[], pageWpt: number, 
   for (const g of groups) {
     const fs = g.fontSize;
     // Join line strings: de-hyphenate line breaks, single-space otherwise.
+    // Fix 2 — normalize accidental layout gaps: PDF kerning often emits runs
+    // of two or more spaces inside a line (justified text, table columns,
+    // font-substitution artifacts). Those giant gaps make Backspace feel
+    // broken (each press eats one space of a 5-space run). Collapse them to
+    // one normal space. Intentional indentation survives: leading whitespace
+    // of the paragraph's FIRST line is kept as-is.
     let text = '';
     for (const ln of g.lines) {
-      const piece = ln.str.replace(/\s+$/, '');
+      const piece = ln.str
+        .replace(/\s+$/, '')
+        .replace(/\s{2,}/g, ' ');
       if (!piece) continue;
       if (!text) { text = piece; continue; }
       if (/[\u2010\u2011\u002D]$/.test(text) && /^[a-z]/.test(piece.trimStart())) {
