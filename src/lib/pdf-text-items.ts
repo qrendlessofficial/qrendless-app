@@ -30,6 +30,11 @@ export interface PdfTextItem {
   hF: number;
   /** Baseline distance from the TOP of the page, as a fraction. */
   baselineTopF: number;
+  /** pdf.js CSS font family of this run ("serif", "sans-serif",
+   *  "monospace", or an embedded font name) — lets the editor pick a
+   *  replacement font in the same class as the original so edited
+   *  paragraphs keep their look instead of all snapping to Helvetica. */
+  fontFamily?: string;
 }
 
 interface RawTextItem {
@@ -37,6 +42,7 @@ interface RawTextItem {
   width?: number;
   height?: number;
   transform?: number[];
+  fontName?: string;
 }
 
 /**
@@ -59,6 +65,7 @@ export async function extractPdfTextItems(
   try {
     const tc = await page.getTextContent();
     const items = (tc?.items ?? []) as RawTextItem[];
+    const styleMap = (tc?.styles ?? {}) as Record<string, { fontFamily?: string }>;
     const out: PdfTextItem[] = [];
     for (const it of items) {
       const str = it.str ?? '';
@@ -86,6 +93,7 @@ export async function extractPdfTextItems(
         wF: widthPt / pageWpt,
         hF: (coverTopPt - coverBottomPt) / pageHpt,
         baselineTopF: 1 - baselinePt / pageHpt,
+        fontFamily: it.fontName ? styleMap[it.fontName]?.fontFamily : undefined,
       });
       if (out.length >= maxItems) return null;
     }

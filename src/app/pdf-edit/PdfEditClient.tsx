@@ -21,7 +21,7 @@ import {
   Type as TypeIcon, Image as ImageIcon, Pencil, Square, Circle,
   Slash, Undo2, Redo2, Trash2, Minus, Plus, Copy,
   Bold, Italic, Underline, AlignLeft, AlignCenter, AlignRight,
-  Combine, Layers,
+  Combine, Layers, Link as LinkIcon, List as ListIcon,
 } from '@/components/shared/sprite-icons';
 import {
   PdfSettingsPageNav,
@@ -41,7 +41,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 
 // ─── Marketing data ──────────────────────────────────────────────────────────
 const FEATURE_CARDS = [
-  { icon: TypeIcon, title: 'Edit Like Microsoft Word', desc: 'Click any text on the page and edit it in place, or click an empty spot and type. Sixteen fonts, bold, italic, underline, alignment, size, and color — a real Word-style formatting bar.', color: 'from-primary-gradient-from to-primary-gradient-to' },
+  { icon: TypeIcon, title: 'Edit Like Microsoft Word', desc: 'Click any text on the page and edit it in place, or click an empty spot and type. One-tap Title/Heading styles, bullet lists, clickable links, sixteen fonts, bold, italic, underline, alignment, size, and color — a real Word-style formatting bar.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Undo2, title: 'Undo Everything', desc: 'Every add, move, resize, restyle, and delete is recorded. Step back with Undo, forward with Redo, or use Ctrl+Z like in any desktop app.', color: 'from-amber-600 to-amber-500' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF never leaves your device. pdf-lib and pdf.js do all the work inside your browser. No uploads, no tracking, no server copy.', color: 'from-primary to-primary' },
   { icon: Eye, title: 'Fast on Huge Files', desc: 'Pages render on demand, one at a time, with cancelled stale renders — so even a 1000-page document stays smooth, with no lag and no memory build-up.', color: 'from-teal-600 to-teal-500' },
@@ -64,7 +64,7 @@ const HOW_IT_WORKS = [
 
 const FAQ_ITEMS = [
   { q: 'Is the PDF editor free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Edit one PDF or a hundred — same free price forever.' },
-  { q: 'What can I do with the PDF editor?', a: 'Click existing text to edit it in place or remove it, add new text with 16 fonts and full Word-style formatting (bold, italic, underline, size, alignment, color), insert images and logos, draw rectangles, ellipses, lines, and freehand pen strokes, drag semi-transparent highlight boxes, cover content with whiteout boxes, and move, resize, or delete anything you placed.' },
+  { q: 'What can I do with the PDF editor?', a: 'Click existing text to edit it in place or remove it, add new text with 16 fonts and full Word-style formatting (bold, italic, underline, size, alignment, color), apply one-tap Title / Heading / Body styles, build bullet lists with Enter-to-continue, paste clickable links into text, insert images and logos, draw rectangles, ellipses, lines, and freehand pen strokes, drag semi-transparent highlight boxes, cover content with whiteout boxes, and move, resize, or delete anything you placed.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All editing and saving happens inside your browser using pdf-lib and pdf.js. There is no upload, no server copy, no tracking. 100% private.' },
   { q: 'How does editing existing text work?', a: 'Click any line of text: the whole line becomes one editable text box right where you clicked, with the cursor exactly under your pointer. Type, press Backspace, press Enter — just like Notepad or Word. The editor covers the original glyphs with a patch that matches the page background and grows as you type, so nothing looks duplicated. Backspacing everything removes the line completely; Ctrl+Z brings it back.' },
   { q: 'Can I undo a mistake?', a: 'Yes. Every change you commit — added, moved, resized, restyled, or deleted — is recorded. Click Undo to step back and Redo to step forward, or use Ctrl+Z and Ctrl+Shift+Z on your keyboard. The history remembers dozens of steps.' },
@@ -104,6 +104,8 @@ interface EditObj {
   italic?: boolean;
   underline?: boolean;
   align?: 'left' | 'center' | 'right';
+  // Clickable hyperlink (URI annotation on save) carried by this text object
+  link?: string;
   // When this object is a whiteout paired with a replacement text object
   pairId?: string;
   // PowerPoint-style group: objects sharing a groupId select/move/delete together
@@ -133,6 +135,44 @@ const TOOL_META: { id: EditTool; label: string; icon: React.ComponentType<{ clas
 ];
 
 const HIGHLIGHT_PRESETS = ['#fde047', '#facc15', '#86efac', '#7dd3fc', '#fda4af', '#d8b4fe', '#fdba74', '#e9d5ff'];
+
+// ─── Google-Docs-style paragraph presets — one tap sets size + weight ──────
+const TEXT_STYLE_PRESETS = [
+  { id: 'title', label: 'Title', size: 28, bold: true },
+  { id: 'subtitle', label: 'Subtitle', size: 20, bold: false },
+  { id: 'heading', label: 'Heading', size: 18, bold: true },
+  { id: 'subheading', label: 'Subheading', size: 15, bold: true },
+  { id: 'body', label: 'Body', size: 14, bold: false },
+  { id: 'small', label: 'Small', size: 11, bold: false },
+] as const;
+
+function matchStylePreset(size?: number, bold?: boolean): string {
+  const s = Math.round(size ?? 14);
+  const hit = TEXT_STYLE_PRESETS.find((p) => p.size === s && p.bold === !!bold);
+  return hit ? hit.id : 'custom';
+}
+
+// ─── Notepad-style bullet lists — real "• " characters, WYSIWYG everywhere ─
+const BULLET_PREFIX = '• ';
+const BULLET_RE = /^•\s?/;
+
+function toggleBulletLines(text: string): string {
+  const lines = text.split('\n');
+  const hasBullet = lines.some((l) => BULLET_RE.test(l));
+  return lines
+    .map((l) => (hasBullet ? l.replace(BULLET_RE, '') : l.trim() ? BULLET_PREFIX + l : l))
+    .join('\n');
+}
+
+function looksLikeUrl(s: string): boolean {
+  return /^(https?:\/\/|www\.)[^\s]+$/i.test(s.trim());
+}
+
+function normalizeUrl(s: string): string | null {
+  const t = s.trim();
+  if (!t || /\s/.test(t)) return null;
+  return /^https?:\/\//i.test(t) ? t : `https://${t}`;
+}
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
   const m = hex.replace('#', '');
@@ -668,6 +708,11 @@ export default function PdfEditClient() {
   }, [expandSelection]);
 
   // ─── Text width measuring (preview + inline editor) ───
+  // Returns the width in PDF POINTS. The measuring canvas uses a 1px = 1pt
+  // nominal mapping (font set to `${size}px`), so measureText already speaks
+  // points — dividing by pxPerPt here used to INFLATE every width by
+  // 1/pxPerPt (≈2.1x at typical fit scales), which made the whiteout cover
+  // and highlight rects smear across neighbouring content.
   const measureLinePt = useCallback((line: string, o: Pick<EditObj, 'fontId' | 'bold' | 'italic' | 'size'>): number => {
     if (!measureCtxRef.current) {
       measureCtxRef.current = document.createElement('canvas').getContext('2d');
@@ -679,8 +724,8 @@ export default function PdfEditClient() {
     const weight = fd.supportsBold && o.bold ? '700' : '400';
     const ital = fd.supportsItalic && o.italic ? 'italic ' : '';
     ctx.font = `${ital}${weight} ${size}px ${fd.cssFamily}`;
-    return ctx.measureText(line || ' ').width / Math.max(0.0001, pxPerPt);
-  }, [pxPerPt]);
+    return ctx.measureText(line || ' ').width;
+  }, []);
 
   const textObjBox = useCallback((o: EditObj): { w: number; h: number } => {
     const lines = (o.text ?? '').split('\n');
@@ -849,6 +894,17 @@ export default function PdfEditClient() {
       if (clickFx >= it.leftF && clickFx <= it.leftF + it.wF) { anchor = it; break; }
     }
     const size = itemFontSize(anchor);
+    // Match the ORIGINAL font's class (serif/mono/sans) so the replacement
+    // keeps the paragraph's look — Times body text used to snap to Helvetica,
+    // which read as "the layout broke".
+    const fam = (anchor.fontFamily ?? '').toLowerCase();
+    const replFontId = fam.includes('mono')
+      ? 'courier'
+      : fam.includes('sans')
+        ? 'helvetica'
+        : (fam.includes('serif') || fam.includes('roman') || fam.includes('times') || fam.includes('georgia') || fam.includes('garamond'))
+          ? 'times'
+          : 'helvetica';
     const padX = 2 / W;
     const padY = Math.max(0.5 / H, line.hF * 0.22);
     const cover = sampleCoverColor(line.leftF - padX, line.topF - padY, line.wF + padX * 2, line.hF + padY * 2);
@@ -871,7 +927,7 @@ export default function PdfEditClient() {
       size,
       text: line.str,
       color: '#111111',
-      fontId: 'helvetica',
+      fontId: replFontId,
       align: 'left',
     };
     const caret = caretOffsetInLine(line, clickFx);
@@ -913,7 +969,16 @@ export default function PdfEditClient() {
 
   // ─── Pointer interactions on the overlay ───
   const onOverlayPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    if (!pdfFile || editingTextId) return;
+    if (!pdfFile) return;
+    // Word behavior: clicking ANYWHERE while typing commits the current edit
+    // first, then this click acts normally (edit another line, move an object,
+    // start a new box). Pointer-downs inside the open editor itself are left
+    // alone so the native caret, selection and IME keep working.
+    const tEl = e.target as HTMLElement | null;
+    const insideEditor = !!editingTextId &&
+      (tEl === textareaRef.current || !!textareaRef.current?.contains(tEl) || tEl?.tagName === 'TEXTAREA');
+    if (insideEditor) return;
+    if (editingTextId) commitTextEditRef.current();
     // Capture must never abort the tool action: on some browsers/edge cases
     // (pointer already released, Safari touch quirks, synthetic events)
     // setPointerCapture throws NotFoundError.
@@ -1293,7 +1358,9 @@ export default function PdfEditClient() {
   const commitTextEdit = useCallback(() => {
     const id = editingTextId;
     if (!id) return;
-    const value = editingTextValue;
+    // Trailing whitespace/newlines are never meaningful once the user leaves
+    // the editor — trimming keeps phantom blank lines out of the saved PDF.
+    const value = editingTextValue.replace(/[\s\u00A0]+$/, '');
     setEditingTextId(null);
     lastSelRef.current = null;
     if (!value.trim()) {
@@ -1326,6 +1393,26 @@ export default function PdfEditClient() {
       [currentPage]: (prev[currentPage] ?? []).map((o) => (o.id === id ? { ...o, text: value } : o)),
     }));
   }, [editingTextId, editingTextValue, currentPage, updateObjects]);
+
+  // Refs so earlier-defined handlers (overlay pointer-down) and the JSX can
+  // call these latest callbacks without dependency-ordering problems.
+  const commitTextEditRef = useRef<() => void>(() => {});
+  const syncEditingValueRef = useRef<() => void>(() => {});
+  const syncEditingValue = useCallback(() => {
+    // Focus moved into the formatting ribbon while typing: sync the draft
+    // into the object WITHOUT closing the editor, so font/size/color/bullet/
+    // link taps apply to the text being typed (Word behavior).
+    const id = editingTextId;
+    if (!id) return;
+    const value = editingTextValue;
+    if (!value.trim()) return;
+    updateObjects((prev) => ({
+      ...prev,
+      [currentPage]: (prev[currentPage] ?? []).map((o) => (o.id === id ? { ...o, text: value } : o)),
+    }));
+  }, [editingTextId, editingTextValue, currentPage, updateObjects]);
+  syncEditingValueRef.current = syncEditingValue;
+  commitTextEditRef.current = commitTextEdit;
 
   // ─── Word-style highlight of the SELECTED substring inside the inline
   // editor (select text → pick a color). Computes exact per-line rects so
@@ -1368,6 +1455,56 @@ export default function PdfEditClient() {
     if (created.length === 0) return;
     updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), ...created] }));
   }, [editingTextId, editingTextValue, currentPage, style.opacity, updateObjects, measureLinePt]);
+
+  // ─── Notepad-style bullet lists (real "• " characters — WYSIWYG) ──────────
+  const toggleBullets = useCallback(() => {
+    if (editingTextId) {
+      setEditingTextValue((v) => toggleBulletLines(v));
+      return;
+    }
+    const hasTarget = (objectsRef.current[currentPage] ?? []).some((o) => o.type === 'text' && selectedIds.includes(o.id));
+    if (!hasTarget) return;
+    updateObjects((prev) => ({
+      ...prev,
+      [currentPage]: (prev[currentPage] ?? []).map((o) => (o.type === 'text' && selectedIds.includes(o.id) ? { ...o, text: toggleBulletLines(o.text ?? '') } : o)),
+    }));
+  }, [editingTextId, currentPage, selectedIds, updateObjects]);
+
+  // ─── Clickable links (Word-style): selection → clipboard → prompt ────────
+  const setLinkOnTargets = useCallback((url: string | undefined) => {
+    updateObjects((prev) => ({
+      ...prev,
+      [currentPage]: (prev[currentPage] ?? []).map((o) => (o.type === 'text' && (editingTextId ? o.id === editingTextId : selectedIds.includes(o.id))
+        ? { ...o, link: url, underline: url ? true : o.underline }
+        : o)),
+    }));
+  }, [editingTextId, currentPage, selectedIds, updateObjects]);
+
+  const applyLinkToSelection = useCallback(async () => {
+    const targets = (objectsRef.current[currentPage] ?? []).filter((o) => o.type === 'text' && (editingTextId ? o.id === editingTextId : selectedIds.includes(o.id)));
+    if (targets.length === 0) return;
+    // Toggle: clicking Link on already-linked text removes the link.
+    if (targets.every((o) => !!o.link)) { setLinkOnTargets(undefined); return; }
+    let url: string | null = null;
+    const sel = lastSelRef.current;
+    if (sel && sel.end > sel.start) {
+      const picked = editingTextValue.slice(sel.start, sel.end).trim();
+      if (looksLikeUrl(picked)) url = normalizeUrl(picked);
+    }
+    if (!url) {
+      try {
+        const clip = await navigator.clipboard?.readText?.();
+        if (clip && looksLikeUrl(clip)) url = normalizeUrl(clip);
+      } catch { /* clipboard blocked → fall through to the prompt */ }
+    }
+    if (!url) {
+      const answer = window.prompt('Paste the link for this text (e.g. https://example.com):', 'https://');
+      if (answer === null) return; // cancelled
+      url = normalizeUrl(answer);
+    }
+    if (!url) return;
+    setLinkOnTargets(url);
+  }, [editingTextId, editingTextValue, currentPage, selectedIds, setLinkOnTargets]);
 
   // ─── Restyle helpers ───
   const restyleSelected = useCallback((patch: Partial<EditObj>) => {
@@ -1520,7 +1657,7 @@ export default function PdfEditClient() {
     setResultBlobUrl(null);
     setResultSize(0);
     try {
-      const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
+      const { PDFDocument, StandardFonts, rgb, PDFName, PDFArray, PDFString } = await import('pdf-lib');
       const fontkit = (await import('@pdf-lib/fontkit')).default;
       setProgressLabel('Reading file...');
       setProgress(15);
@@ -1562,6 +1699,32 @@ export default function PdfEditClient() {
         return f;
       };
 
+      // Clickable link annotation over a drawn line of text. A failing link
+      // must never break the save, so everything is guarded.
+      const addLinkAnnot = (
+        page: (typeof pages)[number],
+        rect: [number, number, number, number],
+        url: string,
+      ) => {
+        try {
+          const [x1, y1, x2, y2] = rect;
+          const annot = doc.context.obj({
+            Type: 'Annot',
+            Subtype: 'Link',
+            Rect: [Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)],
+            Border: [0, 0, 0],
+            A: { S: 'URI', URI: PDFString.of(url) },
+          });
+          const ref = doc.context.register(annot);
+          let annots = page.node.lookupMaybe(PDFName.of('Annots'), PDFArray);
+          if (!annots) {
+            annots = doc.context.obj([]);
+            page.node.set(PDFName.of('Annots'), annots);
+          }
+          annots.push(ref);
+        } catch { /* ignore annotation failures */ }
+      };
+
       for (let p = 1; p <= pages.length; p++) {
         const objs = objectsRef.current[p];
         if (!objs || objs.length === 0) continue;
@@ -1597,7 +1760,7 @@ export default function PdfEditClient() {
                   else if (align === 'right') lx = x + maxW - widths[i];
                   const baselineY = height - yTop - size * 0.925 - i * lh;
                   page.drawText(line, { x: lx, y: baselineY, size, font, color: col });
-                  if (o.underline) {
+                  if ((o.underline || o.link) && line.trim()) {
                     const th = Math.max(0.5, size * 0.055);
                     page.drawRectangle({
                       x: lx,
@@ -1607,6 +1770,9 @@ export default function PdfEditClient() {
                       color: col,
                       opacity: 1,
                     });
+                  }
+                  if (o.link && line.trim()) {
+                    addLinkAnnot(page, [lx, baselineY - size * 0.25, lx + widths[i], baselineY + size * 0.85], o.link);
                   }
                 });
               } catch {
@@ -1781,6 +1947,7 @@ export default function PdfEditClient() {
         return (
           <g key={o.id} opacity={isDraft ? 0.8 : 1}>
             {o.underline && lines.map((l, i) => {
+              if (!l.trim()) return null; // no underline on blank lines
               const wl = widths[i];
               const lx0 = align === 'center' ? tx - wl / 2 : align === 'right' ? tx - wl : tx;
               const uy = baseY0 + i * lh + size * 0.18;
@@ -1886,6 +2053,14 @@ export default function PdfEditClient() {
   const fmtUnderline = selected?.type === 'text' ? !!selected.underline : textStyle.underline;
   const fmtAlign = selected?.type === 'text' ? (selected.align ?? 'left') : textStyle.align;
   const fmtColor = selected?.type === 'text' ? selected.color : textStyle.color;
+  const stylePresetId = matchStylePreset(fmtSize, fmtBold);
+  const bulletsActive = editingTextId
+    ? editingTextValue.split('\n').some((l) => BULLET_RE.test(l))
+    : selectedObjs.some((o) => o.type === 'text' && (o.text ?? '').split('\n').some((l) => BULLET_RE.test(l)));
+  const linkActive = editingTextId
+    ? !!(objectsByPage[currentPage] ?? []).find((o) => o.id === editingTextId)?.link
+    : selectedObjs.some((o) => o.type === 'text' && !!o.link);
+  const hasTextTarget = !!editingTextId || selectedObjs.some((o) => o.type === 'text');
 
   return (
     <ContentPageShell>
@@ -2046,15 +2221,20 @@ export default function PdfEditClient() {
                         <div
                           role="toolbar"
                           aria-label="Editor tools and formatting"
+                          data-ribbon="1"
                           className="shrink-0 flex items-center gap-1.5 border-b border-border/60 bg-background/95 dark:bg-card/95 backdrop-blur px-2 py-1.5 overflow-x-auto custom-scrollbar"
                           onMouseDown={(ev) => {
                             // Word behavior: tapping a formatting control while the
                             // inline editor is open must NOT steal focus — otherwise
                             // the blur commits the edit and the editor closes after
                             // every Bold/Italic/Highlight tap. Tool buttons are
-                            // excluded: they legitimately close the editor.
+                            // excluded: they legitimately close the editor. Native
+                            // form controls (select/input/label) must still receive
+                            // the event so dropdowns open — the editor survives via
+                            // the relatedTarget-aware blur handler instead.
                             const t = ev.target as HTMLElement;
-                            if (editingTextId && !t.closest('button[aria-label*=" tool —"]')) ev.preventDefault();
+                            const native = t.tagName === 'SELECT' || t.tagName === 'INPUT' || t.tagName === 'LABEL';
+                            if (editingTextId && !native && !t.closest('button[aria-label*=" tool —"]')) ev.preventDefault();
                           }}
                         >
                           {/* Tool cluster */}
@@ -2086,6 +2266,21 @@ export default function PdfEditClient() {
                             >
                               {PDF_FONTS.map((f) => (
                                 <option key={f.id} value={f.id}>{f.name}</option>
+                              ))}
+                            </select>
+                            <select
+                              value={stylePresetId}
+                              onChange={(e) => {
+                                const p = TEXT_STYLE_PRESETS.find((x) => x.id === e.target.value);
+                                if (p) restyleSelected({ size: p.size, bold: p.bold });
+                              }}
+                              className="h-8 w-24 lg:w-28 rounded-md border border-border bg-card px-1.5 text-xs font-semibold text-foreground shrink-0"
+                              aria-label="Text style preset"
+                              title="Text style: Title, Subtitle, Heading, Body…"
+                            >
+                              <option value="custom" disabled>Custom</option>
+                              {TEXT_STYLE_PRESETS.map((p) => (
+                                <option key={p.id} value={p.id}>{p.label}</option>
                               ))}
                             </select>
                             <button
@@ -2180,6 +2375,28 @@ export default function PdfEditClient() {
                                 aria-label="Pick text color"
                               />
                             </label>
+                            <button
+                              type="button"
+                              onClick={toggleBullets}
+                              disabled={!hasTextTarget}
+                              aria-pressed={bulletsActive}
+                              title={bulletsActive ? 'Remove bullet list' : 'Bullet list — Enter keeps adding bullets'}
+                              aria-label="Toggle bullet list"
+                              className={ribbonFmt(bulletsActive) + ' disabled:opacity-40 disabled:pointer-events-none'}
+                            >
+                              <ListIcon className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => { void applyLinkToSelection(); }}
+                              disabled={!hasTextTarget}
+                              aria-pressed={linkActive}
+                              title={linkActive ? 'Remove link' : 'Make this text a clickable link (paste the URL)'}
+                              aria-label="Toggle hyperlink"
+                              className={ribbonFmt(linkActive) + ' disabled:opacity-40 disabled:pointer-events-none'}
+                            >
+                              <LinkIcon className="h-4 w-4" />
+                            </button>
                           </div>
                           {/* Shape / highlight context cluster — also shown while a
                               text box is being edited so a SELECTED substring can be
@@ -2321,7 +2538,7 @@ export default function PdfEditClient() {
                                     />
                                   )}
                                   {/* hover highlight over original text */}
-                                  {hoverItem && !draft && !marquee && (
+                                  {hoverItem && !draft && !marquee && !editingTextId && (
                                     <rect
                                       x={hoverItem.x * BASE_W}
                                       y={hoverItem.y * BASE_H}
@@ -2336,7 +2553,7 @@ export default function PdfEditClient() {
                                     />
                                   )}
                                   {/* selection outlines (every selected object) */}
-                                  {selectedObjs.filter((o) => o.type !== 'image').map((o) => {
+                                  {selectedObjs.filter((o) => o.type !== 'image' && o.id !== editingTextId).map((o) => {
                                     const b = o.type === 'text' ? textObjBox(o) : { w: (o.w ?? 0) * BASE_W, h: (o.h ?? 0) * BASE_H };
                                     return (
                                       <rect
@@ -2487,11 +2704,45 @@ export default function PdfEditClient() {
                                       ref={textareaRef}
                                       value={editingTextValue}
                                       onChange={(ev) => setEditingTextValue(ev.target.value)}
-                                      onBlur={commitTextEdit}
+                                      onBlur={(ev) => {
+                                        const to = ev.relatedTarget as HTMLElement | null;
+                                        if (to && to.closest('[data-ribbon]')) {
+                                          // Focus moved into the formatting ribbon —
+                                          // keep the editor open and just sync the
+                                          // text so ribbon taps apply to it.
+                                          syncEditingValueRef.current();
+                                          return;
+                                        }
+                                        commitTextEdit();
+                                      }}
                                       onSelect={(ev) => trackSel(ev.currentTarget)}
                                       onKeyUp={(ev) => trackSel(ev.currentTarget)}
                                       onMouseUp={(ev) => trackSel(ev.currentTarget)}
                                       onKeyDown={(ev) => {
+                                        if (ev.key === 'Enter' && !ev.shiftKey && !ev.nativeEvent.isComposing) {
+                                          // Word/Notepad bullet lists: Enter continues
+                                          // the list; Enter on an empty bullet ends it.
+                                          const el = ev.currentTarget;
+                                          const pos = el.selectionStart ?? 0;
+                                          const end = el.selectionEnd ?? pos;
+                                          const lineStart = el.value.lastIndexOf('\n', Math.max(0, pos - 1)) + 1;
+                                          const line = el.value.slice(lineStart, Math.max(lineStart, pos));
+                                          const m = /^(\s*)•\s?(.*)$/.exec(line);
+                                          if (m) {
+                                            ev.preventDefault();
+                                            if (!m[2].trim()) {
+                                              const next = el.value.slice(0, lineStart) + m[1] + el.value.slice(end);
+                                              flushSync(() => setEditingTextValue(next));
+                                              focusTextareaNow(lineStart + m[1].length);
+                                              return;
+                                            }
+                                            const ins = `\n${m[1]}• `;
+                                            const next = el.value.slice(0, pos) + ins + el.value.slice(end);
+                                            flushSync(() => setEditingTextValue(next));
+                                            focusTextareaNow(pos + ins.length);
+                                            return;
+                                          }
+                                        }
                                         if (ev.key === 'Escape') {
                                           ev.preventDefault();
                                           commitTextEdit();
@@ -2517,6 +2768,9 @@ export default function PdfEditClient() {
                                         touchAction: 'auto',
                                       }}
                                       aria-label="Edit text content"
+                                      spellCheck={false}
+                                      autoCapitalize="off"
+                                      autoCorrect="off"
                                     />
                                   );
                                 })()}
@@ -2584,7 +2838,7 @@ export default function PdfEditClient() {
                           <SectionLabel>Mouse</SectionLabel>
                           <p className="text-[11px] text-muted-foreground leading-relaxed">
                             {editingTextId
-                              ? 'Type directly · Backspace deletes · Enter makes a new line · select text and tap a highlight color · click outside to finish.'
+                              ? 'Type directly · Backspace deletes · Enter makes a new line (bullets keep going) · use the bar above for font, color, bullets and links · click outside to finish.'
                               : activeTool === 'select'
                                 ? 'Click text to edit it · click an empty spot and start typing · click an object to move it · drag empty space to multi-select.'
                                 : activeTool === 'text'

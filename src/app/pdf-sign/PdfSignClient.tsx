@@ -528,6 +528,11 @@ export default function PdfSignClient() {
   // drag model: grab the stamp to move it, pinch or scroll on it to resize.
   const [isDraggingItem, setIsDraggingItem] = useState(false);
   const dragIdRef = useRef<number | null>(null);
+  // Tap-to-place session: remember where the press started; the item is
+  // placed on pointerUP only if the pointer never moved (a scroll gesture
+  // cancels it instead of teleporting the signature).
+  const pendingPlaceRef = useRef<{ x: number; y: number; clientX: number; clientY: number } | null>(null);
+  const lastWheelHistoryAtRef = useRef(0);
   const dragMovedRef = useRef(false);
   const dragPinchRef = useRef<{ d0: number; s0: number } | null>(null);
   const activePointersRef = useRef<Map<number, Pt>>(new Map());
@@ -617,10 +622,22 @@ export default function PdfSignClient() {
     syncHist();
   }, [syncHist]);
 
+  // Mirror of items for handlers that must read the latest array even
+  // inside one React batch (wheel history, back-to-back commits).
+  const itemsRef = useRef<SignItem[]>(items);
+  useEffect(() => { itemsRef.current = items; }, [items]);
+
+  // Functional update: two commits in one React batch (fast double-tap,
+  // click + wheel in the same frame) used to OVERWRITE each other because
+  // the updater read the captured `items` state — silently losing an item.
   const commitItems = useCallback((updater: (prev: SignItem[]) => SignItem[]) => {
-    pushHistory(items);
-    setItems(updater(items));
-  }, [items, pushHistory]);
+    pushHistory(itemsRef.current);
+    setItems((prev) => {
+      const next = updater(prev);
+      itemsRef.current = next; // mirror stays exact even inside one batch
+      return next;
+    });
+  }, [pushHistory]);
 
   const undoHistory = useCallback(() => {
     if (pastRef.current.length === 0) return;
@@ -1317,7 +1334,7 @@ export default function PdfSignClient() {
   // Pure builder shared by every placement path (page click, zone tap, Mosaic)
   // and by the live preview. No anchors, no commit; returns null (with a real
   // error message set) when the current settings can't produce an item.
-  const buildCurrentItem = useCallback((): { created: Omit<SignItem, 'x' | 'y'>; footprint: { w: number; h: number } } | null => {
+  const buildCurrentItem = useCallback((quiet = false): { created: Omit<SignItem, 'x' | 'y'>; footprint: { w: number; h: number } } | null => {
     const vp = pageVpRef.current;
     if (!vp.width || !vp.height) return null;
     const style = {
@@ -1342,8 +1359,8 @@ export default function PdfSignClient() {
       if (sigMode === 'type') {
         const name = sanitizeWinAnsi(typedName).trim();
         if (!name) {
-          setCanvasError('Type your name first, then place it.');
-          return false;
+          if (!quiet) setCanvasError('Type your name first, then place it.');
+          return null;
         }
         const chars = Array.from(name).length;
         const size = sigFitToPage
@@ -1355,8 +1372,8 @@ export default function PdfSignClient() {
       } else {
         const sig = sigMode === 'draw' ? drawnSig : uploadedSig;
         if (!sig) {
-          setCanvasError(sigMode === 'draw' ? 'Draw your signature on the pad first.' : 'Upload a signature image first.');
-          return false;
+          if (!quiet) setCanvasError(sigMode === 'draw' ? 'Draw your signature on the pad first.' : 'Upload a signature image first.');
+          return null;
         }
         const h = sigWidthPt * (sig.h / Math.max(1, sig.w));
         footprint = { w: sigWidthPt, h };
@@ -1366,8 +1383,8 @@ export default function PdfSignClient() {
       if (initMode === 'type') {
         const text = sanitizeWinAnsi(initText).trim();
         if (!text) {
-          setCanvasError('Type your initials first, then place them.');
-          return false;
+          if (!quiet) setCanvasError('Type your initials first, then place them.');
+          return null;
         }
         const chars = Array.from(text).length;
         const size = sigFitToPage
@@ -1379,8 +1396,8 @@ export default function PdfSignClient() {
       } else {
         const ini = initDrawn;
         if (!ini) {
-          setCanvasError('Draw your initials on the pad first.');
-          return false;
+          if (!quiet) setCanvasError('Draw your initials on the pad first.');
+          return null;
         }
         const h = initWidthPt * (ini.h / Math.max(1, ini.w));
         footprint = { w: initWidthPt, h };
@@ -1454,16 +1471,22 @@ export default function PdfSignClient() {
   }, [items, commitItems, buildCurrentItem, mosaicOn, inkRotation]);
 
   // ─── Page click: place once, then move — never stack duplicates ────────
-  // Word/Smallpdf model: an empty-page click places the styled item; when the
-  // same kind is already placed, the click MOVES + restyles that item instead,
-  // so trying colors or fonts never piles up copies. Zone buttons and Mosaic
-  // still add more copies on purpose.
-  const placeOrMove = useCallback((pt: Pt): boolean => {
-    const kinds: SignItem['kind'][] = placeKind === 'signature'
+  // The item kinds the CURRENT panel mode places (shared by page clicks,
+  // zone taps, and the live-restyle effect).
+  const currentKindList = useCallback((): SignItem['kind'][] => {
+    return placeKind === 'signature'
       ? (sigMode === 'type' ? ['typed'] : ['image'])
       : placeKind === 'initials'
         ? (initMode === 'type' ? ['initials-typed'] : ['initials-image'])
         : placeKind === 'date' ? ['date'] : placeKind === 'check' ? ['check'] : ['cross'];
+  }, [placeKind, sigMode, initMode]);
+
+  // Word/Smallpdf model: an empty-page click places the styled item; when the
+  // same kind is already placed, the click MOVES + restyles that item instead,
+  // so trying colors or fonts never piles up copies. Zone buttons follow the
+  // same move-first model; only Mosaic adds copies on purpose.
+  const placeOrMove = useCallback((pt: Pt): boolean => {
+    const kinds = currentKindList();
     let targetId: number | null = null;
     for (let i = items.length - 1; i >= 0; i -= 1) {
       if (kinds.includes(items[i].kind)) { targetId = items[i].id; break; }
@@ -1479,7 +1502,50 @@ export default function PdfSignClient() {
       : it)));
     setCanvasError(null);
     return true;
-  }, [items, placeKind, sigMode, initMode, buildAndPlace, buildCurrentItem, commitItems, pageNum]);
+  }, [items, buildAndPlace, buildCurrentItem, commitItems, pageNum, currentKindList]);
+
+  // Zone taps: MOVE the same-kind item to the zone when one is already on
+  // the page (same never-stack model as page clicks) — a fresh copy is only
+  // placed when none of this kind exists yet.
+  const placeOrMoveZone = useCallback((zone: SignZone): boolean => {
+    const kinds = currentKindList();
+    let targetId: number | null = null;
+    for (let i = items.length - 1; i >= 0; i -= 1) {
+      if (kinds.includes(items[i].kind)) { targetId = items[i].id; break; }
+    }
+    if (targetId === null) return buildAndPlace(null, zone);
+    const built = buildCurrentItem();
+    if (!built) return false; // builder already surfaced the real error
+    const vp = pageVpRef.current;
+    const c = zoneCenterFor(zone, vp.width, vp.height);
+    const anchorX = c.x - built.footprint.w / 2;
+    const anchorY = c.y + built.footprint.h / 2;
+    const isImageKind = built.created.kind === 'image' || built.created.kind === 'initials-image';
+    const y = isImageKind ? anchorY - built.footprint.h : anchorY;
+    const tid = targetId;
+    commitItems((prev) => prev.map((it) => (it.id === tid
+      ? { ...built.created, id: it.id, page: pageNum, x: clampv(Math.round(anchorX), 0, Math.round(vp.width)), y: clampv(Math.round(y), 0, Math.round(vp.height)) }
+      : it)));
+    setCanvasError(null);
+    return true;
+  }, [items, currentKindList, buildAndPlace, buildCurrentItem, commitItems, pageNum]);
+
+  // ─── Live restyle: changing ANY setting instantly updates every placed
+  // item of the current kind (position and page untouched). This is what
+  // makes "pick a color / font / size" apply to the signature already on
+  // the page — the old snapshot model kept the stale look until re-click.
+  useEffect(() => {
+    if (isDraggingItem) return;
+    const kinds = currentKindList();
+    if (!items.some((it) => kinds.includes(it.kind))) return;
+    const built = buildCurrentItem(true); // quiet: no error spam while typing
+    if (!built) return;
+    const { created } = built;
+    setItems((prev) => prev.map((it) => (kinds.includes(it.kind)
+      ? { ...created, id: it.id, page: it.page, x: it.x, y: it.y }
+      : it)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: fires on EVERY settings change
+  }, [typedName, initText, dateValue, drawnSig, uploadedSig, inkHex, inkOpacity, inkRotation, fontId, sigBold, sigItalic, sigUnderline, sigLetterSpacing, sigBgEnabled, sigBgColor, sigBgPadding, sigBorderEnabled, sigBorderColor, sigBorderWidth, sigFitToPage, sigTextSize, initTextSize, sigWidthPt, initWidthPt, placeKind, sigMode, initMode, isDraggingItem, currentKindList, buildCurrentItem]);
 
   // ─── Pointer on the page: place, drag, or pinch-resize ─────────────────────
   // Same-to-same with the watermark stamp model:
@@ -1497,6 +1563,7 @@ export default function PdfSignClient() {
     if (dragIdRef.current !== null && activePointersRef.current.size >= 2) {
       const grabbed = items.find((it) => it.id === dragIdRef.current);
       if (grabbed) {
+        pendingPlaceRef.current = null;
         const pts = Array.from(activePointersRef.current.values());
         const d0 = Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
         const s0 = (grabbed.kind === 'image' || grabbed.kind === 'initials-image') ? grabbed.wPt : (grabbed.kind === 'check' || grabbed.kind === 'cross') ? grabbed.s : grabbed.size;
@@ -1512,20 +1579,29 @@ export default function PdfSignClient() {
     if (hit) {
       // DRAG session: document-level pointermove updates the item in real time.
       e.preventDefault();
+      pendingPlaceRef.current = null;
       dragIdRef.current = hit.id;
       dragMovedRef.current = false;
       dragPinchRef.current = null;
       sessionItemsRef.current = items;
       setIsDraggingItem(true);
+      // Lock the overlay against browser scrolling ONLY while an item is
+      // grabbed; the rest of the time the page scrolls normally.
+      try { overlayRef.current?.style.setProperty('touch-action', 'none'); } catch { /* ignore */ }
     } else if (e.isPrimary || e.pointerType === 'mouse') {
-      // Place at the click point — or move the existing same-kind item there
-      // (never stacks duplicates; see placeOrMove).
-      placeOrMove(pt);
+      // Tap-to-place: REMEMBER the spot, then place on pointerup only if the
+      // pointer never moved. A scroll gesture (finger moves) is handed back
+      // to the browser — scrolling no longer teleports the signature.
+      pendingPlaceRef.current = { x: pt.x, y: pt.y, clientX: e.clientX, clientY: e.clientY };
     }
 
     const onMove = (ev: PointerEvent) => {
       if (!activePointersRef.current.has(ev.pointerId)) return;
       activePointersRef.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      const pend = pendingPlaceRef.current;
+      if (pend && Math.hypot(ev.clientX - pend.clientX, ev.clientY - pend.clientY) > 7) {
+        pendingPlaceRef.current = null; // it became a scroll gesture
+      }
       const target = dragIdRef.current;
       if (target === null) return;
       // History snapshot on the FIRST real change of the session (lazy, so a
@@ -1551,10 +1627,15 @@ export default function PdfSignClient() {
     const onUp = (ev: PointerEvent) => {
       activePointersRef.current.delete(ev.pointerId);
       if (activePointersRef.current.size === 0) {
+        const pending = pendingPlaceRef.current;
+        pendingPlaceRef.current = null;
+        // A clean tap (no movement, no drag) places / moves + restyles the item.
+        if (pending && dragIdRef.current === null) placeOrMove({ x: pending.x, y: pending.y });
         dragIdRef.current = null;
         dragPinchRef.current = null;
         sessionItemsRef.current = null;
         setIsDraggingItem(false);
+        try { overlayRef.current?.style.setProperty('touch-action', 'pan-y'); } catch { /* ignore */ }
         if (dragMovedRef.current) setRenderTick((t) => t + 1);
         dragMovedRef.current = false;
         document.removeEventListener('pointermove', onMove);
@@ -1587,13 +1668,20 @@ export default function PdfSignClient() {
       const hit = findItemAtRef.current(pt.x, pt.y);
       if (!hit) return;
       e.preventDefault();
+      const nowMs = performance.now();
+      if (nowMs - lastWheelHistoryAtRef.current > 800) {
+        // One undo step per ~0.8s of wheel resizing (per-tick snapshots
+        // would flood the history).
+        lastWheelHistoryAtRef.current = nowMs;
+        pushHistory(itemsRef.current);
+      }
       const cur = (hit.kind === 'image' || hit.kind === 'initials-image') ? hit.wPt : (hit.kind === 'check' || hit.kind === 'cross') ? hit.s : hit.size;
       const step = (hit.kind === 'image' || hit.kind === 'initials-image') ? 5 : (hit.kind === 'check' || hit.kind === 'cross') ? 2 : 1;
       resizeItemTo(hit.id, cur + (e.deltaY < 0 ? step : -step));
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [originalFile, clientToPdf, resizeItemTo]);
+  }, [originalFile, clientToPdf, resizeItemTo, pushHistory]);
 
   // ─── Signature pad (Draw tab) ──────────────────────────────────────────────
   const initPad = useCallback(() => {
@@ -2257,8 +2345,8 @@ export default function PdfSignClient() {
                               <canvas ref={canvasRef} className="block bg-white" aria-label={`Page ${pageNum} of the PDF`} />
                               <canvas
                                 ref={overlayRef}
-                                className="absolute inset-0 touch-none"
-                                style={{ touchAction: 'none', cursor: isDraggingItem ? 'grabbing' : 'copy' }}
+                                className="absolute inset-0"
+                                style={{ touchAction: 'pan-y', cursor: isDraggingItem ? 'grabbing' : 'copy' }}
                                 onPointerDown={handleOverlayPointerDown}
                                 aria-label={`Signature placement layer for page ${pageNum}. Click to place the selected item, drag a placed item to fine-tune, pinch or scroll on it to resize.`}
                               />
@@ -2350,12 +2438,13 @@ export default function PdfSignClient() {
                           <div className="rounded-lg border border-border/70 bg-white overflow-hidden">
                             <canvas
                               ref={livePrevRef}
-                              className="block w-full h-[88px]"
+                              className="block w-full"
+                              style={{ aspectRatio: '360 / 88', maxHeight: 132 }}
                               aria-label="Live preview of what the current settings will place"
                             />
                           </div>
                           <p className="mt-1.5 text-[10px] leading-snug text-muted-foreground">
-                            Click the page to place it. Click again to move the same {placeKind === 'check' || placeKind === 'cross' ? 'mark' : placeKind} — zone buttons add more copies.
+                            Click the page to place it. Click again (or tap a zone button) to move the same {placeKind === 'check' || placeKind === 'cross' ? 'mark' : placeKind}.
                           </p>
                         </div>
 
@@ -2391,6 +2480,11 @@ export default function PdfSignClient() {
                                   className="h-10 text-sm"
                                   autoComplete="name"
                                 />
+                                {typedName.trim() && sanitizeWinAnsi(typedName).trim() !== typedName.trim() && (
+                                  <p className="mt-1 text-[10px] text-amber-600 dark:text-amber-400">
+                                    Emoji and non-Latin scripts can&apos;t be drawn with standard PDF fonts and will be skipped.
+                                  </p>
+                                )}
                               </div>
                             )}
 
@@ -3051,7 +3145,7 @@ export default function PdfSignClient() {
                                     role="radio"
                                     aria-checked={active}
                                     aria-label={ZONE_LABELS[zone]}
-                                    onClick={() => { setPosZone(zone); buildAndPlace(null, zone); }}
+                                    onClick={() => { setPosZone(zone); placeOrMoveZone(zone); }}
                                     className={`flex h-11 w-11 items-center justify-center border-[0.5px] border-border/40 transition-colors ${active ? 'bg-primary/10' : 'hover:bg-muted/60'}`}
                                   >
                                     {active && <span className="block h-4 w-4 rounded-full bg-primary" aria-hidden="true" />}

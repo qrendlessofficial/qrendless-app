@@ -420,12 +420,17 @@ export default function TextToPdfClient() {
   useEffect(() => { resetResultRef.current = resetResult; }, [resetResult]);
 
   // ─── Editor wiring ────────────────────────────────────────────────────────
+  // Bumped on every editor mutation (typing AND formatting). docText is plain
+  // text, so Bold/Italic/color/highlight changes never alter it — without this
+  // tick the debounced preview kept showing the stale, unformatted page.
+  const [htmlTick, setHtmlTick] = useState(0);
   const syncFromEditor = useCallback(() => {
     const el = editorRef.current;
     if (!el) return;
     htmlRef.current = el.innerHTML;
     // innerText reflects the real visible text (Word-like stats + gating)
     setDocText(el.innerText);
+    setHtmlTick((t) => t + 1);
   }, []);
 
   const handleEditorInput = useCallback(() => {
@@ -935,6 +940,7 @@ export default function TextToPdfClient() {
       return;
     }
     const seq = ++previewSeqRef.current;
+    void htmlTick; // formatting-only changes bump this — plain docText does not
     setIsPreviewBuilding(true);
     const timer = setTimeout(async () => {
       try {
@@ -953,7 +959,7 @@ export default function TextToPdfClient() {
       }
     }, 700);
     return () => clearTimeout(timer);
-  }, [hasInput, docText, hasResult, buildPdfBytes]);
+  }, [hasInput, docText, htmlTick, hasResult, buildPdfBytes]);
 
   // ─── Download ──────────────────────────────────────────────────────────────
   const handleDownload = useCallback(() => {
@@ -1010,18 +1016,18 @@ export default function TextToPdfClient() {
   };
   const editorBoxClass = 'w-full min-h-[300px] max-h-[440px] overflow-y-auto rounded-lg border border-border/60 bg-white text-foreground px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary rich-editor';
 
-  // Inline ref factory: seeds the editor DOM only on mount. The div is a
-  // stable element across settings re-renders — changing font/size never
-  // remounts it, so the caret and focus always survive.
-  const editorSeedProps = (seed: string) => ({
-    ref: (node: HTMLDivElement | null) => {
-      editorRef.current = node;
-      if (node && node.dataset.seeded !== '1') {
-        node.innerHTML = seed;
-        node.dataset.seeded = '1';
-      }
-    },
-  });
+  // Inline ref: seeds the editor DOM only on mount. The div is a stable
+  // element across settings re-renders — changing font/size never remounts
+  // it, so the caret and focus always survive. STABLE callback (a fresh
+  // arrow per render made React detach/reattach the node every keystroke,
+  // which could blank the preview with "editor is not ready yet").
+  const editorRefCb = useCallback((node: HTMLDivElement | null) => {
+    editorRef.current = node;
+    if (node && node.dataset.seeded !== '1') {
+      node.innerHTML = htmlRef.current;
+      node.dataset.seeded = '1';
+    }
+  }, []);
 
   const editorKeyHandler = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const k = e.key.toLowerCase();
@@ -1031,6 +1037,49 @@ export default function TextToPdfClient() {
       setTimeout(() => findInputRef.current?.focus(), 30);
     }
   };
+
+  // Word-style paste: images land at the caret through the same safe
+  // pipeline as the image button; EVERYTHING else pastes as plain text so
+  // external HTML (trackers, foreign font sizes, broken images) can never
+  // poison the document or silently vanish at export.
+  const editorPasteHandler = useCallback((e: React.ClipboardEvent<HTMLDivElement>) => {
+    const dt = e.clipboardData;
+    if (!dt) return;
+    const imgFile = Array.from(dt.files ?? []).find((f) => f.type.startsWith('image/'));
+    if (imgFile) {
+      e.preventDefault();
+      void (async () => {
+        const norm = await normalizeImageFile(imgFile);
+        const el = editorRef.current;
+        if (!norm || !el) return;
+        el.focus({ preventScroll: true });
+        const sel = window.getSelection();
+        const img = document.createElement('img');
+        img.src = norm.dataUrl;
+        img.style.maxWidth = '100%';
+        if (sel && sel.rangeCount > 0 && el.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+          const range = sel.getRangeAt(0);
+          range.deleteContents();
+          range.insertNode(img);
+          const after = document.createRange();
+          after.setStartAfter(img);
+          after.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(after);
+        } else {
+          el.appendChild(img);
+        }
+        syncFromEditor();
+        resetResultRef.current();
+      })();
+      return;
+    }
+    const text = dt.getData('text/plain');
+    if (text) {
+      e.preventDefault();
+      document.execCommand('insertText', false, text);
+    }
+  }, [syncFromEditor]);
 
   const toolbarBtn = (activeState: boolean) =>
     'inline-flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-md text-sm font-bold transition-colors ' +
@@ -1222,6 +1271,27 @@ export default function TextToPdfClient() {
         .rich-editor div { min-height: 1em; }
       `}</style>
       <div className={hasInput ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
+        {/* Hidden pickers — mounted ONCE at the root so the toolbar's image
+            and .txt buttons work in EVERY view (the landing image button was
+            dead before: its input only existed in the workspace branch). */}
+        <input
+          ref={txtInputRef}
+          type="file"
+          accept=".txt,text/plain"
+          onChange={handleTxtFile}
+          className="hidden"
+          aria-hidden="true"
+          tabIndex={-1}
+        />
+        <input
+          ref={imgInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp,image/gif"
+          onChange={handleImageChosen}
+          className="hidden"
+          aria-hidden="true"
+          tabIndex={-1}
+        />
         {!hasInput && (
           <PdfToolHero
             icon={<Type className="h-5 w-5 sm:h-6 sm:w-6" />}
@@ -1246,7 +1316,7 @@ export default function TextToPdfClient() {
                     {fmtBar}
                     {findPanel}
                     <div
-                      {...editorSeedProps(htmlRef.current)}
+                      ref={editorRefCb}
                       contentEditable
                       suppressContentEditableWarning
                       role="textbox"
@@ -1257,8 +1327,9 @@ export default function TextToPdfClient() {
                       style={editorStyle}
                       onInput={handleEditorInput}
                       onKeyDown={editorKeyHandler}
+                      onPaste={editorPasteHandler}
                       data-placeholder="Type or paste your text here…"
-                    />
+ />
                     <div className="flex flex-wrap items-center gap-2 mt-2">
                       <Button
                         type="button"
@@ -1280,15 +1351,6 @@ export default function TextToPdfClient() {
                       </Button>
                     </div>
                   </div>
-                  <input
-                    ref={txtInputRef}
-                    type="file"
-                    accept=".txt,text/plain"
-                    onChange={handleTxtFile}
-                    className="hidden"
-                    aria-hidden="true"
-                    tabIndex={-1}
-                  />
                   {errorBox}
                   {statsGrid}
                   <div className="flex items-start gap-2 rounded-lg bg-muted/60 border border-border/60 px-3 py-2.5">
@@ -1399,24 +1461,6 @@ export default function TextToPdfClient() {
                     }
                     @keyframes pdfBackdropIn { from { opacity: 0; } to { opacity: 1; } }
                   `}</style>
-                  <input
-                    ref={txtInputRef}
-                    type="file"
-                    accept=".txt,text/plain"
-                    onChange={handleTxtFile}
-                    className="hidden"
-                    aria-hidden="true"
-                    tabIndex={-1}
-                  />
-                  <input
-                    ref={imgInputRef}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif"
-                    onChange={handleImageChosen}
-                    className="hidden"
-                    aria-hidden="true"
-                    tabIndex={-1}
-                  />
                   <PdfToolWorkspace
                     title="Text to PDF"
                     icon={<Type className="h-5 w-5" />}
@@ -1445,12 +1489,22 @@ export default function TextToPdfClient() {
                         {/* Live PDF preview — rebuilds as text or settings change.
                             No caption bar under the preview on purpose. */}
                         <div className="flex-1 min-h-[280px]">
-                          <PdfPagePreview
-                            file={previewFile}
-                            hint={null}
-                            captionText={isPreviewBuilding ? 'Building preview…' : null}
-                            ariaLabel="Live preview of the generated PDF"
-                          />
+                          {docText.length > 200000 ? (
+                            <div className="flex h-full items-center justify-center px-6 text-center">
+                              <p className="text-xs text-muted-foreground max-w-sm">
+                                Live preview is off for very long documents (200,000+ characters) to keep your browser fast.
+                                Create PDF still works exactly the same.
+                              </p>
+                            </div>
+                          ) : (
+                            <PdfPagePreview
+                              file={previewFile}
+                              hint={null}
+                              caption={isPreviewBuilding}
+                              captionText={isPreviewBuilding ? 'Building preview…' : null}
+                              ariaLabel="Live preview of the generated PDF"
+                            />
+                          )}
                         </div>
                       </div>
                     }
@@ -1468,7 +1522,7 @@ export default function TextToPdfClient() {
                           {fmtBar}
                           {findPanel}
                           <div
-                            {...editorSeedProps(htmlRef.current)}
+                            ref={editorRefCb}
                             contentEditable
                             suppressContentEditableWarning
                             role="textbox"
@@ -1479,6 +1533,7 @@ export default function TextToPdfClient() {
                             style={editorStyle}
                             onInput={handleEditorInput}
                             onKeyDown={editorKeyHandler}
+                            onPaste={editorPasteHandler}
                             data-placeholder="Type or paste your text here…"
                           />
                           <div className="flex flex-wrap items-center gap-2 mt-2">
