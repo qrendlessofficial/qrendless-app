@@ -67,7 +67,7 @@ export const WIDE_IMAGE_FRAC = 0.55;
  *  Fix 1: an image that leaves less than this much horizontal room NEVER
  *  squeezes the paragraph into a narrow broken column — the block is pushed
  *  cleanly below the image instead. */
-export const MIN_SIDE_TEXT_PT = 120;
+export const MIN_SIDE_TEXT_PT = 140;
 /** Blocks are never pushed below this margin from the page bottom (Fix 1). */
 export const REFLOW_BOTTOM_MARGIN_PT = 36;
 

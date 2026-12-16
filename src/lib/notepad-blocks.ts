@@ -61,6 +61,9 @@ export interface BlockSeg {
   text: string;
   /** Highlight color (#rrggbb) or null. */
   mark?: string | null;
+  /** Inline text color (#rrggbb) from <span style="color">, or null to use
+   *  the block's base color (Fix 5: Text Color on the exact selection). */
+  color?: string | null;
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;
@@ -132,6 +135,7 @@ const INLINE_BLOCK_TAGS = new Set(['DIV', 'P', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5
 
 interface SegStyle {
   mark?: string | null;
+  color?: string | null;
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;
@@ -142,6 +146,7 @@ interface SegStyle {
 
 function segStyleEqual(a: SegStyle, b: SegStyle): boolean {
   return (a.mark ?? null) === (b.mark ?? null)
+    && (a.color ?? null) === (b.color ?? null)
     && !!a.bold === !!b.bold
     && !!a.italic === !!b.italic
     && !!a.underline === !!b.underline
@@ -168,6 +173,13 @@ function accumulateStyle(el: HTMLElement, st: SegStyle): SegStyle {
   if (el.style?.verticalAlign === 'sub') next.sub = true;
   if (tag === 'SUP') next.sup = true;
   if (el.style?.verticalAlign === 'super') next.sup = true;
+  // Fix 5 — inline text color from <span style="color: ..."> (Text Color on
+  // the exact selection): captured per-run so the export paints the same RGB.
+  const inlineColor = el.style?.color;
+  if (inlineColor && inlineColor !== 'inherit' && inlineColor !== 'currentcolor') {
+    const hex = cssColorToHex(inlineColor, '');
+    if (hex) next.color = hex;
+  }
   if (tag === 'MARK') {
     const bg = cssColorToHex(el.style?.backgroundColor ?? el.getAttribute('bgcolor'), null as unknown as string);
     if (bg) next.mark = bg;
@@ -232,6 +244,7 @@ export function plainTextToHtml(text: string): string {
 
 export interface SegStyleKey {
   mark?: string | null;
+  color?: string | null;
   bold?: boolean;
   italic?: boolean;
   strike?: boolean;
@@ -254,7 +267,7 @@ export interface WrappedLine {
 export type MeasureFn = (text: string, style: SegStyleKey) => number;
 
 function styleKeyOf(s: BlockSeg): SegStyleKey & { underline: boolean } {
-  return { mark: s.mark ?? null, bold: !!s.bold, italic: !!s.italic, underline: !!s.underline, strike: !!s.strike, sub: !!s.sub, sup: !!s.sup };
+  return { mark: s.mark ?? null, color: s.color ?? null, bold: !!s.bold, italic: !!s.italic, underline: !!s.underline, strike: !!s.strike, sub: !!s.sub, sup: !!s.sup };
 }
 
 /**
@@ -333,17 +346,68 @@ export function wrapSegmentsToVisualLines(segs: BlockSeg[], maxWidth: number, me
 // ─── Bullets / links / URLs ──────────────────────────────────────────────────
 
 export const BULLET_PREFIX = '\u2022 ';
-export const BULLET_RE = /^[\u2022\u2023\u25CF\u00B7\u2219\-*\u2013\u2014]\s?|\d{1,3}[.)]\s/;
+
+/** Every list marker the editor understands (Fix 7 bullet styles included). */
+export const LIST_MARKER_RE = /^(\s*)(?:[\u2022\u2023\u25CF\u00B7\u2219\u25E6\u25AA\u25A0\u2713\u2714\u2794\u2192\-*\u2013\u2014]\s+|\d{1,3}[.)]\s+)/;
 
 export function isBulletStart(s: string): boolean {
-  return BULLET_RE.test(s.trimStart());
+  return LIST_MARKER_RE.test(s.trimStart());
 }
 
+/** Supported bullet/list styles for the Bullets menu (Fix 7). */
+export type BulletStyleId = 'disc' | 'circle' | 'square' | 'check' | 'arrow' | 'number';
+
+export const BULLET_STYLES: Record<BulletStyleId, { glyph: string; label: string }> = {
+  disc: { glyph: '\u2022', label: 'Solid Disc' },
+  circle: { glyph: '\u25E6', label: 'Hollow Circle' },
+  square: { glyph: '\u25AA', label: 'Square' },
+  check: { glyph: '\u2713', label: 'Checkmark' },
+  arrow: { glyph: '\u2794', label: 'Arrow' },
+  number: { glyph: '1.', label: 'Numbered List' },
+};
+
+function bulletMarkerFor(styleId: BulletStyleId, lineIndex: number): string {
+  if (styleId === 'number') return `${lineIndex + 1}. `;
+  return `${BULLET_STYLES[styleId].glyph} `;
+}
+
+/**
+ * Toggle a bullet/list style over the block's lines (Fix 7).
+ *  - styleId === null    → strip every list marker (remove list).
+ *  - every non-empty line already carries EXACTLY this style → toggle off.
+ *  - otherwise → replace any existing markers and apply the new style
+ *    (numbered lists get per-line 1. 2. 3. numbering).
+ */
+export function toggleBulletListLines(text: string, styleId: BulletStyleId | null): string {
+  const lines = text.split('\n');
+  if (styleId === null) {
+    return lines.map((l) => l.replace(LIST_MARKER_RE, '$1')).join('\n');
+  }
+  const styleRe = styleId === 'number'
+    ? /^\s*\d{1,3}[.)]\s+/
+    : new RegExp(`^\\s*${BULLET_STYLES[styleId].glyph}\\s+`);
+  const nonEmpty = lines.filter((l) => l.trim());
+  const allStyled = nonEmpty.length > 0 && nonEmpty.every((l) => styleRe.test(l));
+  if (allStyled) {
+    // Toggle off: strip this style's markers.
+    return lines.map((l) => l.replace(styleRe, '')).join('\n');
+  }
+  let n = 0;
+  return lines
+    .map((l) => {
+      const stripped = l.replace(LIST_MARKER_RE, '$1');
+      if (!stripped.trim()) return stripped;
+      return bulletMarkerFor(styleId, n++) + stripped;
+    })
+    .join('\n');
+}
+
+/** Back-compat single-style toggle (plain \u2022 disc). */
 export function toggleBulletLines(text: string): string {
   const lines = text.split('\n');
-  const hasBullet = lines.some((l) => BULLET_RE.test(l));
+  const hasBullet = lines.some((l) => LIST_MARKER_RE.test(l));
   return lines
-    .map((l) => (hasBullet ? l.replace(BULLET_RE, '') : l.trim() ? BULLET_PREFIX + l : l))
+    .map((l) => (hasBullet ? l.replace(LIST_MARKER_RE, '$1') : l.trim() ? BULLET_PREFIX + l : l))
     .join('\n');
 }
 

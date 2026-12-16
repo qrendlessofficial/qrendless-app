@@ -17,16 +17,15 @@ import PdfPageThumbRail from '@/components/shared/PdfPageThumbRail';
 import {
   Download, Loader2, Settings2, Shield, MousePointerClick,
   FileDown, Eye, CheckCircle2, ArrowLeft, Eraser, PenTool,
-  Type as TypeIcon, Image as ImageIcon, Pencil, Square, Circle,
-  Slash, Undo2, Redo2, Trash2, Minus, Plus, Copy,
-  Bold, Italic, Underline, AlignLeft, AlignCenter, AlignRight,
+  Type as TypeIcon, Image as ImageIcon, Pencil, Square,
+  Undo2, Redo2, Trash2, Minus, Plus, Copy,
+  Bold, Italic, Underline, AlignLeft, AlignCenter, AlignRight, AlignJustify,
   Combine, Layers, Link as LinkIcon, List as ListIcon,
   ChevronDown, CalendarDays, Sigma, SplitSquareHorizontal, StickyNote, Table2, X,
 } from '@/components/shared/sprite-icons';
 import {
   PdfSettingsPageNav,
   PdfSettingsZoom,
-  PdfSettingsUndoRedo,
 } from '@/components/shared/pdf-settings-controls';
 import {
   PDF_FONTS, getFontById, getStandardFontEnum, getPreviewFontCss, FONT_FACE_CSS,
@@ -35,9 +34,10 @@ import { extractPdfTextItems, groupItemsIntoLines } from '@/lib/pdf-text-items';
 import {
   collectBlockSegments, segmentsToPlainText, plainTextToHtml,
   mergeLinesIntoParagraphs, settleBlocks, wrapSegmentsToVisualLines,
-  sanitizeWinAnsi, cssColorToHex, hexToRgb, toggleBulletLines,
+  sanitizeWinAnsi, cssColorToHex, hexToRgb,
+  toggleBulletListLines, LIST_MARKER_RE, BULLET_STYLES,
   looksLikeUrl, normalizeUrl,
-  type NotepadBlock, type BlockSeg,
+  type NotepadBlock, type BlockSeg, type BulletStyleId,
 } from '@/lib/notepad-blocks';
 import {
   computeBlockOffsets,
@@ -62,19 +62,19 @@ const USE_CASES = [
   { icon: PenTool, name: 'Highlight Key Clauses', desc: 'Select any words inside a paragraph and tap a marker color — the highlight is part of the text, so it wraps across lines and moves when you edit.' },
   { icon: ImageIcon, name: 'Stamp a Logo', desc: 'Drop your company logo anywhere on the page, resize it, and save — an instant branded document without design software.' },
   { icon: Square, name: 'Remove Text or Images', desc: 'Select text inside a paragraph and press Backspace to delete it, or drag a whiteout box over content you want gone — old prices, images, signatures, anything.' },
-  { icon: Pencil, name: 'Sketch a Correction', desc: 'Circle a typo with the ellipse tool, draw with the pen, and add a note. Reviewers see exactly what changed and where.' },
+  { icon: Pencil, name: 'Sketch a Correction', desc: 'Mark a typo with a freehand pen stroke, add a sticky note with instructions, and drag in the corrected text. Reviewers see exactly what changed and where.' },
   { icon: Copy, name: 'Annotate Homework', desc: 'Teachers mark up essays: highlight the thesis, retype the paragraph in place, and type comments anywhere on the page.' },
 ];
 
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a PDF, drag and drop, or paste from clipboard. The page opens as a clean, editable document — nothing else on screen.' },
-  { icon: Pencil, title: '2. Edit Like Notepad', desc: 'Click text to place the cursor and type, backspace, Enter, select and highlight. Add bullet lists, titles, links, images, and shapes. Everything is undoable.' },
+  { icon: Pencil, title: '2. Edit Like Notepad', desc: 'Click text to place the cursor and type, backspace, Enter, select and highlight. Add bullet lists, titles, links, images, and notes. Everything is undoable.' },
   { icon: FileDown, title: '3. Save and Download', desc: 'Click "Save PDF". Your edits are written onto the original document and the finished file is ready to download.' },
 ];
 
 const FAQ_ITEMS = [
   { q: 'Is the PDF editor free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Edit one PDF or a hundred — same free price forever.' },
-  { q: 'What can I do with the PDF editor?', a: 'Click any paragraph to place the cursor and type, backspace, press Enter, select words and highlight them, build bullet lists that continue on Enter, apply one-tap Title / Heading / Body styles, make text a clickable link, choose from 16 fonts with bold, italic, underline, size, alignment and color, insert images and logos, draw rectangles, ellipses, lines, and freehand pen strokes, drag semi-transparent highlight boxes and whiteout boxes over graphics, and move, resize, or delete anything you placed.' },
+  { q: 'What can I do with the PDF editor?', a: 'Click any paragraph to place the cursor and type, backspace, press Enter, select words and highlight them, build bullet lists that continue on Enter, apply one-tap Title / Heading / Body styles, make text a clickable link, choose from 16 fonts with bold, italic, underline, size, alignment and color, insert images and logos, draw freehand pen strokes, drag semi-transparent highlight boxes and whiteout boxes over graphics, insert horizontal rules, tables, sticky notes, and dates, and move, resize, or delete anything you placed.' },
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All editing and saving happens inside your browser using pdf-lib and pdf.js. There is no upload, no server copy, no tracking. 100% private.' },
   { q: 'How does editing existing text work?', a: 'Every paragraph of the page becomes a real editable text block positioned exactly where the original text sits. The original glyphs are erased from the canvas by painting them over with the page\u2019s own background color, so there is never a duplicate or ghost copy behind your text. The cursor lands where you click, Backspace and Enter behave like Notepad, and highlights are inline markers that move with the text. When you save, the same blocks are drawn into the PDF with real fonts.' },
   { q: 'Can I undo a mistake?', a: 'Yes. Every change you commit — added, moved, restyled, or deleted — is recorded. Click Undo to step back and Redo to step forward, or use Ctrl+Z and Ctrl+Shift+Z on your keyboard. The history remembers dozens of steps.' },
@@ -84,11 +84,16 @@ const FAQ_ITEMS = [
 ];
 
 // ─── Editor types ────────────────────────────────────────────────────────────
-type EditTool = 'select' | 'text' | 'image' | 'rect' | 'ellipse' | 'line' | 'ink' | 'highlight' | 'whiteout' | 'table' | 'note';
+type EditTool = 'select' | 'text' | 'ink' | 'highlight' | 'whiteout';
+
+// Object types placed on the page. 'line' is kept for the Horizontal Rule
+// (Insert + menu) — the standalone Line/Rect/Ellipse drawing tools were
+// removed to declutter the toolbar (Fix 4).
+type EditObjType = 'image' | 'line' | 'ink' | 'highlight' | 'whiteout' | 'table' | 'note';
 
 interface EditObj {
   id: string;
-  type: Exclude<EditTool, 'select'>;
+  type: EditObjType;
   page: number;
   // all geometry stored as fractions of page width/height (top-left origin)
   x: number;
@@ -136,13 +141,9 @@ interface TextStyleState {
 const TOOL_META: { id: EditTool; label: string; icon: React.ComponentType<{ className?: string }>; hint: string }[] = [
   { id: 'select', label: 'Select', icon: MousePointerClick, hint: 'Click a paragraph to place the cursor · click an object to move it · drag empty space to multi-select' },
   { id: 'text', label: 'Text', icon: TypeIcon, hint: 'Click the page to start typing new text' },
-  { id: 'image', label: 'Image', icon: ImageIcon, hint: 'Click the page to place an image' },
   { id: 'highlight', label: 'Highlight', icon: PenTool, hint: 'Drag a box to highlight graphics — for text, select words and tap a marker color' },
   { id: 'whiteout', label: 'Remove', icon: Eraser, hint: 'Drag a box to cover images or graphics' },
   { id: 'ink', label: 'Pen', icon: Pencil, hint: 'Draw freehand with the mouse or finger' },
-  { id: 'rect', label: 'Rect', icon: Square, hint: 'Drag to draw a rectangle' },
-  { id: 'ellipse', label: 'Ellipse', icon: Circle, hint: 'Drag to draw an ellipse' },
-  { id: 'line', label: 'Line', icon: Slash, hint: 'Drag to draw a straight line' },
 ];
 
 const HIGHLIGHT_PRESETS = ['#fde047', '#facc15', '#86efac', '#7dd3fc', '#fda4af', '#d8b4fe', '#fdba74', '#e9d5ff'];
@@ -162,6 +163,21 @@ function matchStylePreset(size?: number, bold?: boolean): string {
   const hit = TEXT_STYLE_PRESETS.find((p) => p.size === s && p.bold === !!bold);
   return hit ? hit.id : 'custom';
 }
+
+// Fix 7 — crisp indentation icons (Lucide path data, rendered inline so the
+// sprite sheet does not need regeneration).
+const OutdentIcon = ({ className }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="m9 8-4 4 4 4" />
+    <path d="M15 4h6M15 9h6M9 14h12M9 19h12" />
+  </svg>
+);
+const IndentIcon = ({ className }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="m15 8 4 4-4 4" />
+    <path d="M3 4h6M3 9h6M3 14h12M3 19h12" />
+  </svg>
+);
 
 function formatBytes(bytes: number): string {
   if (!bytes || bytes <= 0) return '—';
@@ -522,6 +538,11 @@ export default function PdfEditClient() {
   // is populated (async import), which would otherwise never re-trigger.
   const [pdfReadyTick, setPdfReadyTick] = useState<number>(0);
   const [objectsByPage, setObjectsByPage] = useState<Record<number, EditObj[]>>({});
+  // Fix 5 — per-page custom background color (#rrggbb; absent = original).
+  // Changing it repaints the canvas immediately and exports as a full-page
+  // bottom-layer rectangle, so covers/whiteouts always match (no white boxes).
+  const [pageBgByPage, setPageBgByPage] = useState<Record<number, string>>({});
+  const pageBgRef = useRef<Record<number, string>>({});
   // Notepad blocks (one per paragraph of original text + user-added text)
   const [blocksByPage, setBlocksByPage] = useState<Record<number, NotepadBlock[]>>({});
   // PowerPoint-style multi-selection: last id = primary (style panel target).
@@ -549,6 +570,11 @@ export default function PdfEditClient() {
   // History
   const historyRef = useRef<{ stack: string[]; index: number }>({ stack: [], index: -1 });
   const [historyMeta, setHistoryMeta] = useState<{ canUndo: boolean; canRedo: boolean }>({ canUndo: false, canRedo: false });
+  // Prompt B — image pool: history snapshots reference image data URLs by a
+  // pool key instead of embedding the base64 strings, so 50 undo steps on a
+  // 500-page file stay lightweight (structural diffs, not cloned blobs).
+  const imgPoolRef = useRef<Map<string, string>>(new Map());
+  const imgPoolKeysRef = useRef<Map<string, string>>(new Map());
 
   // Refs
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -564,7 +590,7 @@ export default function PdfEditClient() {
   // dropdowns, equation bar and the sticky-note export toggle.
   const insertedPagesRef = useRef<Set<number>>(new Set());
   const [insertedPageCount, setInsertedPageCount] = useState<number>(0);
-  const [openMenu, setOpenMenu] = useState<null | 'text' | 'align' | 'insert'>(null);
+  const [openMenu, setOpenMenu] = useState<null | 'text' | 'align' | 'insert' | 'bullets'>(null);
   const [menuAnchor, setMenuAnchor] = useState<{ left: number; top: number } | null>(null);
   const menuPanelRef = useRef<HTMLDivElement | null>(null);
   const [gridHover, setGridHover] = useState<{ r: number; c: number } | null>(null);
@@ -653,11 +679,37 @@ export default function PdfEditClient() {
   }, []);
 
   // ─── History helpers (objects + blocks + inserted pages snapshot together) ───
+  // Prompt B — snapshots stay structural: image data URLs are replaced by a
+  // pool reference ("\u0000POOL:<key>") during stringify and resolved back on
+  // apply. The same image reused across pages/steps is stored exactly once.
+  const poolStringify = useCallback((value: unknown): string => JSON.stringify(value, (_k, v) => {
+    if (typeof v === 'string' && v.startsWith('data:image/') && v.length > 256) {
+      let key = imgPoolKeysRef.current.get(v);
+      if (!key) {
+        key = `img:${imgPoolKeysRef.current.size}`;
+        imgPoolKeysRef.current.set(v, key);
+        imgPoolRef.current.set(key, v);
+      }
+      return `\u0000POOL:${key}`;
+    }
+    return v;
+  }), []);
+
+  const poolParse = useCallback((snap: string): { o: Record<number, EditObj[]>; b: Record<number, NotepadBlock[]>; ip?: number[]; bg?: Record<number, string> } => {
+    return JSON.parse(snap, (_k, v) => {
+      if (typeof v === 'string' && v.startsWith('\u0000POOL:')) {
+        return imgPoolRef.current.get(v.slice(7)) ?? '';
+      }
+      return v;
+    });
+  }, []);
+
   const pushHistory = useCallback(() => {
-    const snap = JSON.stringify({
+    const snap = poolStringify({
       o: objectsRef.current,
       b: blocksRef.current,
       ip: [...insertedPagesRef.current].sort((a, b) => a - b),
+      bg: pageBgRef.current,
     });
     const h = historyRef.current;
     if (h.stack[h.index] === snap) return;
@@ -666,15 +718,17 @@ export default function PdfEditClient() {
     if (h.stack.length > 50) h.stack.shift();
     h.index = h.stack.length - 1;
     setHistoryMeta({ canUndo: h.index > 0, canRedo: false });
-  }, []);
+  }, [poolStringify]);
 
   const applySnapshot = useCallback((snap: string) => {
-    const parsed = JSON.parse(snap) as { o: Record<number, EditObj[]>; b: Record<number, NotepadBlock[]>; ip?: number[] };
+    const parsed = poolParse(snap);
     objectsRef.current = parsed.o ?? {};
     blocksRef.current = parsed.b ?? {};
     const ip = new Set<number>(parsed.ip ?? []);
     insertedPagesRef.current = ip;
     setInsertedPageCount(ip.size);
+    pageBgRef.current = parsed.bg ?? {};
+    setPageBgByPage({ ...pageBgRef.current });
     setObjectsByPage(objectsRef.current);
     setBlocksByPage(blocksRef.current);
     setSelectedIds([]);
@@ -687,7 +741,7 @@ export default function PdfEditClient() {
     // undo/redo the page may need its original text back on the canvas, so
     // force a re-render of the current page.
     setPdfReadyTick((t) => t + 1);
-  }, []);
+  }, [poolParse]);
 
   const undo = useCallback(() => {
     const h = historyRef.current;
@@ -704,6 +758,26 @@ export default function PdfEditClient() {
     applySnapshot(h.stack[h.index]);
     setHistoryMeta({ canUndo: h.index > 0, canRedo: h.index < h.stack.length - 1 });
   }, [applySnapshot]);
+
+  // Fix 5 — set / clear the custom background color of one page (null clears).
+  const applyPageBg = useCallback((pageNo: number, color: string | null) => {
+    const next = { ...pageBgRef.current };
+    if (color) next[pageNo] = color;
+    else delete next[pageNo];
+    pageBgRef.current = next;
+    setPageBgByPage(next);
+    pushHistory();
+  }, [pushHistory]);
+
+  // Copy the current page's background to every displayed page.
+  const applyPageBgToAll = useCallback((color: string) => {
+    const total = Math.max(1, (numPages ?? 0) + insertedPageCount);
+    const next: Record<number, string> = {};
+    for (let i = 1; i <= total; i++) next[i] = color;
+    pageBgRef.current = next;
+    setPageBgByPage(next);
+    pushHistory();
+  }, [numPages, insertedPageCount, pushHistory]);
 
   // Flush: promote the live DOM state (html + settled positions) into the
   // history snapshot. The DOM stays the source of truth while typing.
@@ -894,6 +968,10 @@ export default function PdfEditClient() {
     setResultSize(0);
     setObjectsByPage({});
     objectsRef.current = {};
+    pageBgRef.current = {};
+    setPageBgByPage({});
+    imgPoolRef.current.clear();
+    imgPoolKeysRef.current.clear();
     blocksRef.current = {};
     setBlocksByPage({});
     for (const [, ro] of blockRoRef.current) ro.disconnect();
@@ -1155,16 +1233,22 @@ export default function PdfEditClient() {
         canvas.style.height = `${Math.round(Hpt * pxPerPt)}px`;
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
-        ctx.fillStyle = '#ffffff';
+        // Fix 5 — the page canvas itself paints the chosen background color
+        // immediately (cover sampling then matches automatically).
+        const bgCss = pageBgRef.current[currentPage] ?? '#ffffff';
+        ctx.fillStyle = bgCss;
         ctx.fillRect(0, 0, backingW, backingH);
-        // User-inserted blank page (Page Break): paint a clean white page and
+        // User-inserted blank page (Page Break): paint a clean page and
         // skip pdf.js rendering/text extraction — the notepad layer effect
         // places any blocks the user added below the break.
         if (currentPage > pdf.numPages) return;
         const page = await pdf.getPage(currentPage);
         if (cancelled) return;
         const vp = page.getViewport({ scale: renderScale });
-        const task = page.render({ canvasContext: ctx, viewport: vp, canvas });
+        // pdf.js paints its own white page background over the fill — the
+        // `background` render option replaces it with the chosen color so
+        // the tint survives the render (Fix 5).
+        const task = page.render({ canvasContext: ctx, viewport: vp, canvas, background: bgCss });
         renderTaskRef.current = task;
         await task.promise;
         renderTaskRef.current = null;
@@ -1261,7 +1345,7 @@ export default function PdfEditClient() {
       try { renderTaskRef.current?.cancel(); } catch { /* ignore */ }
       renderTaskRef.current = null;
     };
-  }, [pdfFile, currentPage, pxPerPt, pdfReadyTick, sampleCoverColor, isItemInvisible]);
+  }, [pdfFile, currentPage, pxPerPt, pdfReadyTick, sampleCoverColor, isItemInvisible, pageBgByPage]);
 
   // ─── Coordinate helpers ───
   const clientToPt = useCallback((clientX: number, clientY: number) => {
@@ -1399,13 +1483,7 @@ export default function PdfEditClient() {
         const ow = (o.w ?? 0) * w;
         const oh = (o.h ?? 0) * h;
         const ox = o.x * w, oy = o.y * h;
-        if (o.type === 'ellipse') {
-          const cx = ox + ow / 2, cy = oy + oh / 2;
-          const rx = ow / 2 + tol, ry = oh / 2 + tol;
-          if (rx > 0 && ry > 0 && ((px - cx) ** 2) / (rx * rx) + ((py - cy) ** 2) / (ry * ry) <= 1) return o;
-        } else {
-          if (px >= ox - tol && px <= ox + ow + tol && py >= oy - tol && py <= oy + oh + tol) return o;
-        }
+        if (px >= ox - tol && px <= ox + ow + tol && py >= oy - tol && py <= oy + oh + tol) return o;
       }
     }
     return null;
@@ -1490,12 +1568,6 @@ export default function PdfEditClient() {
       return;
     }
 
-    if (activeTool === 'image') {
-      pendingImageClickRef.current = { x: pt.fx, y: pt.fy };
-      imageInputRef.current?.click();
-      return;
-    }
-
     if (activeTool === 'ink') {
       dragStateRef.current = { kind: 'ink', startX: pt.x, startY: pt.y };
       setDraftSynced({
@@ -1507,7 +1579,7 @@ export default function PdfEditClient() {
       return;
     }
 
-    // drag-creation tools (rect / ellipse / line / whiteout / highlight)
+    // drag-creation tools (whiteout / highlight)
     dragStateRef.current = { kind: 'create', startX: pt.x, startY: pt.y };
     setDraftSynced({
       id: 'draft',
@@ -1516,7 +1588,7 @@ export default function PdfEditClient() {
       x: pt.fx, y: pt.fy,
       w: 0, h: 0,
       x2: pt.fx, y2: pt.fy,
-      color: activeTool === 'highlight' ? style.color : activeTool === 'whiteout' ? '#ffffff' : style.color,
+      color: activeTool === 'highlight' ? style.color : (pageBgRef.current[currentPage] ?? '#ffffff'),
       strokeW: style.strokeW,
       opacity: activeTool === 'highlight' ? style.opacity : undefined,
     });
@@ -1550,8 +1622,6 @@ export default function PdfEditClient() {
       let next: EditObj;
       if (d.type === 'ink') {
         next = { ...d, points: [...(d.points ?? []), { x: pt.fx, y: pt.fy }] };
-      } else if (d.type === 'line') {
-        next = { ...d, x: st.startX / w, y: st.startY / h, x2: pt.fx, y2: pt.fy };
       } else {
         next = {
           ...d,
@@ -1634,11 +1704,7 @@ export default function PdfEditClient() {
         return;
       }
       const minPx = 6 / pxPerPt;
-      if (d.type === 'line') {
-        const dx = ((d.x2 ?? d.x) - d.x) * w;
-        const dy = ((d.y2 ?? d.y) - d.y) * h;
-        if (Math.hypot(dx, dy) < minPx) return;
-      } else if ((d.w ?? 0) * w < minPx && (d.h ?? 0) * h < minPx) {
+      if ((d.w ?? 0) * w < minPx && (d.h ?? 0) * h < minPx) {
         return;
       }
       const committed: EditObj = { ...d, id: makeObjId() };
@@ -1783,17 +1849,23 @@ export default function PdfEditClient() {
             currentLine = brAt >= 0 ? preText.slice(brAt + 1) : preText;
             hasPrecedingBreak = brAt >= 0;
           } catch { currentLine = line.text ?? ''; }
-          const m = /^(\s*)\u2022\s?(.*)$/.exec(currentLine);
-          if (!m) return;
+          // Fix 7 — any list style continues on Enter: glyph styles repeat
+          // their marker, numbered lists increment (1. → 2.), an empty
+          // marker line ends the list (Notepad behavior).
+          const lm = /^(\s*)([\u2022\u2023\u25CF\u00B7\u2219\u25E6\u25AA\u25A0\u2713\u2714\u2794\u2192\-*\u2013\u2014]\s+|\d{1,3}[.)]\s+)?(.*)$/.exec(currentLine);
+          if (!lm || !lm[2]) return;
           kev.preventDefault();
-          if (!m[2].trim()) {
-            // Empty bullet → end the list: erase "\u2022 " and the line break.
-            const backspaceCount = 2 + (hasPrecedingBreak ? 1 : 0);
+          if (!lm[3].trim()) {
+            // Empty bullet → end the list: erase the marker and the line break.
+            const markerLen = lm[2].length;
+            const backspaceCount = markerLen + (hasPrecedingBreak ? 1 : 0);
             for (let i = 0; i < backspaceCount; i++) document.execCommand('delete');
           } else {
             // pre-wrap renders the literal \n as a real line break, and the
             // segment serializer/export treat \n as a hard break — WYSIWYG.
-            document.execCommand('insertText', false, '\n\u2022 ');
+            const numM = /^(\d{1,3})[.)]\s+$/.exec(lm[2]);
+            const nextMarker = numM ? `${Number(numM[1]) + 1}. ` : lm[2];
+            document.execCommand('insertText', false, `\n${nextMarker}`);
           }
           if (el.textContent && el.textContent.trim()) everTextRef.current.add(id);
           liveHtmlRef.current.set(id, el.innerHTML);
@@ -2008,16 +2080,73 @@ export default function PdfEditClient() {
     scheduleFlush(60);
   }, [scheduleFlush]);
 
-  const toggleBullets = useCallback(() => {
+  // Fix 5 — Text Color applies to the EXACT selected range (a colored
+  // <span> wrapping only the highlighted words) when a selection exists
+  // inside the focused block, and to the whole block otherwise. Toggling
+  // the same color on already-colored text removes it (Word behavior).
+  const applyColorToSelection = useCallback((color: string) => {
+    const id = focusedBlockRef.current;
+    const el = id ? blockElsRef.current.get(id) : null;
+    if (!el || !id) {
+      // No focused paragraph: set the default for new text blocks.
+      setTextStyle((s) => ({ ...s, color }));
+      return;
+    }
+    const sel = window.getSelection();
+    const range = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+    if (!sel || sel.isCollapsed || !range || !el.contains(range.commonAncestorContainer)) {
+      // Whole-block color (existing block-level behavior).
+      setBlockProps(id, { color });
+      return;
+    }
+    const spanOf = (n: Node | null): HTMLElement | null => {
+      const base = n && n.nodeType === Node.TEXT_NODE ? n.parentElement : (n as HTMLElement | null);
+      return base && base !== el ? (base.closest('span') as HTMLElement | null) : null;
+    };
+    const sStart = spanOf(range.startContainer);
+    const sEnd = spanOf(range.endContainer);
+    if (sStart && sStart === sEnd && cssColorToHex(sStart.style.color, '') === color) {
+      // Toggle off: unwrap the existing colored span.
+      const parent = sStart.parentNode;
+      if (parent) {
+        while (sStart.firstChild) parent.insertBefore(sStart.firstChild, sStart);
+        parent.removeChild(sStart);
+        el.normalize();
+      }
+    } else {
+      const frag = range.extractContents();
+      const span = document.createElement('span');
+      span.style.color = color;
+      span.appendChild(frag);
+      range.insertNode(span);
+      el.normalize();
+      try {
+        const after = document.createRange();
+        after.setStartAfter(span);
+        after.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(after);
+      } catch { /* ignore */ }
+    }
+    if (el.textContent && el.textContent.trim()) everTextRef.current.add(id);
+    liveHtmlRef.current.set(id, el.innerHTML);
+    scheduleFlush(60);
+  }, [scheduleFlush, setBlockProps]);
+
+  // Fix 7 — apply one of the six bullet/list styles to the focused block's
+  // lines (disc / circle / square / check / arrow / numbered), or remove the
+  // list markers entirely. Clicking the SAME style again toggles it off.
+  const applyBulletStyle = useCallback((styleId: BulletStyleId | null) => {
     const id = focusedBlockRef.current;
     const el = id ? blockElsRef.current.get(id) : null;
     if (!id || !el) return;
     const text = segmentsToPlainText(collectBlockSegments(el));
-    const html = plainTextToHtml(toggleBulletLines(text));
+    const html = plainTextToHtml(toggleBulletListLines(text, styleId));
     el.innerHTML = html;
     if (el.textContent && el.textContent.trim()) everTextRef.current.add(id);
     liveHtmlRef.current.set(id, html);
     flushBlocks();
+    setOpenMenu(null);
   }, [flushBlocks]);
 
   const applyLinkToBlock = useCallback(async () => {
@@ -2581,6 +2710,28 @@ export default function PdfEditClient() {
         return f;
       };
 
+      // Prompt B — Unicode fallback font (bundled DejaVu Sans): bullet
+      // symbols (✓ ➔ ▪ ◦), math (√ ∑ π ≤ ≥ ≠ ∞), arrows, emoji and non-Latin
+      // scripts crash Standard-font WinAnsi encoding. Runs that contain any
+      // non-WinAnsi character are drawn/measured with this embedded font
+      // instead — zero "WinAnsi cannot encode" errors, zero silent char loss.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pdf-lib PDFFont is loosely typed across versions
+      let unicodeFontPromise: Promise<any> | null = null;
+      const getUnicodeFont = async () => {
+        if (!unicodeFontPromise) {
+          unicodeFontPromise = (async () => {
+            try {
+              const res = await fetch('/fonts/DejaVuSans.ttf');
+              if (!res.ok) return null;
+              const buf = await res.arrayBuffer();
+              return await doc.embedFont(buf, { subset: true });
+            } catch { return null; }
+          })();
+        }
+        return unicodeFontPromise;
+      };
+      const needsUni = (t: string): boolean => sanitizeWinAnsi(t) !== t;
+
       // Clickable link annotation over a drawn line of text. A failing link
       // must never break the save, so everything is guarded.
       const addLinkAnnot = (
@@ -2626,7 +2777,6 @@ export default function PdfEditClient() {
           else { last.text = trimmed; break; }
         }
         if (!segs.some((s) => s.text.trim())) return;
-        const fd = getFontById(b.fontId);
         const size = b.fontSize;
         // Effective geometry = natural block + paragraph indent + image-reflow
         // offsets (image section only — text drawing logic itself unchanged).
@@ -2636,21 +2786,42 @@ export default function PdfEditClient() {
         const effWidth = Math.max(24, b.width + off.dw - indent);
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const fontMap = new Map<string, any>();
-        const fontKey = (bold: boolean, italic: boolean) => `${bold ? 1 : 0}|${italic ? 1 : 0}`;
+        const fontKey = (bold: boolean, italic: boolean, uni: boolean) => `${bold ? 1 : 0}|${italic ? 1 : 0}|${uni ? 1 : 0}`;
         const needed = new Set<string>();
-        for (const s of segs) needed.add(fontKey(!!s.bold, !!s.italic));
+        for (const s of segs) needed.add(fontKey(!!s.bold, !!s.italic, needsUni(s.text)));
+        // Pre-embed the Unicode fallback when ANY run needs it (lazy — saves
+        // without exotic characters never fetch or embed the fallback font).
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pdf-lib PDFFont is loosely typed across versions
+        let uniFont: any = null;
         for (const k of needed) {
-          const [bv, iv] = k.split('|').map((x) => x === '1');
-          fontMap.set(k, await getFontFor(b.fontId, bv, iv));
+          if (k.endsWith('|1')) { uniFont = await getUnicodeFont(); break; }
+        }
+        for (const k of needed) {
+          const [bv, iv, uv] = k.split('|').map((x) => x === '1');
+          if (uv && uniFont) fontMap.set(k, uniFont);
+          else fontMap.set(k, await getFontFor(b.fontId, bv, iv));
         }
         // Pre-embed the Helvetica fallback so per-run failures never need an
         // await inside the (synchronous) line loop.
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         let helvFallback: any = null;
         try { helvFallback = await getFontFor('helvetica', false, false); } catch { /* ignore */ }
+        // Resolve the SAME font (and possibly stripped text) that draw uses so
+        // wrapping and painting agree 1:1 for every run.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pdf-lib PDFFont is loosely typed across versions
+        const resolveRunFont = (text: string, bold: boolean, italic: boolean): { f: any; t: string } => {
+          const uni = needsUni(text);
+          let f = fontMap.get(fontKey(bold, italic, uni));
+          let t = text;
+          if (uni && !f) {
+            // Unicode fallback unavailable → strip exotic chars (last resort).
+            f = fontMap.get(fontKey(bold, italic, false)) ?? helvFallback;
+            t = sanitizeWinAnsi(text);
+          }
+          return { f, t };
+        };
         const measure = (text: string, st: { bold?: boolean; italic?: boolean; sub?: boolean; sup?: boolean }): number => {
-          const f = fontMap.get(fontKey(!!st.bold, !!st.italic));
-          const t = fd.source === 'standard' ? sanitizeWinAnsi(text) : text;
+          const { f, t } = resolveRunFont(text, !!st.bold, !!st.italic);
           let w: number;
           if (!f) w = t.length * size * 0.5;
           else {
@@ -2662,8 +2833,6 @@ export default function PdfEditClient() {
         const linesW = wrapSegmentsToVisualLines(segs, effWidth, measure);
         const lh = size * b.lineFactor;
         const baselineOffset = ((b.lineFactor - 1) / 2 + 0.8) * size;
-        const col = hexToRgb(b.color);
-        const textCol = rgb(col.r / 255, col.g / 255, col.b / 255);
         linesW.forEach((line, li) => {
           const isLastLine = li === linesW.length - 1;
           // Justify: stretch every line except the last one of the block.
@@ -2681,6 +2850,11 @@ export default function PdfEditClient() {
             // Sub / sup runs render at 0.75× size with a vertical offset.
             const runSize = run.style.sub || run.style.sup ? size * 0.75 : size;
             const runBaseY = baselineY + (run.style.sup ? size * 0.33 : run.style.sub ? -size * 0.15 : 0);
+            // Fix 5 — per-run text color: inline <span style="color"> wins,
+            // otherwise the block's base color (exact RGB exported 1:1).
+            const runColSrc = run.style.color ?? b.color;
+            const rc = hexToRgb(runColSrc);
+            const runCol = rgb(rc.r / 255, rc.g / 255, rc.b / 255);
             if (run.style.mark) {
               const mc = hexToRgb(run.style.mark);
               page.drawRectangle({
@@ -2692,16 +2866,17 @@ export default function PdfEditClient() {
                 opacity: 1,
               });
             }
-            const f = fontMap.get(fontKey(!!run.style.bold, !!run.style.italic));
-            const text = fd.source === 'standard' ? sanitizeWinAnsi(run.text) : run.text;
+            const resolved = resolveRunFont(run.text, !!run.style.bold, !!run.style.italic);
+            const f = resolved.f;
+            const text = resolved.t;
             if (text) {
               try {
-                page.drawText(text, { x, y: runBaseY, size: runSize, font: f, color: textCol });
+                page.drawText(text, { x, y: runBaseY, size: runSize, font: f, color: runCol });
               } catch {
                 // Custom font failed on these characters — fall back silently.
                 if (helvFallback) {
                   try {
-                    page.drawText(sanitizeWinAnsi(text), { x, y: runBaseY, size: runSize, font: helvFallback, color: textCol });
+                    page.drawText(sanitizeWinAnsi(text), { x, y: runBaseY, size: runSize, font: helvFallback, color: runCol });
                     if (!warnings.length) warnings.push('Some characters were saved with Helvetica because the chosen font could not render them.');
                   } catch { /* give up on this run */ }
                 }
@@ -2714,7 +2889,7 @@ export default function PdfEditClient() {
                 y: runBaseY - runSize * 0.28,
                 width: Math.max(0.5, run.width),
                 height: Math.max(0.5, runSize * 0.05),
-                color: textCol,
+                color: runCol,
                 opacity: 1,
               });
             }
@@ -2724,7 +2899,7 @@ export default function PdfEditClient() {
                 y: runBaseY - runSize * 0.18,
                 width: Math.max(0.5, run.width),
                 height: Math.max(0.5, runSize * 0.055),
-                color: textCol,
+                color: runCol,
                 opacity: 1,
               });
             }
@@ -2736,20 +2911,40 @@ export default function PdfEditClient() {
             addLinkAnnot(page, [lineX0, baselineY - size * 0.25, lineX0 + line.width, baselineY + size * 0.85], b.link);
           }
         });
-        if (fd.source === 'standard') {
+        // Only warn when NO Unicode fallback was available and exotic
+        // characters had to be stripped or drawn with Helvetica.
+        if (!uniFont) {
           const all = segs.map((s) => s.text).join('');
-          if (sanitizeWinAnsi(all) !== all && !warnings.some((w) => w.startsWith('Some characters'))) {
+          if (needsUni(all) && !warnings.some((w) => w.startsWith('Some characters'))) {
             warnings.push('Some characters were saved with Helvetica because the chosen font could not render them.');
           }
         }
       };
 
       for (let p = 1; p <= pages.length; p++) {
+        // Prompt B — chunked export: yield to the main thread every 10 pages
+        // with a live progress indicator, so a 500-page save never freezes
+        // the tab or triggers the "Page Unresponsive" dialog.
+        if (pages.length > 10 && (p - 1) % 10 === 0) {
+          await new Promise<void>((r) => setTimeout(r, 0));
+        }
+        if (pages.length > 6) {
+          setProgressLabel(`Exporting page ${p} of ${pages.length}...`);
+          setProgress(45 + Math.round(38 * ((p - 1) / Math.max(1, pages.length))));
+        }
         const blocks = allBlocks[p] ?? [];
         const objs = allObjects[p] ?? [];
-        if (blocks.length === 0 && objs.length === 0) continue;
+        const pageBg = pageBgRef.current[p];
+        if (blocks.length === 0 && objs.length === 0 && !pageBg) continue;
         const page = pages[p - 1];
         const { width, height } = page.getSize();
+        // Fix 5 — custom page background: a full-page rectangle drawn FIRST
+        // (bottom layer) so every edit sits on the chosen color, and the
+        // white-out text masks below automatically match it (zero white boxes).
+        if (pageBg) {
+          const bgc = hexToRgb(pageBg);
+          page.drawRectangle({ x: 0, y: 0, width, height, color: rgb(bgc.r / 255, bgc.g / 255, bgc.b / 255), opacity: 1 });
+        }
         // Image reflow offsets (image section only): exact measured heights
         // for visited pages, estimate for the rest — the natural block
         // geometry is never mutated, offsets compose at draw time.
@@ -2775,10 +2970,13 @@ export default function PdfEditClient() {
         const offs: Map<string, BlockOffset> = pImgs.length
           ? computeBlockOffsets(pImgs, pGeoms, width, 36, height)
           : new Map();
-        // 1) Covers: hide the original glyphs the blocks replaced.
+        // 1) Covers: hide the original glyphs the blocks replaced. On pages
+        // with a custom background the covers use THAT color so the redrawn
+        // text never sits in a white box (Fix 5).
         for (const b of blocks) {
           for (const c of b.covers) {
-            const cc = hexToRgb(c.color);
+            const effColor = pageBg ?? c.color;
+            const cc = hexToRgb(effColor);
             page.drawRectangle({
               x: c.x,
               y: height - c.y - c.h,
@@ -2813,12 +3011,6 @@ export default function PdfEditClient() {
               );
               break;
             }
-            case 'rect':
-              page.drawRectangle({ x, y: height - yTop - hgt, width: w, height: hgt, borderColor: col, borderWidth: o.strokeW ?? 2, borderOpacity: 1 });
-              break;
-            case 'ellipse':
-              page.drawEllipse({ x: x + w / 2, y: height - yTop - hgt / 2, xScale: Math.max(1, w / 2), yScale: Math.max(1, hgt / 2), borderColor: col, borderWidth: o.strokeW ?? 2 });
-              break;
             case 'line':
               if (o.x2 != null && o.y2 != null) {
                 page.drawLine({ start: { x, y: height - yTop }, end: { x: o.x2 * width, y: height - o.y2 * height }, color: col, thickness: o.strokeW ?? 2 });
@@ -2842,12 +3034,16 @@ export default function PdfEditClient() {
               break;
             }
             case 'whiteout': {
+              // Whiteout matches the page's custom background when one is
+              // set, so a removal box never shows as a white patch on a
+              // tinted page (Fix 5).
+              const wEff = pageBg ?? (o.color ?? '#ffffff');
               page.drawRectangle({
                 x,
                 y: height - yTop - hgt,
                 width: Math.max(0.5, w),
                 height: Math.max(0.5, hgt),
-                color: rgb(hexToRgb(o.color ?? '#ffffff').r / 255, hexToRgb(o.color ?? '#ffffff').g / 255, hexToRgb(o.color ?? '#ffffff').b / 255),
+                color: rgb(hexToRgb(wEff).r / 255, hexToRgb(wEff).g / 255, hexToRgb(wEff).b / 255),
                 opacity: 1,
               });
               break;
@@ -2872,13 +3068,20 @@ export default function PdfEditClient() {
                   page.drawLine({ start: { x: xx, y: height - yTop }, end: { x: xx, y: height - yTop - hgt }, color: col, thickness: 1 });
                 }
                 const cellCol = rgb(0.07, 0.07, 0.09);
+                // Unicode fallback for exotic cell content (✓, ➔, math, CJK).
+                const anyUni = (o.cells ?? []).some((c) => needsUni(c));
+                const uniCellFont = anyUni ? await getUnicodeFont() : null;
                 for (let ri = 0; ri < rows; ri++) {
                   for (let ci = 0; ci < cols; ci++) {
-                    const t = sanitizeWinAnsi(cells[ri * cols + ci] ?? '');
-                    if (!t.trim()) continue;
+                    const raw = cells[ri * cols + ci] ?? '';
+                    if (!raw.trim()) continue;
+                    const useUni = !!uniCellFont && needsUni(raw);
+                    const t = useUni ? raw : sanitizeWinAnsi(raw);
+                    const cf = useUni ? uniCellFont : tf;
+                    if (!t.trim() || !cf) continue;
                     const wrapW = Math.max(8, cw - 6);
                     const meas = (tt: string): number => {
-                      try { return tf.widthOfTextAtSize(tt, cellFs); } catch { return tt.length * cellFs * 0.5; }
+                      try { return cf.widthOfTextAtSize(tt, cellFs); } catch { return tt.length * cellFs * 0.5; }
                     };
                     const cellLines = wrapSegmentsToVisualLines([{ text: t }], wrapW, meas);
                     let baseTop = yTop + ri * chh + 3 + cellFs * 0.85;
@@ -2887,7 +3090,7 @@ export default function PdfEditClient() {
                       const lineText = ln.runs.map((r) => r.text).join('');
                       if (lineText) {
                         try {
-                          page.drawText(lineText, { x: x + ci * cw + 3, y: height - baseTop, size: cellFs, font: tf, color: cellCol });
+                          page.drawText(lineText, { x: x + ci * cw + 3, y: height - baseTop, size: cellFs, font: cf, color: cellCol });
                         } catch { /* skip a line that cannot encode */ }
                       }
                       baseTop += cellFs * 1.2;
@@ -2904,9 +3107,13 @@ export default function PdfEditClient() {
                 page.drawRectangle({ x, y: height - yTop - hgt, width: Math.max(0.5, w), height: Math.max(0.5, hgt), color: col, opacity: 1 });
                 const headH = Math.min(14, hgt);
                 page.drawRectangle({ x, y: height - yTop - headH, width: Math.max(0.5, w), height: Math.max(0.5, headH), color: rgb(0.98, 0.82, 0.35), opacity: 1 });
-                const t = sanitizeWinAnsi(o.text ?? '');
-                if (t.trim()) {
-                  const nf = await getFontFor('helvetica', false, false);
+                const rawText = o.text ?? '';
+                if (rawText.trim()) {
+                  // Unicode fallback for exotic note content.
+                  const useUni = needsUni(rawText);
+                  const uniNoteFont = useUni ? await getUnicodeFont() : null;
+                  const nf = (useUni && uniNoteFont) ? uniNoteFont : await getFontFor('helvetica', false, false);
+                  const t = (useUni && uniNoteFont) ? rawText : sanitizeWinAnsi(rawText);
                   const nfs = 9;
                   const meas = (tt: string): number => {
                     try { return nf.widthOfTextAtSize(tt, nfs); } catch { return tt.length * nfs * 0.5; }
@@ -2964,6 +3171,11 @@ export default function PdfEditClient() {
     if (loadingTaskRef.current) { try { loadingTaskRef.current.destroy(); } catch { /* ignore */ } loadingTaskRef.current = null; }
     pdfDocRef.current = null;
     renderTaskRef.current = null;
+    // Prompt B — release the canvas backing store and every pooled buffer so
+    // a fresh upload starts with a flat memory baseline.
+    if (canvasRef.current) { canvasRef.current.width = 0; canvasRef.current.height = 0; }
+    imgPoolRef.current.clear();
+    imgPoolKeysRef.current.clear();
     setPdfFile(null);
     setNumPages(null);
     setResultBlobUrl(null);
@@ -2974,6 +3186,8 @@ export default function PdfEditClient() {
     setSaveWarnings(null);
     setObjectsByPage({});
     objectsRef.current = {};
+    pageBgRef.current = {};
+    setPageBgByPage({});
     blocksRef.current = {};
     setBlocksByPage({});
     for (const [, ro] of blockRoRef.current) ro.disconnect();
@@ -3042,10 +3256,6 @@ export default function PdfEditClient() {
       case 'table':
       case 'note':
         return null; // rendered by the interactive TableNoteLayer below
-      case 'rect':
-        return <rect key={o.id} x={o.x * BASE_W} y={o.y * BASE_H} width={Math.max(0.5, (o.w ?? 0) * BASE_W)} height={Math.max(0.5, (o.h ?? 0) * BASE_H)} {...common} />;
-      case 'ellipse':
-        return <ellipse key={o.id} cx={(o.x + (o.w ?? 0) / 2) * BASE_W} cy={(o.y + (o.h ?? 0) / 2) * BASE_H} rx={Math.max(0.5, (o.w ?? 0) / 2 * BASE_W)} ry={Math.max(0.5, (o.h ?? 0) / 2 * BASE_H)} {...common} />;
       case 'line':
         return <line key={o.id} x1={o.x * BASE_W} y1={o.y * BASE_H} x2={(o.x2 ?? o.x) * BASE_W} y2={(o.y2 ?? o.y) * BASE_H} {...common} strokeLinecap="round" />;
       case 'ink': {
@@ -3055,11 +3265,13 @@ export default function PdfEditClient() {
       case 'highlight':
         return <rect key={o.id} x={o.x * BASE_W} y={o.y * BASE_H} width={Math.max(0.5, (o.w ?? 0) * BASE_W)} height={Math.max(0.5, (o.h ?? 0) * BASE_H)} fill={o.color} fillOpacity={o.opacity ?? 0.35} stroke="none" />;
       case 'whiteout':
-        return <rect key={o.id} x={o.x * BASE_W} y={o.y * BASE_H} width={Math.max(0.5, (o.w ?? 0) * BASE_W)} height={Math.max(0.5, (o.h ?? 0) * BASE_H)} fill={o.color ?? '#ffffff'} stroke="none" />;
+        // Screen fill matches the export: whiteout blends into the page's
+        // custom background when one is set (Fix 5).
+        return <rect key={o.id} x={o.x * BASE_W} y={o.y * BASE_H} width={Math.max(0.5, (o.w ?? 0) * BASE_W)} height={Math.max(0.5, (o.h ?? 0) * BASE_H)} fill={pageBgByPage[o.page] ?? o.color ?? '#ffffff'} stroke="none" />;
       default:
         return null;
     }
-  }, [BASE_W, BASE_H]);
+  }, [BASE_W, BASE_H, pageBgByPage]);
 
   const selectedBox = selected ? { w: (selected.w ?? 0) * BASE_W, h: (selected.h ?? 0) * BASE_H } : null;
 
@@ -3077,7 +3289,7 @@ export default function PdfEditClient() {
   })();
 
   // ─── Context flags ───
-  const shapeContext = (['rect', 'ellipse', 'line', 'ink'].includes(activeTool)) || (selected ? ['rect', 'ellipse', 'line', 'ink'].includes(selected.type) : false);
+  const shapeContext = activeTool === 'ink' || (selected ? selected.type === 'ink' || selected.type === 'line' : false);
   const highlightContext = activeTool === 'highlight' || selected?.type === 'highlight';
   const allGrouped = selectedObjs.length > 0 && selectedObjs.every((o) => o.groupId) && new Set(selectedObjs.map((o) => o.groupId)).size === 1;
   // When ONLY images are selected, their own pill (Smart Wrap / Push Below /
@@ -3138,7 +3350,7 @@ export default function PdfEditClient() {
 
   // Ribbon dropdown helpers — fixed-position panels escape the ribbon's
   // overflow-x clipping; anchors are captured from the trigger button rect.
-  const openRibbonMenu = (m: 'text' | 'align' | 'insert', e: React.MouseEvent<HTMLButtonElement>) => {
+  const openRibbonMenu = (m: 'text' | 'align' | 'insert' | 'bullets', e: React.MouseEvent<HTMLButtonElement>) => {
     if (openMenu === m) { setOpenMenu(null); return; }
     const r = e.currentTarget.getBoundingClientRect();
     setMenuAnchor({ left: Math.min(r.left, window.innerWidth - 280), top: r.bottom + 6 });
@@ -3157,13 +3369,23 @@ export default function PdfEditClient() {
     </button>
   );
   const MenuDivider = () => <div className="my-1 h-px bg-border/70" aria-hidden="true" />;
-  const bulletsActive = focusedBlock
-    ? (() => {
-        const el = blockElsRef.current.get(focusedBlock.id);
-        const txt = el ? (el.textContent ?? '') : segmentsToPlainText(collectBlockSegmentsFromHtml(focusedBlock.html));
-        return txt.includes('\u2022');
-      })()
-    : false;
+  // Fix 7 — detect whether the focused block carries a list and WHICH style,
+  // so the Bullets menu can show the active item (and the ribbon trigger can
+  // light up while a list is present).
+  const bulletListInfo = (() => {
+    if (!focusedBlock) return { any: false, style: null as BulletStyleId | null };
+    const el = blockElsRef.current.get(focusedBlock.id);
+    const txt = el ? (el.textContent ?? '') : segmentsToPlainText(collectBlockSegmentsFromHtml(focusedBlock.html));
+    const nonEmpty = txt.split('\n').filter((l) => l.trim());
+    if (nonEmpty.length === 0) return { any: false, style: null as BulletStyleId | null };
+    const any = nonEmpty.some((l) => LIST_MARKER_RE.test(l));
+    let style: BulletStyleId | null = null;
+    for (const id of Object.keys(BULLET_STYLES) as BulletStyleId[]) {
+      const re = id === 'number' ? /^\s*\d{1,3}[.)]\s+/ : new RegExp(`^\\s*${BULLET_STYLES[id].glyph}\\s+`);
+      if (nonEmpty.every((l) => re.test(l))) { style = id; break; }
+    }
+    return { any, style };
+  })();
   const linkActive = !!focusedBlock?.link;
 
   return (
@@ -3186,6 +3408,11 @@ export default function PdfEditClient() {
           caret-color: #2563eb;
           -webkit-user-modify: read-write;
           min-height: 1em;
+          /* Fix 3 — free character-by-character selection: the browser's native
+             caret/selection is never overridden by any handler, so dragging
+             always selects the exact characters under the cursor. */
+          user-select: text;
+          -webkit-user-select: text;
         }
         .notepad-block:hover { background: rgba(37, 99, 235, 0.04); }
         .notepad-block:focus { background: transparent; }
@@ -3202,7 +3429,7 @@ export default function PdfEditClient() {
           <PdfToolHero
             icon={<Pencil className="h-5 w-5 sm:h-6 sm:w-6" />}
             title="PDF Edit"
-            tagline="A Notepad-grade PDF editor in your browser — click any paragraph and type, backspace, Enter, select and highlight like in Word. Bullet lists, titles, links, 16 fonts, images, shapes, full undo. 100% browser-based — your PDF never leaves your device."
+            tagline="A Notepad-grade PDF editor in your browser — click any paragraph and type, backspace, Enter, select and highlight like in Word. Bullet lists, titles, links, 16 fonts, images, full undo. 100% browser-based — your PDF never leaves your device."
           />
         )}
 
@@ -3494,22 +3721,27 @@ export default function PdfEditClient() {
                               <input
                                 type="color"
                                 value={fmtColor}
-                                onChange={(e) => restyleSelected({ color: e.target.value })}
+                                onChange={(e) => applyColorToSelection(e.target.value)}
                                 className="absolute inset-0 opacity-0 cursor-pointer"
                                 aria-label="Pick text color"
                               />
                             </label>
+                            {/* Fix 7 — Bullets / Lists menu: six styles with
+                                visual marker icons; Enter continues the list. */}
                             <button
                               type="button"
+                              data-ribbon-menu="trigger"
                               onMouseDown={keepFocus}
-                              onClick={toggleBullets}
+                              onClick={(e) => { if (!hasTextTarget) return; openRibbonMenu('bullets', e); }}
                               disabled={!hasTextTarget}
-                              aria-pressed={bulletsActive}
-                              title={bulletsActive ? 'Remove bullet list' : 'Bullet list — Enter keeps adding bullets'}
-                              aria-label="Toggle bullet list"
-                              className={ribbonFmt(bulletsActive) + ' disabled:opacity-40 disabled:pointer-events-none'}
+                              aria-haspopup="menu"
+                              aria-expanded={openMenu === 'bullets'}
+                              title="Bullet and list styles — disc, circle, square, check, arrow, numbered"
+                              aria-label="Bullet and list styles menu"
+                              className={ribbonFmt(bulletListInfo.any) + ' disabled:opacity-40 disabled:pointer-events-none'}
                             >
                               <ListIcon className="h-4 w-4" />
+                              <ChevronDown className="h-2.5 w-2.5" />
                             </button>
                             <button
                               type="button"
@@ -3660,7 +3892,7 @@ export default function PdfEditClient() {
                             ref={menuPanelRef}
                             data-ribbon-menu="panel"
                             role="menu"
-                            aria-label={openMenu === 'text' ? 'More text formatting' : openMenu === 'align' ? 'Alignment and indentation' : 'Insert elements'}
+                            aria-label={openMenu === 'text' ? 'More text formatting' : openMenu === 'align' ? 'Alignment and indentation' : openMenu === 'bullets' ? 'Bullet and list styles' : 'Insert elements'}
                             className="fixed z-[220] w-[240px] rounded-xl border border-border bg-card/95 dark:bg-slate-900/95 shadow-xl backdrop-blur py-1.5 px-1"
                             style={{ left: menuAnchor.left, top: menuAnchor.top }}
                           >
@@ -3677,13 +3909,33 @@ export default function PdfEditClient() {
                             )}
                             {openMenu === 'align' && (
                               <>
-                                <MenuItem label="Left" hint="Ctrl+Alt+L" active={fmtAlign === 'left'} onClick={() => { setBlockAlign('left'); setOpenMenu(null); }} />
-                                <MenuItem label="Center" hint="Ctrl+Alt+E" active={fmtAlign === 'center'} onClick={() => { setBlockAlign('center'); setOpenMenu(null); }} />
-                                <MenuItem label="Right" hint="Ctrl+Alt+R" active={fmtAlign === 'right'} onClick={() => { setBlockAlign('right'); setOpenMenu(null); }} />
-                                <MenuItem label="Justify" hint="Ctrl+Alt+J" active={fmtAlign === 'justify'} onClick={() => { setBlockAlign('justify'); setOpenMenu(null); }} />
+                                {/* Fix 7 — clear alignment/indentation icons next
+                                    to every label (recognizable at a glance). */}
+                                <MenuItem
+                                  label={<span className="inline-flex items-center gap-2"><AlignLeft className="h-3.5 w-3.5 text-muted-foreground" /> Left</span>}
+                                  hint="Ctrl+Alt+L" active={fmtAlign === 'left'} onClick={() => { setBlockAlign('left'); setOpenMenu(null); }}
+                                />
+                                <MenuItem
+                                  label={<span className="inline-flex items-center gap-2"><AlignCenter className="h-3.5 w-3.5 text-muted-foreground" /> Center</span>}
+                                  hint="Ctrl+Alt+E" active={fmtAlign === 'center'} onClick={() => { setBlockAlign('center'); setOpenMenu(null); }}
+                                />
+                                <MenuItem
+                                  label={<span className="inline-flex items-center gap-2"><AlignRight className="h-3.5 w-3.5 text-muted-foreground" /> Right</span>}
+                                  hint="Ctrl+Alt+R" active={fmtAlign === 'right'} onClick={() => { setBlockAlign('right'); setOpenMenu(null); }}
+                                />
+                                <MenuItem
+                                  label={<span className="inline-flex items-center gap-2"><AlignJustify className="h-3.5 w-3.5 text-muted-foreground" /> Justify</span>}
+                                  hint="Ctrl+Alt+J" active={fmtAlign === 'justify'} onClick={() => { setBlockAlign('justify'); setOpenMenu(null); }}
+                                />
                                 <MenuDivider />
-                                <MenuItem label="Outdent" hint="Ctrl+[" onClick={() => { adjustBlockIndent(-24); setOpenMenu(null); }} />
-                                <MenuItem label="Indent" hint="Ctrl+]" onClick={() => { adjustBlockIndent(24); setOpenMenu(null); }} />
+                                <MenuItem
+                                  label={<span className="inline-flex items-center gap-2"><OutdentIcon className="h-3.5 w-3.5 text-muted-foreground" /> Outdent</span>}
+                                  hint="Ctrl+[" onClick={() => { adjustBlockIndent(-24); setOpenMenu(null); }}
+                                />
+                                <MenuItem
+                                  label={<span className="inline-flex items-center gap-2"><IndentIcon className="h-3.5 w-3.5 text-muted-foreground" /> Indent</span>}
+                                  hint="Ctrl+]" onClick={() => { adjustBlockIndent(24); setOpenMenu(null); }}
+                                />
                               </>
                             )}
                             {openMenu === 'insert' && (
@@ -3722,6 +3974,29 @@ export default function PdfEditClient() {
                                 <MenuItem label={<span className="inline-flex items-center gap-2"><Sigma className="h-3.5 w-3.5 text-muted-foreground" /> Equation</span>} onClick={() => { setEqOpen(true); setOpenMenu(null); }} />
                               </>
                             )}
+                            {openMenu === 'bullets' && (
+                              <>
+                                {/* Fix 7 — the six bullet/list styles, each with its
+                                    visual marker; the active style is highlighted. */}
+                                {(Object.keys(BULLET_STYLES) as BulletStyleId[]).map((id) => (
+                                  <MenuItem
+                                    key={id}
+                                    label={(
+                                      <span className="inline-flex items-center gap-2.5">
+                                        <span className="inline-flex w-6 justify-center text-sm font-bold text-foreground tabular-nums">
+                                          {id === 'number' ? '1.' : BULLET_STYLES[id].glyph}
+                                        </span>
+                                        {BULLET_STYLES[id].label}
+                                      </span>
+                                    )}
+                                    active={bulletListInfo.style === id}
+                                    onClick={() => applyBulletStyle(id)}
+                                  />
+                                ))}
+                                <MenuDivider />
+                                <MenuItem label="Remove list" onClick={() => applyBulletStyle(null)} />
+                              </>
+                            )}
                           </div>
                         )}
 
@@ -3750,7 +4025,7 @@ export default function PdfEditClient() {
                                 ref={overlayRef}
                                 className="absolute inset-0"
                                 style={{
-                                  cursor: activeTool === 'select' ? 'default' : activeTool === 'image' ? 'copy' : 'crosshair',
+                                  cursor: activeTool === 'select' ? 'default' : 'crosshair',
                                   touchAction: activeTool === 'ink' || activeTool === 'select' ? 'none' : 'auto',
                                 }}
                                 onPointerDown={onOverlayPointerDown}
@@ -4040,17 +4315,51 @@ export default function PdfEditClient() {
                           </label>
                         </div>
 
-                        {/* Undo / Redo — shared control, same in every tool */}
+                        {/* Fix 5 — Page background color: updates the on-screen
+                            page instantly and exports as the bottom layer, with
+                            white-out masks matching the chosen color. */}
                         <div className="py-4 border-b border-border/70">
-                          <SectionLabel>Undo / Redo</SectionLabel>
-                          <PdfSettingsUndoRedo
-                            canUndo={historyMeta.canUndo}
-                            canRedo={historyMeta.canRedo}
-                            onUndo={undo}
-                            onRedo={redo}
-                            disabled={isProcessing}
-                          />
+                          <SectionLabel>Page Background</SectionLabel>
+                          <div className="flex items-center gap-2">
+                            <label
+                              className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border cursor-pointer"
+                              title="Page background color"
+                              aria-label="Pick the page background color"
+                            >
+                              <span className="h-5 w-5 rounded-sm border border-border" style={{ backgroundColor: pageBgByPage[currentPage] ?? '#ffffff' }} />
+                              <input
+                                type="color"
+                                value={pageBgByPage[currentPage] ?? '#ffffff'}
+                                onChange={(e) => applyPageBg(currentPage, e.target.value)}
+                                className="absolute inset-0 opacity-0 cursor-pointer"
+                                aria-label="Page background color picker"
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => applyPageBgToAll(pageBgByPage[currentPage] ?? '#ffffff')}
+                              className="h-9 rounded-md border border-border px-2.5 text-xs font-semibold text-foreground hover:bg-muted/60 transition-colors"
+                              title="Apply this background color to every page"
+                            >
+                              All pages
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => applyPageBg(currentPage, null)}
+                              disabled={!pageBgByPage[currentPage]}
+                              className="h-9 rounded-md border border-border px-2.5 text-xs font-semibold text-muted-foreground hover:bg-muted/60 transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                              title="Reset this page to its original background"
+                            >
+                              Reset
+                            </button>
+                          </div>
                           <p className="mt-1.5 text-[10px] text-muted-foreground">
+                            Tints the whole page on screen and in the saved PDF — white-out masks match automatically.
+                          </p>
+                        </div>
+
+                        <div className="py-4 border-b border-border/70">
+                          <p className="text-[10px] text-muted-foreground">
                             {totalBlocks + totalObjects} edit{totalBlocks + totalObjects === 1 ? '' : 's'} · page {currentPage}: {pageBlocks.length} paragraph{pageBlocks.length === 1 ? '' : 's'}, {pageObjs.length} object{pageObjs.length === 1 ? '' : 's'}
                           </p>
                         </div>
@@ -4063,11 +4372,9 @@ export default function PdfEditClient() {
                               ? 'Click a paragraph to place the cursor — type, backspace, Enter, select and highlight · click an object to move it · drag empty space to multi-select · click empty space to start new text.'
                               : activeTool === 'text'
                                 ? 'Click the page to start typing.'
-                                : activeTool === 'image'
-                                  ? 'Click the page to place an image.'
-                                  : activeTool === 'ink'
-                                    ? 'Drag to draw.'
-                                    : 'Drag on the page.'}
+                                : activeTool === 'ink'
+                                  ? 'Drag to draw.'
+                                  : 'Drag on the page.'}
                           </p>
                         </div>
 
@@ -4184,11 +4491,11 @@ export default function PdfEditClient() {
         {!pdfFile && (<>
           <ToolDemoImage
           src="/images/pdf-tools/pdf-edit.webp"
-          alt="Free online PDF editor illustration showing Word-style text editing, highlight, and shape tools working on a document page"
+          alt="Free online PDF editor illustration showing Word-style text editing, highlight, and image placement working on a document page"
           ariaLabel="pdf-edit illustration"
           eager={false}
           />
-        <FeatureList title='The Best Free PDF Editor' sub='Notepad-grade text editing, 16 fonts, images, shapes, highlight, whiteout, full undo. No signup, no watermark, no limits. 100% browser-based.' features={FEATURE_CARDS} band="light" />
+        <FeatureList title='The Best Free PDF Editor' sub='Notepad-grade text editing, 16 fonts, images, highlight, whiteout, full undo. No signup, no watermark, no limits. 100% browser-based.' features={FEATURE_CARDS} band="light" />
         <HowItWorksSteps title='Edit a PDF in 3 Steps' steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
         <UseCaseList title='Edit PDFs for Every Job' sub='Forms, contracts, brands, homework, and corrections — one editor covers them all.' useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
 
@@ -4217,7 +4524,7 @@ export default function PdfEditClient() {
                   An <strong>online PDF editor</strong> is a tool that lets you change a PDF — fix text, remove content, add new text and images, highlight, and draw — without installing software. You upload nothing: the file opens in your browser, you edit right on the page, and the tool saves a new PDF with your changes written onto the original pages.
                 </p>
                 <p>
-                  This editor works like Notepad or Word: click any paragraph and the text cursor drops exactly where you pointed. Type, press Backspace, press Enter, select words and highlight them — the page behaves like a real document. A Word-style formatting bar adds 16 fonts, size, bold, italic, underline, alignment, color, bullet lists, titles, and clickable links. Images, shapes, highlight boxes, whiteout boxes, and a freehand pen cover everything else. Every change is undoable, every page is editable, and the saved file stays clean — no watermarks, no recompression of your original pages.
+                  This editor works like Notepad or Word: click any paragraph and the text cursor drops exactly where you pointed. Type, press Backspace, press Enter, select words and highlight them — the page behaves like a real document. A Word-style formatting bar adds 16 fonts, size, bold, italic, underline, alignment, color, bullet lists, titles, and clickable links. Images, highlight boxes, whiteout boxes, and a freehand pen cover everything else. Every change is undoable, every page is editable, and the saved file stays clean — no watermarks, no recompression of your original pages.
                 </p>
 
                 <h3>Why Use Our Free PDF Editor?</h3>
@@ -4242,7 +4549,7 @@ export default function PdfEditClient() {
 
                 <h3>How the Editor Works: A Simple Explanation</h3>
                 <p>
-                  The editor uses two libraries together. <strong>pdf.js</strong> draws the current page onto the screen, maps every run of text to its exact position, and then the editor erases the original glyphs by painting their boxes with the page background color — only graphics, borders, and images remain on the canvas. Each paragraph is rebuilt as a transparent, editable text block sitting exactly where the original text was, so what you see is a real document you can type into. <strong>pdf-lib</strong> does the saving: it covers the original text areas with the same background rectangles and draws your edited paragraphs with real fonts, inline highlights, links, and your images and shapes on top.
+                  The editor uses two libraries together. <strong>pdf.js</strong> draws the current page onto the screen, maps every run of text to its exact position, and then the editor erases the original glyphs by painting their boxes with the page background color — only graphics, borders, and images remain on the canvas. Each paragraph is rebuilt as a transparent, editable text block sitting exactly where the original text was, so what you see is a real document you can type into. <strong>pdf-lib</strong> does the saving: it covers the original text areas with the same background rectangles and draws your edited paragraphs with real fonts, inline highlights, links, and your images and pen strokes on top.
                 </p>
                 <p>
                   Because the blocks you edit are stored separately until you save, nothing is permanent while you work. Undo twenty steps, delete a paragraph, bring it back — the original PDF is untouched the whole time. Only when you click Save PDF does the tool write your final edits into a new file.
@@ -4258,7 +4565,7 @@ export default function PdfEditClient() {
                     <strong>Edit text.</strong> Click any paragraph and type — the cursor starts exactly where you clicked. Select words to highlight them, tap the bullet button for lists, pick Title or Heading for headings, and paste a link to make text clickable.
                   </li>
                   <li>
-                    <strong>Adjust and fix.</strong> Use the tools to place images, draw shapes, highlight graphics, or whiteout anything you want gone. Click anything you placed to drag it, resize it, restyle it, or delete it.
+                    <strong>Adjust and fix.</strong> Use the tools to place images, sketch with the pen, highlight graphics, or whiteout anything you want gone. Click anything you placed to drag it, resize it, restyle it, or delete it.
                   </li>
                   <li>
                     <strong>Save and download.</strong> Click Save PDF. The tool writes every edit onto the real pages and offers the finished file. Download it and open it in any viewer to confirm.
