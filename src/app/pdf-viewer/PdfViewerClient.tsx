@@ -33,6 +33,16 @@ import {
   ChevronUp,
   ChevronDown,
   List,
+  Move,
+  Maximize,
+  Minimize2,
+  Printer,
+  Download,
+  Info,
+  Columns2,
+  ListTree,
+  X,
+  ScrollText,
 } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -73,12 +83,26 @@ const FAQ_ITEMS = [
 interface SearchMatch {
   page: number;   // 1-based
   snippet: string;
+  /** Zero-based occurrence index of this match WITHIN its page — lets the
+   *  page highlighter mark exactly this occurrence as the active one and
+   *  center the viewport on it. */
+  occ: number;
 }
 
 interface PageThumb {
   url: string;
   pageNum: number;
 }
+
+interface OutlineEntry {
+  id: string;
+  title: string;
+  page: number | null;
+  depth: number;
+}
+
+type ViewMode = 'single' | 'continuous' | 'spread';
+type CursorMode = 'select' | 'hand';
 
 // Cap how many thumbnails render per batch (same pattern as PDF Organizer).
 const THUMB_BATCH = 20;
@@ -103,17 +127,70 @@ const READING_PRESETS: Record<Exclude<ReadingMode, 'off' | 'custom'>, { text: st
   'green-on-black': { text: '#00ff00', background: '#000000', label: 'Green on black' },
 };
 
-// Find every index of `needle` in `hay`. Callers pass both sides already
-// lowercased, so matching is consistently case-insensitive.
-function findNeedleIndices(hay: string, needle: string): number[] {
+// Find every occurrence of `query` in the flattened page text. Shared by the
+// document scan and the page highlighter so occurrence indices line up
+// EXACTLY on both sides (the active match marks the right rectangle).
+function findOccurrences(flat: string, query: string, matchCase: boolean, wholeWord: boolean): number[] {
+  if (!query) return [];
   const out: number[] = [];
-  if (!needle) return out;
-  let idx = hay.indexOf(needle);
-  while (idx !== -1 && out.length < 2000) {
-    out.push(idx);
-    idx = hay.indexOf(needle, idx + needle.length);
+  if (wholeWord) {
+    const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(?:^|[^\\p{L}\\p{N}_])(${escaped})(?=$|[^\\p{L}\\p{N}_])`, matchCase ? 'gu' : 'giu');
+    for (const m of flat.matchAll(re)) {
+      if (m.index !== undefined && m[1]) out.push(m.index + m[0].indexOf(m[1]));
+      if (out.length >= 2000) break;
+    }
+  } else {
+    const hay = matchCase ? flat : flat.toLowerCase();
+    const needle = matchCase ? query : query.toLowerCase();
+    let idx = hay.indexOf(needle);
+    while (idx !== -1 && out.length < 2000) {
+      out.push(idx);
+      idx = hay.indexOf(needle, idx + needle.length);
+    }
   }
   return out;
+}
+
+// Flatten a page's text items EXACTLY like the document scan does, so the
+// per-page highlighter can map a match index back to a visual rectangle.
+function flattenPageText(items: Array<{ str?: string; hasEOL?: boolean }>): string {
+  let flat = '';
+  for (const item of items) {
+    const it = item as { str?: string; hasEOL?: boolean };
+    if (typeof it.str === 'string') {
+      flat += it.str;
+      if (it.hasEOL) flat += ' ';
+    }
+  }
+  return flat;
+}
+
+// Recognize common paper sizes (orientation-insensitive) for the top-bar badge.
+function paperSizeName(wIn: number, hIn: number): string | null {
+  const dims = [Math.min(wIn, hIn), Math.max(wIn, hIn)];
+  const known: Array<[string, number, number]> = [
+    ['A3', 11.69, 16.54],
+    ['A4', 8.27, 11.69],
+    ['A5', 5.83, 8.27],
+    ['A6', 4.13, 5.83],
+    ['Letter', 8.5, 11],
+    ['Legal', 8.5, 14],
+    ['Tabloid', 11, 17],
+  ];
+  for (const [name, w, h] of known) {
+    if (Math.abs(dims[0] - w) <= Math.max(0.06, w * 0.02) && Math.abs(dims[1] - h) <= Math.max(0.06, h * 0.02)) return name;
+  }
+  return null;
+}
+
+function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  let v = bytes;
+  let u = 0;
+  while (v >= 1024 && u < units.length - 1) { v /= 1024; u += 1; }
+  return `${v >= 10 || u === 0 ? Math.round(v) : v.toFixed(1)} ${units[u]}`;
 }
 
 // Remap the rendered page pixels toward the reading colours: dark paints move
@@ -155,6 +232,202 @@ function applyReadingColors(
   ctx.putImageData(img, 0, 0);
 }
 
+// ─── Virtualized page slot (continuous scroll / two-page spread) ────────────
+// Only pages near the viewport mount a canvas (IntersectionObserver in the
+// host). Leaving the buffer zone cancels the render task, zeroes the canvas
+// (canvas.width = 0 frees the GPU backing store) and pdf.js page.cleanup()
+// releases worker memory — RAM stays flat no matter the page count.
+function PageSlot(props: {
+  doc: PDFDocumentProxy;
+  pageNum: number;
+  dims: { w: number; h: number };
+  slotWidth: number;
+  viewRotation: number;
+  readingMode: ReadingMode;
+  readingOnlyBlack: boolean;
+  customText: string;
+  customBg: string;
+  query: string;
+  matchCase: boolean;
+  wholeWord: boolean;
+  activeOcc: number; // occurrence index active on THIS page, else -1
+  cursorMode: CursorMode;
+  visible: boolean;
+  registerRef: (n: number, el: HTMLElement | null) => void;
+}) {
+  const {
+    doc, pageNum, dims, slotWidth, viewRotation, readingMode, readingOnlyBlack,
+    customText, customBg, query, matchCase, wholeWord, activeOcc, cursorMode, visible, registerRef,
+  } = props;
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const textHostRef = useRef<HTMLDivElement | null>(null);
+  const taskRef = useRef<RenderTask | null>(null);
+  const [highlights, setHighlights] = useState<Array<{ left: number; top: number; width: number; height: number; occ: number }>>([]);
+
+  useEffect(() => {
+    if (!visible) {
+      // Offscreen: tear everything down (zeroed canvas frees real memory).
+      const t = taskRef.current;
+      taskRef.current = null;
+      if (t) { try { t.cancel(); } catch { /* ignore */ } }
+      const c = canvasRef.current;
+      if (c) { c.width = 0; c.height = 0; }
+      if (textHostRef.current) textHostRef.current.innerHTML = '';
+      setHighlights([]);
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const page = await doc.getPage(pageNum);
+        if (cancelled) { try { await page.cleanup(); } catch { /* ignore */ } return; }
+        const prev = taskRef.current;
+        if (prev) {
+          try { prev.cancel(); } catch { /* ignore */ }
+          try { await prev.promise; } catch { /* expected when cancelled */ }
+        }
+        const base = page.getViewport({ scale: 1 });
+        const rot = ((viewRotation % 360) + 360) % 360;
+        const swap = rot === 90 || rot === 270;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        let scale = (slotWidth / (swap ? base.height : base.width)) * dpr;
+        let viewport = page.getViewport({ scale, rotation: rot });
+        const area = viewport.width * viewport.height;
+        if (area > MAX_CANVAS_PIXELS) {
+          scale = scale * Math.sqrt(MAX_CANVAS_PIXELS / area);
+          viewport = page.getViewport({ scale, rotation: rot });
+        }
+        const canvas = canvasRef.current;
+        if (!canvas || cancelled) return;
+        canvas.width = Math.max(1, Math.floor(viewport.width));
+        canvas.height = Math.max(1, Math.floor(viewport.height));
+        canvas.style.width = `${Math.round(slotWidth)}px`;
+        canvas.style.height = `${Math.round(slotWidth * (swap ? dims.w / Math.max(1, dims.h) : dims.h / Math.max(1, dims.w)))}px`;
+        const ctx = canvas.getContext('2d');
+        if (!ctx || cancelled) return;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const task = page.render({ canvasContext: ctx, viewport, canvas });
+        taskRef.current = task;
+        await task.promise;
+        taskRef.current = null;
+        if (cancelled) return;
+        if (readingMode !== 'off') {
+          const preset = readingMode !== 'custom' ? READING_PRESETS[readingMode] : null;
+          applyReadingColors(ctx, canvas.width, canvas.height, preset ? preset.text : customText, preset ? preset.background : customBg, readingOnlyBlack);
+          if (cancelled) return;
+        }
+        // Search highlights — occurrence-aligned with the document scan.
+        const q = query.trim();
+        const rects: Array<{ left: number; top: number; width: number; height: number; occ: number }> = [];
+        if (q && rot === 0) {
+          const tc = await page.getTextContent();
+          const flat = flattenPageText(tc.items);
+          const occIdxs = findOccurrences(flat, q, matchCase, wholeWord);
+          const ranges: Array<{ start: number; end: number; str: string; transform: number[]; width: number; height: number }> = [];
+          let cursor = 0;
+          for (const item of tc.items) {
+            const it = item as { str?: string; hasEOL?: boolean; transform?: number[]; width?: number; height?: number };
+            if (typeof it.str !== 'string' || !it.transform || it.width == null || it.height == null) continue;
+            const len = it.str.length + (it.hasEOL ? 1 : 0);
+            ranges.push({ start: cursor, end: cursor + it.str.length, str: it.str, transform: it.transform, width: it.width, height: it.height });
+            cursor += len;
+          }
+          let occCounter = 0;
+          for (const idx of occIdxs) {
+            const occNo = occCounter++;
+            const end = idx + q.length;
+            const host = ranges.find((r) => idx >= r.start && end <= r.end);
+            if (!host) continue;
+            const localIdx = idx - host.start;
+            const fracStart = localIdx / host.str.length;
+            const fracLen = Math.min(1 - fracStart, q.length / host.str.length);
+            const x = host.transform[4] + fracStart * host.width;
+            const w = Math.max(fracLen * host.width, 1);
+            const h = Math.max(host.height * 1.15, 2);
+            rects.push({
+              left: (x / base.width) * 100,
+              top: ((base.height - (host.transform[5] + h)) / base.height) * 100,
+              width: (w / base.width) * 100,
+              height: (h / base.height) * 100,
+              occ: occNo,
+            });
+            if (rects.length > 400) break;
+          }
+        }
+        if (!cancelled) setHighlights(rects);
+        // Text layer for real text selection (Select mode, unrotated pages).
+        const host = textHostRef.current;
+        if (cursorMode === 'select' && rot === 0 && host && !cancelled) {
+          try {
+            const pdfjsLib = await import('pdfjs-dist');
+            host.innerHTML = '';
+            const cssScale = canvas.width / dpr / base.width;
+            host.style.setProperty('--total-scale-factor', String(cssScale));
+            const tc = await page.getTextContent();
+            if (!cancelled) {
+              const tvp = page.getViewport({ scale: cssScale, rotation: 0 });
+              const tl = new pdfjsLib.TextLayer({ textContentSource: tc, container: host, viewport: tvp });
+              await tl.render();
+              if (cancelled) host.innerHTML = '';
+            }
+          } catch { /* text layer is best-effort */ }
+        } else if (host) {
+          host.innerHTML = '';
+        }
+        try { await page.cleanup(); } catch { /* ignore */ }
+      } catch {
+        // cancelled or failed — the slot simply stays blank
+      }
+    })();
+    return () => {
+      cancelled = true;
+      const t = taskRef.current;
+      taskRef.current = null;
+      if (t) { try { t.cancel(); } catch { /* ignore */ } }
+    };
+  }, [visible, doc, pageNum, slotWidth, viewRotation, readingMode, readingOnlyBlack, customText, customBg, query, matchCase, wholeWord, cursorMode, dims.w, dims.h]);
+
+  const rot = ((viewRotation % 360) + 360) % 360;
+  const swap = rot === 90 || rot === 270;
+  const aspect = swap ? dims.w / Math.max(1, dims.h) : dims.h / Math.max(1, dims.w);
+  const slotH = Math.max(24, Math.round(slotWidth * aspect));
+  return (
+    <div
+      ref={(el) => registerRef(pageNum, el)}
+      data-page={pageNum}
+      className="relative shrink-0 bg-white shadow-[0_6px_28px_rgba(0,0,0,0.22)]"
+      style={{ width: Math.round(slotWidth), height: slotH }}
+    >
+      <canvas
+        ref={canvasRef}
+        className="block bg-white"
+        style={{ width: Math.round(slotWidth), height: slotH }}
+        aria-label={`Page ${pageNum} of the PDF`}
+      />
+      <div ref={textHostRef} className={'viewer-text-layer' + (cursorMode === 'hand' ? ' viewer-text-layer-pan' : '')} aria-hidden="true" />
+      {highlights.map((hl) => (
+        <div
+          key={hl.occ}
+          className="absolute pointer-events-none"
+          style={{
+            left: `${hl.left}%`,
+            top: `${hl.top}%`,
+            width: `${hl.width}%`,
+            height: `${hl.height}%`,
+            background: hl.occ === activeOcc ? 'rgba(249, 115, 22, 0.55)' : 'rgba(250, 204, 21, 0.35)',
+            outline: hl.occ === activeOcc ? '2px solid rgba(234, 88, 12, 0.95)' : 'none',
+          }}
+          aria-hidden="true"
+        />
+      ))}
+      <span className="absolute top-1.5 left-1.5 rounded bg-black/55 px-1 py-px text-[9px] font-bold text-white tabular-nums leading-none" aria-hidden="true">
+        {pageNum}
+      </span>
+    </div>
+  );
+}
+
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfViewerClient() {
   const [pdfFile, setPdfFile] = useState<File | null>(null);
@@ -181,6 +454,28 @@ export default function PdfViewerClient() {
   const [customText, setCustomText] = useState<string>('#000000');
   const [customBg, setCustomBg] = useState<string>('#ffffff');
 
+  // ── Flagship viewer additions ──
+  // Layout: single page (classic) / continuous vertical scroll / two-page spread.
+  const [viewMode, setViewMode] = useState<ViewMode>('single');
+  // Pointer behavior: text selection (text layer active) vs hand/pan drag.
+  const [cursorMode, setCursorMode] = useState<CursorMode>('select');
+  // Search modifiers: match case (Aa) + whole word.
+  const [matchCase, setMatchCase] = useState<boolean>(false);
+  const [wholeWord, setWholeWord] = useState<boolean>(false);
+  // Per-page dimensions in pt (drives placeholders, the size badge, spread layout).
+  const [pageDims, setPageDims] = useState<Array<{ w: number; h: number }> | null>(null);
+  // Document outline (table of contents) + left-rail tab.
+  const [outline, setOutline] = useState<OutlineEntry[] | null>(null);
+  const [outlineLoading, setOutlineLoading] = useState<boolean>(false);
+  const [collapsedOutline, setCollapsedOutline] = useState<Set<string>>(new Set());
+  const [leftTab, setLeftTab] = useState<'thumbs' | 'outline'>('thumbs');
+  // Document properties (Info modal).
+  const [docMeta, setDocMeta] = useState<{ version?: string; title?: string; author?: string; creator?: string; producer?: string } | null>(null);
+  const [showInfo, setShowInfo] = useState<boolean>(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  // Visible page slots in continuous/spread mode (IntersectionObserver virtualization).
+  const [visiblePages, setVisiblePages] = useState<Set<number>>(new Set([1, 2]));
+
   // Thumbnails (right pane)
   const [thumbs, setThumbs] = useState<PageThumb[]>([]);
   // How many thumbnails have been rendered so far (lazy batches of THUMB_BATCH).
@@ -195,6 +490,8 @@ export default function PdfViewerClient() {
   // counter (instead of re-setting the same page number) because React bails
   // out on identical state, which would silently skip the re-render.
   const [renderTick, setRenderTick] = useState<number>(0);
+  // Live stage width — drives the virtualized slot sizing in continuous/spread.
+  const [stageWidth, setStageWidth] = useState<number>(0);
 
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
@@ -202,6 +499,11 @@ export default function PdfViewerClient() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pageBoxRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const textLayerHostRef = useRef<HTMLDivElement | null>(null);
+  const slotRefsRef = useRef<Map<number, HTMLElement>>(new Map());
+  const continuousRafRef = useRef<number>(0);
   // The parsed PDF is cached once per file and reused for rendering, search
   // and thumbnails — a 1000-page document is parsed exactly once instead of
   // on every page flip / zoom change (this was the main lag + memory churn).
@@ -214,8 +516,9 @@ export default function PdfViewerClient() {
   const scanSeqRef = useRef<number>(0);
   const thumbUrlsRef = useRef<string[]>([]);
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Live per-page highlight overlay rects for the current page
-  const [pageHighlights, setPageHighlights] = useState<Array<{ left: number; top: number; width: number; height: number; active: boolean }>>([]);
+  // Live per-page highlight overlay rects for the current page (`occ` ties
+  // each rect to its scan occurrence so the active match can be marked).
+  const [pageHighlights, setPageHighlights] = useState<Array<{ left: number; top: number; width: number; height: number; active: boolean; occ: number }>>([]);
 
   // ─── Destroy the cached document (frees pdf.js worker memory) ───
   const destroyDoc = useCallback(() => {
@@ -265,6 +568,18 @@ export default function PdfViewerClient() {
     setThumbs([]);
     setThumbLimit(0);
     setPageHighlights([]);
+    setViewMode('single');
+    setCursorMode('select');
+    setMatchCase(false);
+    setWholeWord(false);
+    setPageDims(null);
+    setOutline(null);
+    setOutlineLoading(false);
+    setCollapsedOutline(new Set());
+    setLeftTab('thumbs');
+    setDocMeta(null);
+    setShowInfo(false);
+    setVisiblePages(new Set([1, 2]));
     setPdfFile(file);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
@@ -278,6 +593,18 @@ export default function PdfViewerClient() {
       docRef.current = pdf;
       setNumPages(pdf.numPages);
       setDocVersion((v) => v + 1);
+      // Document properties for the Info modal (best-effort).
+      try {
+        const m = await pdf.getMetadata();
+        const info = (m?.info ?? {}) as { PDFFormatVersion?: string; Title?: string; Author?: string; Creator?: string; Producer?: string };
+        setDocMeta({
+          version: info.PDFFormatVersion,
+          title: info.Title || undefined,
+          author: info.Author || undefined,
+          creator: info.Creator || undefined,
+          producer: info.Producer || undefined,
+        });
+      } catch { /* metadata is optional */ }
     } catch {
       destroyDoc();
       setError('Could not read that PDF. It may be damaged or password-protected.');
@@ -289,8 +616,11 @@ export default function PdfViewerClient() {
   }, [destroyDoc, revokeThumbUrls]);
 
   // ─── Render the current page (+ search highlight overlays) ───
+  // Single-page mode only — continuous/spread use the virtualized PageSlot
+  // renderer below. Keeping this pipeline untouched preserves the atomic
+  // swap / cancel / canvas-cap behavior the viewer already ships with.
   useEffect(() => {
-    if (!pdfFile || !numPages) return;
+    if (!pdfFile || !numPages || viewMode !== 'single') return;
     const seq = ++renderSeqRef.current;
     let cancelled = false;
     (async () => {
@@ -367,34 +697,71 @@ export default function PdfViewerClient() {
         if (!vctx || cancelled || seq !== renderSeqRef.current) return;
         vctx.drawImage(off, 0, 0);
 
+        // ── Text layer (Select Text cursor mode): real text selection over
+        // the canvas. Built from pdf.js TextLayer — spans are positioned in
+        // percentages, so they track the canvas exactly. Hand/pan mode skips
+        // it entirely (pointer-events none) so drag-scroll owns the pointer.
+        if (cursorMode === 'select' && totalRot === 0) {
+          try {
+            const pdfjsLib = await import('pdfjs-dist');
+            const host = textLayerHostRef.current;
+            if (host && !cancelled && seq === renderSeqRef.current) {
+              host.innerHTML = '';
+              const cssScale = (off.width / dpr) / base.width;
+              host.style.setProperty('--total-scale-factor', String(cssScale));
+              const tc = await page.getTextContent();
+              if (!cancelled && seq === renderSeqRef.current) {
+                const textViewport = page.getViewport({ scale: cssScale, rotation: 0 });
+                const tl = new pdfjsLib.TextLayer({ textContentSource: tc, container: host, viewport: textViewport });
+                await tl.render();
+                if (cancelled || seq !== renderSeqRef.current) host.innerHTML = '';
+              }
+            }
+          } catch { /* text layer is best-effort — canvas rendering is unaffected */ }
+        } else if (textLayerHostRef.current) {
+          textLayerHostRef.current.innerHTML = '';
+        }
+
         // ── Search highlight overlays for the current page (unrotated views;
         // rotated pages still search + jump — highlights are just not drawn).
+        // Fix: occurrence-aligned with the document scan (same flatten + same
+        // matcher), so the ACTIVE match marks exactly one rectangle and the
+        // viewport can center on it. Active = bright orange, others soft yellow.
         const q = query.trim();
-        const highlights: Array<{ left: number; top: number; width: number; height: number; active: boolean }> = [];
+        const highlights: Array<{ left: number; top: number; width: number; height: number; active: boolean; occ: number }> = [];
         if (q && totalRot === 0) {
-          const needle = q.toLowerCase();
           const tc = await page.getTextContent();
+          const flat = flattenPageText(tc.items);
+          const occIdxs = findOccurrences(flat, q, matchCase, wholeWord);
+          const ranges: Array<{ start: number; end: number; str: string; transform: number[]; width: number; height: number }> = [];
+          let cursor = 0;
           for (const item of tc.items) {
-            const it = item as { str?: string; transform?: number[]; width?: number; height?: number };
-            const str = it.str ?? '';
-            if (!str || !it.transform || it.width == null || it.height == null) continue;
-            const hay = str.toLowerCase();
-            const idxs = findNeedleIndices(hay, needle);
-            for (const idx of idxs) {
-              const fracStart = idx / str.length;
-              const fracLen = needle.length / str.length;
-              const x = it.transform[4] + fracStart * it.width;
-              const w = Math.max(fracLen * it.width, 1);
-              const h = Math.max(it.height * 1.15, 2);
-              highlights.push({
-                left: (x / base.width) * 100,
-                top: ((base.height - (it.transform[5] + h)) / base.height) * 100,
-                width: (w / base.width) * 100,
-                height: (h / base.height) * 100,
-                active: false,
-              });
-              if (highlights.length > 400) break;
-            }
+            const it = item as { str?: string; hasEOL?: boolean; transform?: number[]; width?: number; height?: number };
+            if (typeof it.str !== 'string' || !it.transform || it.width == null || it.height == null) continue;
+            const len = it.str.length + (it.hasEOL ? 1 : 0);
+            ranges.push({ start: cursor, end: cursor + it.str.length, str: it.str, transform: it.transform, width: it.width, height: it.height });
+            cursor += len;
+          }
+          let occCounter = 0;
+          for (const idx of occIdxs) {
+            const occNo = occCounter++;
+            const end = idx + q.length;
+            const host = ranges.find((r) => idx >= r.start && end <= r.end);
+            if (!host) continue; // match spans two items — counted, no rect
+            const localIdx = idx - host.start;
+            const fracStart = localIdx / host.str.length;
+            const fracLen = Math.min(1 - fracStart, q.length / host.str.length);
+            const x = host.transform[4] + fracStart * host.width;
+            const w = Math.max(fracLen * host.width, 1);
+            const h = Math.max(host.height * 1.15, 2);
+            highlights.push({
+              left: (x / base.width) * 100,
+              top: ((base.height - (host.transform[5] + h)) / base.height) * 100,
+              width: (w / base.width) * 100,
+              height: (h / base.height) * 100,
+              active: false,
+              occ: occNo,
+            });
             if (highlights.length > 400) break;
           }
         }
@@ -416,18 +783,20 @@ export default function PdfViewerClient() {
       }
     })();
     return () => { cancelled = true; };
-  }, [pdfFile, numPages, docVersion, renderTick, pageNum, zoom, query, viewRotation, fitMode, readingMode, readingOnlyBlack, customText, customBg]);
+  }, [pdfFile, numPages, docVersion, renderTick, pageNum, zoom, query, viewRotation, fitMode, readingMode, readingOnlyBlack, customText, customBg, cursorMode, matchCase, wholeWord, viewMode]);
 
-  // Re-render on container resize (keeps fit-width correct)
+  // Re-render on container resize (keeps fit-width correct + slot sizing fresh)
   useEffect(() => {
     if (!pdfFile) return;
     const box = pageBoxRef.current;
     if (!box || typeof ResizeObserver === 'undefined') return;
     let last = box.clientWidth;
+    setStageWidth(box.clientWidth);
     const ro = new ResizeObserver(() => {
       const w = box.clientWidth;
       if (Math.abs(w - last) > 8) {
         last = w;
+        setStageWidth(w);
         setRenderTick((t) => t + 1); // always changes — React cannot bail out
       }
     });
@@ -453,7 +822,7 @@ export default function PdfViewerClient() {
       const seq = ++scanSeqRef.current;
       const found: SearchMatch[] = [];
       const pagesHit = new Set<number>();
-      const needle = q.toLowerCase();
+      const occCount = new Map<number, number>();
       setMatches([]);
       setMatchPages(0);
       setSearchError(null);
@@ -466,21 +835,16 @@ export default function PdfViewerClient() {
             if (seq !== scanSeqRef.current) return;
             const page = await doc.getPage(p);
             const tc = await page.getTextContent();
-            let flat = '';
-            for (const item of tc.items) {
-              const it = item as { str?: string; hasEOL?: boolean };
-              if (typeof it.str === 'string') {
-                flat += it.str;
-                if (it.hasEOL) flat += ' ';
-              }
-            }
-            const hay = flat.toLowerCase();
-            for (const idx of findNeedleIndices(hay, needle)) {
+            const flat = flattenPageText(tc.items);
+            const idxs = findOccurrences(flat, q, matchCase, wholeWord);
+            for (const idx of idxs) {
               if (found.length >= MAX_MATCHES) break;
               const start = Math.max(0, idx - SNIPPET_PAD);
-              const end = Math.min(flat.length, idx + needle.length + SNIPPET_PAD);
+              const end = Math.min(flat.length, idx + q.length + SNIPPET_PAD);
               const snippet = `${start > 0 ? '…' : ''}${flat.slice(start, end).replace(/\s+/g, ' ').trim()}${end < flat.length ? '…' : ''}`;
-              found.push({ page: p, snippet });
+              const occNo = occCount.get(p) ?? 0;
+              occCount.set(p, occNo + 1);
+              found.push({ page: p, snippet, occ: occNo });
               pagesHit.add(p);
             }
             try { await page.cleanup(); } catch { /* ignore */ }
@@ -512,7 +876,7 @@ export default function PdfViewerClient() {
         }
       })();
     }, 250);
-  }, [query, pdfFile, numPages, docVersion]);
+  }, [query, pdfFile, numPages, docVersion, matchCase, wholeWord]);
 
   // ─── Thumbnails (lazy batches, same pattern as PDF Organizer) ───
   const renderMoreThumbs = useCallback(async () => {
@@ -568,10 +932,21 @@ export default function PdfViewerClient() {
   }, [pdfFile, numPages, docVersion, thumbs.length, thumbLimit, renderMoreThumbs]);
 
   // ─── Navigation ───
+  // Mode-aware: single mode flips the state (existing render pipeline);
+  // continuous/spread scroll the virtualized slot into view and sync state.
   const goToPage = useCallback((n: number) => {
     if (!numPages) return;
-    setPageNum(Math.min(Math.max(1, n), numPages));
-  }, [numPages]);
+    const target = Math.min(Math.max(1, n), numPages);
+    setPageNum(target);
+    if (viewMode !== 'single') {
+      const box = pageBoxRef.current;
+      const slot = slotRefsRef.current.get(target);
+      if (box && slot) {
+        const top = slot.offsetTop - 8;
+        box.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      }
+    }
+  }, [numPages, viewMode]);
 
   const jumpToMatch = useCallback((idx: number) => {
     const m = matches[idx];
@@ -587,6 +962,276 @@ export default function PdfViewerClient() {
     if (next >= matches.length) next = 0;
     jumpToMatch(next);
   }, [matches, activeMatch, jumpToMatch]);
+
+  // ─── Single mode: smoothly center the ACTIVE match in the stage ───
+  const activeOcc = matches[activeMatch] && matches[activeMatch].page === pageNum ? matches[activeMatch].occ : -1;
+  useEffect(() => {
+    if (viewMode !== 'single') return;
+    const m = matches[activeMatch];
+    if (!m || m.page !== pageNum) return;
+    const box = pageBoxRef.current;
+    const canvas = canvasRef.current;
+    const wrap = canvas?.parentElement;
+    if (!box || !canvas || !wrap) return;
+    const hl = pageHighlights.find((h) => h.occ === m.occ);
+    const boxRect = box.getBoundingClientRect();
+    const wrapRect = wrap.getBoundingClientRect();
+    const baseTop = wrapRect.top - boxRect.top + box.scrollTop;
+    if (hl) {
+      const rectTop = baseTop + (hl.top / 100) * canvas.offsetHeight;
+      const rectMid = rectTop + (hl.height / 100) * canvas.offsetHeight / 2;
+      box.scrollTo({ top: Math.max(0, rectMid - box.clientHeight / 2), behavior: 'smooth' });
+    } else {
+      // No rectangle for this occurrence (cross-item match) — center the page.
+      const pageMid = baseTop + canvas.offsetHeight / 2;
+      box.scrollTo({ top: Math.max(0, pageMid - box.clientHeight / 2), behavior: 'smooth' });
+    }
+  }, [activeMatch, pageNum, viewMode, pageHighlights, matches]);
+
+  // ─── Page dimensions (badges + virtualized slot sizing) ───
+  useEffect(() => {
+    if (docVersion === 0 || !numPages) return;
+    let cancelled = false;
+    (async () => {
+      const doc = docRef.current;
+      if (!doc) return;
+      const out: Array<{ w: number; h: number }> = [];
+      for (let p = 1; p <= doc.numPages; p++) {
+        try {
+          const page = await doc.getPage(p);
+          const vp = page.getViewport({ scale: 1 });
+          out.push({ w: vp.width, h: vp.height });
+          try { await page.cleanup(); } catch { /* ignore */ }
+        } catch {
+          out.push({ w: 612, h: 792 });
+        }
+        if (p % 25 === 0) await new Promise((r) => setTimeout(r, 0)); // yield between chunks
+        if (cancelled) return;
+      }
+      if (!cancelled) setPageDims(out);
+    })();
+    return () => { cancelled = true; };
+  }, [docVersion, numPages]);
+
+  // ─── Document outline (Table of Contents) ───
+  useEffect(() => {
+    if (docVersion === 0) return;
+    let cancelled = false;
+    setOutlineLoading(true);
+    setOutline(null);
+    (async () => {
+      const doc = docRef.current;
+      if (!doc) return;
+      try {
+        const ol = await doc.getOutline();
+        if (cancelled) return;
+        if (!ol || ol.length === 0) { setOutline([]); return; }
+        const flat: OutlineEntry[] = [];
+        const resolvePage = async (dest: unknown): Promise<number | null> => {
+          try {
+            let d = dest;
+            if (typeof d === 'string') d = await doc.getDestination(d);
+            if (Array.isArray(d)) {
+              const ref = d[0] as { num?: number } | number | null;
+              if (ref && typeof ref === 'object' && typeof ref.num === 'number') return (await doc.getPageIndex(ref as unknown as { num: number })) + 1;
+              if (typeof ref === 'number') return ref + 1;
+            }
+          } catch { /* unresolved destination → no jump target */ }
+          return null;
+        };
+        const walk = async (items: Array<{ title?: string; dest?: unknown; items?: unknown[] }>, depth: number): Promise<void> => {
+          for (const it of items) {
+            if (cancelled || flat.length >= 600) return;
+            const pageNo = await resolvePage(it.dest);
+            if (cancelled) return;
+            flat.push({ id: `o${flat.length}`, title: (it.title || 'Untitled').replace(/\s+/g, ' ').trim() || 'Untitled', page: pageNo, depth });
+            if (it.items && it.items.length > 0 && depth < 5) await walk(it.items as Array<{ title?: string; dest?: unknown; items?: unknown[] }>, depth + 1);
+          }
+        };
+        await walk(ol, 0);
+        if (!cancelled) setOutline(flat);
+      } catch {
+        if (!cancelled) setOutline([]);
+      } finally {
+        if (!cancelled) setOutlineLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [docVersion]);
+
+  // ─── Keyboard shortcuts ───
+  // Ctrl/Cmd+F focus search · + / - zoom · ArrowLeft/Right page · R rotate ·
+  // F11 fullscreen. Typing targets (inputs, contenteditable) are never stolen.
+  const toggleFullscreen = useCallback(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => { /* ignore */ });
+    } else {
+      void el.requestFullscreen?.().catch(() => { /* ignore */ });
+    }
+  }, []);
+  useEffect(() => {
+    if (!pdfFile) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && showInfo) { setShowInfo(false); return; }
+      const t = e.target as HTMLElement | null;
+      const typing = !!(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable));
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+        return;
+      }
+      if (typing) return;
+      if (e.key === 'F11') { e.preventDefault(); toggleFullscreen(); return; }
+      if (e.key === '+' || e.key === '=') { e.preventDefault(); setZoom((z) => Math.min(3, Math.round((z + 0.25) * 100) / 100)); return; }
+      if (e.key === '-') { e.preventDefault(); setZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100)); return; }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); goToPage(pageNum - 1); return; }
+      if (e.key === 'ArrowRight') { e.preventDefault(); goToPage(pageNum + 1); return; }
+      if (e.key.toLowerCase() === 'r') { setViewRotation((r) => (r + 90) % 360); return; }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [pdfFile, goToPage, pageNum, toggleFullscreen, showInfo]);
+
+  // Track native fullscreen state (Esc exits without our toggle running).
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, []);
+
+  // ─── Print (clean native print of the original file) ───
+  const handlePrint = useCallback(() => {
+    if (!pdfFile) return;
+    const url = URL.createObjectURL(pdfFile);
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '1px';
+    iframe.style.height = '1px';
+    iframe.style.opacity = '0';
+    iframe.style.border = '0';
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.src = url;
+    iframe.onload = () => {
+      try { iframe.contentWindow?.focus(); iframe.contentWindow?.print(); } catch { /* ignore */ }
+      setTimeout(() => { URL.revokeObjectURL(url); iframe.remove(); }, 60000);
+    };
+    document.body.appendChild(iframe);
+  }, [pdfFile]);
+
+  // ─── Continuous/spread: IntersectionObserver virtualization ───
+  // Slots stay in the DOM (cheap placeholders sized from pageDims); only
+  // slots within ±900px of the viewport mount a canvas. Leaving the buffer
+  // tears the canvas down (canvas.width=0 + page.cleanup) — memory stays flat.
+  useEffect(() => {
+    if (viewMode === 'single' || !pdfFile || !numPages) return;
+    const box = pageBoxRef.current;
+    if (!box || typeof IntersectionObserver === 'undefined') {
+      // Very old browsers: render a small window around the current page.
+      const fallback = new Set<number>();
+      for (let n = Math.max(1, pageNum - 1); n <= Math.min(numPages, pageNum + 1); n++) fallback.add(n);
+      setVisiblePages(fallback);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        setVisiblePages((prev) => {
+          const next = new Set(prev);
+          let changed = false;
+          for (const e of entries) {
+            const n = Number((e.target as HTMLElement).dataset.page);
+            if (!n) continue;
+            if (e.isIntersecting) { if (!next.has(n)) { next.add(n); changed = true; } }
+            else if (next.has(n)) { next.delete(n); changed = true; }
+          }
+          return changed ? next : prev;
+        });
+      },
+      { root: box, rootMargin: '900px 0px' },
+    );
+    for (const el of slotRefsRef.current.values()) io.observe(el);
+    return () => io.disconnect();
+  }, [viewMode, pdfFile, numPages, zoom, pageNum]);
+
+  // ─── Continuous/spread: current-page tracking (numeric — zero layout reads) ──
+  useEffect(() => {
+    if (viewMode === 'single' || !pdfFile || !numPages || !pageDims) return;
+    const box = pageBoxRef.current;
+    if (!box) return;
+    const firstSlot = slotRefsRef.current.get(1);
+    const slotW = firstSlot?.getBoundingClientRect().width || 0;
+    if (!slotW) return;
+    const cols = viewMode === 'spread' ? 2 : 1;
+    const GAP = 16;
+    const PAD = 16; // matches the stage padding (p-4)
+    const heights = pageDims.slice(0, numPages).map((d) => slotW * (d.h / Math.max(1, d.w)));
+    const rowTops: number[] = [];
+    const rowFirst: number[] = [];
+    let acc = PAD;
+    for (let i = 0; i < heights.length; i += cols) {
+      rowTops.push(acc);
+      rowFirst.push(i + 1);
+      const rowH = Math.max(...heights.slice(i, i + cols));
+      acc += rowH + GAP;
+    }
+    let lastPage = pageNum;
+    const onScroll = () => {
+      if (continuousRafRef.current) return;
+      continuousRafRef.current = requestAnimationFrame(() => {
+        continuousRafRef.current = 0;
+        const mid = box.scrollTop + box.clientHeight / 2;
+        let row = 0;
+        for (let i = rowTops.length - 1; i >= 0; i--) {
+          if (mid >= rowTops[i]) { row = i; break; }
+        }
+        const page = Math.min(numPages, rowFirst[row] ?? 1);
+        if (page !== lastPage) { lastPage = page; setPageNum(page); }
+      });
+    };
+    box.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      box.removeEventListener('scroll', onScroll);
+      if (continuousRafRef.current) cancelAnimationFrame(continuousRafRef.current);
+    };
+  }, [viewMode, pdfFile, numPages, pageDims, zoom, pageNum]);
+
+  // Align the scroll position to the current page when entering a scrolled mode.
+  // Deliberately NOT keyed on pageNum — user scrolling updates pageNum and must
+  // never be fought back with a scroll jump.
+  useEffect(() => {
+    if (viewMode === 'single' || !pdfFile) return;
+    const id = requestAnimationFrame(() => {
+      const slot = slotRefsRef.current.get(pageNum);
+      const box = pageBoxRef.current;
+      if (slot && box) box.scrollTo({ top: Math.max(0, slot.offsetTop - 8) });
+    });
+    return () => cancelAnimationFrame(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- align only when the mode/document changes, never on scroll-driven page updates
+  }, [viewMode, pdfFile, numPages]);
+
+  // ─── Hand / pan tool: drag anywhere on the stage to scroll it ───
+  const panStateRef = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+  const onStagePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (cursorMode !== 'hand' || e.button !== 0) return;
+    const box = pageBoxRef.current;
+    if (!box) return;
+    panStateRef.current = { x: e.clientX, y: e.clientY, left: box.scrollLeft, top: box.scrollTop };
+    try { box.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+  }, [cursorMode]);
+  const onStagePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const st = panStateRef.current;
+    const box = pageBoxRef.current;
+    if (!st || !box) return;
+    box.scrollLeft = st.left - (e.clientX - st.x);
+    box.scrollTop = st.top - (e.clientY - st.y);
+  }, []);
+  const onStagePointerEnd = useCallback(() => {
+    panStateRef.current = null;
+  }, []);
 
   // ─── Reset ───
   const handleReset = useCallback(() => {
@@ -614,6 +1259,19 @@ export default function PdfViewerClient() {
     setIsRendering(false);
     setIsReading(false);
     setPageHighlights([]);
+    setViewMode('single');
+    setCursorMode('select');
+    setMatchCase(false);
+    setWholeWord(false);
+    setPageDims(null);
+    setOutline(null);
+    setOutlineLoading(false);
+    setCollapsedOutline(new Set());
+    setLeftTab('thumbs');
+    setDocMeta(null);
+    setShowInfo(false);
+    setVisiblePages(new Set([1, 2]));
+    slotRefsRef.current.clear();
   }, [destroyDoc, revokeThumbUrls]);
 
   // ─── Download a copy of the original (viewer never modifies) ───
@@ -686,6 +1344,83 @@ export default function PdfViewerClient() {
     };
   }, []);
 
+  // Stable document proxy for the slot renderer (no non-null assertions).
+  const stageDoc = docRef.current;
+
+  // ─── Derived UI values (top bar, stage, slots, outline) ───
+  const barBtn = (active: boolean) =>
+    'inline-flex h-7 w-7 items-center justify-center rounded-md border transition-colors ' +
+    (active
+      ? 'border-primary bg-primary/10 text-primary'
+      : 'border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground');
+
+  const dimBadge = useMemo(() => {
+    const d = pageDims?.[0];
+    if (!d) return null;
+    const wIn = d.w / 72;
+    const hIn = d.h / 72;
+    const name = paperSizeName(wIn, hIn);
+    const size = `${wIn.toFixed(2)} × ${hIn.toFixed(2)} in`;
+    return name ? `${name} / ${size}` : size;
+  }, [pageDims]);
+
+  // Adaptive stage backdrop: neutral gray normally, deep slate when a dark
+  // reading preset (or a dark custom background) is active — kills the glare.
+  const darkReading = readingMode === 'white-on-black'
+    || readingMode === 'yellow-on-black'
+    || readingMode === 'green-on-black'
+    || (readingMode === 'custom' && (() => {
+      const hex = customBg.replace('#', '');
+      const num = parseInt(hex.length === 3 ? hex.split('').map((c) => c + c).join('') : hex, 16);
+      if (Number.isNaN(num)) return false;
+      const r = (num >> 16) & 255;
+      const g = (num >> 8) & 255;
+      const b = num & 255;
+      return (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.4;
+    })());
+
+  // Virtualized slot sizing: fit-width per column × zoom.
+  const slotWidth = useMemo(() => {
+    const base = Math.max(220, (stageWidth || 640) - 32); // stage padding p-4
+    const cols = viewMode === 'spread' ? 2 : 1;
+    const gap = 16;
+    return Math.max(150, Math.min(1100, ((base - (cols - 1) * gap) / cols) * zoom));
+  }, [stageWidth, viewMode, zoom]);
+
+  const spreadRows = useMemo(() => {
+    if (!numPages) return [] as number[][];
+    const rows: number[][] = [];
+    for (let n = 1; n <= numPages; n += 2) rows.push([n, n + 1 <= numPages ? n + 1 : 0]);
+    return rows;
+  }, [numPages]);
+
+  const registerSlotRef = useCallback((n: number, el: HTMLElement | null) => {
+    if (el) slotRefsRef.current.set(n, el);
+    else slotRefsRef.current.delete(n);
+  }, []);
+
+  // Occurrence index of the ACTIVE match when it lives on page n.
+  const slotActiveOcc = useCallback((n: number) => {
+    const m = matches[activeMatch];
+    return m && m.page === n ? m.occ : -1;
+  }, [matches, activeMatch]);
+
+  // Outline entries after collapse (hide deeper levels of collapsed nodes).
+  const visibleOutline = useMemo(() => {
+    if (!outline) return [];
+    const out: OutlineEntry[] = [];
+    let hideDepth: number | null = null;
+    for (const e of outline) {
+      if (hideDepth !== null) {
+        if (e.depth > hideDepth) continue;
+        hideDepth = null;
+      }
+      out.push(e);
+      if (collapsedOutline.has(e.id)) hideDepth = e.depth;
+    }
+    return out;
+  }, [outline, collapsedOutline]);
+
   const scanLabel = useMemo(() => {
     if (!scanProgress) return null;
     if (scanProgress.scanned >= scanProgress.total) {
@@ -741,6 +1476,15 @@ export default function PdfViewerClient() {
                     *::-webkit-scrollbar, html::-webkit-scrollbar, body::-webkit-scrollbar, main::-webkit-scrollbar, .compressor-workspace *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
                     *, html, body, main, .compressor-workspace * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
                     .compressor-workspace [class*="overflow-y-auto"] { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
+                    /* ── pdf.js text layer (real text selection over the canvas) ── */
+                    .viewer-text-layer { position: absolute; inset: 0; overflow: clip; line-height: 1; text-align: initial; letter-spacing: normal; word-spacing: normal; -webkit-text-size-adjust: none; text-size-adjust: none; forced-color-adjust: none; transform-origin: 0 0; caret-color: CanvasText; z-index: 2; color-scheme: only light; }
+                    .viewer-text-layer :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; -webkit-user-select: text; user-select: text; }
+                    .viewer-text-layer .markedContent { display: contents; }
+                    .viewer-text-layer span[role="img"] { -webkit-user-select: none; user-select: none; cursor: default; }
+                    .viewer-text-layer ::selection { background: rgba(37, 99, 235, 0.28); color: transparent; }
+                    .viewer-text-layer ::-moz-selection { background: rgba(37, 99, 235, 0.28); color: transparent; }
+                    .viewer-text-layer-pan { pointer-events: none !important; }
+                    .viewer-text-layer-pan :is(span, br) { cursor: inherit !important; }
                   `}</style>
                   <input
                     ref={fileInputRef}
@@ -767,37 +1511,305 @@ export default function PdfViewerClient() {
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0">
-                        {/* Page canvas — all controls live in the sidebar settings */}
+                        {/* ── Top action header bar (44px): identity + cursor mode +
+                            view mode + quick actions ── */}
+                        <div
+                          role="toolbar"
+                          aria-label="Document actions"
+                          className="shrink-0 flex items-center gap-1 sm:gap-1.5 h-11 min-h-11 px-2 sm:px-3 border-b border-border/60 bg-background/95 dark:bg-card/95 backdrop-blur overflow-x-auto custom-scrollbar"
+                        >
+                          {/* Document title + page dimensions badge */}
+                          <span className="flex items-center gap-1.5 min-w-0 shrink-0 max-w-[42%]">
+                            <FileText className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
+                            <span className="text-xs font-bold text-foreground truncate" title={pdfFile?.name}>
+                              {pdfFile?.name ?? 'document.pdf'}
+                            </span>
+                            {dimBadge && (
+                              <span className="hidden md:inline-flex items-center rounded border border-border bg-muted/60 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground tabular-nums whitespace-nowrap">
+                                {dimBadge}
+                              </span>
+                            )}
+                          </span>
+                          <span className="h-5 w-px bg-border shrink-0" aria-hidden="true" />
+                          {/* Cursor mode: Select Text vs Hand / Pan */}
+                          <div role="group" aria-label="Cursor mode" className="flex items-center gap-0.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setCursorMode('select')}
+                              aria-pressed={cursorMode === 'select'}
+                              title="Select Text — select and copy words on the page"
+                              aria-label="Select text mode"
+                              className={barBtn(cursorMode === 'select')}
+                            >
+                              <MousePointerClick className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setCursorMode('hand')}
+                              aria-pressed={cursorMode === 'hand'}
+                              title="Hand / Pan Tool — drag anywhere to scroll the page"
+                              aria-label="Hand pan mode"
+                              className={barBtn(cursorMode === 'hand')}
+                            >
+                              <Move className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                          {/* View mode: Continuous / Single / Two-page spread */}
+                          <div role="group" aria-label="View mode" className="flex items-center gap-0.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setViewMode('continuous')}
+                              aria-pressed={viewMode === 'continuous'}
+                              title="Continuous Scroll — every page in one flowing column"
+                              aria-label="Continuous scroll mode"
+                              className={barBtn(viewMode === 'continuous')}
+                            >
+                              <ScrollText className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setViewMode('single')}
+                              aria-pressed={viewMode === 'single'}
+                              title="Single Page — one page at a time"
+                              aria-label="Single page mode"
+                              className={barBtn(viewMode === 'single')}
+                            >
+                              <FileText className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setViewMode('spread')}
+                              aria-pressed={viewMode === 'spread'}
+                              title="Two-Page Spread (Book View)"
+                              aria-label="Two-page spread mode"
+                              className={barBtn(viewMode === 'spread')}
+                            >
+                              <Columns2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                          {/* Quick actions */}
+                          <span className="ml-auto shrink-0" aria-hidden="true" />
+                          <button
+                            type="button"
+                            onClick={toggleFullscreen}
+                            title={isFullscreen ? 'Exit presentation mode (Esc)' : 'Presentation / Fullscreen (F11)'}
+                            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                            className={barBtn(false)}
+                          >
+                            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize className="h-3.5 w-3.5" />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handlePrint}
+                            title="Print PDF"
+                            aria-label="Print PDF"
+                            className={barBtn(false)}
+                          >
+                            <Printer className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleDownload}
+                            title="Download original PDF"
+                            aria-label="Download original PDF"
+                            className={barBtn(false)}
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setShowInfo(true)}
+                            title="Document properties"
+                            aria-label="Document properties"
+                            className={barBtn(false)}
+                          >
+                            <Info className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+
+                        {/* ── Stage: single canvas OR virtualized page column ── */}
                         <div className="flex-1 min-h-0 overflow-hidden flex">
-                          <div ref={pageBoxRef} className="flex-1 min-h-0 overflow-auto p-3 sm:p-4 flex items-start justify-center">
-                            <div className="relative shadow-[0_10px_40px_rgba(0,0,0,0.25)] bg-white">
-                              <canvas ref={canvasRef} className="block bg-white" aria-label={`Page ${pageNum} of the PDF`} />
-                              {/* Search highlight overlays (rotation-0 pages) */}
-                              {pageHighlights.map((hl, i) => (
+                          <div
+                            ref={pageBoxRef}
+                            className="flex-1 min-h-0 overflow-auto p-3 sm:p-4 flex items-start justify-center"
+                            style={{
+                              backgroundColor: darkReading ? '#0f172a' : '#e5e7eb',
+                              cursor: cursorMode === 'hand' ? 'grab' : undefined,
+                              touchAction: cursorMode === 'hand' ? 'none' : undefined,
+                            }}
+                            onPointerDown={onStagePointerDown}
+                            onPointerMove={onStagePointerMove}
+                            onPointerUp={onStagePointerEnd}
+                            onPointerCancel={onStagePointerEnd}
+                          >
+                            {viewMode === 'single' ? (
+                              <div className="relative shadow-[0_10px_40px_rgba(0,0,0,0.25)] bg-white">
+                                <canvas ref={canvasRef} className="block bg-white" aria-label={`Page ${pageNum} of the PDF`} />
+                                {/* Real text selection layer (Select Text mode) */}
                                 <div
-                                  key={i}
-                                  className="absolute pointer-events-none"
-                                  style={{
-                                    left: `${hl.left}%`,
-                                    top: `${hl.top}%`,
-                                    width: `${hl.width}%`,
-                                    height: `${hl.height}%`,
-                                    background: hl.active ? 'rgba(250, 204, 21, 0.55)' : 'rgba(250, 204, 21, 0.35)',
-                                    outline: hl.active ? '2px solid rgba(202, 138, 4, 0.9)' : 'none',
-                                  }}
+                                  ref={textLayerHostRef}
+                                  className={'viewer-text-layer' + (cursorMode === 'hand' ? ' viewer-text-layer-pan' : '')}
                                   aria-hidden="true"
                                 />
-                              ))}
-                            </div>
+                                {/* Search highlight overlays — active match orange,
+                                    other matches soft yellow */}
+                                {pageHighlights.map((hl) => (
+                                  <div
+                                    key={hl.occ}
+                                    className="absolute pointer-events-none"
+                                    style={{
+                                      left: `${hl.left}%`,
+                                      top: `${hl.top}%`,
+                                      width: `${hl.width}%`,
+                                      height: `${hl.height}%`,
+                                      background: hl.occ === activeOcc ? 'rgba(249, 115, 22, 0.55)' : 'rgba(250, 204, 21, 0.35)',
+                                      outline: hl.occ === activeOcc ? '2px solid rgba(234, 88, 12, 0.95)' : 'none',
+                                    }}
+                                    aria-hidden="true"
+                                  />
+                                ))}
+                              </div>
+                            ) : pageDims && stageDoc ? (
+                              <div className="w-full flex flex-col items-center" style={{ gap: 16 }}>
+                                {viewMode === 'spread'
+                                  ? spreadRows.map((row, ri) => (
+                                      <div key={ri} className="flex items-start justify-center" style={{ gap: 16 }}>
+                                        {row.map((n) => (n > 0 && n <= numPages ? (
+                                          <PageSlot
+                                            key={n}
+                                            doc={stageDoc}
+                                            pageNum={n}
+                                            dims={pageDims[n - 1]}
+                                            slotWidth={slotWidth}
+                                            viewRotation={viewRotation}
+                                            readingMode={readingMode}
+                                            readingOnlyBlack={readingOnlyBlack}
+                                            customText={customText}
+                                            customBg={customBg}
+                                            query={query}
+                                            matchCase={matchCase}
+                                            wholeWord={wholeWord}
+                                            activeOcc={slotActiveOcc(n)}
+                                            cursorMode={cursorMode}
+                                            visible={visiblePages.has(n)}
+                                            registerRef={registerSlotRef}
+                                          />
+                                        ) : null))}
+                                      </div>
+                                    ))
+                                  : Array.from({ length: numPages }, (_, i) => i + 1).map((n) => (
+                                      <PageSlot
+                                        key={n}
+                                        doc={stageDoc}
+                                        pageNum={n}
+                                        dims={pageDims[n - 1]}
+                                        slotWidth={slotWidth}
+                                        viewRotation={viewRotation}
+                                        readingMode={readingMode}
+                                        readingOnlyBlack={readingOnlyBlack}
+                                        customText={customText}
+                                        customBg={customBg}
+                                        query={query}
+                                        matchCase={matchCase}
+                                        wholeWord={wholeWord}
+                                        activeOcc={slotActiveOcc(n)}
+                                        cursorMode={cursorMode}
+                                        visible={visiblePages.has(n)}
+                                        registerRef={registerSlotRef}
+                                      />
+                                    ))}
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                <Loader2 className="h-4 w-4 animate-spin" /> Preparing pages…
+                              </div>
+                            )}
                           </div>
-                          {/* Scrollable page-thumbnail rail — multi-page docs only (ADD-ONLY). */}
+                          {/* ── Left/inner rail: Thumbnails | Outline tabs ── */}
                           {docRef.current && numPages != null && numPages > 1 ? (
-                            <PdfPageThumbRail
-                              pdfDoc={docRef.current}
-                              numPages={numPages}
-                              pageNum={pageNum}
-                              onSelect={goToPage}
-                            />
+                            <div className="hidden sm:flex shrink-0 flex-col w-[76px] lg:w-[84px] h-full max-h-[calc(100dvh-57px)] min-h-0 border-l border-border/60 bg-muted/30 dark:bg-slate-950/30">
+                              <div className="flex shrink-0 border-b border-border/60" role="tablist" aria-label="Sidebar pages">
+                                <button
+                                  type="button"
+                                  role="tab"
+                                  aria-selected={leftTab === 'thumbs'}
+                                  onClick={() => setLeftTab('thumbs')}
+                                  title="Page thumbnails"
+                                  className={'flex-1 inline-flex items-center justify-center gap-1 py-1.5 text-[10px] font-bold transition-colors ' + (leftTab === 'thumbs' ? 'text-primary bg-primary/10' : 'text-muted-foreground hover:bg-muted/60')}
+                                >
+                                  <List className="h-3 w-3" /> Pages
+                                </button>
+                                <button
+                                  type="button"
+                                  role="tab"
+                                  aria-selected={leftTab === 'outline'}
+                                  onClick={() => setLeftTab('outline')}
+                                  title="Table of contents"
+                                  className={'flex-1 inline-flex items-center justify-center gap-1 py-1.5 text-[10px] font-bold transition-colors ' + (leftTab === 'outline' ? 'text-primary bg-primary/10' : 'text-muted-foreground hover:bg-muted/60')}
+                                >
+                                  <ListTree className="h-3 w-3" /> Outline
+                                </button>
+                              </div>
+                              <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
+                                {leftTab === 'thumbs' ? (
+                                  <PdfPageThumbRail
+                                    pdfDoc={docRef.current}
+                                    numPages={numPages}
+                                    pageNum={pageNum}
+                                    onSelect={goToPage}
+                                    className="w-full border-l-0! bg-transparent! h-full! max-h-none!"
+                                  />
+                                ) : (
+                                  <div role="tree" aria-label="Document outline" className="py-2">
+                                    {outlineLoading ? (
+                                      <div className="flex items-center justify-center gap-2 py-6 text-[11px] text-muted-foreground">
+                                        <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading outline…
+                                      </div>
+                                    ) : !outline || outline.length === 0 ? (
+                                      <p className="px-2 py-6 text-[11px] text-muted-foreground leading-relaxed text-center">
+                                        No outline available
+                                      </p>
+                                    ) : (
+                                      visibleOutline.map((e) => {
+                                        const hasKids = outline[outline.indexOf(e) + 1]?.depth === e.depth + 1;
+                                        const collapsed = collapsedOutline.has(e.id);
+                                        return (
+                                          <div key={e.id} className="flex items-center" style={{ paddingLeft: 4 + e.depth * 8 }}>
+                                            {hasKids ? (
+                                              <button
+                                                type="button"
+                                                onClick={() => setCollapsedOutline((prev) => {
+                                                  const next = new Set(prev);
+                                                  if (next.has(e.id)) next.delete(e.id); else next.add(e.id);
+                                                  return next;
+                                                })}
+                                                aria-label={collapsed ? `Expand ${e.title}` : `Collapse ${e.title}`}
+                                                aria-expanded={!collapsed}
+                                                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted/60"
+                                              >
+                                                <ChevronDown className={'h-3 w-3 transition-transform ' + (collapsed ? '-rotate-90' : '')} />
+                                              </button>
+                                            ) : (
+                                              <span className="inline-block h-5 w-5 shrink-0" aria-hidden="true" />
+                                            )}
+                                            <button
+                                              type="button"
+                                              onClick={() => e.page != null && goToPage(e.page)}
+                                              disabled={e.page == null}
+                                              className={'flex-1 min-w-0 text-left py-1 pr-1.5 text-[10px] leading-snug truncate transition-colors ' + (e.page === pageNum ? 'font-bold text-primary' : 'text-foreground hover:text-primary disabled:opacity-50 disabled:pointer-events-none')}
+                                              title={e.title}
+                                            >
+                                              {e.title}
+                                              {e.page != null && <span className="ml-1 text-[9px] font-semibold text-muted-foreground tabular-nums">{e.page}</span>}
+                                            </button>
+                                          </div>
+                                        );
+                                      })
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
                           ) : null}
                         </div>
                       </div>
@@ -811,6 +1823,7 @@ export default function PdfViewerClient() {
                           </label>
                           <Input
                             id="pdf-viewer-search"
+                            ref={searchInputRef}
                             type="text"
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
@@ -827,16 +1840,42 @@ export default function PdfViewerClient() {
                           />
                           {query.trim() && (
                             <div className="mt-2 flex items-center justify-between gap-2 flex-wrap">
-                              <span className="text-xs font-semibold text-foreground tabular-nums">
-                                {matches.length} match{matches.length === 1 ? '' : 'es'} on {matchPages} page{matchPages === 1 ? '' : 's'}
+                              {/* Live Match Navigator counter: active position of N */}
+                              <span className="text-xs font-bold text-foreground tabular-nums" aria-live="polite">
+                                {matches.length > 0
+                                  ? `${Math.max(1, activeMatch + 1)} of ${matches.length}`
+                                  : scanProgress && scanProgress.scanned < scanProgress.total
+                                    ? 'Searching…'
+                                    : 'No matches'}
                               </span>
                               <span className="inline-flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setMatchCase((v) => !v)}
+                                  aria-pressed={matchCase}
+                                  title="Match case"
+                                  aria-label="Match case"
+                                  className={'inline-flex items-center justify-center h-7 w-7 rounded-md border text-[11px] font-bold transition-colors ' + (matchCase ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-background text-muted-foreground hover:bg-muted')}
+                                >
+                                  Aa
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setWholeWord((v) => !v)}
+                                  aria-pressed={wholeWord}
+                                  title="Whole word"
+                                  aria-label="Whole word"
+                                  className={'inline-flex items-center justify-center h-7 px-1.5 rounded-md border text-[10px] font-bold transition-colors ' + (wholeWord ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-background text-muted-foreground hover:bg-muted')}
+                                >
+                                  ab|
+                                </button>
                                 <button
                                   type="button"
                                   onClick={() => stepMatch(-1)}
                                   disabled={matches.length === 0}
                                   className="inline-flex items-center justify-center h-7 w-7 rounded-md border border-border bg-background hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                                  aria-label="Previous match"
+                                  aria-label="Previous match (Shift+Enter)"
+                                  title="Previous match (Shift+Enter)"
                                 >
                                   <ChevronUp className="h-3.5 w-3.5" />
                                 </button>
@@ -845,7 +1884,8 @@ export default function PdfViewerClient() {
                                   onClick={() => stepMatch(1)}
                                   disabled={matches.length === 0}
                                   className="inline-flex items-center justify-center h-7 w-7 rounded-md border border-border bg-background hover:bg-muted disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                                  aria-label="Next match"
+                                  aria-label="Next match (Enter)"
+                                  title="Next match (Enter)"
                                 >
                                   <ChevronDown className="h-3.5 w-3.5" />
                                 </button>
@@ -853,7 +1893,9 @@ export default function PdfViewerClient() {
                             </div>
                           )}
                           {scanLabel && query.trim() && (
-                            <p className="mt-1 text-[10px] text-muted-foreground tabular-nums">{scanLabel}</p>
+                            <p className="mt-1 text-[10px] text-muted-foreground tabular-nums">
+                              {scanLabel}{matches.length > 0 && matchPages > 0 ? ` · ${matchPages} page${matchPages === 1 ? '' : 's'}` : ''}
+                            </p>
                           )}
                           {searchError && (
                             <p className="mt-1 text-[10px] text-red-600 dark:text-red-400">{searchError}</p>
@@ -1052,6 +2094,14 @@ export default function PdfViewerClient() {
                                 Background
                                 <input type="color" value={customBg} onChange={(e) => setCustomBg(e.target.value)} className="h-7 w-9 cursor-pointer rounded border border-border bg-background p-0.5" aria-label="Custom background color" />
                               </label>
+                              <button
+                                type="button"
+                                onClick={() => { setCustomText('#000000'); setCustomBg('#ffffff'); }}
+                                className="text-[10px] font-bold text-primary underline underline-offset-2 hover:opacity-80"
+                                aria-label="Reset custom colors to black on white"
+                              >
+                                Reset
+                              </button>
                             </div>
                           )}
                           {readingMode !== 'off' && (
@@ -1118,6 +2168,48 @@ export default function PdfViewerClient() {
                     onAction={handleDownload}
                     actionHint="Saves the original file, untouched."
                   />
+                  {/* ── Document Properties modal ── */}
+                  {showInfo && (
+                    <div
+                      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+                      role="dialog"
+                      aria-modal="true"
+                      aria-label="Document properties"
+                      onClick={(e) => { if (e.target === e.currentTarget) setShowInfo(false); }}
+                    >
+                      <div className="w-full max-w-sm rounded-xl border border-border bg-card shadow-xl">
+                        <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
+                          <p className="text-sm font-bold text-foreground">Document properties</p>
+                          <button
+                            type="button"
+                            onClick={() => setShowInfo(false)}
+                            aria-label="Close document properties"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        </div>
+                        <dl className="px-4 py-3 space-y-1.5 text-xs">
+                          {[
+                            ['File name', pdfFile?.name ?? '—'],
+                            ['File size', pdfFile ? formatFileSize(pdfFile.size) : '—'],
+                            ['Pages', numPages != null ? String(numPages) : '—'],
+                            ['Page size', dimBadge ?? '—'],
+                            ['PDF version', docMeta?.version ?? '—'],
+                            ['Title', docMeta?.title ?? '—'],
+                            ['Author', docMeta?.author ?? '—'],
+                            ['Creator', docMeta?.creator ?? '—'],
+                            ['Producer', docMeta?.producer ?? '—'],
+                          ].map(([k, v]) => (
+                            <div key={k} className="flex items-start justify-between gap-4">
+                              <dt className="shrink-0 font-semibold text-muted-foreground">{k}</dt>
+                              <dd className="min-w-0 break-words text-right text-foreground tabular-nums">{v}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}

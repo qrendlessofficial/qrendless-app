@@ -478,12 +478,20 @@ export function mergeLinesIntoParagraphs(lines: PdfTextLine[], pageWpt: number, 
   if (lines.length === 0) return [];
   const sorted = [...lines].sort((a, b) => (a.topF - b.topF) || (a.leftF - b.leftF));
 
+  // Page text column: the widest span the body text occupies. Used by the
+  // full-width continuation test (a wrap line ends near this right edge).
+  const colMaxRight = Math.max(...sorted.map((l) => (l.leftF + l.wF) * pageWpt));
+  const colMinLeft = Math.min(...sorted.map((l) => l.leftF * pageWpt));
+  const colW = Math.max(1, colMaxRight - colMinLeft);
+
   interface Group {
     lines: PdfTextLine[];
     lastBaseline: number; // pt from top
     minLeft: number; // pt
     fontSize: number;
     family?: string;
+    /** Right edge (pt) of the group's most recently added line. */
+    lastRight: number;
   }
   const groups: Group[] = [];
 
@@ -491,10 +499,11 @@ export function mergeLinesIntoParagraphs(lines: PdfTextLine[], pageWpt: number, 
     const fs = lineFontLine(ln);
     const leftPt = ln.leftF * pageWpt;
     const baselinePt = ln.items[0].baselineTopF * pageHpt;
+    const rightPt = (ln.leftF + ln.wF) * pageWpt;
     const family = ln.items[0]?.fontFamily;
     // A bullet/number line always opens its own block (Neverepad rule).
     if (isBulletStart(ln.str)) {
-      groups.push({ lines: [ln], lastBaseline: baselinePt, minLeft: leftPt, fontSize: fs, family });
+      groups.push({ lines: [ln], lastBaseline: baselinePt, minLeft: leftPt, fontSize: fs, family, lastRight: rightPt });
       continue;
     }
     let target: Group | null = null;
@@ -504,9 +513,17 @@ export function mergeLinesIntoParagraphs(lines: PdfTextLine[], pageWpt: number, 
       const sizeOk = Math.abs(fs - cand.fontSize) <= Math.max(1, cand.fontSize * 0.2);
       if (!sizeOk) continue;
       const gap = baselinePt - cand.lastBaseline;
-      if (gap <= 0 || gap > 1.3 * Math.max(fs, cand.fontSize)) continue;
+      if (gap <= 0 || gap > 1.85 * Math.max(fs, cand.fontSize)) continue;
       const leftDelta = leftPt - cand.minLeft;
       if (leftDelta < -6 || leftDelta > 40) continue;
+      // Continuation test: either a tight leading (≤ 1.3× — the historical
+      // rule, safe for indented continuations) or the previous line was a
+      // full-width wrap line (the paragraph runs on mid-sentence). Without
+      // this, Word-style 1.4–1.5 leading splits paragraphs into ONE BLOCK
+      // PER VISUAL LINE and multi-line selection can never span them.
+      const tight = gap <= 1.3 * Math.max(fs, cand.fontSize);
+      const prevLineFull = (colMaxRight - cand.lastRight) <= 0.12 * colW;
+      if (!tight && !prevLineFull) continue;
       target = cand;
       break;
     }
@@ -514,13 +531,14 @@ export function mergeLinesIntoParagraphs(lines: PdfTextLine[], pageWpt: number, 
       target.lines.push(ln);
       target.lastBaseline = baselinePt;
       target.minLeft = Math.min(target.minLeft, leftPt);
+      target.lastRight = rightPt;
     } else {
-      groups.push({ lines: [ln], lastBaseline: baselinePt, minLeft: leftPt, fontSize: fs, family });
+      groups.push({ lines: [ln], lastBaseline: baselinePt, minLeft: leftPt, fontSize: fs, family, lastRight: rightPt });
     }
   }
 
   // Column right edge across all lines → the text column the blocks span.
-  const maxRight = Math.max(...sorted.map((l) => (l.leftF + l.wF) * pageWpt));
+  const maxRight = colMaxRight;
 
   const paras: PageParagraph[] = [];
   for (const g of groups) {

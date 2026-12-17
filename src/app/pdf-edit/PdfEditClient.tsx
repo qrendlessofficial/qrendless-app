@@ -454,6 +454,30 @@ function placeCaretEnd(el: HTMLElement): void {
   } catch { /* ignore */ }
 }
 
+// Fix 3 (architecture) — single editing host helpers.
+function blockElOf(node: Node | null | undefined): HTMLElement | null {
+  if (!node) return null;
+  const base = node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement;
+  return base ? (base.closest('[data-notepad-block]') as HTMLElement | null) : null;
+}
+
+/** Ids of the notepad blocks a live selection touches (start → end inclusive). */
+function selectionBlockIds(sel: Selection | null, layer: HTMLElement | null): string[] {
+  if (!sel || sel.rangeCount === 0 || sel.isCollapsed || !layer) return [];
+  const range = sel.getRangeAt(0);
+  const s = blockElOf(range.startContainer);
+  const e = blockElOf(range.endContainer);
+  if (!s || !e) return [];
+  const idOf = (el: HTMLElement) => el.dataset.blockId ?? '';
+  if (s === e) return [idOf(s)].filter(Boolean);
+  const all = Array.from(layer.querySelectorAll('[data-notepad-block]')) as HTMLElement[];
+  const si = all.indexOf(s);
+  const ei = all.indexOf(e);
+  if (si < 0 || ei < 0) return [];
+  const [lo, hi] = si < ei ? [si, ei] : [ei, si];
+  return all.slice(lo, hi + 1).map(idOf).filter(Boolean);
+}
+
 /**
  * Drop text items that sit exactly on top of an earlier twin. Re-uploading a
  * file that was edited before (whiteout covers + redrawn text) yields BOTH
@@ -548,6 +572,8 @@ export default function PdfEditClient() {
   // PowerPoint-style multi-selection: last id = primary (style panel target).
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [activeTool, setActiveTool] = useState<EditTool>('select');
+  const activeToolRef = useRef<EditTool>('select');
+  activeToolRef.current = activeTool;
   const [textStyle, setTextStyle] = useState<TextStyleState>({ fontId: 'helvetica', size: 14, bold: false, italic: false, underline: false, color: '#111111', align: 'left' });
   const [style, setStyle] = useState<{ color: string; strokeW: number; opacity: number }>({ color: '#dc2626', strokeW: 2, opacity: 0.35 });
   // Which notepad block the user last focused (ribbon formatting target).
@@ -628,6 +654,12 @@ export default function PdfEditClient() {
   const liveHtmlRef = useRef<Map<string, string>>(new Map());
   const blockRtRef = useRef<Map<string, { h: number; ppt: number }>>(new Map());
   const blockRoRef = useRef<Map<string, ResizeObserver>>(new Map());
+  // Fix 1 (image reflow) — deterministic flow-solve bookkeeping: h0 = the
+  // block height (pt) at the moment its natural y was established; the flow
+  // constraint uses it to preserve the original paragraph pitch when images
+  // wrap text.
+  const blockFlowH0Ref = useRef<Map<string, number>>(new Map());
+  const blockNatYRef = useRef<Map<string, number>>(new Map());
   const everTextRef = useRef<Set<string>>(new Set());
   const pendingFocusRef = useRef<string | null>(null);
   const pendingInsertRef = useRef<string | null>(null);
@@ -867,6 +899,14 @@ export default function PdfEditClient() {
     // Source: the current block's first line.
     const firstLineEl = el.firstElementChild;
     const firstLine = firstLineEl && (firstLineEl.tagName === 'DIV' || firstLineEl.tagName === 'P') ? firstLineEl : null;
+    // Net-shift bookkeeping: measure BOTH blocks before the DOM move so the
+    // exact combined height change can be applied to the blocks below and the
+    // ResizeObserver baselines can be pre-seeded (the RO must observe a ZERO
+    // delta after the merge, or its cascade would stack a second, duplicate
+    // push on top of this one — the classic source of mystery gaps).
+    const mergePpt = pxPerPtRef.current || 1;
+    const prevHBefore = prevEl.offsetHeight;
+    const bHBefore = el.offsetHeight;
     const inserted: Node[] = [];
     if (firstLine) {
       while (firstLine.firstChild) {
@@ -892,7 +932,8 @@ export default function PdfEditClient() {
       sel.removeAllRanges();
       sel.addRange(rg);
     } catch { placeCaretEnd(host); }
-    prevEl.focus({ preventScroll: true });
+    // Single editing host: focus the LAYER, keep the caret at the junction.
+    blocksLayerRef.current?.focus({ preventScroll: true });
 
     focusedBlockRef.current = prevId;
     setFocusedBlockId(prevId);
@@ -912,8 +953,14 @@ export default function PdfEditClient() {
       // paragraph's line box), then the previous block's ResizeObserver
       // cascade re-applies whatever the merged text actually grew — zero
       // drift, natural inter-paragraph spacing preserved.
-      const pptNow = pxPerPtRef.current || 1;
-      const removedH = el.offsetHeight / pptNow;
+      const pptNow = mergePpt;
+      const prevHAfter = prevEl.offsetHeight;
+      // Net shift = change in combined extent of the two blocks:
+      // (prevAfter + 0) − (prevBefore + mergedBefore). Adjacent stacking makes
+      // this exactly "merged bottom moved by the net growth". Keeps the
+      // original inter-paragraph spacing EXACTLY — no drift, no double push,
+      // no gap for Backspace to chase.
+      const shiftPt = (prevHAfter - (prevHBefore + bHBefore)) / pptNow;
       blockRoRef.current.get(id)?.disconnect();
       blockRoRef.current.delete(id);
       el.remove();
@@ -922,15 +969,35 @@ export default function PdfEditClient() {
       liveHtmlRef.current.delete(id);
       const remaining = (blocksRef.current[b.page] ?? []).filter((x) => x.id !== id);
       const below = remaining.filter((x) => x.y > b.y).sort((p, q) => p.y - q.y);
-      if (below.length > 0 && removedH > 0) {
+      if (below.length > 0 && Math.abs(shiftPt) > 0.01) {
         for (const ob of below) {
-          ob.y -= removedH;
+          ob.y += shiftPt;
           const oel = blockElsRef.current.get(ob.id);
           if (oel) oel.style.top = `${(ob.y + (reflowOffsetsRef.current.get(ob.id)?.dy ?? 0)) * pptNow}px`;
         }
       }
+      // Pre-seed the survivor's RO baseline: the merge growth is already
+      // reflected in the shift above, so the RO cascade must see zero delta.
+      blockRtRef.current.set(prevId, { h: prevHAfter, ppt: pptNow });
+      blockFlowH0Ref.current.set(prevId, prevHAfter / pptNow);
       blocksRef.current = { ...blocksRef.current, [b.page]: remaining };
     } else {
+      const pptNow = mergePpt;
+      const prevHAfter = prevEl.offsetHeight;
+      const bHAfter = el.offsetHeight;
+      const shiftPt = ((prevHAfter + bHAfter) - (prevHBefore + bHBefore)) / pptNow;
+      if (Math.abs(shiftPt) > 0.01) {
+        for (const ob of blocksRef.current[b.page] ?? []) {
+          if (ob.id === id || ob.id === prevId || ob.y <= b.y + 0.01) continue;
+          ob.y += shiftPt;
+          const oel = blockElsRef.current.get(ob.id);
+          if (oel) oel.style.top = `${(ob.y + (reflowOffsetsRef.current.get(ob.id)?.dy ?? 0)) * pptNow}px`;
+        }
+      }
+      // Pre-seed BOTH RO baselines so the cascades observe zero delta.
+      blockRtRef.current.set(prevId, { h: prevHAfter, ppt: pptNow });
+      blockRtRef.current.set(id, { h: bHAfter, ppt: pptNow });
+      blockFlowH0Ref.current.set(prevId, prevHAfter / pptNow);
       liveHtmlRef.current.set(id, el.innerHTML);
       if ((el.textContent ?? '').trim()) everTextRef.current.add(id);
     }
@@ -938,6 +1005,267 @@ export default function PdfEditClient() {
     scheduleFlush(60);
     return true;
   }, [findBlockById, scheduleFlush]);
+
+
+  // Fix 2 (mirror) — Forward Delete at the very END of a block merges the
+  // NEXT block into this one (Word behavior). Without this interception the
+  // native structural delete in the single editing host can consume whole
+  // paragraph elements and lose their text — the reported "Backspace/Delete
+  // breaks the text" bug class.
+  const mergeNextIntoBlock = useCallback((el: HTMLDivElement, id: string): boolean => {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return false;
+    const r = sel.getRangeAt(0);
+    if (!r.collapsed) return false;
+    let atEnd = false;
+    try {
+      const post = document.createRange();
+      post.selectNodeContents(el);
+      post.setStart(r.startContainer, r.startOffset);
+      atEnd = post.toString().length === 0;
+    } catch { return false; }
+    if (!atEnd) return false;
+
+    const b = findBlockById(id);
+    if (!b) return false;
+    const arr = blocksRef.current[b.page] ?? [];
+    const order = [...arr].sort((p, q) => (p.y - q.y) || (p.x - q.x));
+    const idx = order.findIndex((x) => x.id === id);
+    if (idx < 0 || idx >= order.length - 1) return false; // last block → nothing after
+    const nextId = order[idx + 1].id;
+    const nextEl = blockElsRef.current.get(nextId);
+    if (!nextEl || nextEl === el) return false;
+
+    const mergePpt = pxPerPtRef.current || 1;
+    const elHBefore = el.offsetHeight;
+    const nextHBefore = nextEl.offsetHeight;
+    const nextBlock = findBlockById(nextId);
+    const nextBlockPage = nextBlock?.page ?? b.page;
+
+    // Host: this block's last line (or the block itself for bare text nodes).
+    let host: HTMLElement = el;
+    const lastDiv = el.lastElementChild;
+    if (lastDiv && (lastDiv.tagName === 'DIV' || lastDiv.tagName === 'P')) host = lastDiv;
+    // If the host holds a trailing hard break, drop it so the merged text
+    // continues on the same line (Word semantics).
+    if (host.lastElementChild && host.lastElementChild.tagName === 'BR') host.lastElementChild.remove();
+    else {
+      const lastText = host.lastChild;
+      if (lastText && lastText.nodeType === Node.TEXT_NODE && /\n$/.test(lastText.textContent ?? '')) {
+        lastText.textContent = (lastText.textContent ?? '').replace(/\n$/, '');
+      }
+    }
+
+    const inserted: Node[] = [];
+    while (nextEl.firstChild) {
+      const n = nextEl.firstChild;
+      host.appendChild(n);
+      inserted.push(n);
+    }
+
+    // Caret exactly at the merge junction (after the moved content's start).
+    try {
+      const rg = document.createRange();
+      if (inserted.length > 0) rg.setStartBefore(inserted[0]);
+      else rg.selectNodeContents(host);
+      rg.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(rg);
+    } catch { placeCaretEnd(host); }
+    blocksLayerRef.current?.focus({ preventScroll: true });
+
+    focusedBlockRef.current = id;
+    setFocusedBlockId(id);
+    liveHtmlRef.current.set(id, el.innerHTML);
+    if ((el.textContent ?? '').trim()) everTextRef.current.add(id);
+
+    // The next block is fully absorbed → drop its record and transfer its
+    // whiteout covers (the erased glyphs must stay covered on save).
+    const elHAfter = el.offsetHeight;
+    const shiftPt = (elHAfter - (elHBefore + nextHBefore)) / mergePpt;
+    blockRoRef.current.get(nextId)?.disconnect();
+    blockRoRef.current.delete(nextId);
+    nextEl.remove();
+    blockElsRef.current.delete(nextId);
+    blockRtRef.current.delete(nextId);
+    liveHtmlRef.current.delete(nextId);
+    blockFlowH0Ref.current.delete(nextId);
+    blockNatYRef.current.delete(nextId);
+    if (nextBlock) {
+      const target = findBlockById(id);
+      if (target) target.covers = [...target.covers, ...nextBlock.covers];
+    }
+    const remaining = (blocksRef.current[nextBlockPage] ?? []).filter((x) => x.id !== nextId);
+    const below = remaining.filter((x) => x.y > b.y).sort((p, q) => p.y - q.y);
+    if (below.length > 0 && Math.abs(shiftPt) > 0.01) {
+      for (const ob of below) {
+        ob.y += shiftPt;
+        const oel = blockElsRef.current.get(ob.id);
+        if (oel) oel.style.top = `${(ob.y + (reflowOffsetsRef.current.get(ob.id)?.dy ?? 0)) * mergePpt}px`;
+      }
+    }
+    // Pre-seed the RO baseline (growth already applied via the net shift).
+    blockRtRef.current.set(id, { h: elHAfter, ppt: mergePpt });
+    blockFlowH0Ref.current.set(id, elHAfter / mergePpt);
+    blocksRef.current = { ...blocksRef.current, [nextBlockPage]: remaining };
+    setBlocksByPage({ ...blocksRef.current });
+    scheduleFlush(60);
+    return true;
+  }, [findBlockById, scheduleFlush]);
+
+  // Fix 3 companion — Delete/Backspace with a NON-COLLAPSED selection that
+  // spans multiple paragraphs. Word behavior: the selected text is removed
+  // and the remaining fragments merge into the FIRST touched paragraph.
+  // Left to the native engine this can consume whole block elements.
+  const deleteCrossBlockSelection = useCallback((): boolean => {
+    const sel = window.getSelection();
+    const layer = blocksLayerRef.current;
+    if (!sel || sel.rangeCount === 0 || sel.isCollapsed || !layer) return false;
+    const range = sel.getRangeAt(0);
+    const startBlock = blockElOf(range.startContainer);
+    const endBlock = blockElOf(range.endContainer);
+    if (!startBlock || !endBlock) return false;
+    const allBlocks = Array.from(layer.querySelectorAll('[data-notepad-block]')) as HTMLElement[];
+    const si = allBlocks.indexOf(startBlock);
+    const ei = allBlocks.indexOf(endBlock);
+    if (si < 0 || ei < 0 || si === ei) return false;
+    const lo = Math.min(si, ei);
+    const hi = Math.max(si, ei);
+
+    const pptNow = pxPerPtRef.current || 1;
+    const survivor = allBlocks[lo];
+    const survivorId = survivor.dataset.blockId ?? '';
+    const survivorRecord = findBlockById(survivorId);
+    if (!survivorRecord) return false;
+
+    // 1. Trim the selected portion from the first touched block.
+    try {
+      const headDel = document.createRange();
+      if (si === lo) headDel.setStart(range.startContainer, range.startOffset);
+      else headDel.setStart(range.endContainer, range.endOffset);
+      headDel.setEnd(survivor, survivor.childNodes.length);
+      headDel.deleteContents();
+    } catch { /* ignore */ }
+    // 2. Remove middle blocks entirely (their covers move to the survivor).
+    for (let i = lo + 1; i <= hi; i++) {
+      const blk = allBlocks[i];
+      const blkId = blk?.dataset.blockId ?? '';
+      const rec = blkId ? findBlockById(blkId) : null;
+      if (rec && blkId !== survivorId) survivorRecord.covers = [...survivorRecord.covers, ...rec.covers];
+      if (blkId) {
+        blockRoRef.current.get(blkId)?.disconnect();
+        blockRoRef.current.delete(blkId);
+        blockElsRef.current.delete(blkId);
+        blockRtRef.current.delete(blkId);
+        liveHtmlRef.current.delete(blkId);
+        blockFlowH0Ref.current.delete(blkId);
+        blockNatYRef.current.delete(blkId);
+        if (focusedBlockRef.current === blkId) focusedBlockRef.current = survivorId;
+      }
+      blk?.remove();
+    }
+    // 3. Pull the last touched block's remaining text into the survivor.
+    const lastBlk = allBlocks[hi];
+    const lastId = lastBlk?.dataset.blockId ?? '';
+    const lastRec = lastId ? findBlockById(lastId) : null;
+    if (lastBlk && lastId && lastId !== survivorId) {
+      if (lastRec) survivorRecord.covers = [...survivorRecord.covers, ...lastRec.covers];
+      let host: HTMLElement = survivor;
+      const lastDiv = survivor.lastElementChild;
+      if (lastDiv && (lastDiv.tagName === 'DIV' || lastDiv.tagName === 'P')) host = lastDiv;
+      const keepRange = document.createRange();
+      const endInLast = si === lo ? range.endContainer : range.startContainer;
+      const endOff = si === lo ? range.endOffset : range.startOffset;
+      try {
+        keepRange.setStart(lastBlk, 0);
+        keepRange.setEnd(endInLast, endOff);
+        keepRange.deleteContents();
+      } catch { /* keep everything */ }
+      while (lastBlk.firstChild) host.appendChild(lastBlk.firstChild);
+      blockRoRef.current.get(lastId)?.disconnect();
+      blockRoRef.current.delete(lastId);
+      lastBlk.remove();
+      blockElsRef.current.delete(lastId);
+      blockRtRef.current.delete(lastId);
+      liveHtmlRef.current.delete(lastId);
+      blockFlowH0Ref.current.delete(lastId);
+      blockNatYRef.current.delete(lastId);
+    }
+    survivor.normalize();
+    // Records: drop every touched block except the survivor from the page.
+    const page = survivorRecord.page;
+    const dropped = new Set<string>();
+    for (let i = lo + 1; i <= hi; i++) {
+      const blkId = allBlocks[i]?.dataset.blockId ?? '';
+      if (blkId && blkId !== survivorId) dropped.add(blkId);
+    }
+    const remaining = (blocksRef.current[page] ?? []).filter((x) => !dropped.has(x.id));
+    blocksRef.current = { ...blocksRef.current, [page]: remaining };
+    // Caret lands at the junction (end of the survivor's retained text).
+    try {
+      const after = document.createRange();
+      after.selectNodeContents(survivor);
+      after.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(after);
+    } catch { /* ignore */ }
+    focusedBlockRef.current = survivorId;
+    setFocusedBlockId(survivorId);
+    liveHtmlRef.current.set(survivorId, survivor.innerHTML);
+    if ((survivor.textContent ?? '').trim()) everTextRef.current.add(survivorId);
+    // RO pre-seed (height shrink is deliberate — no cascade double-push).
+    const hAfter = survivor.offsetHeight;
+    blockRtRef.current.set(survivorId, { h: hAfter, ppt: pptNow });
+    blockFlowH0Ref.current.set(survivorId, hAfter / pptNow);
+    setBlocksByPage({ ...blocksRef.current });
+    scheduleFlush(60);
+    return true;
+  }, [findBlockById, scheduleFlush]);
+
+  // Fix 3 (single editing host) — when a native cross-paragraph delete fuses
+  // two block elements, the browser removes the second element from the DOM.
+  // Its record must be reconciled: whiteout covers move to the surviving
+  // neighbor (the erased original glyphs must stay covered on save) and the
+  // record is dropped so no ghost block is resurrected on the next render.
+  const reconcileMergedBlocks = useCallback(() => {
+    const layer = blocksLayerRef.current;
+    if (!layer) return;
+    const domIds = new Set(
+      Array.from(layer.querySelectorAll('[data-notepad-block]'))
+        .map((el) => (el as HTMLElement).dataset.blockId ?? ''),
+    );
+    let changed = false;
+    const next: Record<number, NotepadBlock[]> = {};
+    for (const [k, arr] of Object.entries(blocksRef.current)) {
+      const page = Number(k);
+      const missing = arr.filter((b) => !domIds.has(b.id));
+      if (missing.length === 0) { next[page] = arr; continue; }
+      changed = true;
+      const survivors = arr.filter((b) => domIds.has(b.id));
+      for (const gone of missing) {
+        const idx = arr.indexOf(gone);
+        let target: NotepadBlock | null = null;
+        for (let i = idx - 1; i >= 0 && !target; i--) if (survivors.includes(arr[i])) target = arr[i];
+        for (let i = idx + 1; i < arr.length && !target; i++) if (survivors.includes(arr[i])) target = arr[i];
+        if (target) {
+          target.covers = [...target.covers, ...gone.covers];
+        }
+        blockRoRef.current.get(gone.id)?.disconnect();
+        blockRoRef.current.delete(gone.id);
+        blockElsRef.current.delete(gone.id);
+        blockRtRef.current.delete(gone.id);
+        liveHtmlRef.current.delete(gone.id);
+        blockFlowH0Ref.current.delete(gone.id);
+        blockNatYRef.current.delete(gone.id);
+        if (focusedBlockRef.current === gone.id) focusedBlockRef.current = null;
+      }
+      next[page] = survivors;
+    }
+    if (changed) {
+      blocksRef.current = next;
+      setBlocksByPage({ ...blocksRef.current });
+    }
+  }, []);
 
   const setBlockProps = useCallback((id: string, patch: Partial<NotepadBlock>, record = true) => {
     for (const k of Object.keys(blocksRef.current)) {
@@ -1796,82 +2124,16 @@ export default function PdfEditClient() {
     const pageBlocks = blocksRef.current[currentPage] ?? [];
     const live = new Set<string>();
 
-    const attachListeners = (el: HTMLDivElement, id: string) => {
-      el.addEventListener('input', () => {
-        if (el.textContent && el.textContent.trim()) everTextRef.current.add(id);
-        liveHtmlRef.current.set(id, el.innerHTML);
-        scheduleFlush(700);
-      });
-      el.addEventListener('blur', () => scheduleFlush(60));
-      el.addEventListener('focus', () => {
-        focusedBlockRef.current = id;
-        setFocusedBlockId(id);
-      });
-      el.addEventListener('paste', (ev) => {
-        // Word-like: paste is always plain text — foreign markup can never
-        // poison the block or the saved PDF.
-        ev.preventDefault();
-        const text = ev.clipboardData?.getData('text/plain') ?? '';
-        if (text) document.execCommand('insertText', false, text);
-        if (el.textContent && el.textContent.trim()) everTextRef.current.add(id);
-        liveHtmlRef.current.set(id, el.innerHTML);
-        scheduleFlush(60);
-      });
-      el.addEventListener('keydown', (ev) => {
-        const kev = ev as KeyboardEvent;
-        if (kev.key === 'Escape') { kev.preventDefault(); el.blur(); return; }
-        // Fix 2 — Backspace at offset 0 merges this block into the previous
-        // one (Word behavior): pull the lower lines up cleanly at the merge
-        // junction. Plain Backspace inside text keeps native char deletion.
-        if (kev.key === 'Backspace' && !kev.ctrlKey && !kev.metaKey && !kev.altKey && !kev.isComposing) {
-          if (mergeBlockBackspace(el, id)) {
-            kev.preventDefault();
-            return;
-          }
-        }
-        // Notepad bullet lists: Enter continues the list; Enter on an empty
-        // bullet ends it. Line detection is caret-relative so multi-line
-        // paragraphs (a single div holding \n breaks) behave correctly.
-        if (kev.key === 'Enter' && !kev.shiftKey && !kev.isComposing) {
-          const selNow = window.getSelection();
-          if (!selNow || selNow.rangeCount === 0) return;
-          const rg = selNow.getRangeAt(0);
-          const line = caretLineInfo(el);
-          if (!line) return;
-          let currentLine = '';
-          let hasPrecedingBreak = false;
-          try {
-            const pre = document.createRange();
-            pre.setStart(line.el, 0);
-            pre.setEnd(rg.startContainer, rg.startOffset);
-            const preText = pre.toString();
-            const brAt = preText.lastIndexOf('\n');
-            currentLine = brAt >= 0 ? preText.slice(brAt + 1) : preText;
-            hasPrecedingBreak = brAt >= 0;
-          } catch { currentLine = line.text ?? ''; }
-          // Fix 7 — any list style continues on Enter: glyph styles repeat
-          // their marker, numbered lists increment (1. → 2.), an empty
-          // marker line ends the list (Notepad behavior).
-          const lm = /^(\s*)([\u2022\u2023\u25CF\u00B7\u2219\u25E6\u25AA\u25A0\u2713\u2714\u2794\u2192\-*\u2013\u2014]\s+|\d{1,3}[.)]\s+)?(.*)$/.exec(currentLine);
-          if (!lm || !lm[2]) return;
-          kev.preventDefault();
-          if (!lm[3].trim()) {
-            // Empty bullet → end the list: erase the marker and the line break.
-            const markerLen = lm[2].length;
-            const backspaceCount = markerLen + (hasPrecedingBreak ? 1 : 0);
-            for (let i = 0; i < backspaceCount; i++) document.execCommand('delete');
-          } else {
-            // pre-wrap renders the literal \n as a real line break, and the
-            // segment serializer/export treat \n as a hard break — WYSIWYG.
-            const numM = /^(\d{1,3})[.)]\s+$/.exec(lm[2]);
-            const nextMarker = numM ? `${Number(numM[1]) + 1}. ` : lm[2];
-            document.execCommand('insertText', false, `\n${nextMarker}`);
-          }
-          if (el.textContent && el.textContent.trim()) everTextRef.current.add(id);
-          liveHtmlRef.current.set(id, el.innerHTML);
-          scheduleFlush(60);
-        }
-      });
+        // Fix 3 (architecture) — ONE editing host. The blocks LAYER is the single
+    // contenteditable root and every paragraph block is a positioned child of
+    // it. Chromium clamps any Selection object to a single editing host, so
+    // with per-block contenteditables a drag could never leave the first
+    // paragraph (both setBaseAndExtent and addRange get clamped). With one
+    // host, native drag / Shift+click / double-click selection crosses
+    // paragraphs exactly like Word — and highlight/format apply to the whole
+    // live range. Per-block listeners were folded into layer-level listeners
+    // (events bubble) in the dedicated effect below.
+const createBlockObserver = (el: HTMLDivElement, id: string) => {
       const ro = new ResizeObserver(() => {
         // Fix 4 — auto-reflow: when this block's height changes, shift every
         // lower block on the same page by the same delta (up or down).
@@ -1883,11 +2145,25 @@ export default function PdfEditClient() {
         if (meta.ppt !== pptNow) { blockRtRef.current.set(id, { h: newH, ppt: pptNow }); return; }
         const dy = (newH - meta.h) / pptNow;
         blockRtRef.current.set(id, { h: newH, ppt: pptNow });
+        const bNow = findBlockById(id);
+        if (!bNow) return;
+        // Fix 1 — pages WITH a wrapping image never mutate natural y here:
+        // the deterministic flow solve (computeBlockOffsets v2) absorbs the
+        // height change on the next recompute, so wrap-induced growth can
+        // never bleed into the baseline records (that was the root cause of
+        // the mystery gaps that Backspace could not remove).
+        const pageHasWrappingImage = (objectsRef.current[bNow.page] ?? [])
+          .some((o) => o.type === 'image' && (o.layout ?? 'smart') !== 'float');
+        if (pageHasWrappingImage) {
+          setReflowTick((t) => t + 1);
+          return;
+        }
+        // Image-free page: keep the historical cascade AND the flow-solve
+        // bookkeeping in sync (h0 always tracks the natural bottom).
+        if (newH > 0) blockFlowH0Ref.current.set(id, newH / pptNow);
         if (Math.abs(dy) < 0.75) return;
-        const b = findBlockById(id);
-        if (!b) return;
-        for (const ob of blocksRef.current[b.page] ?? []) {
-          if (ob.id === id || ob.y <= b.y + 0.01) continue;
+        for (const ob of blocksRef.current[bNow.page] ?? []) {
+          if (ob.id === id || ob.y <= bNow.y + 0.01) continue;
           ob.y += dy;
           const oel = blockElsRef.current.get(ob.id);
           if (oel) oel.style.top = `${(ob.y + (reflowOffsetsRef.current.get(ob.id)?.dy ?? 0)) * pptNow}px`;
@@ -1946,8 +2222,9 @@ export default function PdfEditClient() {
       const hpt = meta && meta.ppt > 0 ? meta.h / meta.ppt : b.fontSize * b.lineFactor;
       return { id: b.id, x: b.x, y: b.y, w: b.width, h: hpt };
     });
+    const pageHasWrappingImage = stageImgs.some((s) => s.layout !== 'float');
     reflowOffsetsRef.current = stageImgs.length
-      ? computeBlockOffsets(stageImgs, reflowGeoms, WptNow, 36, baseWHRef.current.h)
+      ? computeBlockOffsets(stageImgs, reflowGeoms, WptNow, 36, baseWHRef.current.h, 36, blockFlowH0Ref.current)
       : new Map();
 
     for (const b of pageBlocks) {
@@ -1956,9 +2233,11 @@ export default function PdfEditClient() {
       if (!el) {
         el = document.createElement('div');
         el.className = 'notepad-block';
-        el.contentEditable = 'true';
+        // Editability is inherited from the single contenteditable LAYER (one
+        // editing host for the whole page — see Fix 3 notes below).
         el.spellcheck = false;
         el.dataset.notepadBlock = '1';
+        el.dataset.blockId = b.id;
         el.setAttribute('role', 'textbox');
         el.setAttribute('aria-multiline', 'true');
         el.setAttribute('aria-label', 'Editable paragraph');
@@ -1974,7 +2253,7 @@ export default function PdfEditClient() {
         layer.appendChild(el);
         blockElsRef.current.set(b.id, el);
         blockRtRef.current.set(b.id, { h: el.offsetHeight, ppt });
-        attachListeners(el, b.id);
+        createBlockObserver(el, b.id);
       } else {
         // Resync content only when the DOM diverges from the live record
         // (undo/redo or page switch) — never while the user is typing.
@@ -1991,6 +2270,20 @@ export default function PdfEditClient() {
         }
       }
       applyBlockStyle(el, b, reflowOffsetsRef.current.get(b.id));
+      // Fix 1 — flow-solve bookkeeping. h0 (the height at which the block's
+      // natural y was established) feeds the pitch used by the flow
+      // constraint, so typing growth pushes lower blocks by exactly the
+      // growth while an image wraps the page — and the push vanishes the
+      // moment heights revert (nothing ever mutates the baseline records).
+      {
+        const meta = blockRtRef.current.get(b.id);
+        const curHpt = meta && meta.ppt > 0 ? meta.h / meta.ppt : b.fontSize * b.lineFactor;
+        const yReestablished = blockNatYRef.current.get(b.id) !== b.y;
+        if (yReestablished) blockNatYRef.current.set(b.id, b.y);
+        if (yReestablished || !pageHasWrappingImage) {
+          blockFlowH0Ref.current.set(b.id, Math.max(1, curHpt));
+        }
+      }
     }
     // Remove elements of blocks that no longer exist (undo / page switch).
     for (const [id, el] of [...blockElsRef.current]) {
@@ -2004,9 +2297,15 @@ export default function PdfEditClient() {
     }
     // Settle overlaps (a paragraph wrapping taller than its original lines
     // pushes everything below it down) and focus freshly created blocks.
+    // Fix 1 — on pages with a wrapping image the flow solve already owns the
+    // vertical layout; mutating y here would compound image offsets with
+    // settle pushes and recreate the drift gaps. The flow constraint covers
+    // the same overlap cases deterministically (pitch → flush stacking).
     requestAnimationFrame(() => {
       const cur = blocksRef.current[currentPage] ?? [];
-      settleBlocks(cur, (b) => (blockElsRef.current.get(b.id)?.offsetHeight ?? 0) / ppt);
+      if (!pageHasWrappingImage) {
+        settleBlocks(cur, (b) => (blockElsRef.current.get(b.id)?.offsetHeight ?? 0) / ppt);
+      }
       for (const b of cur) {
         const el = blockElsRef.current.get(b.id);
         if (el) el.style.top = `${(b.y + (reflowOffsetsRef.current.get(b.id)?.dy ?? 0)) * ppt}px`;
@@ -2016,7 +2315,8 @@ export default function PdfEditClient() {
         pendingFocusRef.current = null;
         const el = blockElsRef.current.get(pf);
         if (el) {
-          el.focus({ preventScroll: true });
+          // Single editing host: focus the LAYER, place the caret in the block.
+          blocksLayerRef.current?.focus({ preventScroll: true });
           placeCaretEnd(el);
           // Insert + menu items (Date / Equation) with no focused block:
           // drop the text once the fresh block has the caret.
@@ -2038,45 +2338,74 @@ export default function PdfEditClient() {
   // Fix 5 — the highlight is an inline <mark> INSIDE the paragraph text, so
   // it wraps across lines, moves on Enter, and deletes cleanly with Backspace.
   const applyMarkToSelection = useCallback((color: string) => {
-    const id = focusedBlockRef.current;
-    const el = id ? blockElsRef.current.get(id) : null;
-    if (!el || !id) return;
     const sel = window.getSelection();
     if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return;
     const range = sel.getRangeAt(0);
-    if (!el.contains(range.commonAncestorContainer)) return;
-    const markOf = (n: Node | null): HTMLElement | null => {
-      const base = n && n.nodeType === Node.TEXT_NODE ? n.parentElement : (n as HTMLElement | null);
-      return base && base !== el ? (base.closest('mark') as HTMLElement | null) : null;
-    };
-    const mStart = markOf(range.startContainer);
-    const mEnd = markOf(range.endContainer);
-    if (mStart && mStart === mEnd && cssColorToHex(mStart.style.backgroundColor, '') === color) {
-      // Toggle off: unwrap the existing mark.
-      const parent = mStart.parentNode;
-      if (parent) {
-        while (mStart.firstChild) parent.insertBefore(mStart.firstChild, mStart);
-        parent.removeChild(mStart);
+    const layer = blocksLayerRef.current;
+    if (!layer) return;
+    // Touched blocks: the start block, the end block, and every block between
+    // them in layer order (a cross-paragraph drag selection spans several).
+    const startBlock = blockElOf(range.startContainer);
+    const endBlock = blockElOf(range.endContainer);
+    if (!startBlock || !endBlock) return;
+    const allBlocks = Array.from(layer.querySelectorAll('[data-notepad-block]')) as HTMLElement[];
+    const si = allBlocks.indexOf(startBlock);
+    const ei = allBlocks.indexOf(endBlock);
+    if (si < 0 || ei < 0) return;
+    const [lo, hi] = si <= ei ? [si, ei] : [ei, si];
+    let any = false;
+    for (let i = lo; i <= hi; i++) {
+      const el = allBlocks[i];
+      if (!el) continue;
+      // The portion of the selection inside THIS block.
+      const sub = document.createRange();
+      if (el.contains(range.startContainer)) sub.setStart(range.startContainer, range.startOffset);
+      else sub.selectNodeContents(el);
+      if (el.contains(range.endContainer)) sub.setEnd(range.endContainer, range.endOffset);
+      else sub.selectNodeContents(el);
+      if (sub.collapsed) continue;
+      const markOf = (n: Node | null): HTMLElement | null => {
+        const base = n && n.nodeType === Node.TEXT_NODE ? n.parentElement : (n as HTMLElement | null);
+        return base && base !== el ? (base.closest('mark') as HTMLElement | null) : null;
+      };
+      const mStart = markOf(sub.startContainer);
+      const mEnd = markOf(sub.endContainer);
+      if (mStart && mStart === mEnd && cssColorToHex(mStart.style.backgroundColor, '') === color) {
+        // Toggle off: unwrap the existing mark.
+        const parent = mStart.parentNode;
+        if (parent) {
+          while (mStart.firstChild) parent.insertBefore(mStart.firstChild, mStart);
+          parent.removeChild(mStart);
+          el.normalize();
+        }
+      } else {
+        const frag = sub.extractContents();
+        const mark = document.createElement('mark');
+        mark.style.backgroundColor = color;
+        mark.style.color = 'inherit';
+        mark.appendChild(frag);
+        sub.insertNode(mark);
         el.normalize();
       }
-    } else {
-      const frag = range.extractContents();
-      const mark = document.createElement('mark');
-      mark.style.backgroundColor = color;
-      mark.style.color = 'inherit';
-      mark.appendChild(frag);
-      range.insertNode(mark);
-      el.normalize();
-      try {
+      const bid = el.dataset.blockId;
+      if (!bid) continue;
+      if (el.textContent && el.textContent.trim()) everTextRef.current.add(bid);
+      liveHtmlRef.current.set(bid, el.innerHTML);
+      any = true;
+    }
+    if (!any) return;
+    // Collapse the caret after the last wrapped mark (Word behavior).
+    try {
+      const marks = Array.from(layer.querySelectorAll('mark'));
+      const last = marks[marks.length - 1];
+      if (last) {
         const after = document.createRange();
-        after.setStartAfter(mark);
+        after.setStartAfter(last);
         after.collapse(true);
         sel.removeAllRanges();
         sel.addRange(after);
-      } catch { /* ignore */ }
-    }
-    if (el.textContent && el.textContent.trim()) everTextRef.current.add(id);
-    liveHtmlRef.current.set(id, el.innerHTML);
+      }
+    } catch { /* ignore */ }
     scheduleFlush(60);
   }, [scheduleFlush]);
 
@@ -2085,53 +2414,85 @@ export default function PdfEditClient() {
   // inside the focused block, and to the whole block otherwise. Toggling
   // the same color on already-colored text removes it (Word behavior).
   const applyColorToSelection = useCallback((color: string) => {
-    const id = focusedBlockRef.current;
-    const el = id ? blockElsRef.current.get(id) : null;
-    if (!el || !id) {
-      // No focused paragraph: set the default for new text blocks.
+    const sel = window.getSelection();
+    const layer = blocksLayerRef.current;
+    const range = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
+    // No live selection (or it lives outside the editable layer): set the
+    // default for new text blocks.
+    if (!sel || !layer || !range || sel.isCollapsed) {
       setTextStyle((s) => ({ ...s, color }));
       return;
     }
-    const sel = window.getSelection();
-    const range = sel && sel.rangeCount > 0 ? sel.getRangeAt(0) : null;
-    if (!sel || sel.isCollapsed || !range || !el.contains(range.commonAncestorContainer)) {
-      // Whole-block color (existing block-level behavior).
-      setBlockProps(id, { color });
+    const startBlock = blockElOf(range.startContainer);
+    const endBlock = blockElOf(range.endContainer);
+    if (!startBlock || !endBlock) {
+      setTextStyle((s) => ({ ...s, color }));
       return;
     }
-    const spanOf = (n: Node | null): HTMLElement | null => {
-      const base = n && n.nodeType === Node.TEXT_NODE ? n.parentElement : (n as HTMLElement | null);
-      return base && base !== el ? (base.closest('span') as HTMLElement | null) : null;
-    };
-    const sStart = spanOf(range.startContainer);
-    const sEnd = spanOf(range.endContainer);
-    if (sStart && sStart === sEnd && cssColorToHex(sStart.style.color, '') === color) {
-      // Toggle off: unwrap the existing colored span.
-      const parent = sStart.parentNode;
-      if (parent) {
-        while (sStart.firstChild) parent.insertBefore(sStart.firstChild, sStart);
-        parent.removeChild(sStart);
+    // Fix 3 — the selection may span MULTIPLE paragraphs: the color applies
+    // to every touched block's exact portion (Word behavior).
+    const allBlocks = Array.from(layer.querySelectorAll('[data-notepad-block]')) as HTMLElement[];
+    const si = allBlocks.indexOf(startBlock);
+    const ei = allBlocks.indexOf(endBlock);
+    if (si < 0 || ei < 0) {
+      setTextStyle((s) => ({ ...s, color }));
+      return;
+    }
+    const [lo, hi] = si <= ei ? [si, ei] : [ei, si];
+    let any = false;
+    for (let i = lo; i <= hi; i++) {
+      const el = allBlocks[i];
+      if (!el) continue;
+      // The portion of the selection inside THIS block.
+      const sub = document.createRange();
+      if (el.contains(range.startContainer)) sub.setStart(range.startContainer, range.startOffset);
+      else sub.selectNodeContents(el);
+      if (el.contains(range.endContainer)) sub.setEnd(range.endContainer, range.endOffset);
+      else sub.selectNodeContents(el);
+      if (sub.collapsed) continue;
+      const spanOf = (n: Node | null): HTMLElement | null => {
+        const base = n && n.nodeType === Node.TEXT_NODE ? n.parentElement : (n as HTMLElement | null);
+        return base && base !== el ? (base.closest('span') as HTMLElement | null) : null;
+      };
+      const sStart = spanOf(sub.startContainer);
+      const sEnd = spanOf(sub.endContainer);
+      if (sStart && sStart === sEnd && cssColorToHex(sStart.style.color, '') === color) {
+        // Toggle off: unwrap the existing colored span.
+        const parent = sStart.parentNode;
+        if (parent) {
+          while (sStart.firstChild) parent.insertBefore(sStart.firstChild, sStart);
+          parent.removeChild(sStart);
+          el.normalize();
+        }
+      } else {
+        const frag = sub.extractContents();
+        const span = document.createElement('span');
+        span.style.color = color;
+        span.appendChild(frag);
+        sub.insertNode(span);
         el.normalize();
       }
-    } else {
-      const frag = range.extractContents();
-      const span = document.createElement('span');
-      span.style.color = color;
-      span.appendChild(frag);
-      range.insertNode(span);
-      el.normalize();
-      try {
+      const bid = el.dataset.blockId;
+      if (!bid) continue;
+      if (el.textContent && el.textContent.trim()) everTextRef.current.add(bid);
+      liveHtmlRef.current.set(bid, el.innerHTML);
+      any = true;
+    }
+    if (!any) return;
+    // Collapse the caret after the last colored span (Word behavior).
+    try {
+      const spans = Array.from(layer.querySelectorAll('span'));
+      const last = spans[spans.length - 1];
+      if (last) {
         const after = document.createRange();
-        after.setStartAfter(span);
+        after.setStartAfter(last);
         after.collapse(true);
         sel.removeAllRanges();
         sel.addRange(after);
-      } catch { /* ignore */ }
-    }
-    if (el.textContent && el.textContent.trim()) everTextRef.current.add(id);
-    liveHtmlRef.current.set(id, el.innerHTML);
+      }
+    } catch { /* ignore */ }
     scheduleFlush(60);
-  }, [scheduleFlush, setBlockProps]);
+  }, [scheduleFlush]);
 
   // Fix 7 — apply one of the six bullet/list styles to the focused block's
   // lines (disc / circle / square / check / arrow / numbered), or remove the
@@ -2230,7 +2591,7 @@ export default function PdfEditClient() {
     const id = focusedBlockRef.current;
     const el = id ? blockElsRef.current.get(id) : null;
     if (el && id) {
-      el.focus({ preventScroll: true });
+      blocksLayerRef.current?.focus({ preventScroll: true });
       const sel = window.getSelection();
       if (!sel || sel.rangeCount === 0 || !el.contains(sel.getRangeAt(0).commonAncestorContainer)) {
         placeCaretEnd(el);
@@ -2458,6 +2819,161 @@ export default function PdfEditClient() {
     return () => document.removeEventListener('pointerdown', onDocPointer);
   }, [openMenu]);
 
+  // ─── Fix 3 — single editing host: layer-level editing listeners ───────────
+  // The blocks LAYER is the page's one contenteditable root, so native drag /
+  // Shift+click / double-click selection crosses paragraphs natively (this is
+  // what makes "select the full description" work). All editing events are
+  // handled at the layer (they bubble from the block the user is in).
+  useEffect(() => {
+    const layer = blocksLayerRef.current;
+    if (!layer || !pdfFile) return;
+    const blockOfSelection = (): { el: HTMLDivElement; id: string } | null => {
+      const sel = window.getSelection();
+      const anchor = sel && sel.rangeCount > 0 ? sel.getRangeAt(0).startContainer : null;
+      const el = blockElOf(anchor);
+      const id = el?.dataset.blockId ?? '';
+      return el && id ? { el, id } : null;
+    };
+    const syncAllLive = () => {
+      for (const [id, el] of blockElsRef.current) {
+        if (!el.isConnected) continue;
+        liveHtmlRef.current.set(id, el.innerHTML);
+        if ((el.textContent ?? '').trim()) everTextRef.current.add(id);
+      }
+    };
+    const onInput = () => {
+      // Absorb loose text nodes the browser may drop into the host root when
+      // the caret lands outside every block (arrow-key overflow, edge clicks).
+      for (const node of [...layer.childNodes]) {
+        if (node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim()) {
+          const last = layer.querySelector('[data-notepad-block]:last-of-type') as HTMLElement | null;
+          if (last) last.appendChild(node);
+        }
+      }
+      // Structural merges (Backspace/Delete across paragraphs) fuse block
+      // elements — reconcile records + covers before syncing live HTML.
+      reconcileMergedBlocks();
+      syncAllLive();
+      scheduleFlush(700);
+    };
+    const onPaste = (ev: ClipboardEvent) => {
+      // Word-like: paste is always plain text — foreign markup can never
+      // poison the blocks or the saved PDF.
+      ev.preventDefault();
+      const text = ev.clipboardData?.getData('text/plain') ?? '';
+      if (text) document.execCommand('insertText', false, text);
+      onInput();
+    };
+    const onKeydown = (ev: KeyboardEvent) => {
+      const kev = ev as KeyboardEvent;
+      const hit = blockOfSelection();
+      if (!hit) return;
+      const { el, id } = hit;
+      if (kev.key === 'Escape') { kev.preventDefault(); layer.blur(); return; }
+      // Fix 3 companion — a NON-COLLAPSED selection spanning multiple paragraphs:
+      // remove the selected text and merge the fragments (Word behavior) instead
+      // of letting the native engine consume whole block elements.
+      if ((kev.key === 'Delete' || kev.key === 'Backspace') && !kev.ctrlKey && !kev.metaKey && !kev.altKey && !kev.isComposing) {
+        const selNow = window.getSelection();
+        if (selNow && selNow.rangeCount > 0 && !selNow.isCollapsed) {
+          const r0 = selNow.getRangeAt(0);
+          const sb = blockElOf(r0.startContainer);
+          const eb = blockElOf(r0.endContainer);
+          if (sb && eb && sb !== eb && deleteCrossBlockSelection()) {
+            kev.preventDefault();
+            onInput();
+            return;
+          }
+        }
+      }
+      // Fix 2 — Backspace at offset 0 merges this block into the previous
+      // one (Word behavior): pull the lower lines up cleanly at the merge
+      // junction. Plain Backspace inside text keeps native char deletion.
+      if (kev.key === 'Backspace' && !kev.ctrlKey && !kev.metaKey && !kev.altKey && !kev.isComposing) {
+        if (mergeBlockBackspace(el, id)) {
+          kev.preventDefault();
+          onInput();
+          return;
+        }
+      }
+      // Fix 2 (mirror) — Forward Delete at the block END merges the next
+      // block into this one (the native structural delete can swallow text).
+      if (kev.key === 'Delete' && !kev.ctrlKey && !kev.metaKey && !kev.altKey && !kev.isComposing) {
+        if (mergeNextIntoBlock(el, id)) {
+          kev.preventDefault();
+          onInput();
+          return;
+        }
+      }
+      // Notepad bullet lists: Enter continues the list; Enter on an empty
+      // bullet ends it. Line detection is caret-relative so multi-line
+      // paragraphs (a single div holding \n breaks) behave correctly.
+      if (kev.key === 'Enter' && !kev.shiftKey && !kev.isComposing) {
+        const selNow = window.getSelection();
+        if (!selNow || selNow.rangeCount === 0) return;
+        const rg = selNow.getRangeAt(0);
+        const line = caretLineInfo(el);
+        if (!line) return;
+        let currentLine = '';
+        let hasPrecedingBreak = false;
+        try {
+          const pre = document.createRange();
+          pre.setStart(line.el, 0);
+          pre.setEnd(rg.startContainer, rg.startOffset);
+          const preText = pre.toString();
+          const brAt = preText.lastIndexOf('\n');
+          currentLine = brAt >= 0 ? preText.slice(brAt + 1) : preText;
+          hasPrecedingBreak = brAt >= 0;
+        } catch { currentLine = line.text ?? ''; }
+        const m = /^(\s*)\u2022\s?(.*)$/.exec(currentLine);
+        if (!m) return;
+        kev.preventDefault();
+        if (!m[2].trim()) {
+          // Empty bullet → end the list: erase "\u2022 " and the line break.
+          const backspaceCount = 2 + (hasPrecedingBreak ? 1 : 0);
+          for (let i = 0; i < backspaceCount; i++) document.execCommand('delete');
+        } else {
+          // pre-wrap renders the literal \n as a real line break, and the
+          // segment serializer/export treat \n as a hard break — WYSIWYG.
+          document.execCommand('insertText', false, '\n\u2022 ');
+        }
+        onInput();
+        scheduleFlush(60);
+      }
+    };
+    const onFocusIn = (ev: FocusEvent) => {
+      const el = blockElOf(ev.target as Node);
+      const id = el?.dataset.blockId ?? null;
+      focusedBlockRef.current = id;
+      setFocusedBlockId(id);
+    };
+    const onBlur = () => scheduleFlush(60);
+    // The focused paragraph follows the caret (selection moves without refiring
+    // focusin once the host is focused).
+    const onSelectionChange = () => {
+      const hit = blockOfSelection();
+      const id = hit?.id ?? null;
+      if (id && id !== focusedBlockRef.current) {
+        focusedBlockRef.current = id;
+        setFocusedBlockId(id);
+      }
+    };
+    layer.addEventListener('input', onInput);
+    layer.addEventListener('paste', onPaste);
+    layer.addEventListener('keydown', onKeydown);
+    layer.addEventListener('focusin', onFocusIn);
+    layer.addEventListener('blur', onBlur);
+    document.addEventListener('selectionchange', onSelectionChange);
+    return () => {
+      layer.removeEventListener('input', onInput);
+      layer.removeEventListener('paste', onPaste);
+      layer.removeEventListener('keydown', onKeydown);
+      layer.removeEventListener('focusin', onFocusIn);
+      layer.removeEventListener('blur', onBlur);
+      document.removeEventListener('selectionchange', onSelectionChange);
+    };
+  }, [pdfFile, scheduleFlush, mergeBlockBackspace, mergeNextIntoBlock, deleteCrossBlockSelection, reconcileMergedBlocks]);
+
   // ─── Ribbon menu keyboard shortcuts ───────────────────────────────────────
   // All combos work INSIDE contenteditable blocks (this listener intentionally
   // does not bail on text targets) and never touch plain typing keys.
@@ -2506,8 +3022,33 @@ export default function PdfEditClient() {
       }));
     }
     // A focused notepad block wins (Word behavior: the paragraph being edited
-    // is restyled instantly).
+    // is restyled instantly). Fix 3 — when the live selection spans MULTIPLE
+    // paragraphs (cross-block drag / Shift+click), the change applies to every
+    // touched paragraph, so a full description can be restyled in one click.
+    const touchedIds = selectionBlockIds(window.getSelection(), blocksLayerRef.current);
     const bid = focusedBlockRef.current;
+    if (touchedIds.length > 1) {
+      const bp: Partial<NotepadBlock> = {};
+      if (color != null) bp.color = color;
+      if (fontId != null) bp.fontId = fontId;
+      if (size != null) bp.fontSize = size;
+      if (bold != null) bp.bold = bold;
+      if (italic != null) bp.italic = italic;
+      if (underline != null) bp.underline = underline;
+      if (align != null) bp.align = align;
+      const next: Record<number, NotepadBlock[]> = {};
+      let changed = false;
+      for (const [k, arr] of Object.entries(blocksRef.current)) {
+        next[Number(k)] = arr.map((b) => (touchedIds.includes(b.id) ? { ...b, ...bp } : b));
+        if (arr.some((b) => touchedIds.includes(b.id))) changed = true;
+      }
+      if (changed) {
+        blocksRef.current = next;
+        setBlocksByPage({ ...blocksRef.current });
+        pushHistory();
+      }
+      return;
+    }
     if (bid) {
       const b = findBlockById(bid);
       if (b) {
@@ -3422,6 +3963,12 @@ export default function PdfEditClient() {
         .notepad-block sub { vertical-align: sub; font-size: 0.75em; }
         .notepad-block sup { vertical-align: super; font-size: 0.75em; }
         .notepad-block::selection { background: rgba(37, 99, 235, 0.22); }
+        /* Single editing host (Fix 3): the layer itself is the contenteditable
+           root; blocks inherit editability. Clicks outside blocks fall through
+           to the overlay (marquee / new text block) via pointer-events none on
+           the host; the block elements re-enable hit-testing. */
+        .notepad-host { pointer-events: none; outline: none; }
+        .notepad-host .notepad-block { pointer-events: auto; }
         .pdf-obj-svg { pointer-events: none; }
       `}</style>
       <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -3592,11 +4139,25 @@ export default function PdfEditClient() {
                                 aria-pressed={activeTool === t.id}
                                 title={t.hint}
                                 aria-label={`${t.label} tool — ${t.hint}`}
-                                className={ribbonBtn(activeTool === t.id)}
+                                className={ribbonBtn(activeTool === t.id) + ' gap-1.5 px-2'}
                               >
                                 <t.icon className="h-4 w-4" />
+                                <span className="hidden md:inline text-xs font-bold whitespace-nowrap">{t.label}</span>
                               </button>
                             ))}
+                            {/* Image upload, one click: the OS file picker / mobile
+                                gallery opens IMMEDIATELY and the picture lands on
+                                the page — labeled so it is easy to find. */}
+                            <button
+                              type="button"
+                              onClick={() => insertImageOneClick()}
+                              title="Add image — opens the file picker immediately; the picture lands on the page, then drag or resize it"
+                              aria-label="Add image"
+                              className={ribbonBtn(false) + ' gap-1.5 px-2.5 border-primary/50 text-primary'}
+                            >
+                              <ImageIcon className="h-4 w-4" />
+                              <span className="hidden md:inline text-xs font-bold whitespace-nowrap">Image</span>
+                            </button>
                           </div>
                           <span className="mx-1 h-6 w-px bg-border shrink-0" aria-hidden="true" />
                           {/* Text formatting cluster (always visible — applies to the
@@ -4033,8 +4594,19 @@ export default function PdfEditClient() {
                                 onPointerUp={onOverlayPointerUp}
                                 onPointerCancel={onOverlayPointerUp}
                               >
-                                {/* Notepad blocks — imperative DOM (never React children) */}
-                                <div ref={blocksLayerRef} className="absolute inset-0" aria-label="Editable text layer" />
+                                {/* Notepad blocks — imperative DOM (never React children).
+                                    ONE contenteditable host for the whole page: native
+                                    selection can then cross paragraphs (Word behavior). */}
+                                <div
+                                  ref={blocksLayerRef}
+                                  className="absolute inset-0 notepad-host"
+                                  contentEditable={activeTool === 'select' || activeTool === 'text'}
+                                  suppressContentEditableWarning
+                                  spellCheck={false}
+                                  aria-label="Editable text layer"
+                                  role="textbox"
+                                  aria-multiline="true"
+                                />
                                 <svg
                                   className="absolute inset-0 w-full h-full pdf-obj-svg"
                                   viewBox={`0 0 ${BASE_W} ${BASE_H}`}
