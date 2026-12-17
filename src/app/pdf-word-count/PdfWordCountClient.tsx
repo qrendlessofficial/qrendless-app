@@ -37,6 +37,7 @@ import {
   Loader2,
   ChevronDown,
   ChevronRight,
+  ChevronLeft,
 } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -509,6 +510,21 @@ export default function PdfWordCountClient() {
                       .pdf-drawer-backdrop { animation: pdfWcBackdropIn 0.15s ease both; will-change: opacity; }
                     }
                     @keyframes pdfWcBackdropIn { from { opacity: 0; } to { opacity: 1; } }
+                    /* ── Scroll fix: pin the workspace to the viewport so BOTH
+                       panes scroll internally instead of getting clipped.
+                       Scoped to .pdfwc-ws only — every other tool untouched. ── */
+                    .pdfwc-ws > .grid { height: calc(100dvh - 57px); grid-template-rows: minmax(0, 1fr); }
+                    .pdfwc-ws aside > div:first-child { min-height: 0; }
+                    @media (min-width: 1024px) {
+                      /* Desktop: keep the preview nav bar + file card visible;
+                         the rendered page canvas scrolls inside the preview box. */
+                      .pdfwc-ws > .grid > div:first-child > div:first-child { min-height: 0; }
+                    }
+                    @media (max-width: 1023px) {
+                      /* Stacked layout: the whole left pane scrolls as one unit. */
+                      .pdfwc-ws > .grid > div:first-child { min-height: 0 !important; overflow-y: auto; }
+                      .pdf-mobile-drawer aside { overflow: hidden; }
+                    }
                   `}</style>
                   <PdfToolWorkspace
                     title="Count Words in PDF"
@@ -579,7 +595,50 @@ export default function PdfWordCountClient() {
                       )
                     }
                     rightPane={
-                      <div className="flex flex-col h-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-4">
+                      <div className="flex flex-col p-3 sm:p-4 gap-4">
+                        {/* PAGE NAVIGATION — the same Prev / Page x of N / Next
+                            bar the preview shows, mirrored here so the page can
+                            be changed from the settings side too. Drives the
+                            exact same previewPage state as the preview bar. */}
+                        {pageCount > 1 && (
+                          <div>
+                            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Page navigation</div>
+                            <div className="flex items-center justify-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setPreviewPage((p) => Math.max(1, p - 1))}
+                                disabled={previewPage <= 1}
+                                className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:border-primary/50 disabled:opacity-40 disabled:pointer-events-none"
+                                aria-label="Previous page"
+                              >
+                                <ChevronLeft className="h-3.5 w-3.5" /> Prev
+                              </button>
+                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-foreground tabular-nums">
+                                Page
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={pageCount || 1}
+                                  value={previewPage}
+                                  onChange={(e) => setPreviewPage(Math.max(1, Math.min(pageCount || 1, parseInt(e.target.value, 10) || 1)))}
+                                  className="w-14 h-9 rounded-md border border-border bg-background px-1.5 text-center text-xs tabular-nums focus:outline-none focus:ring-1 focus:ring-primary/40"
+                                  aria-label="Go to page number"
+                                />
+                                of {pageCount || '—'}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setPreviewPage((p) => Math.min(pageCount, p + 1))}
+                                disabled={previewPage >= pageCount}
+                                className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:border-primary/50 disabled:opacity-40 disabled:pointer-events-none"
+                                aria-label="Next page"
+                              >
+                                Next <ChevronRight className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
                         {/* PAGES TO COUNT */}
                         <div>
                           <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Pages to count</div>

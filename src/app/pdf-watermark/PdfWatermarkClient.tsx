@@ -384,6 +384,11 @@ export default function PdfWatermarkClient() {
   // instead of a zone. Picking a grid zone (or Reset) clears it.
   const [customPos, setCustomPos] = useState<{ x: number; y: number } | null>(null);
   const [isDraggingStamp, setIsDraggingStamp] = useState<boolean>(false);
+  // Auto-hide selection frame — the dashed frame stays visible while the user
+  // hovers, clicks or drags the watermark, and hides the moment they click
+  // the empty page or stage, so the preview can be inspected clean. Hovering
+  // the stamp frame brings it straight back (the frame keeps hit-testing).
+  const [stampFrameActive, setStampFrameActive] = useState<boolean>(true);
   // True once a drag actually moved — lets the click-to-jump handler ignore
   // the click event that fires right after a drag ends.
   const stampDragMovedRef = useRef<boolean>(false);
@@ -1069,6 +1074,9 @@ export default function PdfWatermarkClient() {
   // end a drag.
   const handlePreviewClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (mosaic || isDraggingStamp || stampDragMovedRef.current) return;
+    // Click outside the watermark (on the page) → hide the dashed frame for a
+    // clean print-preview look; hovering or dragging the stamp shows it again.
+    setStampFrameActive(false);
     const pt = previewBoxToView(e.clientX, e.clientY);
     if (!pt) return;
     setCustomPos({ x: Math.round(pt.x), y: Math.round(pt.y) });
@@ -1084,6 +1092,8 @@ export default function PdfWatermarkClient() {
     if (mosaic || (wmMode === 'text' ? !wmText.trim() : !logo)) return;
     e.preventDefault();
     e.stopPropagation();
+    // Clicking or grabbing the watermark always (re)shows the selection frame.
+    setStampFrameActive(true);
     stampDragMovedRef.current = false;
     setIsDraggingStamp(true);
     const startTouches = 'touches' in e ? Array.from(e.touches) : null;
@@ -2018,6 +2028,11 @@ export default function PdfWatermarkClient() {
                     .compressor-workspace { overflow: hidden !important; }
                     .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
                     .compressor-workspace aside { overflow-y: auto !important; }
+                    /* Pin the sidebar action button: the scroll area above it
+                       gets a definite height, so the sticky Add Watermark
+                       button stays clickable at the bottom of the sidebar on
+                       every screen size (desktop inline + mobile drawer). */
+                    .compressor-workspace aside > div:first-child { min-height: 0 !important; }
                     html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
                     .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
                     .compressor-workspace > div > div:first-child,
@@ -2082,7 +2097,10 @@ export default function PdfWatermarkClient() {
                     }
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     leftPane={
-                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
+                      <div
+                        className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4"
+                        onClick={() => setStampFrameActive(false)}
+                      >
                         {/* Live watermark preview — real PDF first page + watermark overlay */}
                         <div className="flex flex-col items-center justify-center flex-1 py-4">
                           <div
@@ -2169,6 +2187,7 @@ export default function PdfWatermarkClient() {
                                         data-stamp-frame
                                         onMouseDown={handleStampDragStart}
                                         onTouchStart={handleStampDragStart}
+                                        onMouseEnter={() => setStampFrameActive(true)}
                                         onClick={(e) => e.stopPropagation()}
                                         role="slider"
                                         aria-label="Drag to move the watermark on the page — scroll or pinch to resize"
@@ -2181,8 +2200,10 @@ export default function PdfWatermarkClient() {
                                           top: `${f.top}px`,
                                           width: `${f.width}px`,
                                           height: `${f.height}px`,
-                                          border: isDraggingStamp ? '1.5px solid rgba(220,38,38,0.85)' : '1px dashed rgba(220,38,38,0.55)',
-                                          boxShadow: isDraggingStamp ? '0 0 0 3px rgba(220,38,38,0.18)' : 'none',
+                                          border: stampFrameActive || isDraggingStamp
+                                            ? (isDraggingStamp ? '1.5px solid rgba(220,38,38,0.85)' : '1px dashed rgba(220,38,38,0.55)')
+                                            : '1px dashed transparent',
+                                          boxShadow: stampFrameActive && isDraggingStamp ? '0 0 0 3px rgba(220,38,38,0.18)' : 'none',
                                           borderRadius: '2px',
                                           cursor: isDraggingStamp ? 'grabbing' : 'grab',
                                           pointerEvents: 'auto',
@@ -2232,6 +2253,7 @@ export default function PdfWatermarkClient() {
                                         data-stamp-frame
                                         onMouseDown={handleStampDragStart}
                                         onTouchStart={handleStampDragStart}
+                                        onMouseEnter={() => setStampFrameActive(true)}
                                         onClick={(e) => e.stopPropagation()}
                                         role="slider"
                                         aria-label="Drag to move the watermark on the page — scroll or pinch to resize"
@@ -2244,8 +2266,10 @@ export default function PdfWatermarkClient() {
                                           top: `${f.top}px`,
                                           width: `${f.width}px`,
                                           height: `${f.height}px`,
-                                          border: isDraggingStamp ? '1.5px solid rgba(220,38,38,0.85)' : '1px dashed rgba(220,38,38,0.55)',
-                                          boxShadow: isDraggingStamp ? '0 0 0 3px rgba(220,38,38,0.18)' : 'none',
+                                          border: stampFrameActive || isDraggingStamp
+                                            ? (isDraggingStamp ? '1.5px solid rgba(220,38,38,0.85)' : '1px dashed rgba(220,38,38,0.55)')
+                                            : '1px dashed transparent',
+                                          boxShadow: stampFrameActive && isDraggingStamp ? '0 0 0 3px rgba(220,38,38,0.18)' : 'none',
                                           borderRadius: '2px',
                                           cursor: isDraggingStamp ? 'grabbing' : 'grab',
                                           pointerEvents: 'auto',
