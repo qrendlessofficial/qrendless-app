@@ -15,7 +15,8 @@ import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import { Stamp, Download, Settings2, Zap, Shield, ArrowRight, MousePointerClick, FileDown, FileText, Smartphone, Boxes, FileType, RotateCw, CheckCircle2, ArrowLeft, Sparkles, Bold, Italic, Underline, Square, Type, Image as ImageIcon, ImagePlus, X, Loader2 } from '@/components/shared/sprite-icons';
-import { PdfSettingsPageNav } from '@/components/shared/pdf-settings-controls';
+import { PdfSettingsPageNav, PdfSettingsZoom, PdfSettingsUndoRedo } from '@/components/shared/pdf-settings-controls';
+import PdfPageThumbRail from '@/components/shared/PdfPageThumbRail';
 
 import {
   getFontsByCategory,
@@ -88,6 +89,42 @@ const FAQ_ITEMS = [
 // impossible; the only invalid state is "custom mode with zero chips", which
 // keeps the action button disabled and shows a hint.
 interface WmRange { from: number; to: number; }
+
+/* One undo/redo snapshot of every watermark setting (same-to-same with the
+   Sign PDF history). The logo image rides along BY REFERENCE — never
+   JSON-stringified (its data URL can be megabytes); its identity is
+   fingerprinted inside the change key so upload/remove still creates an
+   undo step. previewPage / transient UI flags (dragging, busy, drawer)
+   are intentionally NOT snapshotted. */
+type WmSnapshot = {
+  wmText: string;
+  fontSize: number;
+  color: string;
+  opacity: number;
+  position: WmPosition;
+  customPos: { x: number; y: number } | null;
+  rotation: number;
+  mosaic: boolean;
+  fontId: string;
+  bold: boolean;
+  italic: boolean;
+  underline: boolean;
+  bgEnabled: boolean;
+  bgColor: string;
+  bgPadding: number;
+  borderEnabled: boolean;
+  borderColor: string;
+  borderWidth: number;
+  letterSpacing: number;
+  wmMode: 'text' | 'image';
+  logo: LogoData | null;
+  logoWidth: number;
+  behindPage: boolean;
+  fitToPage: boolean;
+  symbolsStripped: boolean;
+  pageScope: 'all' | 'custom';
+  wmRanges: WmRange[];
+};
 
 function clampWmRange(from: number, to: number, total: number): WmRange {
   const totalSafe = Math.max(1, total || 1);
@@ -460,6 +497,15 @@ export default function PdfWatermarkClient() {
   // 1-based page number the live preview renders. Prev/Next controls under the
   // preview box change it; a new file (or Start over) resets it to 1.
   const [previewPage, setPreviewPage] = useState<number>(1);
+  // ─── Preview zoom — the same big/small bar the other PDF tools have ───
+  // 1 = fit. Scales the whole preview box (canvas + overlay scale together;
+  // the ratio-based placement math is zoom-safe). View-only — never affects
+  // the exported PDF.
+  const [previewZoom, setPreviewZoom] = useState<number>(1);
+  // Resolved pdf.js document for the shared page-thumb rail. Reuses the
+  // already-open document (zero extra memory, same-to-same with
+  // PdfPagePreview); null clears the rail.
+  const [railDoc, setRailDoc] = useState<PDFDocumentProxy | null>(null);
   // ─── Page targeting: stamp ALL pages (default) or only custom ranges ────
   // Default 'all' stamps every page (previous behavior, zero change).
   // 'custom' stamps the union of the added range chips (From–To + Apply,
@@ -608,6 +654,7 @@ export default function PdfWatermarkClient() {
     async function renderPreview() {
       if (!pdfFile) {
         setPreviewDims(null);
+        setRailDoc(null);
         return;
       }
       const canvas = previewCanvasRef.current;
@@ -615,6 +662,9 @@ export default function PdfWatermarkClient() {
       try {
         const doc = await getPdfjsDoc(pdfFile);
         if (cancelled) return;
+        // Hand the open document to the shared thumb rail (multi-page docs
+        // only render it) — same-to-same with PdfPagePreview.
+        setRailDoc(doc);
         const pageNo = Math.max(1, Math.min(previewPage, doc.numPages));
         const page = await doc.getPage(pageNo);
         if (cancelled) return;
@@ -628,7 +678,11 @@ export default function PdfWatermarkClient() {
         // aspect and the overlay scales pt→px with the same ratio the
         // engine uses.
         setPreviewDims({ w: viewportBase.width, h: viewportBase.height });
-        const scale = Math.min(2.5, 1600 / Math.max(viewportBase.width, viewportBase.height));
+        // View-only zoom: re-render sharper as the user zooms in (same
+        // approach as Add Image) — base fit scale times zoom, capped for
+        // memory safety on very large pages.
+        const baseScale = Math.min(2.5, 1600 / Math.max(viewportBase.width, viewportBase.height));
+        const scale = Math.min(baseScale * previewZoom, 5);
         const viewport = page.getViewport({ scale });
         canvas.width = viewport.width;
         canvas.height = viewport.height;
@@ -649,7 +703,7 @@ export default function PdfWatermarkClient() {
       cancelled = true;
       try { task?.cancel(); } catch { /* already done */ }
     };
-  }, [pdfFile, previewPage, getPdfjsDoc]);
+  }, [pdfFile, previewPage, previewZoom, getPdfjsDoc]);
 
   // ─── Preview font + scale (computed once per render, shared by the
   // measurer span, the overlay stamps, and the anchor math below) ───
@@ -920,6 +974,121 @@ export default function PdfWatermarkClient() {
     setResultSize(0);
     setError(null);
   }, []);
+
+  // ─── Undo / redo history (same-to-same with the Sign PDF tool) ───
+  // Every committed setting change pushes the PREVIOUS snapshot; rapid
+  // bursts (slider drags, typing) coalesce into ONE undo step after 350ms
+  // of stillness. Undo/redo swap snapshots through the regular setters so
+  // every derived effect (preset divergence, overlay anchoring, file-name
+  // suggestion) reacts exactly as if the user had typed it by hand.
+  const wmPastRef = useRef<WmSnapshot[]>([]);
+  const wmFutureRef = useRef<WmSnapshot[]>([]);
+  const [wmHistLen, setWmHistLen] = useState<{ past: number; future: number }>({ past: 0, future: 0 });
+  const wmUndoRestoringRef = useRef(false);
+  const wmLastKeyRef = useRef<string | null>(null);
+  const wmLastSnapRef = useRef<WmSnapshot | null>(null);
+  const wmCurrentSnapRef = useRef<WmSnapshot | null>(null);
+
+  // Fingerprint for the logo (identity WITHOUT stringifying megabyte data
+  // URLs) — name + dimensions + payload length catches upload/remove/replace.
+  const wmLogoId = logo ? `${logo.name}|${logo.w}|${logo.h}|${logo.dataUrl.length}|${logo.type}` : null;
+
+  // Change key — covers every snapshotted field (logo via fingerprint).
+  const wmSnapKey = JSON.stringify({
+    wmText, fontSize, color, opacity, position, customPos, rotation, mosaic,
+    fontId, bold, italic, underline, bgEnabled, bgColor, bgPadding,
+    borderEnabled, borderColor, borderWidth, letterSpacing, wmMode,
+    logoId: wmLogoId, logoWidth, behindPage, fitToPage, symbolsStripped,
+    pageScope, wmRanges,
+  });
+
+  const buildWmSnapshot = (): WmSnapshot => ({
+    wmText, fontSize, color, opacity, position, customPos, rotation, mosaic,
+    fontId, bold, italic, underline, bgEnabled, bgColor, bgPadding,
+    borderEnabled, borderColor, borderWidth, letterSpacing, wmMode, logo,
+    logoWidth, behindPage, fitToPage, symbolsStripped, pageScope, wmRanges,
+  });
+  wmCurrentSnapRef.current = buildWmSnapshot();
+
+  // Commit bursts of changes into the undo stack (coalesced).
+  useEffect(() => {
+    if (wmUndoRestoringRef.current) {
+      // A snapshot is being applied through the setters — adopt it as the
+      // new baseline without recording another history step.
+      wmLastKeyRef.current = wmSnapKey;
+      wmLastSnapRef.current = wmCurrentSnapRef.current;
+      wmUndoRestoringRef.current = false;
+      return;
+    }
+    if (wmLastKeyRef.current === null) {
+      wmLastKeyRef.current = wmSnapKey;
+      wmLastSnapRef.current = wmCurrentSnapRef.current;
+      return;
+    }
+    if (wmSnapKey === wmLastKeyRef.current) return;
+    const prevSnap = wmLastSnapRef.current;
+    const t = setTimeout(() => {
+      if (prevSnap) {
+        wmPastRef.current.push(prevSnap);
+        if (wmPastRef.current.length > 100) wmPastRef.current.shift();
+        wmFutureRef.current = [];
+        setWmHistLen({ past: wmPastRef.current.length, future: 0 });
+      }
+      wmLastKeyRef.current = wmSnapKey;
+      wmLastSnapRef.current = wmCurrentSnapRef.current;
+    }, 350);
+    return () => clearTimeout(t);
+  }, [wmSnapKey]);
+
+  // Apply a snapshot through the regular setters (never the wrapper
+  // handlers — those push their own clearResult + preset divergence logic).
+  const applyWmSnapshot = useCallback((s: WmSnapshot) => {
+    wmUndoRestoringRef.current = true;
+    setWmText(s.wmText);
+    setFontSize(s.fontSize);
+    setColor(s.color);
+    setOpacity(s.opacity);
+    setPosition(s.position);
+    setCustomPos(s.customPos);
+    setRotation(s.rotation);
+    setMosaic(s.mosaic);
+    setFontId(s.fontId);
+    setBold(s.bold);
+    setItalic(s.italic);
+    setUnderline(s.underline);
+    setBgEnabled(s.bgEnabled);
+    setBgColor(s.bgColor);
+    setBgPadding(s.bgPadding);
+    setBorderEnabled(s.borderEnabled);
+    setBorderColor(s.borderColor);
+    setBorderWidth(s.borderWidth);
+    setLetterSpacing(s.letterSpacing);
+    setWmMode(s.wmMode);
+    setLogo(s.logo);
+    setLogoWidth(s.logoWidth);
+    setBehindPage(s.behindPage);
+    setFitToPage(s.fitToPage);
+    setSymbolsStripped(s.symbolsStripped);
+    setPageScope(s.pageScope);
+    setWmRanges(s.wmRanges);
+    clearResult();
+  }, [clearResult]);
+
+  const undoWm = useCallback(() => {
+    const prev = wmPastRef.current.pop();
+    if (!prev) return;
+    if (wmCurrentSnapRef.current) wmFutureRef.current.push(wmCurrentSnapRef.current);
+    applyWmSnapshot(prev);
+    setWmHistLen({ past: wmPastRef.current.length, future: wmFutureRef.current.length });
+  }, [applyWmSnapshot]);
+
+  const redoWm = useCallback(() => {
+    const nxt = wmFutureRef.current.pop();
+    if (!nxt) return;
+    if (wmCurrentSnapRef.current) wmPastRef.current.push(wmCurrentSnapRef.current);
+    applyWmSnapshot(nxt);
+    setWmHistLen({ past: wmPastRef.current.length, future: wmFutureRef.current.length });
+  }, [applyWmSnapshot]);
 
   // ─── Custom-range chip actions (declared here because they clear the
   // stale result). Add the From–To inputs as a range chip (clamped +
@@ -2101,8 +2270,10 @@ export default function PdfWatermarkClient() {
                         className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4"
                         onClick={() => setStampFrameActive(false)}
                       >
-                        {/* Live watermark preview — real PDF first page + watermark overlay */}
-                        <div className="flex flex-col items-center justify-center flex-1 py-4">
+                        {/* Live watermark preview row — preview stage + the
+                            shared page-thumb rail (multi-page docs, sm+). */}
+                        <div className="flex items-stretch min-h-0 flex-1">
+                        <div className={'flex flex-col flex-1 min-w-0 py-4 ' + (previewZoom > 1 ? 'items-start justify-start overflow-x-auto' : 'items-center justify-center')}>
                           <div
                             ref={attachPreviewBox}
                             onClick={handlePreviewClick}
@@ -2111,6 +2282,12 @@ export default function PdfWatermarkClient() {
                               {
                                 aspectRatio: previewDims ? `${previewDims.w} / ${previewDims.h}` : '3 / 4',
                                 '--wm-ar': previewDims ? (previewDims.w / previewDims.h).toFixed(6) : '0.75',
+                                // View-only zoom (the sidebar Zoom bar): CSS
+                                // zoom scales the box, canvas and overlay
+                                // together — the ratio-based placement math
+                                // (getBoundingClientRect) is zoom-safe. Never
+                                // affects the exported PDF.
+                                zoom: previewZoom !== 1 ? previewZoom : undefined,
                               } as React.CSSProperties
                             }
                           >
@@ -2293,6 +2470,20 @@ export default function PdfWatermarkClient() {
                             1 point = 1/72 inch
                           </p>
                         </div>
+                        {/* ─── Page thumbnails — the shared scrollable rail
+                            (same-to-same with PdfPagePreview): multi-page
+                            documents get a lazy-loaded thumb strip beside the
+                            live preview; single-page docs and phones show
+                            nothing extra. ─── */}
+                        {railDoc && numPages && numPages > 1 ? (
+                          <PdfPageThumbRail
+                            pdfDoc={railDoc}
+                            numPages={numPages}
+                            pageNum={previewPage}
+                            onSelect={(n) => setPreviewPage(Math.max(1, Math.min(numPages, n)))}
+                          />
+                        ) : null}
+                        </div>
                       </div>
                     }
                     rightPane={
@@ -2317,6 +2508,33 @@ export default function PdfWatermarkClient() {
                               {previewPageStamped ? 'This page is stamped.' : 'This page is clean — outside your chosen ranges.'}
                             </p>
                           )}
+                        </div>
+
+                        {/* ─── ZOOM — standard section, same position in every PDF tool.
+                            Scales the live preview big/small (canvas + watermark overlay
+                            scale together). View-only: the exported PDF is unaffected. ─── */}
+                        <div className="py-4 border-b border-border/70">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Zoom</div>
+                          <PdfSettingsZoom
+                            zoom={previewZoom}
+                            onZoomChange={(z) => setPreviewZoom(z)}
+                            min={0.5}
+                            max={4}
+                            onFit={() => setPreviewZoom(1)}
+                          />
+                        </div>
+
+                        {/* ─── UNDO / REDO — standard section (same-to-same with Sign PDF).
+                            Steps through committed watermark-setting changes; rapid
+                            slider/typing bursts coalesce into a single step. ─── */}
+                        <div className="py-4 border-b border-border/70">
+                          <PdfSettingsUndoRedo
+                            canUndo={wmHistLen.past > 0}
+                            canRedo={wmHistLen.future > 0}
+                            onUndo={undoWm}
+                            onRedo={redoWm}
+                            disabled={isProcessing}
+                          />
                         </div>
 
                         {/* ─── WATERMARK TYPE: Text or Logo image ───

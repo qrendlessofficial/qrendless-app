@@ -73,6 +73,13 @@ export type PdfPageThumbRailProps = {
   /** Accessible label for the rail. */
   ariaLabel?: string;
   className?: string;
+  /**
+   * Optional per-page badge count (e.g. how many links sit on that page).
+   * Returns a small number rendered as a tiny badge on the thumbnail;
+   * 0 / undefined return = NO badge. Purely additive: leaving it undefined
+   * renders exactly what the rail rendered before this prop existed.
+   */
+  badgeFor?: (pageNum: number) => number;
 };
 
 const THUMB_TARGET_PX = 128; // encode width (crisp at rail sizes, small payload)
@@ -87,6 +94,7 @@ export default function PdfPageThumbRail({
   onSelect,
   ariaLabel = 'Page thumbnails',
   className,
+  badgeFor,
 }: PdfPageThumbRailProps) {
   // ─── Resolved document (external proxy wins over self-loaded) ───────────────
   const [ownDoc, setOwnDoc] = useState<OwnDoc | null>(null);
@@ -297,6 +305,9 @@ export default function PdfPageThumbRail({
       {pages.map((n) => {
         const active = n === pageNum;
         const url = thumbs[n];
+        // ADDITIVE badge: only rendered when a badgeFor callback is provided
+        // AND it returns a positive count for this page.
+        const badgeCount = badgeFor ? badgeFor(n) : 0;
         return (
           <button
             key={n}
@@ -329,6 +340,14 @@ export default function PdfPageThumbRail({
             <span className="absolute top-1 left-1 rounded bg-black/60 px-1 py-px text-[9px] font-bold text-white tabular-nums leading-none">
               {n}
             </span>
+            {badgeCount > 0 ? (
+              <span
+                className="absolute top-1 right-1 rounded-full bg-primary px-1.5 py-px text-[9px] font-bold leading-none text-primary-foreground"
+                aria-hidden="true"
+              >
+                {badgeCount > 99 ? '99+' : badgeCount}
+              </span>
+            ) : null}
           </button>
         );
       })}

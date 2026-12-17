@@ -1073,7 +1073,13 @@ function imageToDataUrl(img: unknown): { url: string; w: number; h: number } | n
     return null;
   }
   try {
-    return { url: canvas.toDataURL('image/jpeg', 0.85), w, h };
+    const url = canvas.toDataURL('image/jpeg', 0.85);
+    // Detach the backing store right away — scanned PDFs call this once per
+    // embedded image, so big files would otherwise stack large canvases
+    // between GC cycles on memory-constrained mobile devices.
+    canvas.width = 0;
+    canvas.height = 0;
+    return { url, w, h };
   } catch {
     return null;
   }

@@ -82,8 +82,11 @@ const THEME_META: { id: ReadingTheme; label: string; swatch: string; desc: strin
 // reading theme (transition: background-color 200ms ease) so dark and warm
 // themes have zero eye strain and no harsh blue glare. Page tinting itself
 // still comes from the canvas filter for warm/sepia/mint.
+// Light = the SAME rendered colour the other PDF tools' preview stage uses
+// (bg-muted/20 stage composited over the bg-muted/30 workspace ≈ 44% muted),
+// expressed as a color-mix so it also adapts to dark site mode like they do.
 const THEME_SURFACE: Record<ReadingTheme, string> = {
-  light: '#e5e7eb',
+  light: 'color-mix(in oklab, var(--muted) 44%, transparent)',
   warm: '#ede6d6',
   sepia: '#e8dec8',
   mint: '#dcebe2',

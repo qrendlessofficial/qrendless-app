@@ -16,7 +16,7 @@ import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import { PdfSettingsPageNav, PdfSettingsZoom, PdfSettingsUndoRedo } from '@/components/shared/pdf-settings-controls';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
-import { PenTool, Calendar, Check, X, Loader2, Trash2, Upload, Image as ImageIcon, Type, Shield, MousePointerClick, Settings2, FileDown, FileText, Globe, CheckCircle2, Download, RotateCw, ArrowLeft, ArrowRight, Sparkles, Square, Bold, Italic, Underline, LucideIcon } from '@/components/shared/sprite-icons';
+import { PenTool, Calendar, Check, X, Loader2, Trash2, Upload, Image as ImageIcon, Type, Shield, MousePointerClick, Settings2, FileDown, FileText, Globe, CheckCircle2, Download, RotateCw, ArrowLeft, ArrowRight, Sparkles, Square, Bold, Italic, Underline, Copy, Layers, ChevronDown, LucideIcon } from '@/components/shared/sprite-icons';
 import {
   getFontsByCategory,
   getFontById,
@@ -111,6 +111,33 @@ interface SigImage {
 
 const MAX_ITEMS = 200;
 const CHECK_SIZE = 26;
+
+// ─── Selection handle session (upgrade) ──────────────────────────────────
+// Grabbing a corner resize handle or the rotation knob starts a pointer
+// session described by this union; the overlay pointer handlers drive it.
+type HandleSession =
+  | { type: 'resize'; itemId: number; kind: SignItem['kind']; anchor: Pt; startDist: number; size0: number }
+  | { type: 'rotate'; itemId: number; kind: SignItem['kind']; cx: number; cy: number; a0: number; rot0: number };
+
+// Single-dimension size of an item — the value every resize path scales.
+function itemSizeValue(it: SignItem): number {
+  if (it.kind === 'image' || it.kind === 'initials-image') return it.wPt;
+  if (it.kind === 'check' || it.kind === 'cross') return it.s;
+  return it.size;
+}
+
+// Per-kind clamps for the corner resize handle (mirrors resizeItemTo).
+function clampSizeForKind(kind: SignItem['kind'], value: number): number {
+  if (kind === 'image' || kind === 'initials-image') return Math.round(clampv(value, 30, 400));
+  if (kind === 'check' || kind === 'cross') return Math.round(clampv(value, 12, 96));
+  return Math.round(clampv(value, 8, 144));
+}
+
+// Grab radius for selection handles: ~12 CSS px expressed in PDF points.
+function handleGrabRadiusPt(S: number): number {
+  const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+  return (12 * dpr) / Math.max(0.1, S);
+}
 
 const PLACE_META: { value: PlaceKind; label: string; icon: LucideIcon }[] = [
   { value: 'signature', label: 'Signature', icon: PenTool },
@@ -537,6 +564,15 @@ export default function PdfSignClient() {
   const dragPinchRef = useRef<{ d0: number; s0: number } | null>(null);
   const activePointersRef = useRef<Map<number, Pt>>(new Map());
   const sessionItemsRef = useRef<SignItem[] | null>(null);
+
+  // ─── Selection model (upgrade): the selected item shows corner resize
+  // handles, a rotation knob and a floating quick-action pill; Delete/
+  // Backspace removes it. Cleared on page change, item removal, and undo.
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const selectedIdRef = useRef<number | null>(null);
+  const [selPill, setSelPill] = useState<{ left: number; top: number } | null>(null);
+  const handleSessionRef = useRef<HandleSession | null>(null);
+  useEffect(() => { selectedIdRef.current = selectedId; }, [selectedId]);
 
   const drawerWsRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1097,7 +1133,48 @@ export default function PdfSignClient() {
         }
       }
     }
-  }, [items, pageNum, getImage, signatureDetailLines]);
+
+    // ─── Selection UI (upgrade): dashed border, corner resize handles and a
+    // rotation knob around the selected item — drawn in device px like the
+    // items above, using the shared hit-box geometry. ───
+    const selItem = selectedId !== null ? items.find((it) => it.id === selectedId && it.page === pageNum) : null;
+    if (selItem) {
+      const box = itemHitBoxRef.current(selItem, S);
+      if (box) {
+        const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+        const hsSz = Math.max(6, 9 * dpr);
+        const knobR = Math.max(4, 5.5 * dpr);
+        ctx.save();
+        ctx.strokeStyle = '#2563EB';
+        ctx.lineWidth = Math.max(1, 1.5 * dpr);
+        ctx.setLineDash([5 * dpr, 4 * dpr]);
+        ctx.strokeRect(box.x0 * S, (pH - box.y1) * S, (box.x1 - box.x0) * S, (box.y1 - box.y0) * S);
+        ctx.setLineDash([]);
+        const stemX = ((box.x0 + box.x1) / 2) * S;
+        const topY = (pH - box.y1) * S;
+        ctx.beginPath();
+        ctx.moveTo(stemX, topY);
+        ctx.lineTo(stemX, topY - 22 * dpr);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(stemX, topY - 22 * dpr, knobR, 0, Math.PI * 2);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.stroke();
+        const selCorners: Array<[number, number]> = [
+          [box.x0, box.y1], [box.x1, box.y1], [box.x0, box.y0], [box.x1, box.y0],
+        ];
+        for (const cpt of selCorners) {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.rect(cpt[0] * S - hsSz / 2, (pH - cpt[1]) * S - hsSz / 2, hsSz, hsSz);
+          ctx.fill();
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+  }, [items, pageNum, getImage, signatureDetailLines, selectedId]);
 
   useEffect(() => {
     redrawOverlay();
@@ -1307,6 +1384,42 @@ export default function PdfSignClient() {
     return { x0: g.x, y0: g.y - item.s, x1: g.x + item.s, y1: g.y };
   }, [signatureDetailLines]);
 
+  // Mirror for redrawOverlay, which is declared earlier in the file — the
+  // same always-fresh-ref pattern as findItemAtRef below (keeps redraw's
+  // deps array free of a value defined after it).
+  const itemHitBoxRef = useRef(itemHitBox);
+  itemHitBoxRef.current = itemHitBox;
+
+  // Hit-test the selection UI (corner resize handles + rotation knob) of the
+  // selected item. Returns the session to start, or null when the pointer is
+  // not on a handle.
+  const hitTestSelectionHandles = useCallback((item: SignItem, pt: Pt): HandleSession | null => {
+    const S = renderScaleRef.current;
+    const box = itemHitBox(item, S);
+    if (!box) return null;
+    const r = handleGrabRadiusPt(S);
+    const corners: Array<{ p: Pt; o: Pt }> = [
+      { p: { x: box.x0, y: box.y1 }, o: { x: box.x1, y: box.y0 } },
+      { p: { x: box.x1, y: box.y1 }, o: { x: box.x0, y: box.y0 } },
+      { p: { x: box.x0, y: box.y0 }, o: { x: box.x1, y: box.y1 } },
+      { p: { x: box.x1, y: box.y0 }, o: { x: box.x0, y: box.y1 } },
+    ];
+    for (const c of corners) {
+      if (Math.hypot(pt.x - c.p.x, pt.y - c.p.y) <= r) {
+        return { type: 'resize', itemId: item.id, kind: item.kind, anchor: c.o, startDist: Math.max(4, Math.hypot(pt.x - c.o.x, pt.y - c.o.y)), size0: itemSizeValue(item) };
+      }
+    }
+    // Rotation knob floats ~22 CSS px above the top-center of the (unrotated)
+    // box — the exact offset the overlay draws it at.
+    const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+    const cx = (box.x0 + box.x1) / 2;
+    const cy = box.y1 + (22 * dpr) / Math.max(0.1, S);
+    if (Math.hypot(pt.x - cx, pt.y - cy) <= r * 1.25) {
+      return { type: 'rotate', itemId: item.id, kind: item.kind, cx, cy, a0: Math.atan2(pt.y - cy, pt.x - cx), rot0: item.rotation ?? 0 };
+    }
+    return null;
+  }, [itemHitBox]);
+
   // Topmost item under a PDF-space point (reverse order = last drawn wins).
   const findItemAt = useCallback((x: number, y: number): SignItem | null => {
     const S = renderScaleRef.current;
@@ -1330,11 +1443,33 @@ export default function PdfSignClient() {
     }));
   }, []);
 
+  // Corner resize keeps the matching sidebar control in sync so the live
+  // restyle effect (which rebuilds items from the panel settings) agrees
+  // with the size the user just set instead of reverting it.
+  const syncSizeSetting = useCallback((kind: SignItem['kind'], value: number) => {
+    if (kind === 'typed' || kind === 'date') {
+      if (sigFitToPage) setSigFitToPage(false); // manual size wins over auto-fit
+      setSigTextSize(value);
+    } else if (kind === 'initials-typed') {
+      if (sigFitToPage) setSigFitToPage(false);
+      setInitTextSize(value);
+    } else if (kind === 'image') {
+      setSigWidthPt(value);
+    } else if (kind === 'initials-image') {
+      setInitWidthPt(value);
+    }
+    // check/cross marks have no sidebar size control — the snapshot model
+    // keeps their size until the next restyle (same as wheel resize today).
+  }, [sigFitToPage]);
+
   // ─── Current item builder: what the panel settings would place right now ───
   // Pure builder shared by every placement path (page click, zone tap, Mosaic)
   // and by the live preview. No anchors, no commit; returns null (with a real
   // error message set) when the current settings can't produce an item.
-  const buildCurrentItem = useCallback((quiet = false): { created: Omit<SignItem, 'x' | 'y'>; footprint: { w: number; h: number } } | null => {
+  const buildCurrentItem = useCallback((quiet = false, kindOverride?: PlaceKind): { created: Omit<SignItem, 'x' | 'y'>; footprint: { w: number; h: number } } | null => {
+    // kindOverride lets the element-type buttons place the NEW kind inside
+    // the same handler that calls setPlaceKind (state has not committed yet).
+    const pk = kindOverride ?? placeKind;
     const vp = pageVpRef.current;
     if (!vp.width || !vp.height) return null;
     const style = {
@@ -1355,7 +1490,7 @@ export default function PdfSignClient() {
     let newItem: Omit<SignItem, 'x' | 'y'> | null = null;
     let footprint: { w: number; h: number } = { w: 0, h: 0 };
 
-    if (placeKind === 'signature') {
+    if (pk === 'signature') {
       if (sigMode === 'type') {
         const name = sanitizeWinAnsi(typedName).trim();
         if (!name) {
@@ -1379,7 +1514,7 @@ export default function PdfSignClient() {
         footprint = { w: sigWidthPt, h };
         newItem = { id: 0, page: pageNum, kind: 'image', text: '', size: 0, color: inkHex, dataUrl: sig.dataUrl, wPt: sigWidthPt, aspect: sig.h / Math.max(1, sig.w), s: 0, ...style, letterSpacing: 0, bgEnabled: false, borderEnabled: false };
       }
-    } else if (placeKind === 'initials') {
+    } else if (pk === 'initials') {
       if (initMode === 'type') {
         const text = sanitizeWinAnsi(initText).trim();
         if (!text) {
@@ -1403,7 +1538,7 @@ export default function PdfSignClient() {
         footprint = { w: initWidthPt, h };
         newItem = { id: 0, page: pageNum, kind: 'initials-image', text: '', size: 0, color: inkHex, dataUrl: ini.dataUrl, wPt: initWidthPt, aspect: ini.h / Math.max(1, ini.w), s: 0, ...style, letterSpacing: 0, bgEnabled: false, borderEnabled: false };
       }
-    } else if (placeKind === 'date') {
+    } else if (pk === 'date') {
       const text = sanitizeWinAnsi(dateValue.trim() || todayIso());
       const chars = Array.from(text).length;
       const size = sigFitToPage
@@ -1414,7 +1549,7 @@ export default function PdfSignClient() {
       newItem = { id: 0, page: pageNum, kind: 'date', text, size, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: 0, ...style };
     } else {
       footprint = { w: CHECK_SIZE, h: CHECK_SIZE };
-      newItem = { id: 0, page: pageNum, kind: placeKind === 'check' ? 'check' : 'cross', text: '', size: 0, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: CHECK_SIZE, ...style, letterSpacing: 0, bgEnabled: false, borderEnabled: false };
+      newItem = { id: 0, page: pageNum, kind: pk === 'check' ? 'check' : 'cross', text: '', size: 0, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: CHECK_SIZE, ...style, letterSpacing: 0, bgEnabled: false, borderEnabled: false };
     }
     if (!newItem) return null;
     const created = newItem;
@@ -1530,6 +1665,88 @@ export default function PdfSignClient() {
     return true;
   }, [items, currentKindList, buildAndPlace, buildCurrentItem, commitItems, pageNum]);
 
+  // ─── Instant live placement (upgrade) ───────────────────────────────
+  // Default anchor: bottom-center area, ~12% of the page height above the
+  // bottom edge; each placement on the page cascades a few points so stacked
+  // elements never sit pixel-identical on top of each other. Every kind
+  // stores its TOP edge (the ink hangs below it), so anchoring y at
+  // baseY + height puts the ink at baseY for text, marks, and images alike.
+  const defaultAnchorFor = useCallback((footprint: { w: number; h: number }): Pt => {
+    const vp = pageVpRef.current;
+    const n = itemsRef.current.filter((it) => it.page === pageNum).length;
+    const step = n % 5;
+    const baseY = vp.height * 0.12;
+    return {
+      x: clampv(Math.round((vp.width - footprint.w) / 2 + step * 16), 0, Math.round(vp.width)),
+      y: clampv(Math.round(baseY + step * 9 + footprint.h), 0, Math.round(vp.height)),
+    };
+  }, [pageNum]);
+
+  // Places what the panel currently describes onto the ACTIVE page without a
+  // click. 'reuse-or-create' updates/reuses a same-kind item already on this
+  // page (typing / draw / upload never pile duplicates); 'always-new' is for
+  // the explicit element-type clicks (Initials / Date / Check / Cross).
+  // The created item is auto-selected.
+  const instantPlace = useCallback((mode: 'reuse-or-create' | 'always-new', kindOverride?: PlaceKind): boolean => {
+    const vp = pageVpRef.current;
+    if (!vp.width || !vp.height) return false;
+    const built = buildCurrentItem(true, kindOverride); // quiet — never nags
+    if (!built) return false;
+    const kind = built.created.kind;
+    if (mode === 'reuse-or-create') {
+      for (let i = itemsRef.current.length - 1; i >= 0; i -= 1) {
+        const it = itemsRef.current[i];
+        if (it.page === pageNum && it.kind === kind) {
+          // Content + style are kept live-synced by the restyle effect; just
+          // make sure it is selected (only when nothing else is).
+          if (selectedIdRef.current === null) setSelectedId(it.id);
+          setCanvasError(null);
+          return true;
+        }
+      }
+    }
+    if (itemsRef.current.length >= MAX_ITEMS) {
+      setCanvasError(`Item limit reached (${MAX_ITEMS}). Remove some first.`);
+      return false;
+    }
+    const a = defaultAnchorFor(built.footprint);
+    const item: SignItem = { ...built.created, id: (idRef.current += 1), x: a.x, y: a.y };
+    commitItems((prev) => [...prev, item]);
+    setSelectedId(item.id);
+    setCanvasError(null);
+    return true;
+  }, [buildCurrentItem, commitItems, defaultAnchorFor, pageNum]);
+
+  // Type mode: ~300ms after the last keystroke the signature lands on the
+  // active page — reused when one of the same kind is already there. The
+  // name guard keeps page flips and unrelated setting tweaks from re-placing.
+  const lastNamePlacedRef = useRef('');
+  useEffect(() => {
+    if (placeKind !== 'signature' || sigMode !== 'type') return;
+    const name = sanitizeWinAnsi(typedName).trim();
+    if (!name || lastNamePlacedRef.current === name) return;
+    const t = setTimeout(() => {
+      lastNamePlacedRef.current = name;
+      instantPlace('reuse-or-create');
+    }, 300);
+    return () => clearTimeout(t);
+  }, [typedName, placeKind, sigMode, instantPlace]);
+
+  // Draw pads (signature + initials) and the Upload tab: the finished stroke
+  // or the picked file places the element immediately. A last-placed key
+  // guards against re-placing the same image when tabs are switched.
+  const lastAutoPlaceKeyRef = useRef('');
+  useEffect(() => {
+    const src = placeKind === 'signature' && sigMode === 'draw' ? drawnSig
+      : placeKind === 'signature' && sigMode === 'upload' ? uploadedSig
+        : placeKind === 'initials' && initMode === 'draw' ? initDrawn : null;
+    if (!src) return;
+    const key = `${placeKind}|${sigMode}|${initMode}|${src.dataUrl.length}|${src.dataUrl.slice(-48)}`;
+    if (lastAutoPlaceKeyRef.current === key) return;
+    lastAutoPlaceKeyRef.current = key;
+    instantPlace('reuse-or-create');
+  }, [drawnSig, uploadedSig, initDrawn, placeKind, sigMode, initMode, instantPlace]);
+
   // ─── Live restyle: changing ANY setting instantly updates every placed
   // item of the current kind (position and page untouched). This is what
   // makes "pick a color / font / size" apply to the signature already on
@@ -1575,7 +1792,31 @@ export default function PdfSignClient() {
     }
     if (activePointersRef.current.size >= 2) return;
 
-    const hit = findItemAt(pt.x, pt.y);
+    // ─── Selection handles (upgrade): corner resize + rotation knob win over
+    // item hits when a selection is active on this page. ───
+    let startedHandleSession = false;
+    const selIdNow = selectedIdRef.current;
+    if (selIdNow !== null && activePointersRef.current.size === 1) {
+      const sel = items.find((it) => it.id === selIdNow && it.page === pageNum);
+      if (sel) {
+        const session = hitTestSelectionHandles(sel, pt);
+        if (session) {
+          e.preventDefault();
+          pendingPlaceRef.current = null;
+          dragIdRef.current = null;
+          dragPinchRef.current = null;
+          dragMovedRef.current = false;
+          sessionItemsRef.current = items;
+          handleSessionRef.current = session;
+          setIsDraggingItem(true);
+          try { overlayRef.current?.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+          try { overlayRef.current?.style.setProperty('touch-action', 'none'); } catch { /* ignore */ }
+          startedHandleSession = true;
+        }
+      }
+    }
+
+    const hit = startedHandleSession ? null : findItemAt(pt.x, pt.y);
     if (hit) {
       // DRAG session: document-level pointermove updates the item in real time.
       e.preventDefault();
@@ -1584,11 +1825,14 @@ export default function PdfSignClient() {
       dragMovedRef.current = false;
       dragPinchRef.current = null;
       sessionItemsRef.current = items;
+      setSelectedId(hit.id); // tap = select: handles + quick-action pill follow
       setIsDraggingItem(true);
-      // Lock the overlay against browser scrolling ONLY while an item is
-      // grabbed; the rest of the time the page scrolls normally.
+      // Pointer capture keeps the grab on the overlay even when the finger
+      // drifts outside the canvas (desktop + touch), and touch-action none
+      // stops scrolling from fighting the drag. Released on pointerup.
+      try { overlayRef.current?.setPointerCapture(e.pointerId); } catch { /* ignore */ }
       try { overlayRef.current?.style.setProperty('touch-action', 'none'); } catch { /* ignore */ }
-    } else if (e.isPrimary || e.pointerType === 'mouse') {
+    } else if (!startedHandleSession && (e.isPrimary || e.pointerType === 'mouse')) {
       // Tap-to-place: REMEMBER the spot, then place on pointerup only if the
       // pointer never moved. A scroll gesture (finger moves) is handed back
       // to the browser — scrolling no longer teleports the signature.
@@ -1601,6 +1845,34 @@ export default function PdfSignClient() {
       const pend = pendingPlaceRef.current;
       if (pend && Math.hypot(ev.clientX - pend.clientX, ev.clientY - pend.clientY) > 7) {
         pendingPlaceRef.current = null; // it became a scroll gesture
+      }
+      // ─── Corner resize / rotation-handle session (selection upgrade) ───
+      const hs = handleSessionRef.current;
+      if (hs) {
+        // History snapshot on the FIRST real change of the session.
+        if (!dragMovedRef.current && sessionItemsRef.current) {
+          pushHistory(sessionItemsRef.current);
+        }
+        dragMovedRef.current = true;
+        const p2 = clientToPdf(ev.clientX, ev.clientY);
+        if (!p2) return;
+        if (hs.type === 'resize') {
+          // Aspect-locked scale: every kind stores a single size dimension,
+          // so the corner drag scales it uniformly from the opposite corner.
+          const d = Math.hypot(p2.x - hs.anchor.x, p2.y - hs.anchor.y);
+          const v = clampSizeForKind(hs.kind, hs.size0 * Math.max(0.05, d / hs.startDist));
+          resizeItemTo(hs.itemId, v);
+          syncSizeSetting(hs.kind, v);
+        } else {
+          // Rotation knob: angle delta around the item center, CCW positive —
+          // the same convention as pdf-lib degrees() in the export engine.
+          const a = Math.atan2(p2.y - hs.cy, p2.x - hs.cx);
+          let nr = Math.round(hs.rot0 + ((a - hs.a0) * 180) / Math.PI);
+          nr = ((nr % 360) + 540) % 360 - 180;
+          setItems((prev) => prev.map((it) => (it.id === hs.itemId ? { ...it, rotation: nr } : it)));
+          setInkRotation(nr); // keep the sidebar slider + live restyle in sync
+        }
+        return;
       }
       const target = dragIdRef.current;
       if (target === null) return;
@@ -1629,14 +1901,33 @@ export default function PdfSignClient() {
       if (activePointersRef.current.size === 0) {
         const pending = pendingPlaceRef.current;
         pendingPlaceRef.current = null;
-        // A clean tap (no movement, no drag) places / moves + restyles the item.
-        if (pending && dragIdRef.current === null) placeOrMove({ x: pending.x, y: pending.y });
+        const hadHandle = handleSessionRef.current !== null;
+        handleSessionRef.current = null;
+        // A clean tap (no movement, no drag): with a selection active it
+        // REPOSITIONS the selected element to the exact spot (size kept) and
+        // hides the selection borders; without one it keeps the existing
+        // place-or-move add-flow.
+        if (pending && dragIdRef.current === null) {
+          const selId = selectedIdRef.current;
+          if (selId !== null) {
+            const sel = itemsRef.current.find((it) => it.id === selId);
+            if (sel && sel.page === pageNum) {
+              const vp = pageVpRef.current;
+              commitItems((prev) => prev.map((it) => (it.id === selId
+                ? { ...it, x: clampv(Math.round(pending.x), 0, Math.round(vp.width)), y: clampv(Math.round(pending.y), 0, Math.round(vp.height)) }
+                : it)));
+            }
+            setSelectedId(null);
+          } else {
+            placeOrMove({ x: pending.x, y: pending.y });
+          }
+        }
         dragIdRef.current = null;
         dragPinchRef.current = null;
         sessionItemsRef.current = null;
         setIsDraggingItem(false);
         try { overlayRef.current?.style.setProperty('touch-action', 'pan-y'); } catch { /* ignore */ }
-        if (dragMovedRef.current) setRenderTick((t) => t + 1);
+        if (dragMovedRef.current || hadHandle) setRenderTick((t) => t + 1);
         dragMovedRef.current = false;
         document.removeEventListener('pointermove', onMove);
         document.removeEventListener('pointerup', onUp);
@@ -1646,7 +1937,7 @@ export default function PdfSignClient() {
     document.addEventListener('pointermove', onMove);
     document.addEventListener('pointerup', onUp);
     document.addEventListener('pointercancel', onUp);
-  }, [clientToPdf, placeOrMove, findItemAt, isDraggingItem, isProcessing, isRendering, items, pushHistory, resizeItemTo]);
+  }, [clientToPdf, placeOrMove, findItemAt, hitTestSelectionHandles, syncSizeSetting, commitItems, pageNum, isDraggingItem, isProcessing, isRendering, items, pushHistory, resizeItemTo]);
 
   // ─── Wheel resize on placed items (non-passive, watermark same-to-same) ────
   // Over an item → preventDefault + resize; elsewhere the page scrolls on.
@@ -1875,6 +2166,117 @@ export default function PdfSignClient() {
     commitItems((prev) => prev.filter((it) => it.id !== id));
     setCanvasError(null);
   }, [commitItems]);
+
+  // ─── Selection housekeeping (upgrade) ─────────────────────────────────
+  // Selection is per-page: flipping pages drops it; removing/undoing the
+  // selected item drops it too.
+  useEffect(() => { setSelectedId(null); }, [pageNum]);
+  useEffect(() => {
+    if (selectedId !== null && !items.some((it) => it.id === selectedId)) setSelectedId(null);
+  }, [items, selectedId]);
+
+  // ─── Floating quick-action pill position ───────────────────────────────
+  // CSS px inside the page container, above the selected element. The canvas
+  // CSS size is viewport/dpr (independent of render zoom), so 1 pt = 1/dpr px.
+  useEffect(() => {
+    if (selectedId === null) { setSelPill(null); return; }
+    const it = items.find((i) => i.id === selectedId);
+    const vp = pageVpRef.current;
+    const S = renderScaleRef.current;
+    if (!it || it.page !== pageNum || vp.width <= 0 || vp.height <= 0 || S <= 0) { setSelPill(null); return; }
+    const box = itemHitBox(it, S);
+    if (!box) { setSelPill(null); return; }
+    const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+    const cssPerPt = 1 / dpr;
+    const pageWCss = vp.width * cssPerPt;
+    const boxLeft = box.x0 * cssPerPt;
+    const boxTop = (vp.height - box.y1) * cssPerPt;
+    const boxBottom = (vp.height - box.y0) * cssPerPt;
+    const PILL_W = 156;
+    setSelPill({
+      left: clampv(boxLeft - PILL_W / 2, 2, Math.max(2, pageWCss - PILL_W - 2)),
+      top: boxTop >= 40 ? Math.max(2, boxTop - 42) : boxBottom + 8,
+    });
+  }, [selectedId, items, pageNum, renderTick, itemHitBox]);
+
+  // ─── Pill actions: duplicate / stamp on every page / delete ────────────
+  const duplicateSelectedItem = useCallback(() => {
+    const sid = selectedIdRef.current;
+    if (sid === null) return;
+    const src = itemsRef.current.find((it) => it.id === sid);
+    const vp = pageVpRef.current;
+    if (!src || vp.width <= 0) return;
+    if (itemsRef.current.length >= MAX_ITEMS) {
+      setCanvasError(`Item limit reached (${MAX_ITEMS}). Remove some first.`);
+      return;
+    }
+    const copy: SignItem = { ...src, id: (idRef.current += 1), x: clampv(src.x + 14, 0, Math.round(vp.width)), y: clampv(src.y + 10, 0, Math.round(vp.height)) };
+    commitItems((prev) => [...prev, copy]);
+    setSelectedId(copy.id);
+    setCanvasError(null);
+  }, [commitItems]);
+
+  // One-click stamp: copies the selected element onto every other page at
+  // the same RELATIVE position and the same size (positions are view-space
+  // points, so they are scaled by each page's own viewport).
+  const stampAllPages = useCallback(async () => {
+    const sid = selectedIdRef.current;
+    if (sid === null || !pdfDoc || numPages <= 1) return;
+    const src = itemsRef.current.find((it) => it.id === sid);
+    const srcVp = pageVpRef.current;
+    if (!src || srcVp.width <= 0 || srcVp.height <= 0) return;
+    const room = MAX_ITEMS - itemsRef.current.length;
+    if (room <= 0) {
+      setCanvasError(`Item limit reached (${MAX_ITEMS}). Remove some first.`);
+      return;
+    }
+    const relX = src.x / srcVp.width;
+    const relY = src.y / srcVp.height;
+    const added: SignItem[] = [];
+    for (let p = 1; p <= numPages && added.length < room; p += 1) {
+      if (p === src.page) continue;
+      try {
+        const pg = await pdfDoc.getPage(p);
+        const vp = pg.getViewport({ scale: 1 });
+        added.push({
+          ...src,
+          id: (idRef.current += 1),
+          page: p,
+          x: clampv(Math.round(relX * vp.width), 0, Math.round(vp.width)),
+          y: clampv(Math.round(relY * vp.height), 0, Math.round(vp.height)),
+        });
+      } catch { /* skip a page that fails to open */ }
+    }
+    if (added.length > 0) {
+      commitItems((prev) => [...prev, ...added]);
+      setCanvasError(null);
+    }
+  }, [pdfDoc, numPages, commitItems]);
+
+  const deleteSelectedItem = useCallback(() => {
+    const sid = selectedIdRef.current;
+    if (sid === null) return;
+    removeItem(sid);
+    setSelectedId(null);
+  }, [removeItem]);
+
+  // Delete / Backspace removes the selected element — guarded so typing in
+  // an input, textarea, select, or contenteditable field is never hijacked.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+      const t = e.target as HTMLElement | null;
+      const tag = t ? t.tagName : '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+      const sid = selectedIdRef.current;
+      if (sid === null) return;
+      e.preventDefault();
+      removeItem(sid);
+      setSelectedId(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [removeItem]);
 
   // ─── Apply: flatten everything into the PDF with pdf-lib ───────────────────
   const handleApply = useCallback(async () => {
@@ -2274,7 +2676,7 @@ export default function PdfSignClient() {
                   <style>{`
                     .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
                     .compressor-workspace { overflow: hidden !important; }
-                    .compressor-workspace aside [class*="sticky"] { border-top: 0 !important; box-shadow: none !important; }
+                    .compressor-workspace aside [class*="sticky"] { box-shadow: none !important; }
                     .compressor-workspace aside { overflow-y: auto !important; }
                     html, body, main, [data-scroll-root] { overflow: hidden !important; height: 100dvh !important; max-height: 100dvh !important; }
                     .compressor-workspace > div { max-height: calc(100dvh - 57px) !important; height: calc(100dvh - 57px) !important; overflow: hidden !important; }
@@ -2350,6 +2752,45 @@ export default function PdfSignClient() {
                                 onPointerDown={handleOverlayPointerDown}
                                 aria-label={`Signature placement layer for page ${pageNum}. Click to place the selected item, drag a placed item to fine-tune, pinch or scroll on it to resize.`}
                               />
+                              {/* Floating quick-action pill for the selected element (upgrade) */}
+                              {selectedId !== null && selPill !== null && (
+                                <div
+                                  className="absolute z-30 flex items-center gap-0.5 rounded-full border border-border/70 bg-white/95 dark:bg-slate-800/95 px-1 py-1 shadow-lg backdrop-blur"
+                                  style={{ left: selPill.left, top: selPill.top }}
+                                  role="toolbar"
+                                  aria-label="Selected element quick actions"
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={duplicateSelectedItem}
+                                    title="Duplicate"
+                                    aria-label="Duplicate the selected element"
+                                    className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
+                                  >
+                                    <Copy className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => { void stampAllPages(); }}
+                                    disabled={isProcessing || numPages <= 1}
+                                    title={numPages <= 1 ? 'Single-page document' : 'Stamp on every page (same relative position and size)'}
+                                    aria-label="Stamp the selected element on every page"
+                                    className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                                  >
+                                    <Layers className="h-3.5 w-3.5" />
+                                  </button>
+                                  <span className="h-4 w-px bg-border/70" aria-hidden="true" />
+                                  <button
+                                    type="button"
+                                    onClick={deleteSelectedItem}
+                                    title="Delete"
+                                    aria-label="Delete the selected element"
+                                    className="inline-flex h-7 w-7 items-center justify-center rounded-full text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              )}
                             </div>
                           </div>
                           {/* Scrollable page-thumbnail rail — multi-page docs only (ADD-ONLY). */}
@@ -2417,7 +2858,7 @@ export default function PdfSignClient() {
                                 type="button"
                                 role="radio"
                                 aria-checked={placeKind === p.value}
-                                onClick={() => setPlaceKind(p.value)}
+                                onClick={() => { setPlaceKind(p.value); if (p.value !== 'signature') instantPlace('always-new', p.value); }}
                                 className={`inline-flex h-11 items-center justify-center gap-2 border text-sm font-bold transition-all cursor-pointer ${placeKind === p.value ? 'border-primary bg-primary/5 ring-1 ring-primary/40 text-foreground' : 'border-border/60 text-muted-foreground hover:bg-muted/40'} ${p.value === 'cross' ? 'col-span-2' : ''}`}
                               >
                                 <p.icon className="h-4 w-4" /> {p.label}
@@ -2444,7 +2885,7 @@ export default function PdfSignClient() {
                             />
                           </div>
                           <p className="mt-1.5 text-[10px] leading-snug text-muted-foreground">
-                            Click the page to place it. Click again (or tap a zone button) to move the same {placeKind === 'check' || placeKind === 'cross' ? 'mark' : placeKind}.
+                            Placed on the page as you type, draw, or upload. Tap it to select, drag to move, or click empty space to reposition the selected item.
                           </p>
                         </div>
 
@@ -2847,6 +3288,51 @@ export default function PdfSignClient() {
                           </div>
                         )}
 
+                        {/* ─── COLOR — same-to-same 8-color grid with the
+                            watermark + custom hex ─── */}
+                        {showInk && (
+                          <div className="border-b border-border/70 py-4">
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Color</span>
+                            <div className="grid grid-cols-4 gap-1.5">
+                              {PRESET_COLORS.map((c) => {
+                                const active = inkHex.toUpperCase() === c.hex.toUpperCase();
+                                return (
+                                  <button
+                                    key={c.hex}
+                                    type="button"
+                                    onClick={() => setInkHex(c.hex)}
+                                    aria-label={`${c.name} color`}
+                                    aria-pressed={active}
+                                    className={`flex flex-col items-center gap-1 p-1.5 border-2 transition-all ${active ? 'border-primary bg-primary/5' : 'border-transparent hover:border-border/60 hover:bg-muted/30'}`}
+                                  >
+                                    <span className="inline-block h-6 w-6 border border-border/40" style={{ backgroundColor: c.hex }} />
+                                    <span className="text-[9px] text-muted-foreground leading-tight">{c.name}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <div className="mt-2 flex items-center gap-2">
+                              <input
+                                type="color"
+                                value={inkHex}
+                                onChange={(e) => setInkHex(e.target.value)}
+                                className="h-8 w-12 border border-border/40 cursor-pointer p-0 bg-transparent"
+                                aria-label="Custom ink color"
+                              />
+                              <input
+                                type="text"
+                                value={inkHex}
+                                onChange={(e) => setInkHex(e.target.value)}
+                                className="text-[11px] font-mono h-8 w-24 px-2 border border-border/40 bg-background text-foreground"
+                                aria-label="Hex ink color"
+                                maxLength={7}
+                                spellCheck={false}
+                              />
+                              <span className="text-[10px] text-muted-foreground">Custom hex</span>
+                            </div>
+                          </div>
+                        )}
+
                         {/* ─── BACKGROUND (box behind typed text) — same-to-same
                             section with the watermark ─── */}
                         {textStyleRelevant && (
@@ -3054,53 +3540,16 @@ export default function PdfSignClient() {
                           </div>
                         )}
 
-                        {/* ─── COLOR — same-to-same 8-color grid with the
-                            watermark + custom hex ─── */}
-                        {showInk && (
-                          <div className="border-b border-border/70 py-4">
-                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Color</span>
-                            <div className="grid grid-cols-4 gap-1.5">
-                              {PRESET_COLORS.map((c) => {
-                                const active = inkHex.toUpperCase() === c.hex.toUpperCase();
-                                return (
-                                  <button
-                                    key={c.hex}
-                                    type="button"
-                                    onClick={() => setInkHex(c.hex)}
-                                    aria-label={`${c.name} color`}
-                                    aria-pressed={active}
-                                    className={`flex flex-col items-center gap-1 p-1.5 border-2 transition-all ${active ? 'border-primary bg-primary/5' : 'border-transparent hover:border-border/60 hover:bg-muted/30'}`}
-                                  >
-                                    <span className="inline-block h-6 w-6 border border-border/40" style={{ backgroundColor: c.hex }} />
-                                    <span className="text-[9px] text-muted-foreground leading-tight">{c.name}</span>
-                                  </button>
-                                );
-                              })}
-                            </div>
-                            <div className="mt-2 flex items-center gap-2">
-                              <input
-                                type="color"
-                                value={inkHex}
-                                onChange={(e) => setInkHex(e.target.value)}
-                                className="h-8 w-12 border border-border/40 cursor-pointer p-0 bg-transparent"
-                                aria-label="Custom ink color"
-                              />
-                              <input
-                                type="text"
-                                value={inkHex}
-                                onChange={(e) => setInkHex(e.target.value)}
-                                className="text-[11px] font-mono h-8 w-24 px-2 border border-border/40 bg-background text-foreground"
-                                aria-label="Hex ink color"
-                                maxLength={7}
-                                spellCheck={false}
-                              />
-                              <span className="text-[10px] text-muted-foreground">Custom hex</span>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* ─── OPACITY — same-to-same slider with the watermark ─── */}
-                        <div className="border-b border-border/70 py-4">
+                        {/* ─── FINE-TUNE (collapsible) — opacity, position grid and
+                            rotation grouped into one accordion row so the sidebar
+                            stays compact and scannable ─── */}
+                        <details className="group/fine border-b border-border/70 py-2">
+                          <summary className="flex cursor-pointer select-none list-none items-center justify-between gap-2 py-2 [&::-webkit-details-marker]:hidden">
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Fine-tune placement</span>
+                            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-open/fine:rotate-180" />
+                          </summary>
+                          <div className="pt-1">
+                        <div className="border-b border-border/40 py-3">
                           <div className="flex items-center justify-between mb-1.5">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Opacity</span>
                             <span className="text-xs font-bold text-primary tabular-nums">{inkOpacity}%</span>
@@ -3128,7 +3577,7 @@ export default function PdfSignClient() {
                             to place the item there on the current page; click
                             the page to place it anywhere; Mosaic repeats it
                             across the whole page. ─── */}
-                        <div className="border-b border-border/70 py-4">
+                        <div className="border-b border-border/40 py-3">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2.5">Position</span>
                           <div className="flex items-center gap-4 sm:gap-5">
                             <div
@@ -3177,7 +3626,7 @@ export default function PdfSignClient() {
                         </div>
 
                         {/* ─── ROTATION — same-to-same slider + degree chips ─── */}
-                        <div className="border-b border-border/70 py-4">
+                        <div className="py-3">
                           <div className="flex items-center justify-between mb-1.5">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Rotation</span>
                             <span className="text-xs font-bold text-primary tabular-nums">{inkRotation}°</span>
@@ -3216,10 +3665,20 @@ export default function PdfSignClient() {
                             })}
                           </div>
                         </div>
+                          </div>
+                        </details>
 
-                        {/* ─── SIGNATURE DETAILS (appearance lines) ─── */}
+                        {/* ─── SIGNER INFO (collapsible) — appearance detail lines
+                            under the signature, grouped to keep the sidebar
+                            compact ─── */}
                         {placeKind === 'signature' && (
-                          <div className="border-b border-border/70 py-4">
+                          <details className="group/info border-b border-border/70 py-2">
+                            <summary className="flex cursor-pointer select-none list-none items-center justify-between gap-2 py-2 [&::-webkit-details-marker]:hidden">
+                              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Signer info</span>
+                              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-open/info:rotate-180" />
+                            </summary>
+                            <div className="pt-1">
+                          <div className="py-3">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Signature details</span>
                             <div>
                               <label htmlFor="sig-reason" className="block text-[10px] text-muted-foreground mb-0.5">Reason</label>
@@ -3262,6 +3721,8 @@ export default function PdfSignClient() {
                               <span className="text-xs font-medium text-foreground">Show labels</span>
                             </label>
                           </div>
+                            </div>
+                          </details>
                         )}
 
                         {/* ─── PLACED ITEMS ─── */}

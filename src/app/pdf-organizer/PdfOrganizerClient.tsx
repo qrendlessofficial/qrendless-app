@@ -192,6 +192,10 @@ export default function PdfOrganizerClient() {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvasContext: ctx, viewport, canvas }).promise;
     const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.6));
+    // Detach the canvas backing store immediately (mobile memory hygiene —
+    // this runs sequentially per page in thumbnail batches).
+    canvas.width = 0;
+    canvas.height = 0;
     try { await page.cleanup(); } catch { /* ignore */ }
     if (!blob) return null;
     return URL.createObjectURL(blob);

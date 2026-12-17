@@ -147,13 +147,11 @@ export default function JpgToPdfClient() {
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [hasResult, setHasResult] = useState<boolean>(false);
   const [rotations, setRotations] = useState<Record<string, number>>({}); // card rotate buttons — bake into the output PDF (same-to-same with Merge PDF)
-  // Live output preview: hidden until the user explicitly asks for it (the eye
-  // "Preview this page" button on a card) — no extra canvas appears just from
-  // uploading. Once open it can be closed with the ✕ button or by tapping the
-  // same eye again, and every setting change re-renders it instantly because
-  // the preview is pure derived state.
-  const [previewIdx, setPreviewIdx] = useState<number>(0);
-  const [previewOpen, setPreviewOpen] = useState<boolean>(false);
+  // Live PDF preview: ALWAYS visible once images are loaded — every page is
+  // rendered together as one combined document (not one image at a time) and
+  // every setting change (page size, orientation, margin, rotation) repaints
+  // it instantly because the preview is pure derived DOM/CSS state. There is
+  // no extra canvas and nothing to toggle.
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pdfBlobUrlRef = useRef<string | null>(null);
   const itemUrlsRef = useRef<string[]>([]);
@@ -252,6 +250,9 @@ export default function JpgToPdfClient() {
       return;
     }
     setImageItems((prev) => [...prev, ...accepted]);
+    // Live realtime feedback: the unified PDF preview always shows every page,
+    // so each setting (page size, orientation, margin, rotation) is instantly
+    // visible to the user while they apply it.
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
   }, []);
 
@@ -445,31 +446,11 @@ export default function JpgToPdfClient() {
     setHasResult(false);
     setIsProcessing(false);
     setRotations({});
-    setPreviewIdx(0);
-    setPreviewOpen(false);
   }, []);
 
-  // ─── Live output preview derived state (updates on EVERY setting change) ──
-  const pvIdx = imageItems.length > 0 ? Math.min(previewIdx, imageItems.length - 1) : 0;
-  const pvItem = imageItems[pvIdx] ?? null;
-  const isPreviewed = previewOpen && pvItem != null;
-
-  // Eye button behavior: open the preview on that page, switch pages while it
-  // is open, or close it when the already-shown page's eye is tapped again.
-  const togglePreview = useCallback((idx: number) => {
-    if (previewOpen && pvIdx === idx) {
-      setPreviewOpen(false);
-    } else {
-      setPreviewIdx(idx);
-      setPreviewOpen(true);
-    }
-  }, [previewOpen, pvIdx]);
-  const pvRot = pvItem ? ((rotations[pvItem.id] ?? 0) % 360 + 360) % 360 : 0;
-  const pvLayout = pvItem ? computePageLayout(pvItem.width, pvItem.height, pageSize, orientation, margin, fitDpi) : null;
-  // A rotated page (90°/270°) is shown with the swapped visible aspect — the
-  // same way PDF viewers render a page with a /Rotate flag.
-  const pvSwap = pvRot === 90 || pvRot === 270;
-
+  // ─── Live PDF preview: rendered per page directly in the JSX below (all
+  // pages together) — computePageLayout + rotations derive everything, so
+  // every setting change repaints the whole document preview instantly. ──
   return (
     <ContentPageShell>
       <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -646,30 +627,60 @@ export default function JpgToPdfClient() {
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
+                        {/* ── IMAGE CARDS — the ONE and ONLY display (no duplicate).
+                            Same previous section: single file = 1 big card, multiple
+                            files = the card grid with the Add-more box. Each card's
+                            thumbnail IS the live real-time page preview: the white
+                            page is the exact page pdf-lib will build, so page size,
+                            orientation, margin and rotation apply here instantly.
+                            Pure DOM/CSS derived state — no extra canvas element. ── */}
                         {imageItems.length === 1 ? (
                           /* ── SINGLE FILE: 1 big preview card + rotate + Add more (centered) ── */
                           <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-full">
                             <div className="group/card relative rounded-none bg-card dark:bg-slate-900 shadow-sm dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-border dark:border-slate-700 transition-shadow hover:shadow-md">
-                              <div className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
-                                <img
-                                  src={imageItems[0].url}
-                                  alt={imageItems[0].file.name}
-                                  className="bg-white shadow-sm border border-slate-200 dark:border-slate-600 object-contain"
-                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${(rotations[imageItems[0].id] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
-                                  draggable={false}
-                                />
-                                {/* Output-preview eye — tap to SHOW the page mock below,
-                                    tap again to hide it (same behavior as bulk cards) */}
-                                <button
-                                  type="button"
-                                  onClick={() => togglePreview(0)}
-                                  aria-pressed={isPreviewed}
-                                  title={isPreviewed ? 'Hide output preview' : 'Show in output preview'}
-                                  className={'absolute bottom-2 left-2 inline-flex h-7 w-7 items-center justify-center rounded-md shadow-sm active:scale-90 transition-all ' + (isPreviewed ? 'bg-primary text-primary-foreground' : 'bg-black/60 text-white hover:bg-black/80')}
-                                >
-                                  <Eye className="h-3.5 w-3.5" />
-                                  <span className="sr-only">Show page 1 in the output preview</span>
-                                </button>
+                              <div className="relative aspect-[3/4] bg-muted/60 dark:bg-slate-800 flex items-center justify-center overflow-hidden p-2">
+                                {(() => {
+                                  const rot = ((rotations[imageItems[0].id] ?? 0) % 360 + 360) % 360;
+                                  const swap = rot === 90 || rot === 270;
+                                  const layout = computePageLayout(imageItems[0].width, imageItems[0].height, pageSize, orientation, margin, fitDpi);
+                                  const byWidth = (swap ? layout.pageH / layout.pageW : layout.pageW / layout.pageH) >= 0.75;
+                                  return (
+                                    <div
+                                      className="relative rounded-sm border border-slate-300 dark:border-slate-600 bg-white shadow-sm overflow-hidden"
+                                      style={{
+                                        width: byWidth ? '100%' : 'auto',
+                                        height: byWidth ? 'auto' : '100%',
+                                        aspectRatio: `${swap ? layout.pageH : layout.pageW} / ${swap ? layout.pageW : layout.pageH}`,
+                                      }}
+                                    >
+                                      <div
+                                        className="absolute"
+                                        style={{
+                                          left: '50%',
+                                          top: '50%',
+                                          width: swap ? `${(layout.pageW / layout.pageH) * 100}%` : '100%',
+                                          height: swap ? `${(layout.pageH / layout.pageW) * 100}%` : '100%',
+                                          transform: `translate(-50%, -50%)${rot !== 0 ? ` rotate(${rot}deg)` : ''}`,
+                                          transition: 'transform 0.3s ease',
+                                        }}
+                                      >
+                                        <img
+                                          src={imageItems[0].url}
+                                          alt={imageItems[0].file.name}
+                                          draggable={false}
+                                          className="absolute bg-white"
+                                          style={{
+                                            left: `${(layout.x / layout.pageW) * 100}%`,
+                                            top: `${(layout.y / layout.pageH) * 100}%`,
+                                            width: `${(layout.drawW / layout.pageW) * 100}%`,
+                                            height: `${(layout.drawH / layout.pageH) * 100}%`,
+                                            transition: 'left 0.2s ease, top 0.2s ease, width 0.2s ease, height 0.2s ease',
+                                          }}
+                                        />
+                                      </div>
+                                    </div>
+                                  );
+                                })()}
                                 <button
                                   type="button"
                                   onClick={() => removeItem(imageItems[0].id)}
@@ -707,11 +718,10 @@ export default function JpgToPdfClient() {
                         ) : (
                           /* ── BULK: grid of equal cards — every card has its
                              own image + page number + always-visible Rotate /
-                             Remove / Preview controls (they work on touch too).
-                             Hold-drag a card onto another slot, or tap two
-                             cards, to change the page order. The card with the
-                             eye filled in is the one shown in Output preview. ── */
-                          <div className="flex flex-col min-h-0">
+                             Remove controls (they work on touch too). Hold-drag
+                             a card onto another slot, or tap two cards, to
+                             change the page order. ── */
+                          <div className="flex flex-col shrink-0">
                             <ReorderableGrid
                               items={imageItems}
                               onReorder={setImageItems}
@@ -719,21 +729,56 @@ export default function JpgToPdfClient() {
                               disabled={isProcessing}
                               ariaLabel="Images — each image becomes one PDF page in this order"
                               renderItem={(item, idx) => {
-                                const isPreviewed = previewOpen && pvIdx === idx;
                                 return (
                                   <div className="relative rounded-lg bg-card dark:bg-slate-900 shadow-sm dark:shadow-md overflow-hidden border border-border dark:border-slate-700 flex flex-col">
-                                    {/* Thumbnail — real image render for EVERY card */}
-                                    <div className="relative aspect-[3/4] bg-muted/40 dark:bg-slate-800 flex items-center justify-center overflow-hidden">
-                                      <img
-                                        src={item.url}
-                                        alt={item.file.name}
-                                        className="w-full h-full object-contain bg-white shadow-sm"
-                                        style={{
-                                          transform: `rotate(${(rotations[item.id] ?? 0)}deg) scale(${((rotations[item.id] ?? 0) % 180 !== 0) ? 0.75 : 1})`,
-                                          transition: 'transform 0.3s ease',
-                                        }}
-                                        draggable={false}
-                                      />
+                                    {/* Thumbnail — LIVE page preview (the ONLY image
+                                        render on screen): the white page is the exact
+                                        page pdf-lib will build; page size, orientation,
+                                        margin and this page's rotation apply here in
+                                        real time. No extra canvas, no duplicate image. */}
+                                    <div className="relative aspect-[3/4] bg-muted/40 dark:bg-slate-800 flex items-center justify-center overflow-hidden p-2">
+                                      {(() => {
+                                        const rot = ((rotations[item.id] ?? 0) % 360 + 360) % 360;
+                                        const swap = rot === 90 || rot === 270;
+                                        const layout = computePageLayout(item.width, item.height, pageSize, orientation, margin, fitDpi);
+                                        const byWidth = (swap ? layout.pageH / layout.pageW : layout.pageW / layout.pageH) >= 0.75;
+                                        return (
+                                          <div
+                                            className="relative rounded-sm border border-slate-300 dark:border-slate-600 bg-white shadow-sm overflow-hidden"
+                                            style={{
+                                              width: byWidth ? '100%' : 'auto',
+                                              height: byWidth ? 'auto' : '100%',
+                                              aspectRatio: `${swap ? layout.pageH : layout.pageW} / ${swap ? layout.pageW : layout.pageH}`,
+                                            }}
+                                          >
+                                            <div
+                                              className="absolute"
+                                              style={{
+                                                left: '50%',
+                                                top: '50%',
+                                                width: swap ? `${(layout.pageW / layout.pageH) * 100}%` : '100%',
+                                                height: swap ? `${(layout.pageH / layout.pageW) * 100}%` : '100%',
+                                                transform: `translate(-50%, -50%)${rot !== 0 ? ` rotate(${rot}deg)` : ''}`,
+                                                transition: 'transform 0.3s ease',
+                                              }}
+                                            >
+                                              <img
+                                                src={item.url}
+                                                alt={item.file.name}
+                                                draggable={false}
+                                                className="absolute bg-white"
+                                                style={{
+                                                  left: `${(layout.x / layout.pageW) * 100}%`,
+                                                  top: `${(layout.y / layout.pageH) * 100}%`,
+                                                  width: `${(layout.drawW / layout.pageW) * 100}%`,
+                                                  height: `${(layout.drawH / layout.pageH) * 100}%`,
+                                                  transition: 'left 0.2s ease, top 0.2s ease, width 0.2s ease, height 0.2s ease',
+                                                }}
+                                              />
+                                            </div>
+                                          </div>
+                                        );
+                                      })()}
                                       {/* Number badge (top-left) — the page number
                                           this image will become; renumbers live on reorder */}
                                       <span className="absolute top-1.5 left-1.5 inline-flex items-center justify-center h-6 min-w-6 px-1 rounded-md bg-black/60 text-white text-[10px] font-bold tabular-nums">
@@ -762,24 +807,11 @@ export default function JpgToPdfClient() {
                                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
                                         </button>
                                       </div>
-                                      {/* Preview eye (bottom-left) — shows THIS page
-                                          in the Output preview box below; tap the
-                                          same eye again to close the preview */}
-                                      <button
-                                        type="button"
-                                        onClick={(e) => { e.stopPropagation(); togglePreview(idx); }}
-                                        aria-pressed={isPreviewed}
-                                        title={isPreviewed ? 'Hide output preview' : 'Preview this page'}
-                                        className={'absolute bottom-1.5 left-1.5 inline-flex h-7 w-7 items-center justify-center rounded-md shadow-sm active:scale-90 transition-all ' + (isPreviewed ? 'bg-primary text-primary-foreground' : 'bg-black/60 text-white hover:bg-black/80')}
-                                      >
-                                        <Eye className="h-3.5 w-3.5" />
-                                        <span className="sr-only">Preview page {idx + 1} in the output preview</span>
-                                      </button>
                                     </div>
                                     {/* Filename footer */}
                                     <div className="px-2 py-1">
                                       <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate" title={item.file.name}>{item.file.name}</p>
-                                      <p className="text-[10px] text-slate-400 dark:text-slate-500 tabular-nums">{formatBytes(item.file.size)}{isPreviewed ? ' · in preview' : ''}</p>
+                                      <p className="text-[10px] text-slate-400 dark:text-slate-500 tabular-nums">{formatBytes(item.file.size)}</p>
                                     </div>
                                   </div>
                                 );
@@ -804,95 +836,6 @@ export default function JpgToPdfClient() {
                                 </button>
                               }
                             />
-                          </div>
-                        )}
-                        {/* ── Live output preview — mirrors the page pdf-lib will build.
-                            Hidden until requested (eye button); closable with ✕ or the
-                            same eye; updates instantly with every setting change. ── */}
-                        {previewOpen && pvItem && pvLayout && (
-                          <div className="mt-3 shrink-0 rounded-md border border-border/40 bg-background/60 p-3">
-                            <div className="flex items-center justify-between mb-2">
-                              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Output preview — page {pvIdx + 1} of {imageItems.length}</span>
-                              <span className="inline-flex items-center gap-1">
-                                {imageItems.length > 1 && (
-                                  <span className="inline-flex items-center gap-1" role="group" aria-label="Preview another image">
-                                  <button
-                                    type="button"
-                                    onClick={() => setPreviewIdx((i) => Math.max(0, i - 1))}
-                                    disabled={pvIdx <= 0}
-                                    aria-label="Previous image"
-                                    className="inline-flex h-7 w-7 items-center justify-center border border-border/60 text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                                  >
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
-                                  </button>
-                                  <span className="text-[11px] font-bold tabular-nums">{pvIdx + 1} / {imageItems.length}</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => setPreviewIdx((i) => Math.min(imageItems.length - 1, i + 1))}
-                                    disabled={pvIdx >= imageItems.length - 1}
-                                    aria-label="Next image"
-                                    className="inline-flex h-7 w-7 items-center justify-center border border-border/60 text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-                                  >
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
-                                  </button>
-                                  </span>
-                                )}
-                                {/* Close (✕) — hides the output preview so the user
-                                    sees only their images again */}
-                                <button
-                                  type="button"
-                                  onClick={() => setPreviewOpen(false)}
-                                  aria-label="Close output preview"
-                                  title="Close preview"
-                                  className="inline-flex h-7 w-7 items-center justify-center border border-border/60 text-foreground hover:bg-muted transition-colors cursor-pointer"
-                                >
-                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-                                </button>
-                              </span>
-                            </div>
-                            <div className="flex justify-center py-2">
-                              <div
-                                className="relative rounded-sm border border-slate-300 dark:border-slate-600 bg-white shadow-sm overflow-hidden"
-                                style={{
-                                  width: 'min(100%, 320px)',
-                                  aspectRatio: pvSwap ? `${pvLayout.pageH} / ${pvLayout.pageW}` : `${pvLayout.pageW} / ${pvLayout.pageH}`,
-                                }}
-                              >
-                                {/* Content box — carries the page rotation exactly like a
-                                    viewer applies /Rotate; the image inside is placed with
-                                    the SAME centered-fit math the PDF engine uses. */}
-                                <div
-                                  className="absolute"
-                                  style={{
-                                    left: '50%',
-                                    top: '50%',
-                                    width: pvSwap ? `${(pvLayout.pageW / pvLayout.pageH) * 100}%` : '100%',
-                                    height: pvSwap ? `${(pvLayout.pageH / pvLayout.pageW) * 100}%` : '100%',
-                                    transform: `translate(-50%, -50%)${pvRot !== 0 ? ` rotate(${pvRot}deg)` : ''}`,
-                                  }}
-                                >
-                                  <img
-                                    src={pvItem.url}
-                                    alt={`Output preview of ${pvItem.file.name}`}
-                                    draggable={false}
-                                    className="absolute bg-white"
-                                    style={{
-                                      left: `${(pvLayout.x / pvLayout.pageW) * 100}%`,
-                                      top: `${(pvLayout.y / pvLayout.pageH) * 100}%`,
-                                      width: `${(pvLayout.drawW / pvLayout.pageW) * 100}%`,
-                                      height: `${(pvLayout.drawH / pvLayout.pageH) * 100}%`,
-                                    }}
-                                  />
-                                </div>
-                              </div>
-                            </div>
-                            <p className="mt-2 text-center text-[10px] text-muted-foreground leading-snug">
-                              Page {pvIdx + 1} ({pvItem.file.name}) ·{' '}
-                              {pageSize === 'fit'
-                                ? `fit to image · ${Math.round(pvLayout.pageW)} × ${Math.round(pvLayout.pageH)} pt`
-                                : `${pageSize === 'a4' ? 'A4' : 'Letter'} · ${orientation === 'auto' ? 'auto orientation' : orientation === 'portrait' ? 'portrait' : 'landscape'}`}
-                              {' · '}{margin === 'none' ? 'no margin' : margin === 'small' ? 'small margin' : 'big margin'}{pvRot !== 0 ? ` · rotated ${pvRot}°` : ''}
-                            </p>
                           </div>
                         )}
                       </div>

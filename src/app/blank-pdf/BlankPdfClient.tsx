@@ -1,10 +1,12 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo, type CSSProperties } from 'react';
 import dynamic from 'next/dynamic';
+import type { PDFPage, RGB } from 'pdf-lib';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
 import { NumberInput } from '@/components/ui/number-input';
+import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { PdfPillSelect } from '@/components/shared/PdfToolWorkspace';
@@ -42,6 +44,108 @@ const PAGE_SIZES: Record<PageSizeKey, { label: string; w: number; h: number; dim
   // PDFCraft's blank() accepts any page size from 3 to 14400 points.
   custom: { label: 'Custom', w: 595.28, h: 841.89, dims: 'your own width and height' },
 };
+
+type PatternKey = 'blank' | 'ruled' | 'grid' | 'dotted';
+
+type CustomUnitKey = 'pt' | 'mm' | 'in';
+
+type RgbTuple = { r: number; g: number; b: number };
+
+const PAPER_PATTERNS: { value: PatternKey; label: string }[] = [
+  { value: 'blank', label: 'Blank' },
+  { value: 'ruled', label: 'Ruled' },
+  { value: 'grid', label: 'Grid' },
+  { value: 'dotted', label: 'Dotted' },
+];
+
+const PAPER_COLORS: { name: string; hex: string }[] = [
+  { name: 'White', hex: '#ffffff' },
+  { name: 'Warm Cream', hex: '#fdf8ee' },
+  { name: 'Soft Yellow', hex: '#fef9c3' },
+  { name: 'Cool Gray', hex: '#f3f4f6' },
+];
+
+// mm→pt = ×72/25.4, in→pt = ×72.
+const UNIT_TO_PT: Record<CustomUnitKey, number> = { pt: 1, mm: 72 / 25.4, in: 72 };
+
+// Pattern geometry in PDF points — the live CSS preview uses the same
+// spacing scaled into the preview box, so preview matches the output.
+const PATTERN_SPACING = 24;
+const PATTERN_MARGIN = 36;
+const PATTERN_STROKE = 0.5;
+const PATTERN_DOT_RADIUS = 0.75;
+const PATTERN_LINE_LIGHT = '#d1d5db'; // soft gray lines on light paper
+const PATTERN_LINE_DARK = '#9ca3af'; // light gray lines on dark paper
+const NUMBER_TEXT_DARK = '#e5e7eb'; // near-white page numbers on dark paper
+const DARK_LUMINANCE_THRESHOLD = 0.5;
+// Blank pages stay at PDFCraft's 10,000 ceiling; patterned paper draws many
+// more vector ops per page, so it is capped lower to keep generation snappy.
+const BLANK_MAX_PAGES = 10000;
+const PATTERN_MAX_PAGES = 500;
+
+const QUICK_COUNTS = [1, 5, 10, 25, 50];
+
+function hexToRgb01(hex: string): RgbTuple | null {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim());
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  return { r: ((n >> 16) & 255) / 255, g: ((n >> 8) & 255) / 255, b: (n & 255) / 255 };
+}
+
+function relativeLuminance(hex: string): number {
+  const c = hexToRgb01(hex);
+  if (!c) return 1;
+  const lin = (v: number) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+  return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+}
+
+// Strip path separators and control characters; keep a readable name and
+// guarantee the .pdf extension. Falls back to the default when empty.
+function sanitizeFileName(raw: string, fallback: string): string {
+  let name = raw.replace(/[\u0000-\u001F\u007F/\\]+/g, '').trim();
+  if (!name) name = fallback;
+  if (name.length > 120) name = name.slice(0, 120).trim();
+  if (!name) name = fallback;
+  if (!/\.pdf$/i.test(name)) name = `${name}.pdf`;
+  return name;
+}
+
+// Draw the selected paper pattern as crisp lightweight vector marks.
+// Ruled = horizontal lines only; Grid = horizontal + vertical; Dotted =
+// small circles at the same 24pt spacing. All inset 36pt from the edges.
+function drawPaperPattern(
+  page: PDFPage,
+  pattern: 'ruled' | 'grid' | 'dotted',
+  w: number,
+  h: number,
+  line: RgbTuple,
+  rgb: (r: number, g: number, b: number) => RGB,
+): void {
+  const inset = Math.min(PATTERN_MARGIN, Math.floor(Math.min(w, h) / 6));
+  const cols = Math.floor((w - inset * 2) / PATTERN_SPACING) + 1;
+  const rows = Math.floor((h - inset * 2) / PATTERN_SPACING) + 1;
+  if (cols < 1 || rows < 1) return;
+  const stroke = rgb(line.r, line.g, line.b);
+  if (pattern === 'ruled' || pattern === 'grid') {
+    for (let k = 0; k < rows; k += 1) {
+      const y = h - inset - k * PATTERN_SPACING;
+      page.drawLine({ start: { x: inset, y }, end: { x: w - inset, y }, thickness: PATTERN_STROKE, color: stroke });
+    }
+  }
+  if (pattern === 'grid') {
+    for (let k = 0; k < cols; k += 1) {
+      const x = inset + k * PATTERN_SPACING;
+      page.drawLine({ start: { x, y: inset }, end: { x, y: h - inset }, thickness: PATTERN_STROKE, color: stroke });
+    }
+  }
+  if (pattern === 'dotted') {
+    for (let r = 0; r < rows; r += 1) {
+      for (let c = 0; c < cols; c += 1) {
+        page.drawCircle({ x: inset + c * PATTERN_SPACING, y: h - inset - r * PATTERN_SPACING, size: PATTERN_DOT_RADIUS, color: stroke });
+      }
+    }
+  }
+}
 
 const FEATURE_CARDS = [
   { icon: Layers, title: '1 to 10,000 Pages', desc: 'Type any whole number from 1 to 10,000 and get exactly that many blank pages in one PDF. The live preview updates as you type.', color: 'from-primary-gradient-from to-primary-gradient-to' },
@@ -91,6 +195,10 @@ export default function BlankPdfClient() {
   const [customH, setCustomH] = useState('842');
   const [orientation, setOrientation] = useState<'portrait' | 'landscape'>('portrait');
   const [numberPages, setNumberPages] = useState(false);
+  const [pattern, setPattern] = useState<PatternKey>('blank');
+  const [paperHex, setPaperHex] = useState(PAPER_COLORS[0].hex);
+  const [customUnit, setCustomUnit] = useState<CustomUnitKey>('pt');
+  const [fileName, setFileName] = useState('');
 
   const [error, setError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -104,11 +212,22 @@ export default function BlankPdfClient() {
 
   const parsedCount = Number(pagesInput.trim());
   const count = Number.isInteger(parsedCount) ? parsedCount : 0;
-  // PDFCraft creates up to 10,000 blank pages in one document.
-  const countValid = count >= 1 && count <= 10000;
-  const customWNum = Math.round(parseFloat(customW) || 0);
-  const customHNum = Math.round(parseFloat(customH) || 0);
+  // PDFCraft creates up to 10,000 blank pages in one document. Patterned
+  // paper (ruled / grid / dotted) is heavier, so it is capped at 500 pages.
+  const maxCount = pattern === 'blank' ? BLANK_MAX_PAGES : PATTERN_MAX_PAGES;
+  const countValid = count >= 1 && count <= maxCount;
+  const countHint = maxCount >= BLANK_MAX_PAGES ? '10,000' : String(maxCount);
+  const unitFactor = UNIT_TO_PT[customUnit];
+  const customWNum = Math.round((parseFloat(customW) || 0) * unitFactor);
+  const customHNum = Math.round((parseFloat(customH) || 0) * unitFactor);
+  const customPtW = Math.round((parseFloat(customW) || 0) * unitFactor * 10) / 10;
+  const customPtH = Math.round((parseFloat(customH) || 0) * unitFactor * 10) / 10;
   const sizeValid = size !== 'custom' || (customWNum >= 3 && customWNum <= 14400 && customHNum >= 3 && customHNum <= 14400);
+
+  const paperRgb = useMemo(() => hexToRgb01(paperHex) ?? { r: 1, g: 1, b: 1 }, [paperHex]);
+  const paperDark = relativeLuminance(paperHex) < DARK_LUMINANCE_THRESHOLD;
+  const patternLineHex = paperDark ? PATTERN_LINE_DARK : PATTERN_LINE_LIGHT;
+  const defaultFileName = `blank-${size === 'custom' ? 'custom' : size}-${count || 1}-${(count || 1) === 1 ? 'page' : 'pages'}.pdf`;
 
   const meta = PAGE_SIZES[size];
   const pw = size === 'custom'
@@ -151,14 +270,29 @@ export default function BlankPdfClient() {
       setProgress(16);
       const doc = await PDFDocument.create();
       const font = numberPages ? await doc.embedFont(StandardFonts.Helvetica) : null;
+      const hasPattern = pattern !== 'blank';
+      // The default white blank page is byte-identical to before — no fill.
+      const wantsBackground = hasPattern || paperHex.toLowerCase() !== '#ffffff';
+      const numberColor = paperDark ? hexToRgb01(NUMBER_TEXT_DARK) ?? paperRgb : { r: 0.45, g: 0.45, b: 0.45 };
+      const lineRgb = hexToRgb01(patternLineHex) ?? paperRgb;
+      // Patterned pages draw many more vector ops — yield to the UI thread
+      // more often so the browser never freezes during generation.
+      const yieldEvery = hasPattern ? 25 : 50;
       for (let i = 1; i <= n; i += 1) {
         const page = doc.addPage([w, h]);
+        if (wantsBackground) {
+          // Full-page paper color rectangle, always drawn first.
+          page.drawRectangle({ x: 0, y: 0, width: w, height: h, color: rgb(paperRgb.r, paperRgb.g, paperRgb.b) });
+        }
+        if (hasPattern) {
+          drawPaperPattern(page, pattern, w, h, lineRgb, rgb);
+        }
         if (font) {
           const label = String(i);
           const tw = font.widthOfTextAtSize(label, 10);
-          page.drawText(label, { x: (w - tw) / 2, y: 24, size: 10, font, color: rgb(0.45, 0.45, 0.45) });
+          page.drawText(label, { x: (w - tw) / 2, y: 24, size: 10, font, color: rgb(numberColor.r, numberColor.g, numberColor.b) });
         }
-        if (i % 50 === 0) {
+        if (i % yieldEvery === 0) {
           setProgress(16 + Math.round((i / n) * 76));
           await new Promise((r) => setTimeout(r, 0));
         }
@@ -166,7 +300,7 @@ export default function BlankPdfClient() {
       setProgress(95);
       const bytes = await doc.save({ useObjectStreams: true });
       setResultBytes(new Uint8Array(bytes));
-      setResultName(`blank-${n}-pages.pdf`);
+      setResultName(sanitizeFileName(fileName, defaultFileName));
       setResultSize(bytes.length);
       setHasResult(true);
     } catch (err) {
@@ -175,7 +309,53 @@ export default function BlankPdfClient() {
       setIsProcessing(false);
       setProgress(0);
     }
-  }, [count, countValid, isProcessing, numberPages, orientation, size, sizeValid, customWNum, customHNum]);
+  }, [count, countValid, isProcessing, numberPages, orientation, size, sizeValid, customWNum, customHNum, pattern, paperHex, paperRgb, paperDark, patternLineHex, fileName, defaultFileName]);
+
+  // Normalize the manual pages input on blur: strip non-integers and clamp
+  // into 1–maxCount so a stray value can never freeze generation.
+  const normalizePagesInput = useCallback(() => {
+    const raw = pagesInput.trim();
+    if (raw === '') {
+      setPagesInput('1');
+      return;
+    }
+    const n = Math.floor(Number(raw));
+    if (!Number.isFinite(n) || n < 1) {
+      setPagesInput('1');
+      return;
+    }
+    const clamped = Math.min(maxCount, n);
+    if (String(clamped) !== raw) setPagesInput(String(clamped));
+  }, [pagesInput, maxCount]);
+
+  // Switching to patterned paper lowers the page cap — clamp an oversized
+  // value immediately so the input never shows a disallowed number.
+  useEffect(() => {
+    setPagesInput((prev) => {
+      const n = Math.floor(Number(prev.trim()));
+      if (Number.isFinite(n) && n > maxCount) return String(maxCount);
+      return prev;
+    });
+  }, [maxCount]);
+
+  // Convert the custom width/height values when the unit changes so the
+  // point-dimension hint stays consistent (pt ↔ mm ↔ in).
+  const handleUnitChange = useCallback((u: CustomUnitKey) => {
+    if (u === customUnit) return;
+    const from = UNIT_TO_PT[customUnit];
+    const to = UNIT_TO_PT[u];
+    const convert = (raw: string) => {
+      if (raw.trim() === '') return '';
+      const pt = (parseFloat(raw) || 0) * from;
+      if (!Number.isFinite(pt) || pt <= 0) return '0';
+      const v = pt / to;
+      const p = u === 'pt' ? 1 : u === 'mm' ? 10 : 100;
+      return String(Math.round(v * p) / p);
+    };
+    setCustomW(convert(customW));
+    setCustomH(convert(customH));
+    setCustomUnit(u);
+  }, [customUnit, customW, customH]);
 
   // ─── Download ──────────────────────────────────────────────────────────────
   const handleDownload = useCallback(() => {
@@ -217,6 +397,28 @@ export default function BlankPdfClient() {
   const bigW = Math.min(300, Math.max(60, Math.round(bigH * (pw / ph))));
   const miniH = 56;
   const miniW = Math.min(80, Math.max(22, Math.round(miniH * (pw / ph))));
+
+  // CSS mirror of the vector pattern — same 24pt spacing scaled into the
+  // preview box so the user sees the exact paper style before creating.
+  const paperPatternStyle = (boxH: number, minGap: number): CSSProperties => {
+    if (pattern === 'blank') return { backgroundColor: paperHex };
+    const scale = boxH / ph; // preview px per PDF pt
+    const gap = Math.max(minGap, PATTERN_SPACING * scale);
+    const dotR = Math.max(1, PATTERN_DOT_RADIUS * scale);
+    if (pattern === 'dotted') {
+      return {
+        backgroundColor: paperHex,
+        backgroundImage: `radial-gradient(circle, ${patternLineHex} ${dotR}px, transparent ${dotR + 0.4}px)`,
+        backgroundSize: `${gap}px ${gap}px`,
+      };
+    }
+    const rows = `repeating-linear-gradient(to bottom, ${patternLineHex} 0px, ${patternLineHex} 1px, transparent 1px, transparent ${gap}px)`;
+    if (pattern === 'ruled') return { backgroundColor: paperHex, backgroundImage: rows };
+    return {
+      backgroundColor: paperHex,
+      backgroundImage: `${rows}, repeating-linear-gradient(to right, ${patternLineHex} 0px, ${patternLineHex} 1px, transparent 1px, transparent ${gap}px)`,
+    };
+  };
 
   return (
     <ContentPageShell>
@@ -285,29 +487,39 @@ export default function BlankPdfClient() {
                     <div className="space-y-3">
                       <div className="flex justify-center pt-1">
                         <div
-                          className="relative flex items-end justify-center bg-white border border-border/60 shadow-sm"
-                          style={{ width: bigW, height: bigH }}
+                          className="relative flex items-end justify-center border border-border/60 shadow-sm"
+                          style={{ width: bigW, height: bigH, ...paperPatternStyle(bigH, 5) }}
                           aria-hidden="true"
                         >
                           {numberPages && (
-                            <span className="mb-2 text-[11px] leading-none text-muted-foreground tabular-nums">1</span>
+                            <span
+                              className="mb-2 text-[11px] leading-none text-muted-foreground tabular-nums"
+                              style={paperDark ? { color: NUMBER_TEXT_DARK } : undefined}
+                            >
+                              1
+                            </span>
                           )}
                         </div>
                       </div>
                       <p className="text-[11px] text-muted-foreground text-center">
-                        {count} blank page{count === 1 ? '' : 's'} · {meta.label} {orientation === 'landscape' ? 'Landscape' : 'Portrait'} · {Math.round(pw)} × {Math.round(ph)} pt
+                        {count} {pattern === 'blank' ? 'blank ' : ''}page{count === 1 ? '' : 's'} · {meta.label} {orientation === 'landscape' ? 'Landscape' : 'Portrait'} · {Math.round(pw)} × {Math.round(ph)} pt
                       </p>
                       {count > 1 && (
                         <div className="flex flex-wrap items-end justify-center gap-1.5">
                           {previewList.slice(1).map((i) => (
                             <div
                               key={i}
-                              className="relative flex items-end justify-center bg-white border border-border/50"
-                              style={{ width: miniW, height: miniH }}
+                              className="relative flex items-end justify-center border border-border/50"
+                              style={{ width: miniW, height: miniH, ...paperPatternStyle(miniH, 4) }}
                               aria-hidden="true"
                             >
                               {numberPages && (
-                                <span className="mb-0.5 text-[8px] leading-none text-muted-foreground tabular-nums">{i}</span>
+                                <span
+                                  className="mb-0.5 text-[8px] leading-none text-muted-foreground tabular-nums"
+                                  style={paperDark ? { color: NUMBER_TEXT_DARK } : undefined}
+                                >
+                                  {i}
+                                </span>
                               )}
                             </div>
                           ))}
@@ -323,7 +535,7 @@ export default function BlankPdfClient() {
                       )}
                     </div>
                   ) : (
-                    <p className="text-[11px] text-muted-foreground text-center py-6">Enter a number between 1 and 10,000 to see the live preview.</p>
+                    <p className="text-[11px] text-muted-foreground text-center py-6">Enter a number between 1 and {countHint} to see the live preview.</p>
                   )}
 
                   {/* Settings + create */}
@@ -331,21 +543,47 @@ export default function BlankPdfClient() {
                     {/* PAGES */}
                     <div>
                       <label htmlFor="bp-pages" className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Pages</label>
-                      <NumberInput
-                        id="bp-pages"
-                        type="number"
-                        inputMode="numeric"
-                        min={1}
-                        max={10000}
-                        step={1}
-                        value={pagesInput}
-                        onChange={(e) => setPagesInput(e.target.value)}
-                        className="h-11 text-sm"
-                        aria-label="Number of blank pages"
-                      />
-                      {!countValid && (
-                        <p className="text-[11px] text-red-500 mt-1">Enter a number between 1 and 10,000.</p>
-                      )}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <NumberInput
+                          id="bp-pages"
+                          type="number"
+                          inputMode="numeric"
+                          min={1}
+                          max={maxCount}
+                          step={1}
+                          value={pagesInput}
+                          onChange={(e) => setPagesInput(e.target.value)}
+                          onBlur={normalizePagesInput}
+                          className="h-11 text-sm w-28 shrink-0"
+                          aria-label="Number of blank pages"
+                        />
+                        <div className="flex items-center gap-1.5">
+                          {QUICK_COUNTS.map((q) => {
+                            const active = count === q;
+                            return (
+                              <button
+                                key={q}
+                                type="button"
+                                onClick={() => setPagesInput(String(q))}
+                                aria-pressed={active}
+                                className={
+                                  'rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ' +
+                                  (active
+                                    ? 'bg-background text-primary border-primary shadow-sm'
+                                    : 'bg-muted/50 text-muted-foreground border-border hover:text-foreground')
+                                }
+                              >
+                                {q}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                      {!countValid ? (
+                        <p className="text-[11px] text-red-500 mt-1">Enter a number between 1 and {countHint}.</p>
+                      ) : pattern !== 'blank' ? (
+                        <p className="text-[11px] text-muted-foreground mt-1">Patterned paper is capped at {PATTERN_MAX_PAGES} pages per PDF.</p>
+                      ) : null}
                     </div>
 
                     {/* PAGE SIZE */}
@@ -358,40 +596,54 @@ export default function BlankPdfClient() {
                       />
                       <p className="text-[11px] text-muted-foreground mt-1">{meta.label} pages measure {meta.dims}.</p>
                       {size === 'custom' && (
-                        <div className="mt-2 grid grid-cols-2 gap-2">
+                        <div className="mt-2 space-y-2">
                           <div>
-                            <label htmlFor="bp-custom-w" className="block text-[11px] font-bold text-foreground mb-1">Width (pt)</label>
-                            <NumberInput
-                              id="bp-custom-w"
-                              type="number"
-                              min={3}
-                              max={14400}
-                              step={1}
-                              value={customW}
-                              onChange={(e) => setCustomW(e.target.value)}
-                              className="h-10 text-sm"
-                              aria-label="Custom page width in points"
+                            <div className="text-[11px] font-bold text-foreground mb-1">Units</div>
+                            <PdfPillSelect<CustomUnitKey>
+                              value={customUnit}
+                              onChange={handleUnitChange}
+                              options={[
+                                { value: 'pt', label: 'pt' },
+                                { value: 'mm', label: 'mm' },
+                                { value: 'in', label: 'in' },
+                              ]}
                             />
                           </div>
-                          <div>
-                            <label htmlFor="bp-custom-h" className="block text-[11px] font-bold text-foreground mb-1">Height (pt)</label>
-                            <NumberInput
-                              id="bp-custom-h"
-                              type="number"
-                              min={3}
-                              max={14400}
-                              step={1}
-                              value={customH}
-                              onChange={(e) => setCustomH(e.target.value)}
-                              className="h-10 text-sm"
-                              aria-label="Custom page height in points"
-                            />
+                          <div className="grid grid-cols-2 gap-2">
+                            <div>
+                              <label htmlFor="bp-custom-w" className="block text-[11px] font-bold text-foreground mb-1">Width ({customUnit})</label>
+                              <NumberInput
+                                id="bp-custom-w"
+                                type="number"
+                                min={3}
+                                max={14400}
+                                step={customUnit === 'in' ? 0.1 : 1}
+                                value={customW}
+                                onChange={(e) => setCustomW(e.target.value)}
+                                className="h-10 text-sm"
+                                aria-label={`Custom page width in ${customUnit}`}
+                              />
+                            </div>
+                            <div>
+                              <label htmlFor="bp-custom-h" className="block text-[11px] font-bold text-foreground mb-1">Height ({customUnit})</label>
+                              <NumberInput
+                                id="bp-custom-h"
+                                type="number"
+                                min={3}
+                                max={14400}
+                                step={customUnit === 'in' ? 0.1 : 1}
+                                value={customH}
+                                onChange={(e) => setCustomH(e.target.value)}
+                                className="h-10 text-sm"
+                                aria-label={`Custom page height in ${customUnit}`}
+                              />
+                            </div>
+                            {sizeValid ? (
+                              <p className="col-span-2 text-[11px] text-muted-foreground">{customPtW} × {customPtH} pt — any size from 3 to 14400 points on each side.</p>
+                            ) : (
+                              <p className="col-span-2 text-[11px] text-red-500">Width and height must be between 3 and 14400 points.</p>
+                            )}
                           </div>
-                          {sizeValid ? (
-                            <p className="col-span-2 text-[11px] text-muted-foreground">Any size from 3 to 14400 points on each side.</p>
-                          ) : (
-                            <p className="col-span-2 text-[11px] text-red-500">Width and height must be between 3 and 14400 points.</p>
-                          )}
                         </div>
                       )}
                     </div>
@@ -409,6 +661,54 @@ export default function BlankPdfClient() {
                       />
                     </div>
 
+                    {/* PAPER STYLE + PAPER COLOR */}
+                    <div>
+                      <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Paper style</div>
+                      <PdfPillSelect<PatternKey>
+                        value={pattern}
+                        onChange={(v) => setPattern(v)}
+                        options={PAPER_PATTERNS}
+                      />
+                      <div className="mt-3 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Paper color</div>
+                      <div className="flex items-center gap-2">
+                        {PAPER_COLORS.map((c) => {
+                          const active = paperHex === c.hex;
+                          return (
+                            <button
+                              key={c.hex}
+                              type="button"
+                              onClick={() => setPaperHex(c.hex)}
+                              title={c.name}
+                              aria-label={`${c.name} paper`}
+                              aria-pressed={active}
+                              className={
+                                'h-6 w-6 rounded-full border transition-shadow ' +
+                                (active ? 'ring-2 ring-primary border-primary' : 'border-border')
+                              }
+                              style={{ backgroundColor: c.hex }}
+                            />
+                          );
+                        })}
+                        <input
+                          type="color"
+                          value={paperHex}
+                          onChange={(e) => setPaperHex(e.target.value)}
+                          aria-label="Custom paper color"
+                          title="Custom color"
+                          className="h-6 w-6 shrink-0 cursor-pointer rounded-full border border-border bg-transparent p-0 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:rounded-full [&::-webkit-color-swatch]:border-0 [&::-moz-color-swatch]:rounded-full [&::-moz-color-swatch]:border-0"
+                        />
+                      </div>
+                      <p className="text-[11px] text-muted-foreground mt-1">
+                        {pattern === 'blank'
+                          ? 'Plain pages.'
+                          : pattern === 'ruled'
+                            ? 'Horizontal lines every 24 pt, inset 36 pt.'
+                            : pattern === 'grid'
+                              ? 'Squares every 24 pt, inset 36 pt.'
+                              : 'Dots every 24 pt, inset 36 pt.'}
+                      </p>
+                    </div>
+
                     {/* PAGE NUMBERS */}
                     <div>
                       <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Page numbers</div>
@@ -423,6 +723,23 @@ export default function BlankPdfClient() {
                         <span className="text-sm font-semibold text-foreground">Number the pages</span>
                       </label>
                       <p className="text-[11px] text-muted-foreground mt-1">Prints 1, 2, 3… in small gray text, centered near the bottom edge.</p>
+                    </div>
+
+                    {/* FILE NAME */}
+                    <div>
+                      <label htmlFor="bp-filename" className="block text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">File name</label>
+                      <Input
+                        id="bp-filename"
+                        type="text"
+                        value={fileName}
+                        onChange={(e) => setFileName(e.target.value)}
+                        placeholder={defaultFileName}
+                        autoComplete="off"
+                        spellCheck={false}
+                        className="h-10 text-sm"
+                        aria-label="Output file name"
+                      />
+                      <p className="text-[11px] text-muted-foreground mt-1">Leave empty to use {defaultFileName}</p>
                     </div>
 
                     {error && !isProcessing && (

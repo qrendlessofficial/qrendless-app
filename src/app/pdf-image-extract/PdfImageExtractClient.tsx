@@ -319,6 +319,11 @@ export default function PdfImageExtractClient() {
             return null;
           }
           const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, mime, format === 'jpeg' ? 0.92 : undefined));
+          // Detach the canvas backing store immediately — this helper runs once
+          // per embedded image, so image-heavy PDFs (e.g. scans) would otherwise
+          // stack full-resolution canvases between GC cycles on mobile.
+          canvas.width = 0;
+          canvas.height = 0;
           return blob ? { blob, w, h } : null;
         } catch {
           return null;

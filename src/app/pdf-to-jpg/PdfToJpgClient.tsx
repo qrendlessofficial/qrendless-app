@@ -333,6 +333,10 @@ export default function PdfToJpgClient() {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvasContext: ctx, viewport, canvas }).promise;
     const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.7));
+    // Detach the canvas backing store immediately (mobile memory hygiene —
+    // this runs sequentially per page in batches).
+    canvas.width = 0;
+    canvas.height = 0;
     try { await page.cleanup(); } catch { /* ignore */ }
     if (!blob) return null;
     return { url: URL.createObjectURL(blob), pageNum };
@@ -520,6 +524,12 @@ export default function PdfToJpgClient() {
           }
           await page.render({ canvasContext: ctx, viewport, canvas }).promise;
           const blob: Blob | null = await new Promise((resolve) => canvas.toBlob(resolve, mime, q));
+          // Release the page canvas backing store immediately — at 300 DPI a
+          // single A4 canvas is ~35MB of native/GPU memory, so a 100-page PDF
+          // would otherwise pile up freed-only-on-GC canvases and can OOM-crash
+          // mobile tabs mid-convert. Zeroing width/height detaches it now.
+          canvas.width = 0;
+          canvas.height = 0;
           if (!blob) throw new Error(`Could not export page ${i} as image.`);
           const url = URL.createObjectURL(blob);
           const name = `${baseName}-page-${String(globalIdx + 1).padStart(3, '0')}.${ext}`;
@@ -640,6 +650,8 @@ export default function PdfToJpgClient() {
                     src={t.url}
                     alt={`Page ${t.pageNum}`}
                     className="max-w-full max-h-full object-contain pointer-events-none bg-white border border-slate-200 dark:border-slate-600 shadow-sm"
+                    loading="lazy"
+                    decoding="async"
                     draggable={false}
                     style={{ transform: `rotate(${fileRot}deg)`, transition: 'transform 0.3s ease' }}
                   />
@@ -760,7 +772,7 @@ export default function PdfToJpgClient() {
                         {resultImages.map((img, i) => (
                           <a key={i} href={img.url} download={img.name} className="group no-underline">
                             <div className="aspect-[3/4] bg-muted/30 rounded-lg overflow-hidden border border-border/40 group-hover:border-primary/60 transition-colors flex items-center justify-center p-1">
-                              <img src={img.url} alt={`Page ${i + 1}`} className="max-w-full max-h-full object-contain" />
+                              <img src={img.url} alt={`Page ${i + 1}`} className="max-w-full max-h-full object-contain" loading="lazy" decoding="async" />
                             </div>
                             <div className="mt-1.5 text-[10px] sm:text-[11px] text-center">
                               <div className="font-semibold text-foreground truncate">Page {i + 1}</div>

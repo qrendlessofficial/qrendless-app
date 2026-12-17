@@ -438,19 +438,6 @@ export default function PdfWordCountClient() {
     downloadTextFile(lines.join('\n'), 'pdf-word-count.csv', 'text/csv');
   }, [result]);
 
-  // Caption under the preview: after counting, show this page's numbers.
-  const previewCaption = useCallback((): string | null => {
-    if (result) {
-      const row = result.rows.find((r) => r.page === previewPage);
-      if (row) {
-        return row.empty
-          ? `Page ${row.page} · image-only or empty`
-          : `Page ${row.page} · ${formatNum(row.words)} words · ${formatNum(row.charsNoSpaces)} characters`;
-      }
-    }
-    return null; // fall back to the default size caption
-  }, [result, previewPage]);
-
   return (
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
@@ -546,13 +533,16 @@ export default function PdfWordCountClient() {
                     leftPane={
                       file ? (
                         <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto">
-                          {/* Live page preview (same-to-same chrome across PDF tools) */}
+                          {/* Live page preview — CLEAN, PDF only: no nav bar,
+                              no caption bar under it (page switching lives in
+                              the settings pane; thumb rail still shows). */}
                           <div className="flex-1 min-h-[280px]">
                             <PdfPagePreview
                               file={file}
                               pageNum={previewPage}
                               onPageChange={setPreviewPage}
-                              captionText={previewCaption() ?? undefined}
+                              nav={false}
+                              caption={false}
                               ariaLabel="Page preview of the PDF"
                             />
                           </div>

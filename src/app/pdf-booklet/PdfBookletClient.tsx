@@ -216,6 +216,9 @@ export default function PdfBookletClient() {
           ctx.fillRect(0, 0, canvas.width, canvas.height);
           await page.render({ canvasContext: ctx, viewport, canvas }).promise;
           const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.75));
+          // Detach the canvas backing store immediately (mobile memory hygiene).
+          canvas.width = 0;
+          canvas.height = 0;
           try { await page.cleanup(); } catch { /* ignore */ }
           if (blob && !cancelled) {
             const url = URL.createObjectURL(blob);

@@ -14,6 +14,8 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
+import PdfPagePreview from '@/components/shared/PdfPagePreview';
+import { PdfSettingsPageNav } from '@/components/shared/pdf-settings-controls';
 import {
   Bookmark,
   ListTree,
@@ -121,10 +123,28 @@ function rgbArrToHex(c: number[]): string {
 
 type PdfjsDoc = import('pdfjs-dist').PDFDocumentProxy;
 
-/** Outline item dest array → 1-based page number; named/string dests have no page → null. */
+interface OutlineItemLike {
+  title?: string;
+  dest?: unknown;
+  items?: OutlineItemLike[];
+}
+
+/**
+ * Outline item dest → 1-based page number; null when it cannot be resolved.
+ * Handles both explicit destination arrays and named string destinations
+ * (resolved through the PDF name tree via getDestination + getPageIndex).
+ * Every step is try/catch-guarded so a broken outline can never fail the
+ * load — unresolvable entries simply show "?" and jump to page 1 on save.
+ */
 async function resolveDestPage(doc: PdfjsDoc, item: { dest: unknown }): Promise<number | null> {
   try {
-    const dest = item.dest;
+    let dest = item.dest;
+    if (typeof dest === 'string') {
+      // Named destination ("chapter-1") → explicit array via the name tree.
+      const named = await doc.getDestination(dest);
+      if (!Array.isArray(named) || named.length === 0) return null;
+      dest = named;
+    }
     if (Array.isArray(dest) && dest.length > 0) {
       const first = dest[0] as { num?: unknown } | null | undefined;
       if (first && typeof first.num === 'number') {
@@ -158,6 +178,11 @@ export default function PdfBookmarksClient() {
   const [loadingOutline, setLoadingOutline] = useState(false);
   const [dirty, setDirty] = useState(false);
 
+  // Live page preview (right column of the stage) + the bookmark row it
+  // currently follows (two-way page sync target).
+  const [previewPage, setPreviewPage] = useState(1);
+  const [activeRowId, setActiveRowId] = useState<number | null>(null);
+
   // Inline rename
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editingValue, setEditingValue] = useState('');
@@ -173,6 +198,7 @@ export default function PdfBookmarksClient() {
   const resultUrlRef = useRef<string | null>(null);
   const fileBytesRef = useRef<Uint8Array | null>(null);
   const renameInputRef = useRef<HTMLInputElement | null>(null);
+  const listEndRef = useRef<HTMLDivElement | null>(null);
   const idRef = useRef(1);
 
   const originalFile = files[0] ?? null;
@@ -227,6 +253,8 @@ export default function PdfBookmarksClient() {
     setOutlineTruncated(false);
     setDirty(false);
     setEditingId(null);
+    setPreviewPage(1);
+    setActiveRowId(null);
     setLoadingOutline(true);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     (async () => {
@@ -249,29 +277,29 @@ export default function PdfBookmarksClient() {
         let truncated = false;
         let found = false;
         try {
-          const outline = await doc.getOutline();
+          const outline = (await doc.getOutline()) as OutlineItemLike[] | null;
           if (outline && outline.length > 0) {
             found = true;
-            for (const item of outline) {
-              if (built.length >= MAX_ROWS) { truncated = true; break; }
-              built.push({
-                id: idRef.current++,
-                title: (item.title || 'Untitled').trim(),
-                page: await resolveDestPage(doc, item),
-                level: 0,
-              });
-              const kids = Array.isArray(item.items) ? item.items : [];
-              for (const kid of kids) {
-                if (built.length >= MAX_ROWS) { truncated = true; break; }
+            // Recursive walk over the whole outline tree. The editor displays
+            // a two-level tree (existing model, kept as the sensible nesting
+            // cap), so outline levels deeper than one nesting level clamp
+            // into the indented tier instead of being dropped. Recursion is
+            // depth-capped to guard against pathological files.
+            const walk = async (items: OutlineItemLike[], depth: number): Promise<void> => {
+              for (const item of items) {
+                if (built.length >= MAX_ROWS) { truncated = true; return; }
                 built.push({
                   id: idRef.current++,
-                  title: ((kid as { title?: string }).title || 'Untitled').trim(),
-                  page: await resolveDestPage(doc, kid as { dest: unknown }),
-                  level: 1,
+                  title: (item.title || 'Untitled').trim(),
+                  page: await resolveDestPage(doc, item),
+                  level: depth >= 1 ? 1 : 0,
                 });
+                const kids = Array.isArray(item.items) ? item.items : [];
+                if (kids.length > 0 && depth < 8) await walk(kids, depth + 1);
+                if (truncated) return;
               }
-              if (truncated) break;
-            }
+            };
+            await walk(outline, 0);
           }
         } catch {
           // unreadable outline — treat as "no bookmarks"
@@ -377,6 +405,41 @@ export default function PdfBookmarksClient() {
     markDirty();
   }, [markDirty]);
 
+  // ─── Live preview ↔ bookmark row sync ────────────────────────────────────
+  // Clicking a bookmark row (or its title) makes it the active row and jumps
+  // the live preview to its target page.
+  const jumpToRow = useCallback((row: BookmarkRow) => {
+    setActiveRowId(row.id);
+    if (row.page !== null && row.page >= 1) {
+      setPreviewPage(Math.min(row.page, Math.max(1, pageCount)));
+    }
+  }, [pageCount]);
+
+  // Stepper / preview navigation. Two-way sync: the ACTIVE row's page follows
+  // the preview so wrong targets can be fixed by simply paging through — only
+  // the row the user last clicked/edited is touched, and the change is
+  // immediately visible in its page input.
+  const goPreviewPage = useCallback((n: number) => {
+    const target = Math.min(Math.max(1, Math.round(n)), Math.max(1, pageCount));
+    setPreviewPage(target);
+    const hit = activeRowId !== null ? rows.find((r) => r.id === activeRowId) : undefined;
+    if (hit && hit.page !== target) {
+      setRows((prev) => prev.map((r) => (r.id === activeRowId ? { ...r, page: target } : r)));
+      markDirty();
+    }
+  }, [pageCount, activeRowId, rows, markDirty]);
+
+  // Page-number input on a row: clamps 1..numPages + marks dirty (setPage)
+  // and keeps the preview in step with the typed page.
+  const handleRowPageInput = useCallback((row: BookmarkRow, raw: string) => {
+    setPage(row.id, raw);
+    const n = parseInt(raw, 10);
+    if (Number.isFinite(n) && n >= 1) {
+      setActiveRowId(row.id);
+      setPreviewPage(Math.min(n, Math.max(1, pageCount)));
+    }
+  }, [setPage, pageCount]);
+
   const moveRow = useCallback((index: number, dir: -1 | 1) => {
     setRows((prev) => {
       const next = [...prev];
@@ -393,16 +456,53 @@ export default function PdfBookmarksClient() {
   const deleteRow = useCallback((id: number) => {
     setRows((prev) => prev.filter((r) => r.id !== id));
     if (editingId === id) cancelRename();
+    setActiveRowId((cur) => (cur === id ? null : cur));
     markDirty();
   }, [editingId, cancelRename, markDirty]);
 
   const addBookmark = useCallback(() => {
+    const newId = idRef.current++;
     setRows((prev) => [
       ...prev,
-      { id: idRef.current++, title: 'New bookmark', page: 1, level: 0 },
+      { id: newId, title: 'New bookmark', page: 1, level: 0 },
     ]);
+    // Focus the newest row immediately: its title opens in edit mode (the
+    // existing effect also focuses the input when editingId changes).
+    setEditingId(newId);
+    setEditingValue('New bookmark');
+    setTimeout(() => {
+      if (renameInputRef.current) {
+        renameInputRef.current.focus();
+        renameInputRef.current.select();
+      }
+      listEndRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }, 60);
     markDirty();
   }, [markDirty]);
+
+  // One-click bookmark from the live preview header: lands at the end of the
+  // list carrying the page currently shown in the preview.
+  const addBookmarkFromPreview = useCallback(() => {
+    const target = Math.min(Math.max(1, previewPage), Math.max(1, pageCount));
+    const newId = idRef.current++;
+    setRows((prev) => [
+      ...prev,
+      { id: newId, title: `Page ${target}`, page: target, level: 0 },
+    ]);
+    setActiveRowId(newId);
+    setTimeout(() => listEndRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60);
+    markDirty();
+  }, [previewPage, pageCount, markDirty]);
+
+  // Clear All — wipes the list; saving afterwards strips the outline.
+  const clearAllBookmarks = useCallback(() => {
+    if (rows.length === 0) return;
+    if (!window.confirm('Remove every bookmark from the list? Saving afterwards will strip the outline from this PDF.')) return;
+    setRows([]);
+    if (editingId !== null) cancelRename();
+    setActiveRowId(null);
+    markDirty();
+  }, [rows.length, editingId, cancelRename, markDirty]);
 
   // ─── PDFCraft bookmark_set_style / expand-collapse parity ──────────────────
   const updateRow = useCallback((id: number, patch: Partial<Pick<BookmarkRow, 'color' | 'bold' | 'italic' | 'open'>>) => {
@@ -550,6 +650,11 @@ export default function PdfBookmarksClient() {
 
   const handleSave = useCallback(async () => {
     if (!originalFile || !fileBytesRef.current || pageCount <= 0) return;
+    // Existing empty-outline flow (saving strips the bookmarks) now asks for
+    // confirmation before it runs.
+    if (rows.length === 0 && outlineFound) {
+      if (!window.confirm('Save with an empty bookmark list? This removes every bookmark from the PDF.')) return;
+    }
     setError(null);
     setIsProcessing(true);
     setHasResult(false);
@@ -614,7 +719,15 @@ export default function PdfBookmarksClient() {
 
         const made = normalized.map((n) => {
           const d = PDFDict.withContext(ctx);
-          d.set(PDFName.of('Title'), PDFHexString.fromText(n.title));
+          // Outline titles are text strings — PDFHexString.fromText encodes
+          // UTF-16BE, so any Unicode title (Hindi, regional scripts, quotes,
+          // symbols) exports cleanly without a WinAnsi font. The catch is
+          // belt and braces: one stray title can never crash the export.
+          try {
+            d.set(PDFName.of('Title'), PDFHexString.fromText(n.title));
+          } catch {
+            d.set(PDFName.of('Title'), PDFHexString.fromText(n.title.replace(/[^\x20-\x7E]/g, '?')));
+          }
           const dest = PDFArray.withContext(ctx);
           pushDest(dest, n.page);
           d.set(PDFName.of('Dest'), dest);
@@ -691,7 +804,7 @@ export default function PdfBookmarksClient() {
       setIsProcessing(false);
       closeSettingsNow();
     }
-  }, [originalFile, pageCount, rows, destView]);
+  }, [originalFile, pageCount, rows, destView, outlineFound]);
 
   // ─── Download ──────────────────────────────────────────────────────────────
   const handleDownload = useCallback(() => {
@@ -724,6 +837,8 @@ export default function PdfBookmarksClient() {
     setOutlineTruncated(false);
     setDirty(false);
     setEditingId(null);
+    setPreviewPage(1);
+    setActiveRowId(null);
   }, [resetResult]);
 
   const topLevelCount = rows.filter((r) => r.level === 0).length;
@@ -878,7 +993,7 @@ export default function PdfBookmarksClient() {
                     }
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
-                        <div className="max-w-xl mx-auto w-full space-y-3 py-2">
+                        <div className="max-w-5xl mx-auto w-full space-y-3 py-2">
                           {/* File card */}
                           <div className="rounded border border-border/60 bg-card p-4 space-y-2">
                             <div className="flex items-center gap-2">
@@ -892,18 +1007,34 @@ export default function PdfBookmarksClient() {
                             </div>
                           </div>
 
+                          {/* Two-column workspace: bookmarks list (left) + live page
+                              preview (right). Stacks on mobile; lives INSIDE the
+                              existing blue stage area — stage style untouched. */}
+                          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
                           {/* Editor list */}
                           <div className="rounded border border-border/60 bg-card p-4">
                             <div className="flex items-center justify-between gap-2 mb-2">
                               <div className="text-xs font-bold uppercase tracking-wide text-foreground">
                                 Bookmarks ({rows.length})
                               </div>
-                              {loadingOutline && (
-                                <div className="flex items-center gap-1.5">
-                                  <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                                  <span className="text-[11px] text-muted-foreground">Reading outline…</span>
-                                </div>
-                              )}
+                              <div className="flex items-center gap-2">
+                                {rows.length > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={clearAllBookmarks}
+                                    className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground hover:text-red-500 transition-colors"
+                                    aria-label="Clear all bookmarks"
+                                  >
+                                    Clear All
+                                  </button>
+                                )}
+                                {loadingOutline && (
+                                  <div className="flex items-center gap-1.5">
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+                                    <span className="text-[11px] text-muted-foreground">Reading outline…</span>
+                                  </div>
+                                )}
+                              </div>
                             </div>
 
                             {!loadingOutline && rows.length === 0 ? (
@@ -931,14 +1062,30 @@ export default function PdfBookmarksClient() {
                               <div className="max-h-[420px] overflow-y-auto space-y-2 pr-0.5">
                                 {rows.map((row, index) => {
                                   const editing = editingId === row.id;
+                                  // Indent is only possible when a preceding top-level
+                                  // entry exists to nest under.
+                                  const canIndent = index > 0 && rows.slice(0, index).some((r) => r.level === 0);
                                   return (
                                     <div
                                       key={row.id}
+                                      onClick={(e) => {
+                                        // Row click → jump the live preview to this
+                                        // bookmark's target page. Interactive controls
+                                        // inside the row keep their own behaviour.
+                                        const t = e.target as HTMLElement;
+                                        if (t.closest('button, input, select, a, label')) return;
+                                        jumpToRow(row);
+                                      }}
                                       className={
-                                        'rounded border p-2.5 flex flex-col gap-2 ' +
+                                        'rounded border p-2.5 flex flex-col gap-2 cursor-pointer transition-colors ' +
                                         (row.level === 1
-                                          ? 'border-border/50 bg-muted/20 ml-4 sm:ml-6'
-                                          : 'border-border/70 bg-background')
+                                          ? (activeRowId === row.id
+                                            ? 'border-primary/60 bg-muted/20 ml-4 sm:ml-6 border-l-2 border-l-primary'
+                                            : 'border-border/50 bg-muted/20 ml-4 sm:ml-6 border-l-2 border-l-primary/40')
+                                          : (activeRowId === row.id
+                                            ? 'border-primary/60 bg-background'
+                                            : 'border-border/70 bg-background')) +
+                                        (activeRowId === row.id ? ' ring-1 ring-primary/30' : '')
                                       }
                                     >
                                       {/* Title + actions */}
@@ -963,10 +1110,10 @@ export default function PdfBookmarksClient() {
                                         ) : (
                                           <button
                                             type="button"
-                                            onDoubleClick={() => startRename(row)}
+                                            onClick={() => { startRename(row); jumpToRow(row); }}
                                             className="min-w-0 flex-1 text-left text-xs sm:text-sm font-semibold text-foreground truncate hover:text-primary transition-colors"
-                                            title={row.title}
-                                            aria-label={`Bookmark: ${row.title}. Double-click to rename.`}
+                                            title={row.title + ' — click to rename'}
+                                            aria-label={`Bookmark: ${row.title}. Click to rename.`}
                                           >
                                             {row.title}
                                           </button>
@@ -1022,7 +1169,7 @@ export default function PdfBookmarksClient() {
                                             max={pageCount}
                                             value={row.page ?? ''}
                                             placeholder="?"
-                                            onChange={(e) => setPage(row.id, e.target.value)}
+                                            onChange={(e) => handleRowPageInput(row, e.target.value)}
                                             className="h-9 w-16 text-center text-xs"
                                             aria-label={`Page for ${row.title}`}
                                           />
@@ -1101,6 +1248,26 @@ export default function PdfBookmarksClient() {
                                         <div className="flex items-center gap-1 ml-auto">
                                           <button
                                             type="button"
+                                            onClick={() => setLevel(row.id, 0)}
+                                            disabled={row.level !== 1}
+                                            className="inline-flex h-9 w-9 items-center justify-center rounded border border-border text-muted-foreground hover:text-foreground hover:bg-muted/60 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                                            aria-label={`Outdent ${row.title} to top level`}
+                                            title="Outdent — promote to top level"
+                                          >
+                                            <ArrowLeft className="h-4 w-4" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => setLevel(row.id, 1)}
+                                            disabled={row.level === 1 || !canIndent}
+                                            className="inline-flex h-9 w-9 items-center justify-center rounded border border-border text-muted-foreground hover:text-foreground hover:bg-muted/60 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                                            aria-label={`Indent ${row.title} under the bookmark above`}
+                                            title="Indent — nest under the nearest top-level entry"
+                                          >
+                                            <ArrowRight className="h-4 w-4" />
+                                          </button>
+                                          <button
+                                            type="button"
                                             onClick={() => moveRow(index, -1)}
                                             disabled={index === 0}
                                             className="inline-flex h-9 w-9 items-center justify-center rounded border border-border text-muted-foreground hover:text-foreground hover:bg-muted/60 disabled:opacity-30 disabled:pointer-events-none transition-colors"
@@ -1133,6 +1300,7 @@ export default function PdfBookmarksClient() {
                                     <Plus className="h-4 w-4" /> Add bookmark
                                   </Button>
                                 )}
+                                <div ref={listEndRef} aria-hidden="true" />
                               </div>
                             )}
 
@@ -1144,6 +1312,49 @@ export default function PdfBookmarksClient() {
                                 </p>
                               </div>
                             )}
+                          </div>
+
+                          {/* Live page preview card (right column) — reuses the shared
+                              PdfPagePreview renderer: DPR-aware canvas, render-task
+                              cancellation and page.cleanup() after every render. */}
+                          <div className="rounded border border-border/60 bg-card overflow-hidden flex flex-col">
+                            <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border/60 flex-wrap">
+                              <div className="text-xs font-bold uppercase tracking-wide text-foreground">
+                                Live Page Preview
+                              </div>
+                              <Button
+                                type="button"
+                                onClick={addBookmarkFromPreview}
+                                variant="outline"
+                                className="h-8 rounded-lg gap-1 px-3 text-xs font-bold"
+                                aria-label={`Bookmark page ${previewPage}`}
+                              >
+                                <Plus className="h-3.5 w-3.5" /> Bookmark Page {previewPage}
+                              </Button>
+                            </div>
+                            <div className="px-3 py-2 border-b border-border/60">
+                              <PdfSettingsPageNav
+                                page={previewPage}
+                                numPages={pageCount > 0 ? pageCount : null}
+                                onPageChange={goPreviewPage}
+                                disabled={pageCount <= 0}
+                              />
+                            </div>
+                            <div className="h-[420px] min-h-0 bg-muted/30">
+                              <PdfPagePreview
+                                file={originalFile}
+                                pageNum={previewPage}
+                                onPageChange={goPreviewPage}
+                                nav={false}
+                                caption={false}
+                                rail={false}
+                                ariaLabel="Live page preview"
+                              />
+                            </div>
+                            <div className="px-3 py-2 border-t border-border/60 text-[11px] text-muted-foreground">
+                              Click a bookmark row to preview its target page.
+                            </div>
+                          </div>
                           </div>
 
                           {unknownCount > 0 && (

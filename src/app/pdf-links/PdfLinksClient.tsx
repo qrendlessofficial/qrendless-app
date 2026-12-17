@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { PdfToolWorkspace, PdfPillSelect } from '@/components/shared/PdfToolWorkspace';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
+import PdfPageThumbRail from '@/components/shared/PdfPageThumbRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
@@ -104,6 +105,14 @@ interface LinkEntry {
   rect: PdfRect;
   zoom?: string;
   style?: LinkStyleValue;
+  /**
+   * For links IMPORTED from the file: `page-index` of the original /Link
+   * annotation inside its page's /Annots array (from the pdf-lib
+   * enumeration). Deleting or editing such a link marks that key in
+   * removeIndividual so the export pipeline drops the ORIGINAL annotation.
+   * Absent for links created by the tool.
+   */
+  annKey?: string;
 }
 
 interface LinkStyleValue {
@@ -120,6 +129,119 @@ interface ScanLinkItem {
   index: number;
   url: string | null;
   toPage: number | null;
+}
+
+/** One /Link annotation position from the pdf-lib /Annots enumeration. */
+interface ExistingLinkAnnot {
+  /** Index inside the page's raw /Annots array (export removal key). */
+  index: number;
+  /** Indirect object number, or null for direct (non-reference) dicts. */
+  objNum: number | null;
+  /** Normalized [minX, minY, maxX, maxY] in PDF points, or null if unreadable. */
+  rect: [number, number, number, number] | null;
+}
+
+/* Duck-typed pdf.js proxies (same approach as PdfPageThumbRail — no pdfjs
+   type import needed). One document is opened per file and shared by the
+   page preview, the thumbnail rail and the existing-link import. */
+interface LinksPdfJsPage {
+  getViewport: (o: { scale: number }) => { width: number; height: number };
+  render: (o: unknown) => { promise: Promise<unknown> };
+  cleanup: () => Promise<void> | void;
+  getAnnotations: (o: { intent: string }) => Promise<unknown[]>;
+}
+
+interface LinksPdfJsDoc {
+  numPages: number;
+  getPage: (n: number) => Promise<LinksPdfJsPage>;
+  getDestination: (name: string) => Promise<unknown>;
+  getPageIndex: (ref: { num: number; gen: number }) => Promise<number>;
+}
+
+interface LinksLinkAnnotData {
+  subtype?: string;
+  annotationType?: number;
+  id?: string;
+  rect?: unknown;
+  url?: unknown;
+  dest?: unknown;
+  borderStyle?: { width?: number; style?: string } | null;
+}
+
+/** "123R" → 123 (pdf.js annotation id for indirect refs; null otherwise). */
+function parseAnnotObjNum(id: string): number | null {
+  const m = /^(\d+)R/.exec(id);
+  return m ? parseInt(m[1], 10) : null;
+}
+
+/** pdf-lib PDFArray of 4 numbers → normalized [minX, minY, maxX, maxY]. */
+function readRectArray(arr: { size: () => number; get: (i: number) => unknown }): [number, number, number, number] | null {
+  try {
+    if (!arr || arr.size() < 4) return null;
+    const n: number[] = [];
+    for (let i = 0; i < 4; i += 1) {
+      const v = arr.get(i) as { asNumber?: () => number } | undefined;
+      const num = v && typeof v.asNumber === 'function' ? v.asNumber() : NaN;
+      if (!Number.isFinite(num)) return null;
+      n.push(num);
+    }
+    return [Math.min(n[0], n[2]), Math.min(n[1], n[3]), Math.max(n[0], n[2]), Math.max(n[1], n[3])];
+  } catch {
+    return null;
+  }
+}
+
+/** Rect equality with a small tolerance (both from the same PDF /Rect). */
+function rectsClose(a: [number, number, number, number], b: [number, number, number, number]): boolean {
+  const eps = 0.05;
+  for (let i = 0; i < 4; i += 1) {
+    if (Math.abs(a[i] - b[i]) > eps) return false;
+  }
+  return true;
+}
+
+/** Resolve a pdf.js link dest (named string or explicit array) to a 1-based page. */
+async function resolveDestPage(doc: LinksPdfJsDoc, dest: unknown): Promise<number | null> {
+  let d = dest;
+  if (typeof d === 'string') {
+    try {
+      d = await doc.getDestination(d);
+    } catch {
+      return null;
+    }
+  }
+  if (!Array.isArray(d) || d.length < 1) return null;
+  const first = d[0] as { num?: unknown; gen?: unknown } | undefined;
+  if (
+    first && typeof first === 'object' &&
+    Number.isInteger(first.num) && (first.num as number) >= 0 &&
+    Number.isInteger(first.gen) && (first.gen as number) >= 0
+  ) {
+    try {
+      return (await doc.getPageIndex({ num: first.num as number, gen: first.gen as number })) + 1;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/**
+ * Smart URL auto-fix: bare domains get https://, bare e-mails get mailto:.
+ * Anything that already carries a scheme (or does not look like a domain /
+ * e-mail at all) is returned untouched — internal page-link targets never
+ * reach this function (they live in LinkEntry.targetPage, not .url).
+ */
+function autoFixUrl(raw: string): string {
+  const s = raw.trim();
+  if (!s) return s;
+  // Bare e-mail address → mailto:
+  if (/^[A-Za-z0-9._+%-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/.test(s)) return `mailto:${s}`;
+  // www.… → https://
+  if (/^www\./i.test(s)) return `https://${s}`;
+  // Bare domain (optionally with port and/or path/query) → https://
+  if (/^[A-Za-z0-9][A-Za-z0-9.-]*\.[A-Za-z]{2,}(:\d+)?(?:[/?#].*)?$/.test(s)) return `https://${s}`;
+  return s;
 }
 
 type PageSize = { w: number; h: number; scale: number };
@@ -243,6 +365,13 @@ export default function PdfLinksClient() {
   const [autoLinkBusy, setAutoLinkBusy] = useState(false);
   const [autoLinkFound, setAutoLinkFound] = useState<number | null>(null);
 
+  // Shared pdf.js document — opened ONCE per file and reused by the page
+  // preview, the page-thumbnail rail and the existing-link import.
+  const [pdfDoc, setPdfDoc] = useState<LinksPdfJsDoc | null>(null);
+  // Bumped after each successful file validation so re-opening a file with
+  // the same page count still re-opens the shared document (deps change).
+  const [fileEpoch, setFileEpoch] = useState(0);
+
   // Page preview
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState<PageSize | null>(null);
@@ -270,12 +399,21 @@ export default function PdfLinksClient() {
     linkId?: number;
   }>(null);
   const idRef = useRef(1);
+  // Mirror of the links list for callbacks that must not re-create on every edit.
+  const linksRef = useRef<LinkEntry[]>([]);
+  linksRef.current = links;
+  // Per-page /Annots enumeration (pdf-lib) — maps imported links to their
+  // ORIGINAL annotation positions so deletions can remove them on export.
+  const existingAnnotsRef = useRef<ExistingLinkAnnot[][] | null>(null);
   const renderTokenRef = useRef(0);
   const textItemsRef = useRef<Map<number, PdfTextItem[] | null>>(new Map());
   const popoverInputRef = useRef<HTMLInputElement | null>(null);
 
   const originalFile = files[0] ?? null;
   const selectedLink = selectedLinkId != null ? links.find((l) => l.id === selectedLinkId) ?? null : null;
+  // Links-per-page counts for the thumbnail rail badges — page N shows how
+  // many link entries live on it (existing imported links + tool-created).
+  const linkCountForPage = (n: number) => links.reduce((c, l) => c + (l.page === n ? 1 : 0), 0);
 
   const openSettingsNow = () => {
     if (drawerWsRef.current) drawerWsRef.current.classList.add('drawer-open');
@@ -340,16 +478,56 @@ export default function PdfLinksClient() {
     setRemovePages([]);
     setMode('add');
     textItemsRef.current = new Map();
+    existingAnnotsRef.current = null;
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     (async () => {
       try {
-        const { PDFDocument } = await import('pdf-lib');
+        const { PDFDocument, PDFName, PDFDict, PDFArray, PDFRef } = await import('pdf-lib');
         const buf = await pdfs[0].arrayBuffer();
         const bytes = new Uint8Array(buf);
         fileBytesRef.current = bytes;
         const doc = await PDFDocument.load(bytes.slice(), { ignoreEncryption: true });
         if (doc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
         setPageCount(doc.getPageCount());
+        setFileEpoch((v) => v + 1);
+        // Enumerate every page's /Annots array once. The positions of the
+        // existing /Link annotations let the imported links delete/replace
+        // the ORIGINAL annotations through the export removal pipeline.
+        try {
+          const perPage: ExistingLinkAnnot[][] = [];
+          const linkName = PDFName.of('Link');
+          const docPages = doc.getPages();
+          for (let i = 0; i < docPages.length; i += 1) {
+            const list: ExistingLinkAnnot[] = [];
+            let annots;
+            try {
+              annots = docPages[i].node.Annots();
+            } catch {
+              annots = undefined;
+            }
+            if (annots) {
+              for (let j = 0; j < annots.size(); j += 1) {
+                try {
+                  const raw = annots.get(j);
+                  const dict = annots.lookup(j, PDFDict);
+                  if (!dict || dict.get(PDFName.of('Subtype')) !== linkName) continue;
+                  const rectArr = dict.lookupMaybe(PDFName.of('Rect'), PDFArray);
+                  list.push({
+                    index: j,
+                    objNum: raw instanceof PDFRef ? parseInt(raw.tag, 10) : null,
+                    rect: rectArr ? readRectArray(rectArr) : null,
+                  });
+                } catch {
+                  // unreadable annotation — skip it
+                }
+              }
+            }
+            perPage.push(list);
+          }
+          existingAnnotsRef.current = perPage;
+        } catch {
+          existingAnnotsRef.current = null;
+        }
       } catch (err) {
         fileBytesRef.current = null;
         setPageCount(0);
@@ -418,24 +596,134 @@ export default function PdfLinksClient() {
     };
   }, []);
 
-  // ─── Page preview rendering (pdf.js) ───────────────────────────────────────
+  // ─── Shared pdf.js document: opened ONCE per file, reused by the page
+  //     preview, the page-thumbnail rail and the existing-link import. ────────
   useEffect(() => {
-    if (!fileBytesRef.current || pageCount <= 0 || hasResult) return;
+    if (pageCount <= 0 || hasResult || !fileBytesRef.current) return;
     let cancelled = false;
-    const token = ++renderTokenRef.current;
-    setRendering(true);
+    let task: { destroy: () => Promise<void> } | null = null;
     (async () => {
       try {
         const pdfjsLib = await import('pdfjs-dist');
         if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
         const bytesNow = fileBytesRef.current;
-        if (!bytesNow) return;
-        const task = pdfjsLib.getDocument({
-          data: bytesNow.slice(),
-          disableRange: true,
-          disableStream: true,
-        });
-        const doc = await task.promise;
+        if (!bytesNow || cancelled) return;
+        const t = pdfjsLib.getDocument({ data: bytesNow.slice(), disableRange: true, disableStream: true });
+        task = t;
+        const doc = (await t.promise) as unknown as LinksPdfJsDoc;
+        if (cancelled || !fileBytesRef.current) {
+          try { await t.destroy(); } catch { /* ignore */ }
+          return;
+        }
+        setPdfDoc(doc);
+        // ─── Auto-load the PDF's existing /Link annotations into the LINKS
+        //     list and the page overlay so they can be inspected, edited,
+        //     moved or deleted like tool-created links. ───
+        try {
+          const loaded: LinkEntry[] = [];
+          for (let p = 1; p <= doc.numPages; p += 1) {
+            if (cancelled) return;
+            const page = await doc.getPage(p);
+            const vp = page.getViewport({ scale: 1 });
+            let annots: unknown[] = [];
+            try {
+              annots = await page.getAnnotations({ intent: 'display' });
+            } catch {
+              annots = [];
+            }
+            const idxList = existingAnnotsRef.current?.[p - 1];
+            const used = new Set<number>();
+            for (const raw of annots) {
+              const a = raw as LinksLinkAnnotData;
+              if (a.subtype !== 'Link' && a.annotationType !== 2) continue;
+              const r = Array.isArray(a.rect) ? (a.rect as number[]) : null;
+              if (!r || r.length < 4 || !r.every((n) => Number.isFinite(n))) continue;
+              const url = typeof a.url === 'string' && a.url ? a.url : '';
+              const toPage = url ? null : await resolveDestPage(doc, a.dest);
+              if (!url && toPage == null) continue; // named actions / JS targets have no editable form
+              const left = Math.max(0, Math.min(vp.width, r[0]));
+              const right = Math.max(0, Math.min(vp.width, r[2]));
+              const top = Math.max(0, Math.min(vp.height, Math.max(r[1], r[3])));
+              const bottom = Math.max(0, Math.min(vp.height, Math.min(r[1], r[3])));
+              if (right - left < 1 || top - bottom < 1) continue;
+              // Match this annotation against the pdf-lib /Annots enumeration
+              // (object number first, rect as fallback) so deleting or editing
+              // it marks the ORIGINAL annotation for removal at export time.
+              let annKey: string | undefined;
+              if (idxList && idxList.length > 0) {
+                const aNum = typeof a.id === 'string' ? parseAnnotObjNum(a.id) : null;
+                const aRect: [number, number, number, number] = [r[0], r[1], r[2], r[3]];
+                let hit = -1;
+                if (aNum != null) {
+                  for (let i = 0; i < idxList.length; i += 1) {
+                    if (used.has(i)) continue;
+                    if (idxList[i].objNum != null && idxList[i].objNum === aNum) { hit = i; break; }
+                  }
+                }
+                if (hit < 0) {
+                  for (let i = 0; i < idxList.length; i += 1) {
+                    if (used.has(i)) continue;
+                    const eRect = idxList[i].rect;
+                    if (eRect && rectsClose(eRect, aRect)) { hit = i; break; }
+                  }
+                }
+                if (hit >= 0) {
+                  used.add(hit);
+                  annKey = `${p}-${idxList[hit].index}`;
+                }
+              }
+              loaded.push({
+                id: idRef.current++,
+                page: p,
+                kind: url ? 'url' : 'page',
+                url,
+                targetPage: toPage ?? 1,
+                rect: { left: round1(left), right: round1(right), top: round1(top), bottom: round1(bottom) },
+                zoom: 'fit_page',
+                style: {
+                  visible: (a.borderStyle?.width ?? 0) > 0,
+                  color: '#0000FF',
+                  width: Math.min(3, Math.max(1, Math.round(a.borderStyle?.width ?? 1) || 1)),
+                  dashed: a.borderStyle?.style === 'dashed',
+                  underline: a.borderStyle?.style === 'underline',
+                  highlight: 'none',
+                },
+                annKey,
+              });
+            }
+            try { await page.cleanup(); } catch { /* ignore */ }
+          }
+          if (!cancelled && loaded.length > 0) setLinks((prev) => [...prev, ...loaded]);
+        } catch {
+          // annotation import is best-effort — never block the preview
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setRendering(false);
+          setError(err instanceof Error ? err.message : 'The page preview could not be rendered.');
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+      setPdfDoc(null);
+      if (task) { try { void task.destroy(); } catch { /* ignore */ } }
+    };
+  }, [pageCount, hasResult, fileEpoch]);
+
+  // ─── Page preview rendering (pdf.js, reuses the shared document) ───────────
+  useEffect(() => {
+    if (!pdfDoc || pageCount <= 0 || hasResult) {
+      // Shared document not open yet — show the loading state while it parses.
+      if (pageCount > 0 && !hasResult) setRendering(true);
+      return;
+    }
+    let cancelled = false;
+    const token = ++renderTokenRef.current;
+    setRendering(true);
+    (async () => {
+      try {
+        const doc = pdfDoc;
         const page = await doc.getPage(Math.min(Math.max(1, currentPage), doc.numPages));
         const base = page.getViewport({ scale: 1 });
         const wrap = canvasWrapRef.current;
@@ -451,7 +739,6 @@ export default function PdfLinksClient() {
         const canvas = canvasRef.current;
         if (cancelled || token !== renderTokenRef.current || !canvas) {
           page.cleanup();
-          task.destroy();
           return;
         }
         canvas.width = Math.max(1, Math.floor(vp.width));
@@ -468,7 +755,6 @@ export default function PdfLinksClient() {
         await page.render({ canvasContext: ctx, viewport: vp, canvas } as never).promise;
         if (cancelled || token !== renderTokenRef.current) {
           page.cleanup();
-          task.destroy();
           return;
         }
         // Extract positioned text items for click-to-link (cached per page).
@@ -482,7 +768,6 @@ export default function PdfLinksClient() {
         }
         setPageSize({ w: base.width, h: base.height, scale });
         page.cleanup();
-        task.destroy();
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : 'The page preview could not be rendered.');
@@ -494,7 +779,7 @@ export default function PdfLinksClient() {
     return () => {
       cancelled = true;
     };
-  }, [currentPage, pageCount, renderTick, hasResult, zoom]);
+  }, [currentPage, pageCount, renderTick, hasResult, zoom, pdfDoc]);
 
   // ─── Overlay geometry helpers ──────────────────────────────────────────────
   const overlayPoint = useCallback((e: { clientX: number; clientY: number }): { x: number; y: number } => {
@@ -625,9 +910,21 @@ export default function PdfLinksClient() {
   }, [pageSize, currentPage, commitSelection, clearSelection, pxRectToPdf]);
 
   // ─── Existing link boxes: select / move / resize ───────────────────────────
+  // Mark an IMPORTED link's original /Link annotation for removal. The
+  // export pipeline already drops any /Link annotation whose `page-index`
+  // key is ticked in removeIndividual — the same map the remove-mode
+  // "Single links" checkboxes drive, so both paths stay in sync.
+  const markExistingRemoved = useCallback((annKey: string) => {
+    setRemoveIndividual((prev) => (prev[annKey] ? prev : { ...prev, [annKey]: true }));
+  }, []);
+
   const updateLinkRect = useCallback((id: number, rect: PdfRect) => {
     setLinks((prev) => prev.map((l) => (l.id === id ? { ...l, rect } : l)));
-  }, []);
+    // Moving/resizing an imported link replaces the original annotation
+    // at export time (drop the old box, write the new geometry).
+    const cur = linksRef.current.find((x) => x.id === id);
+    if (cur?.annKey != null) markExistingRemoved(cur.annKey);
+  }, [markExistingRemoved]);
 
   const handleBoxPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>, l: LinkEntry) => {
     if (mode !== 'add') return;
@@ -694,7 +991,8 @@ export default function PdfLinksClient() {
     if (linkKind === 'url') {
       const raw = urlValue.trim() || popoverValue.trim();
       if (!raw) return;
-      const finalUrl = /^https?:\/\/.+/i.test(raw) || raw.startsWith('mailto:') ? raw : `https://${raw}`;
+      // Smart URL auto-fix: bare domains get https://, bare e-mails mailto:.
+      const finalUrl = autoFixUrl(raw);
       const entry: LinkEntry = {
         id: idRef.current++,
         page: currentPage,
@@ -742,13 +1040,19 @@ export default function PdfLinksClient() {
   const patchSelected = useCallback((patch: Partial<LinkEntry>) => {
     if (selectedLinkId == null) return;
     setLinks((prev) => prev.map((l) => (l.id === selectedLinkId ? { ...l, ...patch } : l)));
-  }, [selectedLinkId]);
+    // Changing an imported link's target/URL/style replaces the original
+    // annotation at export time.
+    const cur = linksRef.current.find((x) => x.id === selectedLinkId);
+    if (cur?.annKey != null) markExistingRemoved(cur.annKey);
+  }, [selectedLinkId, markExistingRemoved]);
 
   const deleteSelectedLink = useCallback(() => {
     if (selectedLinkId == null) return;
+    const cur = linksRef.current.find((x) => x.id === selectedLinkId);
+    if (cur?.annKey != null) markExistingRemoved(cur.annKey);
     setLinks((prev) => prev.filter((l) => l.id !== selectedLinkId));
     setSelectedLinkId(null);
-  }, [selectedLinkId]);
+  }, [selectedLinkId, markExistingRemoved]);
 
   // Delete key removes the selected link; Escape deselects
   useEffect(() => {
@@ -1305,9 +1609,13 @@ export default function PdfLinksClient() {
                             ? `Links on ${removePages.length} page${removePages.length === 1 ? '' : 's'} will be removed.`
                             : `${totalLinks} existing links found.`
                     }
-                    /* ── LEFT: only the clean page. Nothing else. ── */
+                    /* ── LEFT: the clean page + (multi-page only) the shared
+                        vertical page-thumbnail rail on the right edge — the
+                        same rail the other PDF tools use, fully synced with
+                        the PAGE stepper. ── */
                     leftPane={
-                      <div ref={canvasWrapRef} className="flex h-full w-full min-h-0 items-center justify-center overflow-auto p-3 sm:p-4">
+                      <div className="flex h-full w-full min-h-0 items-stretch">
+                        <div ref={canvasWrapRef} className="flex h-full w-full min-w-0 flex-1 items-center justify-center overflow-auto p-3 sm:p-4">
                         <div className="relative m-auto" style={zoom > 1 ? { width: 'fit-content' } : { width: 'fit-content', maxWidth: '100%' }}>
                           {rendering && !pageSize && (
                             <div className="flex items-center justify-center h-72 w-72 max-w-full rounded border border-border/60 bg-card">
@@ -1519,6 +1827,18 @@ export default function PdfLinksClient() {
                             </div>
                           )}
                         </div>
+                        </div>
+                        {pdfDoc && pageCount > 1 && (
+                          <PdfPageThumbRail
+                            pdfDoc={pdfDoc}
+                            numPages={pageCount}
+                            pageNum={currentPage}
+                            onSelect={(n) => { setCurrentPage(n); clearSelection(); setSelectedLinkId(null); }}
+                            badgeFor={linkCountForPage}
+                            ariaLabel="Page thumbnails"
+                            className="border-l-0! bg-transparent! h-full! max-h-none!"
+                          />
+                        )}
                       </div>
                     }
                     /* ── RIGHT: clean settings. Page nav + zoom live here. ── */

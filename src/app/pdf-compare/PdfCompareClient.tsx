@@ -714,7 +714,12 @@ export default function PdfCompareClient() {
               for (const b of boxes) {
                 c.strokeRect(b[0], b[1], b[2] - b[0], b[3] - b[1]);
               }
-              return out.toDataURL('image/png');
+              const url = out.toDataURL('image/png');
+              // Detach the overlay canvas backing store right away (mobile
+              // memory safety — canvases are native/GPU memory, not GC heap).
+              out.width = 0;
+              out.height = 0;
+              return url;
             };
             const urlA = drawBoxes(ra.canvas, []);
             const urlB = drawBoxes(rb.canvas, regions);
@@ -730,6 +735,13 @@ export default function PdfCompareClient() {
         }
         setProgress(40 + Math.round((p / Math.max(total, 1)) * 55));
         setProgressLabel(`Comparing page ${p} of ${total}...`);
+        // Both page canvases are fully consumed at this point (pixels extracted,
+        // first-diff preview drawn) — detach their backing stores immediately so
+        // a long compare never accumulates canvas memory on mobile.
+        ra.canvas.width = 0;
+        ra.canvas.height = 0;
+        rb.canvas.width = 0;
+        rb.canvas.height = 0;
       }
       try { await pdfA.cleanup(); } catch { /* ignore */ }
       try { await pdfB.cleanup(); } catch { /* ignore */ }

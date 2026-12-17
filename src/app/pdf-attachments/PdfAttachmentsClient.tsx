@@ -6,7 +6,8 @@ import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { PdfToolWorkspace, PdfOptionItem } from '@/components/shared/PdfToolWorkspace';
+import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
+import { PdfSettingsPageNav, PdfSettingsSection } from '@/components/shared/pdf-settings-controls';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import PdfPagePreview from '@/components/shared/PdfPagePreview';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
@@ -29,7 +30,7 @@ import {
   RotateCw,
   AlertTriangle,
   Layers,
-  Plus,
+  X,
 } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -131,6 +132,30 @@ const MIME_BY_EXT: Record<string, string> = {
 function guessMime(name: string): string {
   const ext = name.split('.').pop()?.toLowerCase() ?? '';
   return MIME_BY_EXT[ext] ?? 'application/octet-stream';
+}
+
+/** Short uppercase extension badge for an attachment row (XLSX / ZIP / PNG…). */
+function extBadgeLabel(name: string): string {
+  const m = /\.([a-z0-9]{1,6})$/i.exec(name);
+  const ext = (m?.[1] ?? 'file').toUpperCase();
+  return ext.slice(0, 4);
+}
+
+/**
+ * Duplicate-name guardrail: return `desired` untouched when free, otherwise
+ * "file (1).ext", "file (2).ext"… so pdf-lib never writes two filespecs with
+ * the same name into the /EmbeddedFiles tree. Comparison is case-insensitive.
+ */
+function uniqueAttachmentName(desired: string, used: Set<string>): string {
+  if (!used.has(desired.toLowerCase())) return desired;
+  const dot = desired.lastIndexOf('.');
+  const base = dot > 0 ? desired.slice(0, dot) : desired;
+  const ext = dot > 0 ? desired.slice(dot) : '';
+  for (let i = 1; i <= 999; i += 1) {
+    const candidate = `${base} (${i})${ext}`;
+    if (!used.has(candidate.toLowerCase())) return candidate;
+  }
+  return `${base} (${Date.now()})${ext}`;
 }
 
 /**
@@ -281,6 +306,12 @@ export default function PdfAttachmentsClient() {
   const [resultSize, setResultSize] = useState(0);
   const [pageCount, setPageCount] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Controlled preview page — kept here so the sidebar page nav, the preview
+  // canvas and the vertical thumbnail rail on the stage stay perfectly in sync.
+  const [previewPage, setPreviewPage] = useState(1);
+  // Page geometry (PDF points) of the currently rendered page — shown in the
+  // sidebar document info line.
+  const [pageSizePt, setPageSizePt] = useState<{ w: number; h: number } | null>(null);
 
   // Attachment state
   const [attachments, setAttachments] = useState<AttachmentEntry[]>([]);
@@ -313,6 +344,13 @@ export default function PdfAttachmentsClient() {
   useEffect(() => {
     if (files.length === 0 || hasResult) setSettingsOpen(false);
   }, [files.length, hasResult]);
+
+  const goToPage = useCallback(
+    (n: number) => {
+      setPreviewPage(Math.max(1, Math.min(n, pageCount || 1)));
+    },
+    [pageCount]
+  );
 
   // ─── Upload + attachment listing ───────────────────────────────────────────
   const resetResult = useCallback(() => {
@@ -347,6 +385,8 @@ export default function PdfAttachmentsClient() {
     setRemoveAll(false);
     setRemoveSelected({});
     setDescEdits({});
+    setPreviewPage(1);
+    setPageSizePt(null);
     setListing(true);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     (async () => {
@@ -431,13 +471,28 @@ export default function PdfAttachmentsClient() {
     e.target.value = '';
   }, [addFiles]);
 
-  // Queue files to attach (any type allowed)
+  // Queue files to attach (any type allowed). Duplicate-name guardrail: names
+  // are uniquified against embedded + already-queued attachments so pdf-lib
+  // never overwrites/errors on identical names ("file (1).ext", "file (2).ext"…).
   const queueFiles = useCallback((newFiles: FileList | File[]) => {
     const arr = Array.from(newFiles);
     if (arr.length === 0) return;
-    setPendingAdds((prev) => [...prev, ...arr.map((file) => ({ id: idRef.current++, file }))]);
+    setPendingAdds((prev) => {
+      const used = new Set<string>([
+        ...attachments.map((a) => a.name.toLowerCase()),
+        ...prev.map((q) => (q.customName?.trim() || q.file.name).toLowerCase()),
+      ]);
+      return [
+        ...prev,
+        ...arr.map((file) => {
+          const unique = uniqueAttachmentName(file.name, used);
+          used.add(unique.toLowerCase());
+          return { id: idRef.current++, file, customName: unique === file.name ? undefined : unique };
+        }),
+      ];
+    });
     setError(null);
-  }, []);
+  }, [attachments]);
 
   const handleQueueDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -508,11 +563,39 @@ export default function PdfAttachmentsClient() {
     }, 1500);
   }, []);
 
+  // ─── Download a queued (not yet embedded) file ─────────────────────────────
+  const downloadQueuedFile = useCallback((q: QueuedFile) => {
+    const url = URL.createObjectURL(q.file);
+    dlUrlRef.current = url;
+    const el = document.createElement('a');
+    el.href = url;
+    el.download = q.customName?.trim() || q.file.name;
+    document.body.appendChild(el);
+    el.click();
+    el.remove();
+    setTimeout(() => {
+      if (dlUrlRef.current === url) {
+        URL.revokeObjectURL(url);
+        dlUrlRef.current = null;
+      }
+    }, 1500);
+  }, []);
+
   // ─── Save PDF: strip (optional), then attach queued files ──────────────────
   const individualRemovals = Object.values(removeSelected).some(Boolean);
   const descriptionEdits = Object.entries(descEdits).filter(([, v]) => v.trim().length > 0);
   const hasChanges = pendingAdds.length > 0 || removeAll || individualRemovals || descriptionEdits.length > 0;
   const actionDisabled = isProcessing || !originalFile || pageCount <= 0 || !hasChanges;
+
+  // "Remove all" only makes sense when something is embedded — auto-clear the
+  // flag if the document has no attachments (the switch itself is disabled too).
+  useEffect(() => {
+    if (attachments.length === 0 && removeAll) setRemoveAll(false);
+  }, [attachments.length, removeAll]);
+
+  // Guardrail: gentle, non-blocking heads-up when the queued payload is heavy.
+  const pendingTotalBytes = pendingAdds.reduce((sum, q) => sum + q.file.size, 0);
+  const pendingHeavy = pendingTotalBytes > 50 * 1024 * 1024;
 
   const handleSave = useCallback(async () => {
     if (!originalFile || !fileBytesRef.current || pageCount <= 0) return;
@@ -690,10 +773,16 @@ export default function PdfAttachmentsClient() {
         // annotation removal is best-effort
       }
 
-      // 2) Adds — embed every queued file
+      // 2) Adds — embed every queued file. Final duplicate-name guardrail:
+      // seed with the names that will REMAIN in the document so pdf-lib never
+      // writes two filespecs with the same name into the name tree.
+      const usedAttachNames = new Set<string>(
+        removeAll ? [] : attachments.filter((a) => !removeSelected[a.name]).map((a) => a.name.toLowerCase())
+      );
       for (const q of pendingAdds) {
         const bytes = new Uint8Array(await q.file.arrayBuffer());
-        const attachName = q.customName?.trim() || q.file.name;
+        const attachName = uniqueAttachmentName(q.customName?.trim() || q.file.name, usedAttachNames);
+        usedAttachNames.add(attachName.toLowerCase());
         await src.attach(bytes, attachName, {
           mimeType: guessMime(attachName),
           description: q.description?.trim() || 'Attached with QREndless',
@@ -713,7 +802,7 @@ export default function PdfAttachmentsClient() {
       setIsProcessing(false);
       closeSettingsNow();
     }
-  }, [originalFile, pageCount, removeAll, pendingAdds, removeSelected, descEdits, individualRemovals]);
+  }, [originalFile, pageCount, removeAll, pendingAdds, removeSelected, descEdits, individualRemovals, attachments]);
 
   // ─── Download result ───────────────────────────────────────────────────────
   const handleDownload = useCallback(() => {
@@ -746,6 +835,8 @@ export default function PdfAttachmentsClient() {
     setRemoveAll(false);
     setRemoveSelected({});
     setDescEdits({});
+    setPreviewPage(1);
+    setPageSizePt(null);
   }, [resetResult]);
 
   const readableCount = attachments.filter((a) => a.bytes).length;
@@ -901,155 +992,54 @@ export default function PdfAttachmentsClient() {
                             : 'Queue files or mark attachments for removal.'
                     }
                     leftPane={
-                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto">
-                        {/* Live page preview (same-to-same chrome across PDF tools) */}
+                      <div className="flex flex-col h-full w-full min-h-0">
+                        {/* Live page preview (same-to-same chrome across PDF tools) —
+                            clean stage: only the page canvas and the vertical
+                            thumbnail rail. Page navigation, document info and the
+                            attachments list moved into the settings sidebar. */}
                         <div className="flex-1 min-h-[280px]">
-                          <PdfPagePreview file={originalFile} ariaLabel="Page preview of the PDF" />
+                          <PdfPagePreview
+                            file={originalFile}
+                            ariaLabel="Page preview of the PDF"
+                            nav={false}
+                            caption={false}
+                            pageNum={previewPage}
+                            onPageChange={goToPage}
+                            onRendered={(info) => setPageSizePt({ w: info.widthPt, h: info.heightPt })}
+                          />
                         </div>
-
-                        {/* Compact file + embedded-files card under the preview */}
-                        <div className="shrink-0 max-w-md mx-auto w-full px-1 pb-1">
-                          <div className="rounded border border-border/60 bg-card p-3">
-                            <div className="flex items-center gap-2">
-                              <FileText className="h-5 w-5 text-primary shrink-0" />
-                              <div className="min-w-0">
-                                <div className="text-sm font-bold text-foreground truncate">{originalFile.name}</div>
-                                <div className="text-[11px] text-muted-foreground">
-                                  {formatBytes(originalFile.size)} · {pageCount} page{pageCount === 1 ? '' : 's'}
-                                  {attachments.length > 0 ? ` · ${attachments.length} embedded file${attachments.length === 1 ? '' : 's'}` : ''}
-                                </div>
-                              </div>
-                            </div>
-                            {listing ? (
-                              <div className="flex items-center gap-2 py-2">
-                                <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                                <span className="text-xs text-muted-foreground">Looking inside the PDF…</span>
-                              </div>
-                            ) : attachments.length > 0 ? (
-                              <div className="mt-2 max-h-44 overflow-y-auto divide-y divide-border/60">
-                                {attachments.map((a, i) => (
-                                  <div key={`${a.name}-${i}`} className="py-2">
-                                    <div className="flex items-center gap-2">
-                                      <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
-                                      <div className="min-w-0 flex-1">
-                                        <div className="text-xs font-semibold text-foreground truncate" title={a.name}>{a.name}</div>
-                                        <div className="text-[10px] text-muted-foreground">
-                                          {a.bytes ? formatBytes(a.size) : 'size unknown — not readable'}
-                                          {a.source === 'annotation' ? ' · page comment attachment' : ''}
-                                        </div>
-                                      </div>
-                                      {/* PDFCraft parity: delete this one attachment */}
-                                      <label className="flex items-center gap-1.5 shrink-0 cursor-pointer">
-                                        <input
-                                          type="checkbox"
-                                          checked={!!removeSelected[a.name]}
-                                          disabled={removeAll}
-                                          onChange={(e) => setRemoveSelected((prev) => ({ ...prev, [a.name]: e.target.checked }))}
-                                          className="h-4 w-4 accent-[var(--primary)]"
-                                          aria-label={`Remove ${a.name} when saving`}
-                                        />
-                                        <span className="text-[10px] text-muted-foreground">Remove</span>
-                                      </label>
-                                      <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        className="h-8 px-2.5 text-xs gap-1.5 shrink-0"
-                                        disabled={!a.bytes}
-                                        onClick={() => downloadAttachment(a)}
-                                        aria-label={`Download ${a.name}`}
-                                      >
-                                        <FileDown className="h-3.5 w-3.5" />
-                                        Download
-                                      </Button>
-                                    </div>
-                                    {/* PDFCraft parity: attachment_edit — change the description */}
-                                    <input
-                                      type="text"
-                                      value={descEdits[a.name] ?? a.description ?? ''}
-                                      disabled={removeAll || !!removeSelected[a.name]}
-                                      onChange={(e) => setDescEdits((prev) => ({ ...prev, [a.name]: e.target.value }))}
-                                      placeholder="Description shown in the reader's attachments panel (optional)"
-                                      className="mt-1.5 h-8 w-full rounded border border-border/60 bg-background px-2 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
-                                      aria-label={`Description for ${a.name}`}
-                                    />
-                                  </div>
-                                ))}
-                                {!listing && readableCount < attachments.length && (
-                                  <div className="flex items-start gap-2 py-2">
-                                    <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0 mt-0.5" />
-                                    <p className="text-[10px] text-muted-foreground leading-relaxed">
-                                      Some files could not be decoded — download unavailable.
-                                    </p>
-                                  </div>
-                                )}
-                              </div>
-                            ) : (
-                              <p className="text-[11px] text-muted-foreground pt-2">
-                                No embedded files.
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                        {/* Queue of files to attach */}
-                          {pendingAdds.length > 0 && (
-                            <div className="rounded border border-border/60 bg-card p-4">
-                              <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-2">
-                                Queued to Attach ({pendingAdds.length})
-                              </div>
-                              <div className="max-h-56 overflow-y-auto divide-y divide-border/60">
-                                {pendingAdds.map((q) => (
-                                  <div key={q.id} className="py-2">
-                                    <div className="flex items-center gap-2">
-                                      <Plus className="h-4 w-4 text-primary shrink-0" />
-                                      <div className="min-w-0 flex-1">
-                                        <div className="text-xs font-semibold text-foreground truncate" title={q.customName?.trim() || q.file.name}>{q.customName?.trim() || q.file.name}</div>
-                                        <div className="text-[10px] text-muted-foreground">{formatBytes(q.file.size)}</div>
-                                      </div>
-                                      <button
-                                        type="button"
-                                        onClick={() => setPendingAdds((prev) => prev.filter((x) => x.id !== q.id))}
-                                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-red-500 hover:bg-red-500/10 transition-colors"
-                                        aria-label={`Remove ${q.file.name} from the queue`}
-                                      >
-                                        <Trash2 className="h-4 w-4" />
-                                      </button>
-                                    </div>
-                                    {/* PDFCraft attachment_add parity: custom name and description */}
-                                    <div className="mt-1.5 grid grid-cols-2 gap-1.5">
-                                      <input
-                                        type="text"
-                                        value={q.customName ?? ''}
-                                        onChange={(e) =>
-                                          setPendingAdds((prev) => prev.map((x) => (x.id === q.id ? { ...x, customName: e.target.value } : x)))
-                                        }
-                                        placeholder={`Name in the PDF (${q.file.name})`}
-                                        className="h-8 rounded border border-border/60 bg-background px-2 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
-                                        aria-label={`Attachment name for ${q.file.name}`}
-                                      />
-                                      <input
-                                        type="text"
-                                        value={q.description ?? ''}
-                                        onChange={(e) =>
-                                          setPendingAdds((prev) => prev.map((x) => (x.id === q.id ? { ...x, description: e.target.value } : x)))
-                                        }
-                                        placeholder="Description (optional)"
-                                        className="h-8 rounded border border-border/60 bg-background px-2 text-[11px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary/50"
-                                        aria-label={`Description for ${q.file.name}`}
-                                      />
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          )}
                       </div>
                     }
                     rightPane={
-                      <div className="flex flex-col h-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-4">
+                      <div className="w-full">
+                        {/* DOCUMENT — compact info line (moved off the preview stage) */}
+                        <PdfSettingsSection>
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <FileText className="h-4 w-4 text-primary shrink-0" />
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-foreground truncate" title={originalFile.name}>
+                                {originalFile.name}
+                              </div>
+                              <div className="text-[11px] text-muted-foreground tabular-nums truncate">
+                                {formatBytes(originalFile.size)} • {pageCount} page{pageCount === 1 ? '' : 's'}
+                                {pageSizePt ? ` • ${Math.round(pageSizePt.w)} × ${Math.round(pageSizePt.h)} pt` : ''}
+                              </div>
+                            </div>
+                          </div>
+                        </PdfSettingsSection>
+
+                        {/* PAGE NAVIGATION — 100% synced with the thumbnail rail on the stage */}
+                        <PdfSettingsSection label="Page Navigation">
+                          <PdfSettingsPageNav
+                            page={previewPage}
+                            numPages={pageCount > 0 ? pageCount : null}
+                            onPageChange={goToPage}
+                            disabled={pageCount <= 0}
+                          />
+                        </PdfSettingsSection>
+
                         {/* ADD FILES */}
-                        <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground">Add Files</div>
+                        <PdfSettingsSection label="Add Files">
                           <div
                             onDrop={handleQueueDrop}
                             onDragOver={handleQueueDragOver}
@@ -1078,18 +1068,158 @@ export default function PdfAttachmentsClient() {
                             </Button>
                             <p className="mt-2 text-[10px] text-muted-foreground">or drag files here</p>
                           </div>
-                        </div>
+                        </PdfSettingsSection>
 
-                        {/* REMOVE */}
-                        <div>
-                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Remove Attachments</div>
-                          <PdfOptionItem
-                            title="Remove all attachments"
-                            subtitle="Removes every embedded file when you save."
-                            selected={removeAll}
-                            onClick={() => setRemoveAll((v) => !v)}
-                          />
-                        </div>
+                        {/* ATTACHMENTS — embedded (existing) + queued, interactive */}
+                        <PdfSettingsSection label="Attachments">
+                          {listing ? (
+                            <div className="flex items-center gap-2 py-2">
+                              <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                              <span className="text-xs text-muted-foreground">Looking inside the PDF…</span>
+                            </div>
+                          ) : attachments.length === 0 && pendingAdds.length === 0 ? (
+                            <p className="text-[11px] text-muted-foreground">No embedded files.</p>
+                          ) : (
+                            <div className="max-h-72 overflow-y-auto divide-y divide-border/60">
+                              {/* Existing embedded attachments (auto-detected on open) */}
+                              {attachments.map((a, i) => {
+                                const marked = !!removeSelected[a.name];
+                                return (
+                                  <div
+                                    key={`existing-${a.name}-${i}`}
+                                    className={'flex items-center gap-2 py-2 ' + (marked || removeAll ? 'opacity-50' : '')}
+                                  >
+                                    <span className="inline-flex h-6 min-w-[2.6rem] px-1.5 items-center justify-center rounded border border-border bg-muted/60 text-[9px] font-bold uppercase tracking-wider text-muted-foreground shrink-0">
+                                      {extBadgeLabel(a.name)}
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                      <div
+                                        className={'text-xs font-semibold text-foreground truncate ' + (marked ? 'line-through' : '')}
+                                        title={a.name}
+                                      >
+                                        {a.name}
+                                      </div>
+                                      <div className="text-[10px] text-muted-foreground">
+                                        {a.bytes ? formatBytes(a.size) : 'size unknown — not readable'}
+                                      </div>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => downloadAttachment(a)}
+                                      disabled={!a.bytes}
+                                      className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-border bg-card text-foreground hover:bg-muted/50 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+                                      aria-label={`Extract and download ${a.name}`}
+                                      title="Extract and download"
+                                    >
+                                      <FileDown className="h-3.5 w-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setRemoveSelected((prev) => ({ ...prev, [a.name]: !prev[a.name] }))}
+                                      disabled={removeAll}
+                                      className={
+                                        'inline-flex h-8 w-8 shrink-0 items-center justify-center border transition-colors disabled:opacity-40 disabled:pointer-events-none cursor-pointer ' +
+                                        (marked
+                                          ? 'border-red-300 bg-red-500/10 text-red-500'
+                                          : 'border-border bg-card text-muted-foreground hover:bg-muted/50 hover:text-foreground')
+                                      }
+                                      aria-label={marked ? `Keep ${a.name} when saving` : `Remove ${a.name} when saving`}
+                                      aria-pressed={marked}
+                                      title={marked ? 'Marked for removal — click to keep' : 'Remove when saving'}
+                                    >
+                                      <X className="h-3.5 w-3.5" />
+                                    </button>
+                                  </div>
+                                );
+                              })}
+                              {/* Queued files waiting to be embedded on save */}
+                              {pendingAdds.map((q) => (
+                                <div key={`queued-${q.id}`} className="flex items-center gap-2 py-2">
+                                  <span className="inline-flex h-6 min-w-[2.6rem] px-1.5 items-center justify-center rounded border border-primary/30 bg-primary/5 text-[9px] font-bold uppercase tracking-wider text-primary shrink-0">
+                                    {extBadgeLabel(q.customName?.trim() || q.file.name)}
+                                  </span>
+                                  <div className="min-w-0 flex-1">
+                                    <div className="text-xs font-semibold text-foreground truncate" title={q.customName?.trim() || q.file.name}>
+                                      {q.customName?.trim() || q.file.name}
+                                    </div>
+                                    <div className="text-[10px] text-muted-foreground">
+                                      {formatBytes(q.file.size)} · queued to attach
+                                    </div>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => downloadQueuedFile(q)}
+                                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-border bg-card text-foreground hover:bg-muted/50 transition-colors cursor-pointer"
+                                    aria-label={`Download ${q.file.name}`}
+                                    title="Download"
+                                  >
+                                    <FileDown className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setPendingAdds((prev) => prev.filter((x) => x.id !== q.id))}
+                                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-border bg-card text-muted-foreground hover:border-red-300 hover:bg-red-500/10 hover:text-red-500 transition-colors cursor-pointer"
+                                    aria-label={`Remove ${q.file.name} from the queue`}
+                                    title="Remove from queue"
+                                  >
+                                    <X className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              ))}
+                              {!listing && readableCount < attachments.length && (
+                                <div className="flex items-start gap-2 py-2">
+                                  <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0 mt-0.5" />
+                                  <p className="text-[10px] text-muted-foreground leading-relaxed">
+                                    Some files could not be decoded — download unavailable.
+                                  </p>
+                                </div>
+                              )}
+                              {pendingHeavy && (
+                                <div className="flex items-start gap-2 py-2">
+                                  <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0 mt-0.5" />
+                                  <p className="text-[10px] text-muted-foreground leading-relaxed">
+                                    Large attachments ({formatBytes(pendingTotalBytes)} queued) — saving may take longer and the PDF grows accordingly.
+                                  </p>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </PdfSettingsSection>
+
+                        {/* REMOVE ALL ATTACHMENTS — switch, auto-disabled with 0 embedded files */}
+                        <PdfSettingsSection last>
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="text-xs font-bold uppercase tracking-wide text-foreground">
+                              Remove All Attachments
+                            </span>
+                            <button
+                              type="button"
+                              role="switch"
+                              aria-checked={removeAll}
+                              disabled={attachments.length === 0}
+                              onClick={() => setRemoveAll((v) => !v)}
+                              className={
+                                'relative inline-flex h-6 w-11 shrink-0 items-center transition-colors cursor-pointer disabled:opacity-40 disabled:pointer-events-none ' +
+                                (removeAll ? 'bg-primary' : 'bg-muted border border-border')
+                              }
+                              aria-label="Remove all attachments when saving"
+                            >
+                              <span
+                                className={
+                                  'inline-block h-4 w-4 mx-[0.15rem] bg-white shadow-sm transition-transform ' +
+                                  (removeAll ? 'translate-x-[1.45rem]' : 'translate-x-0')
+                                }
+                              />
+                            </button>
+                          </div>
+                          <p className="mt-1.5 text-[11px] text-muted-foreground leading-snug">
+                            {attachments.length === 0
+                              ? 'Nothing is embedded in this PDF yet.'
+                              : removeAll
+                                ? 'Every embedded file will be stripped when you save.'
+                                : `All ${attachments.length} embedded file${attachments.length === 1 ? '' : 's'} will be stripped when you save.`}
+                          </p>
+                        </PdfSettingsSection>
 
                         <button
                           type="button"
