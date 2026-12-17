@@ -2147,14 +2147,13 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
         blockRtRef.current.set(id, { h: newH, ppt: pptNow });
         const bNow = findBlockById(id);
         if (!bNow) return;
-        // Fix 1 — pages WITH a wrapping image never mutate natural y here:
-        // the deterministic flow solve (computeBlockOffsets v2) absorbs the
-        // height change on the next recompute, so wrap-induced growth can
-        // never bleed into the baseline records (that was the root cause of
-        // the mystery gaps that Backspace could not remove).
-        const pageHasWrappingImage = (objectsRef.current[bNow.page] ?? [])
-          .some((o) => o.type === 'image' && (o.layout ?? 'smart') !== 'float');
-        if (pageHasWrappingImage) {
+        // Fix (permanent) — ANY image on the page (float included) switches the
+        // block stack to the deterministic additive solver: natural y is never
+        // mutated on image pages, so float/smart layout flips and image moves
+        // can never compose offsets on top of drifted baselines.
+        const pageHasAnyImage = (objectsRef.current[bNow.page] ?? [])
+          .some((o) => o.type === 'image');
+        if (pageHasAnyImage) {
           setReflowTick((t) => t + 1);
           return;
         }
@@ -2222,7 +2221,7 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
       const hpt = meta && meta.ppt > 0 ? meta.h / meta.ppt : b.fontSize * b.lineFactor;
       return { id: b.id, x: b.x, y: b.y, w: b.width, h: hpt };
     });
-    const pageHasWrappingImage = stageImgs.some((s) => s.layout !== 'float');
+    const pageHasAnyImage = stageImgs.length > 0;
     reflowOffsetsRef.current = stageImgs.length
       ? computeBlockOffsets(stageImgs, reflowGeoms, WptNow, 36, baseWHRef.current.h, 36, blockFlowH0Ref.current)
       : new Map();
@@ -2275,12 +2274,15 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
       // constraint, so typing growth pushes lower blocks by exactly the
       // growth while an image wraps the page — and the push vanishes the
       // moment heights revert (nothing ever mutates the baseline records).
+      // h0 reseeds only on truly image-free pages (legacy cascade
+      // territory); on any page with an image h0 stays frozen at
+      // establishment so the flow pitch never drifts.
       {
         const meta = blockRtRef.current.get(b.id);
         const curHpt = meta && meta.ppt > 0 ? meta.h / meta.ppt : b.fontSize * b.lineFactor;
         const yReestablished = blockNatYRef.current.get(b.id) !== b.y;
         if (yReestablished) blockNatYRef.current.set(b.id, b.y);
-        if (yReestablished || !pageHasWrappingImage) {
+        if (yReestablished || !pageHasAnyImage) {
           blockFlowH0Ref.current.set(b.id, Math.max(1, curHpt));
         }
       }
@@ -2297,13 +2299,14 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
     }
     // Settle overlaps (a paragraph wrapping taller than its original lines
     // pushes everything below it down) and focus freshly created blocks.
-    // Fix 1 — on pages with a wrapping image the flow solve already owns the
-    // vertical layout; mutating y here would compound image offsets with
-    // settle pushes and recreate the drift gaps. The flow constraint covers
-    // the same overlap cases deterministically (pitch → flush stacking).
+    // Fix 1 — on pages with any image (float included) the flow solve
+    // already owns the vertical layout; mutating y here would compound
+    // image offsets with settle pushes and recreate the drift gaps. The
+    // flow constraint covers the same overlap cases deterministically
+    // (pitch → flush stacking).
     requestAnimationFrame(() => {
       const cur = blocksRef.current[currentPage] ?? [];
-      if (!pageHasWrappingImage) {
+      if (!pageHasAnyImage) {
         settleBlocks(cur, (b) => (blockElsRef.current.get(b.id)?.offsetHeight ?? 0) / ppt);
       }
       for (const b of cur) {
@@ -3508,8 +3511,10 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
           const hpt = meta && meta.ppt > 0 ? meta.h / meta.ppt : estimateBlockHpt(b);
           return { id: b.id, x: b.x, y: b.y, w: b.width, h: hpt };
         });
+        // Fix — export uses the SAME flowBase map as the editor so the saved PDF
+        // matches the on-screen preview exactly after image moves.
         const offs: Map<string, BlockOffset> = pImgs.length
-          ? computeBlockOffsets(pImgs, pGeoms, width, 36, height)
+          ? computeBlockOffsets(pImgs, pGeoms, width, 36, height, 36, blockFlowH0Ref.current)
           : new Map();
         // 1) Covers: hide the original glyphs the blocks replaced. On pages
         // with a custom background the covers use THAT color so the redrawn
@@ -4139,10 +4144,9 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
                                 aria-pressed={activeTool === t.id}
                                 title={t.hint}
                                 aria-label={`${t.label} tool — ${t.hint}`}
-                                className={ribbonBtn(activeTool === t.id) + ' gap-1.5 px-2'}
+                                className={ribbonBtn(activeTool === t.id)}
                               >
                                 <t.icon className="h-4 w-4" />
-                                <span className="hidden md:inline text-xs font-bold whitespace-nowrap">{t.label}</span>
                               </button>
                             ))}
                             {/* Image upload, one click: the OS file picker / mobile
@@ -4153,10 +4157,9 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
                               onClick={() => insertImageOneClick()}
                               title="Add image — opens the file picker immediately; the picture lands on the page, then drag or resize it"
                               aria-label="Add image"
-                              className={ribbonBtn(false) + ' gap-1.5 px-2.5 border-primary/50 text-primary'}
+                              className={ribbonBtn(false) + ' border-primary/50 text-primary'}
                             >
                               <ImageIcon className="h-4 w-4" />
-                              <span className="hidden md:inline text-xs font-bold whitespace-nowrap">Image</span>
                             </button>
                           </div>
                           <span className="mx-1 h-6 w-px bg-border shrink-0" aria-hidden="true" />

@@ -473,6 +473,11 @@ export default function PdfViewerClient() {
   const [docMeta, setDocMeta] = useState<{ version?: string; title?: string; author?: string; creator?: string; producer?: string } | null>(null);
   const [showInfo, setShowInfo] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  // CSS presentation fallback — when the Fullscreen API is refused (embedded
+  // preview iframes without allowfullscreen), the button still enters a real,
+  // working presentation state via fixed positioning.
+  const [cssFullscreen, setCssFullscreen] = useState<boolean>(false);
+  const isPresentation = isFullscreen || cssFullscreen;
   // Visible page slots in continuous/spread mode (IntersectionObserver virtualization).
   const [visiblePages, setVisiblePages] = useState<Set<number>>(new Set([1, 2]));
 
@@ -1067,13 +1072,22 @@ export default function PdfViewerClient() {
     if (!el) return;
     if (document.fullscreenElement) {
       void document.exitFullscreen().catch(() => { /* ignore */ });
+      setCssFullscreen(false);
+      return;
+    }
+    // Real Fullscreen API first; when the browser refuses (embedded iframes
+    // without allowfullscreen), fall back to a CSS presentation overlay so
+    // the button ALWAYS produces a working fullscreen state.
+    if (el.requestFullscreen) {
+      el.requestFullscreen().then(() => setCssFullscreen(false)).catch(() => setCssFullscreen(true));
     } else {
-      void el.requestFullscreen?.().catch(() => { /* ignore */ });
+      setCssFullscreen(true);
     }
   }, []);
   useEffect(() => {
     if (!pdfFile) return;
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && cssFullscreen) { setCssFullscreen(false); return; }
       if (e.key === 'Escape' && showInfo) { setShowInfo(false); return; }
       const t = e.target as HTMLElement | null;
       const typing = !!(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable));
@@ -1093,7 +1107,7 @@ export default function PdfViewerClient() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [pdfFile, goToPage, pageNum, toggleFullscreen, showInfo]);
+  }, [pdfFile, goToPage, pageNum, toggleFullscreen, showInfo, cssFullscreen]);
 
   // Track native fullscreen state (Esc exits without our toggle running).
   useEffect(() => {
@@ -1510,7 +1524,10 @@ export default function PdfViewerClient() {
                     }
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     leftPane={
-                      <div className="flex flex-col h-full w-full min-h-0">
+                      <div
+                        ref={stageRef}
+                        className={'flex flex-col h-full w-full min-h-0' + (cssFullscreen ? ' fixed inset-0 z-[130] bg-background' : '')}
+                      >
                         {/* ── Top action header bar (44px): identity + cursor mode +
                             view mode + quick actions ── */}
                         <div
@@ -1592,11 +1609,11 @@ export default function PdfViewerClient() {
                           <button
                             type="button"
                             onClick={toggleFullscreen}
-                            title={isFullscreen ? 'Exit presentation mode (Esc)' : 'Presentation / Fullscreen (F11)'}
-                            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+                            title={isPresentation ? 'Exit presentation mode (Esc)' : 'Presentation / Fullscreen (F11)'}
+                            aria-label={isPresentation ? 'Exit fullscreen' : 'Enter fullscreen'}
                             className={barBtn(false)}
                           >
-                            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize className="h-3.5 w-3.5" />}
+                            {isPresentation ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize className="h-3.5 w-3.5" />}
                           </button>
                           <button
                             type="button"

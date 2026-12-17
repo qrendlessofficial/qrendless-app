@@ -140,7 +140,11 @@ export function computeBlockOffsets(
   const imgs = images
     .filter((im) => im.layout !== 'float')
     .sort((a, b) => a.y - b.y);
-  if (blocks.length === 0 || imgs.length === 0) return offsets;
+  // Fix — run the deterministic flow solve even when every image on the
+  // page is 'float': typing growth must push lower blocks additively
+  // (never by mutating y), so float/smart flips can never compose
+  // offsets on top of drifted baselines.
+  if (blocks.length === 0) return offsets;
 
   // Natural text column: the widest span the body text occupies. New/empty
   // pages fall back to the page margins.
@@ -176,7 +180,12 @@ export function computeBlockOffsets(
     // push (side-by-side columns keep their own y, matching the historical
     // ResizeObserver cascade's strictly-lower rule).
     if (prev && b.y >= prev.y + prev.h0 - 0.5) {
-      const pitch = Math.max(2, b.y - (prev.y + prev.h0));
+      // Fix — exact natural pitch. The old Math.max(2, ...) injected an
+      // artificial 2pt gap at every flush paragraph boundary the moment an
+      // image existed on the page ("mystery gaps"). With pitch = natural
+      // gap, an unpushed chain reproduces natural positions EXACTLY, while
+      // growth pushes still propagate deterministically.
+      const pitch = Math.max(0, b.y - (prev.y + prev.h0));
       const flowMin = prev.effTop + prev.h + pitch;
       if (flowMin > effTop) effTop = flowMin;
     }

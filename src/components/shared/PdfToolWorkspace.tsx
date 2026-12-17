@@ -80,6 +80,18 @@ export interface PdfToolWorkspaceProps {
   headerBadge?: ReactNode;
   /** Optional progress value (0-100). When set, a Progress bar renders above the button */
   progress?: number | null;
+  /**
+   * Optional secondary icon action rendered RIGHT NEXT to the sticky primary
+   * action button (e.g. a Download icon beside Print). Purely additive —
+   * tools that do not pass it render exactly as before, same sidebar height.
+   */
+  secondaryAction?: {
+    label: string;
+    icon: ReactNode;
+    onClick: () => void;
+    disabled?: boolean;
+    title?: string;
+  };
   /** ClassName override for the outer grid */
   className?: string;
   /** Back button handler — when set, a "Back to upload" button renders at the bottom-left of the left pane */
@@ -187,6 +199,7 @@ export function PdfToolWorkspace({
   actionHint,
   headerBadge,
   progress,
+  secondaryAction,
   className,
   onBack,
   backLabel = 'Back to upload',
@@ -286,24 +299,38 @@ export function PdfToolWorkspace({
 
         {/* STICKY primary action button — pinned to bottom of sidebar */}
         <div className="sticky bottom-0 z-10 mt-auto border-t border-border bg-background/95 dark:bg-card/95 backdrop-blur p-4 sm:p-5 lg:p-6">
-          <Button
-            type="button"
-            onClick={onAction}
-            disabled={isProcessing || actionDisabled}
-            className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base shadow-lg gap-2"
-          >
-            {isProcessing ? (
-              <>
-                <Loader2 className="h-5 w-5 animate-spin" />
-                Processing…
-              </>
-            ) : (
-              <>
-                {actionLabel}
-                <ArrowRight className="h-5 w-5" />
-              </>
-            )}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              onClick={onAction}
+              disabled={isProcessing || actionDisabled}
+              className="w-full h-12 flex-1 min-w-0 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base shadow-lg gap-2"
+            >
+              {isProcessing ? (
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  Processing…
+                </>
+              ) : (
+                <>
+                  {actionLabel}
+                  <ArrowRight className="h-5 w-5" />
+                </>
+              )}
+            </Button>
+            {secondaryAction ? (
+              <button
+                type="button"
+                onClick={secondaryAction.onClick}
+                disabled={secondaryAction.disabled}
+                title={secondaryAction.title ?? secondaryAction.label}
+                aria-label={secondaryAction.label}
+                className="h-12 w-12 shrink-0 inline-flex items-center justify-center rounded-xl border border-border bg-card text-foreground hover:bg-muted/60 active:scale-95 transition-all disabled:opacity-40 disabled:pointer-events-none"
+              >
+                {secondaryAction.icon}
+              </button>
+            ) : null}
+          </div>
         </div>
       </aside>
 

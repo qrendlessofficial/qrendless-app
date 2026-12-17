@@ -10,11 +10,10 @@ import { pdfSizeRejection } from '@/lib/pdf-size-guard';
  * never uploaded anywhere.
  */
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo, type RefObject } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
@@ -32,11 +31,12 @@ import {
   FileText,
   Hash,
   CheckCircle2,
-  RotateCw,
   Copy,
   Table2,
   ScanLine,
   Loader2,
+  ChevronDown,
+  ChevronRight,
 } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -56,6 +56,12 @@ type CountResult = {
   totalWords: number;
   totalCharsNoSpaces: number;
   totalCharsWithSpaces: number;
+  sentences: number;
+  paragraphs: number;
+  readingSec: number;
+  speakingSec: number;
+  keywords: { word: string; count: number; pct: number }[];
+  fullText: string;
   pagesCounted: number;
   emptyPages: number;
   fileName: string;
@@ -123,6 +129,53 @@ function parsePageRange(input: string, pageCount: number): number[] | null {
   return Array.from(pages).sort((x, y) => x - y);
 }
 
+/** Normalize extracted page text before counting (spaces, zero-widths, hyphen breaks). */
+function normalizePageText(raw: string): string {
+  let t = raw.replace(/\r\n?/g, '\n');
+  t = t.replace(/[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g, ' '); // unicode spaces → space
+  t = t.replace(/[\u200B-\u200D\uFEFF]/g, '');                     // zero-widths out
+  t = t.replace(/(\p{L})[-\u2010-\u2015]\n(?=\p{L})/gu, '$1');      // rejoin docu-\nment
+  return t;
+}
+
+function pageWords(text: string): string[] {
+  const collapsed = text.replace(/\s+/g, ' ').trim();
+  return collapsed.length === 0 ? [] : collapsed.split(' ').filter((w) => w.length > 0);
+}
+
+function countParagraphs(fullText: string): number {
+  const blocks = fullText.split(/\n\s*\n+/).map((s) => s.trim()).filter(Boolean);
+  if (blocks.length > 1) return blocks.length;
+  // PDFs rarely keep blank lines: a paragraph break = sentence end + newline + capital/quote start.
+  const parts = fullText.split(/(?<=[.!?])\s*\n\s*(?=[A-Z0-9"'(\u201C])/).map((s) => s.trim()).filter(Boolean);
+  return Math.max(parts.length, fullText.trim().length > 0 ? 1 : 0);
+}
+
+function formatDuration(sec: number): string {
+  if (sec <= 0) return '0 sec';
+  if (sec < 60) return `${sec} sec`;
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return s === 0 ? `${m} min` : `${m} min ${s} sec`;
+}
+
+const STOP_WORDS = new Set(['a','an','and','are','as','at','be','been','being','but','by','can','could','did','do','does','for','from','had','has','have','he','her','his','how','i','if','in','into','is','it','its','may','might','must','my','no','not','of','on','or','our','she','should','so','some','such','than','that','the','their','them','then','there','these','they','this','those','to','up','was','we','were','what','when','where','which','while','who','why','will','with','would','you','your']);
+
+function buildKeywords(fullText: string, includeStop: boolean, totalWords: number): { word: string; count: number; pct: number }[] {
+  if (!fullText.trim()) return [];
+  const freq = new Map<string, number>();
+  for (const raw of fullText.toLowerCase().split(/[^\p{L}\p{N}]+/u)) {
+    const w = raw;
+    if (w.length < 2) continue;
+    if (!includeStop && STOP_WORDS.has(w)) continue;
+    freq.set(w, (freq.get(w) ?? 0) + 1);
+  }
+  return Array.from(freq.entries())
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 10)
+    .map(([word, count]) => ({ word, count, pct: totalWords > 0 ? (count / totalWords) * 100 : 0 }));
+}
+
 function downloadTextFile(text: string, name: string, mime: string) {
   const blob = new Blob([text], { type: mime });
   const url = URL.createObjectURL(blob);
@@ -142,6 +195,9 @@ export default function PdfWordCountClient() {
   const [pageCount, setPageCount] = useState(0);
   const [rangeScope, setRangeScope] = useState<'all' | 'custom'>('all');
   const [rangeInput, setRangeInput] = useState('');
+  const [includeStopWords, setIncludeStopWords] = useState<boolean>(false);
+  const [showPerPage, setShowPerPage] = useState(true);
+  const [showKeywords, setShowKeywords] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -152,7 +208,10 @@ export default function PdfWordCountClient() {
   const [previewPage, setPreviewPage] = useState(1);
 
   const drawerWsRef = useRef<HTMLDivElement | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null) as RefObject<HTMLInputElement>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const docRef = useRef<any>(null);
+  const countSeqRef = useRef(0);
 
   const openSettingsNow = useCallback(() => {
     if (drawerWsRef.current) drawerWsRef.current.classList.add('drawer-open');
@@ -168,19 +227,14 @@ export default function PdfWordCountClient() {
     rangeScope === 'all' ||
     (rangeInput.trim().length > 0 && parsePageRange(rangeInput, Math.max(pageCount, 1)) !== null);
   const rangeError =
-    rangeScope === 'custom' && !rangeValid
+    rangeScope === 'custom' && !rangeValid && rangeInput.trim().length > 0
       ? pageCount > 0
         ? `Invalid page range — this PDF has ${pageCount} page${pageCount === 1 ? '' : 's'}.`
         : 'Enter valid page numbers like 1-3, 5.'
       : null;
 
-  useEffect(() => {
-    if (result) setSettingsOpen(false);
-  }, [result]);
-
   // ─── Upload handling ───────────────────────────────────────────────────────
   const loadFile = useCallback(async (f: File) => {
-    if (isProcessing) return;
     setError(null);
     const sizeErr = pdfSizeRejection(f.size, f.name);
     if (sizeErr) {
@@ -192,12 +246,15 @@ export default function PdfWordCountClient() {
       return;
     }
     try {
+      countSeqRef.current += 1; // invalidate any in-flight count before tearing down the old doc
+      if (docRef.current) { try { await docRef.current.destroy(); } catch { /* ignore */ } docRef.current = null; }
       const buf = await f.arrayBuffer();
       const pdfjsLib = await import('pdfjs-dist');
       if (pdfjsLib.GlobalWorkerOptions) {
         pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
       }
       const doc = await pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true }).promise;
+      docRef.current = doc;
       setFile(f);
       setPageCount(doc.numPages);
       setResult(null);
@@ -207,8 +264,9 @@ export default function PdfWordCountClient() {
       setError('Could not open PDF — damaged or password-protected.');
       setFile(null);
       setPageCount(0);
+      docRef.current = null;
     }
-  }, [isProcessing]);
+  }, []);
 
   const [dragOver, setDragOver] = useState(false);
   const onDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
@@ -235,86 +293,86 @@ export default function PdfWordCountClient() {
   }, [loadFile]);
 
   // ─── Engine: extract text and count ────────────────────────────────────────
-  const handleCount = useCallback(async () => {
-    if (isProcessing || !file || !rangeValid) return;
+  const runCount = useCallback(async () => {
+    const doc = docRef.current;
+    if (!file || !doc) return;
+    const total = doc.numPages;
+    let targets: number[] | null = null;
+    if (rangeScope === 'custom') {
+      targets = parsePageRange(rangeInput, total);
+      if (!targets) return; // rangeError already shown by validation
+    }
+    const seq = ++countSeqRef.current;
     setError(null);
     setIsProcessing(true);
-    setProgress(6);
     setResult(null);
+    setProgress(5);
     try {
-      const buf = await file.arrayBuffer();
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
-      const doc = await pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true }).promise;
-      const total = doc.numPages;
-
-      let targetPages: number[];
-      if (rangeScope === 'custom') {
-        const parsed = parsePageRange(rangeInput, total);
-        if (!parsed) {
-          setError(`Invalid page range — this PDF has ${total} page${total === 1 ? '' : 's'}.`);
-          setIsProcessing(false);
-          setProgress(0);
-          return;
-        }
-        targetPages = parsed;
-      } else {
-        targetPages = Array.from({ length: total }, (_, i) => i + 1);
-      }
-
       const rows: PageRow[] = [];
-      let totalWords = 0;
-      let totalCharsNoSpaces = 0;
-      let totalCharsWithSpaces = 0;
-      let emptyPages = 0;
-
-      for (let idx = 0; idx < targetPages.length; idx += 1) {
-        const p = targetPages[idx];
+      const parts: string[] = [];
+      let totalWords = 0, totalCharsNoSpaces = 0, totalCharsWithSpaces = 0, emptyPages = 0;
+      const list = targets ?? Array.from({ length: total }, (_, i) => i + 1);
+      for (let idx = 0; idx < list.length; idx += 1) {
+        if (seq !== countSeqRef.current) return; // stale run — a newer count started
+        const p = list[idx];
         const page = await doc.getPage(p);
         const content = await page.getTextContent();
         let text = '';
         for (const item of content.items) {
           const it = item as { str?: string; hasEOL?: boolean };
-          if (typeof it.str === 'string') {
-            text += it.str;
-            if (it.hasEOL) text += '\n';
-          }
+          if (typeof it.str === 'string') { text += it.str; if (it.hasEOL) text += '\n'; }
         }
-        const trimmed = text.replace(/\s+/g, ' ').trim();
-        const words = trimmed.length === 0 ? [] : trimmed.split(' ').filter((w) => w.length > 0);
-        const charsWithSpaces = text.replace(/\n/g, '').length;
-        const charsNoSpaces = text.replace(/\s/g, '').length;
+        const norm = normalizePageText(text);
+        parts.push(norm);
+        const words = pageWords(norm);
+        const charsWithSpaces = norm.replace(/\n/g, '').length;
+        const charsNoSpaces = norm.replace(/\s/g, '').length;
         const empty = words.length === 0;
         if (empty) emptyPages += 1;
         totalWords += words.length;
         totalCharsNoSpaces += charsNoSpaces;
         totalCharsWithSpaces += charsWithSpaces;
         rows.push({ page: p, words: words.length, charsNoSpaces, charsWithSpaces, empty });
-        page.cleanup();
-        setProgress(6 + Math.round(((idx + 1) / targetPages.length) * 88));
+        try { page.cleanup(); } catch { /* ignore */ }
+        setProgress(5 + Math.round(((idx + 1) / list.length) * 90));
         if (idx % 3 === 0) await new Promise((r) => setTimeout(r, 0));
       }
-
+      if (seq !== countSeqRef.current) return;
+      const fullText = parts.join('\n\n');
+      const sentences = fullText.split(/(?<=[.!?])[\s]+/).map((s) => s.trim()).filter((s) => /\p{L}|\p{N}/u.test(s)).length;
       setResult({
-        rows,
-        totalWords,
-        totalCharsNoSpaces,
-        totalCharsWithSpaces,
-        pagesCounted: targetPages.length,
-        emptyPages,
-        fileName: file.name,
+        rows, totalWords, totalCharsNoSpaces, totalCharsWithSpaces,
+        sentences, paragraphs: countParagraphs(fullText),
+        readingSec: Math.round((totalWords / 225) * 60),
+        speakingSec: Math.round((totalWords / 130) * 60),
+        keywords: buildKeywords(fullText, includeStopWords, totalWords),
+        fullText, pagesCounted: list.length, emptyPages, fileName: file.name,
       });
       setProgress(100);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong while counting. Try again.');
+      if (seq === countSeqRef.current) setError(err instanceof Error ? err.message : 'Something went wrong while counting. Try again.');
     } finally {
-      setIsProcessing(false);
-      setProgress(0);
-      closeSettingsNow();
+      if (seq === countSeqRef.current) { setIsProcessing(false); setProgress(0); }
     }
-  }, [file, isProcessing, rangeInput, rangeScope, rangeValid, closeSettingsNow]);
+  }, [file, rangeScope, rangeInput, includeStopWords]);
+
+  // Auto-count on load; live recount when the scope/range changes.
+  useEffect(() => {
+    if (!file || !docRef.current || !rangeValid) return;
+    if (rangeScope === 'custom' && rangeInput.trim().length === 0) return;
+    if (rangeScope === 'custom') {
+      const t = window.setTimeout(() => { void runCount(); }, 700);
+      return () => window.clearTimeout(t);
+    }
+    void runCount();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [file, rangeScope, rangeInput, rangeValid]);
+
+  // Top keywords — recomputed live so the stop-word toggle is instant.
+  const keywords = useMemo(
+    () => (result ? buildKeywords(result.fullText, includeStopWords, result.totalWords) : []),
+    [result, includeStopWords],
+  );
 
   // ─── Reports ───────────────────────────────────────────────────────────────
   const totalsLine = useCallback((r: CountResult) => {
@@ -322,8 +380,12 @@ export default function PdfWordCountClient() {
       `PDF word count — ${r.fileName}`,
       `Pages counted: ${r.pagesCounted}${r.emptyPages > 0 ? ` (${r.emptyPages} image-only or empty)` : ''}`,
       `Total words: ${r.totalWords}`,
-      `Total characters (no spaces): ${r.totalCharsNoSpaces}`,
-      `Total characters (with spaces): ${r.totalCharsWithSpaces}`,
+      `Characters (with spaces): ${r.totalCharsWithSpaces}`,
+      `Characters (no spaces): ${r.totalCharsNoSpaces}`,
+      `Sentences: ${r.sentences}`,
+      `Paragraphs: ${r.paragraphs}`,
+      `Estimated reading time (@ 225 wpm): ${formatDuration(r.readingSec)}`,
+      `Estimated speaking time (@ 130 wpm): ${formatDuration(r.speakingSec)}`,
     ].join('\n');
   }, []);
 
@@ -341,16 +403,24 @@ export default function PdfWordCountClient() {
 
   const handleTxt = useCallback(() => {
     if (!result) return;
-    const lines = [totalsLine(result), '', 'Page\tWords\tCharacters (no spaces)\tCharacters (with spaces)'];
+    const lines = [totalsLine(result), '', 'Per page:'];
     for (const row of result.rows) {
       lines.push(
         row.empty
-          ? `${row.page}\t— image-only or empty —`
-          : `${row.page}\t${row.words}\t${row.charsNoSpaces}\t${row.charsWithSpaces}`,
+          ? `Page ${row.page}: image-only or empty`
+          : `Page ${row.page}: ${row.words} words · ${row.charsNoSpaces} characters`,
       );
     }
+    lines.push('', 'Top keywords:');
+    if (keywords.length === 0) {
+      lines.push('No keywords — page text is too short.');
+    } else {
+      keywords.forEach((kw, i) => {
+        lines.push(`${i + 1}. ${kw.word} — ${kw.count} (${kw.pct.toFixed(1)}%)`);
+      });
+    }
     downloadTextFile(lines.join('\n'), 'pdf-word-count.txt', 'text/plain');
-  }, [result, totalsLine]);
+  }, [result, totalsLine, keywords]);
 
   const handleCsv = useCallback(() => {
     if (!result) return;
@@ -362,20 +432,10 @@ export default function PdfWordCountClient() {
           : `${row.page},${row.words},${row.charsNoSpaces},${row.charsWithSpaces},`,
       );
     }
+    const note = result.emptyPages > 0 ? `image-only pages: ${result.emptyPages}` : '';
+    lines.push(`TOTAL,${result.totalWords},${result.totalCharsNoSpaces},${result.totalCharsWithSpaces},${note}`);
     downloadTextFile(lines.join('\n'), 'pdf-word-count.csv', 'text/csv');
   }, [result]);
-
-  // ─── Reset ─────────────────────────────────────────────────────────────────
-  const handleReset = useCallback(() => {
-    setResult(null);
-    setError(null);
-    setCopied(false);
-    setFile(null);
-    setPageCount(0);
-    setRangeInput('');
-    setRangeScope('all');
-    setPreviewPage(1);
-  }, []);
 
   // Caption under the preview: after counting, show this page's numbers.
   const previewCaption = useCallback((): string | null => {
@@ -393,7 +453,7 @@ export default function PdfWordCountClient() {
   return (
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
-        {!file && !result && (
+        {!file && (
           <PdfToolHero
             icon={<Hash className="h-5 w-5 sm:h-6 sm:w-6" />}
             title="PDF Word Count — Words & Characters per Page"
@@ -403,100 +463,7 @@ export default function PdfWordCountClient() {
 
         <section id="tool" className="bg-background scroll-mt-14">
           <div className="px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0">
-            {result ? (
-              <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
-                <Card className="border-primary/40 bg-primary/5 dark:bg-primary/10">
-                  <CardContent className="p-3 sm:p-5 space-y-4">
-                    <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                      <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-primary/15 text-primary shrink-0">
-                        <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs sm:text-sm font-bold text-foreground">Counting is done</div>
-                        <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 truncate">
-                          {result.fileName} · {result.pagesCounted} page{result.pagesCounted === 1 ? '' : 's'} counted
-                        </div>
-                      </div>
-                      <Button
-                        onClick={handleCopy}
-                        variant="outline"
-                        className="rounded-full px-5 py-2.5 h-auto"
-                      >
-                        {copied ? <CheckCircle2 className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                        {copied ? 'Copied' : 'Copy totals'}
-                      </Button>
-                    </div>
-
-                    {/* Totals */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-                      <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
-                        <div className="text-[10px] text-muted-foreground mb-0.5">Total words</div>
-                        <div className="text-sm sm:text-base font-bold text-primary tabular-nums">{formatNum(result.totalWords)}</div>
-                      </div>
-                      <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
-                        <div className="text-[10px] text-muted-foreground mb-0.5">Chars (no spaces)</div>
-                        <div className="text-sm sm:text-base font-bold text-foreground tabular-nums">{formatNum(result.totalCharsNoSpaces)}</div>
-                      </div>
-                      <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
-                        <div className="text-[10px] text-muted-foreground mb-0.5">Chars (with spaces)</div>
-                        <div className="text-sm sm:text-base font-bold text-foreground tabular-nums">{formatNum(result.totalCharsWithSpaces)}</div>
-                      </div>
-                      <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
-                        <div className="text-[10px] text-muted-foreground mb-0.5">Image-only / empty</div>
-                        <div className="text-sm sm:text-base font-bold text-foreground tabular-nums">{result.emptyPages}</div>
-                      </div>
-                    </div>
-
-                    {/* Per-page table */}
-                    <div className="rounded-lg border border-border/60 bg-background/70 overflow-hidden">
-                      <div className="max-h-96 overflow-y-auto">
-                        <table className="w-full text-xs sm:text-sm">
-                          <thead className="sticky top-0 bg-muted/90 backdrop-blur-sm z-10">
-                            <tr className="text-left">
-                              <th className="px-3 py-2 font-bold text-foreground">Page</th>
-                              <th className="px-3 py-2 font-bold text-foreground text-right">Words</th>
-                              <th className="px-3 py-2 font-bold text-foreground text-right">Characters</th>
-                              <th className="px-3 py-2 font-bold text-foreground text-right">With spaces</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {result.rows.map((row) => (
-                              <tr key={row.page} className="border-t border-border/40">
-                                <td className="px-3 py-1.5 font-semibold text-foreground tabular-nums">{row.page}</td>
-                                {row.empty ? (
-                                  <td className="px-3 py-1.5 text-muted-foreground italic" colSpan={3}>
-                                    Image-only or empty
-                                  </td>
-                                ) : (
-                                  <>
-                                    <td className="px-3 py-1.5 text-right tabular-nums text-foreground">{formatNum(row.words)}</td>
-                                    <td className="px-3 py-1.5 text-right tabular-nums text-foreground">{formatNum(row.charsNoSpaces)}</td>
-                                    <td className="px-3 py-1.5 text-right tabular-nums text-foreground">{formatNum(row.charsWithSpaces)}</td>
-                                  </>
-                                )}
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    </div>
-
-                    {/* Report buttons */}
-                    <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
-                      <Button onClick={handleTxt} variant="outline" className="rounded-full px-5 py-2.5 h-auto">
-                        <FileDown className="h-4 w-4" /> TXT report
-                      </Button>
-                      <Button onClick={handleCsv} variant="outline" className="rounded-full px-5 py-2.5 h-auto">
-                        <FileDown className="h-4 w-4" /> CSV report
-                      </Button>
-                      <Button onClick={handleReset} variant="outline" className="rounded-full px-5 py-2.5 h-auto">
-                        <RotateCw className="h-3.5 w-3.5" /> Count another PDF
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-            ) : !file ? (
+            {!file ? (
               <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4">
                 <div className="w-full">
                   {/* ── UPLOAD DROPZONE (standard full-width pattern — same as all PDF tools) ── */}
@@ -525,6 +492,9 @@ export default function PdfWordCountClient() {
                     .pdfwc-ws [class*="overflow-y-auto"] { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
                     .pdfwc-ws *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
                     .pdfwc-ws * { scrollbar-width: none !important; -ms-overflow-style: none !important; }
+                    .pdfwc-ws .pdfwc-scroll::-webkit-scrollbar { display: block !important; width: 6px !important; height: 6px !important; }
+                    .pdfwc-ws .pdfwc-scroll::-webkit-scrollbar-thumb { background: rgba(120,120,140,0.35); border-radius: 9999px; }
+                    .pdfwc-ws .pdfwc-scroll { scrollbar-width: thin !important; scrollbar-color: rgba(120,120,140,0.45) transparent !important; -ms-overflow-style: auto !important; }
                     @media (max-width: 1023px) {
                       .pdf-mobile-drawer aside {
                         position: fixed !important; top: 57px !important; right: 0 !important; left: auto !important; bottom: auto !important;
@@ -547,7 +517,7 @@ export default function PdfWordCountClient() {
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     progress={isProcessing ? progress : null}
                     actionLabel="Count Words"
-                    onAction={handleCount}
+                    onAction={() => { void runCount(); }}
                     isProcessing={isProcessing}
                     actionDisabled={isProcessing || !file || !rangeValid}
                     actionHint={
@@ -651,7 +621,7 @@ export default function PdfWordCountClient() {
                               inputMode="numeric"
                               value={rangeInput}
                               onChange={(e) => setRangeInput(e.target.value)}
-                              placeholder={pageCount > 0 ? `All ${pageCount} pages — or type like 1-3, 5` : 'Type like 1-3, 5'}
+                              placeholder={pageCount > 0 ? `All ${pageCount} page${pageCount === 1 ? '' : 's'} — or type like 1-3, 5` : 'Type like 1-3, 5'}
                               className="h-10 text-sm"
                               aria-label="Pages to count"
                             />
@@ -664,6 +634,24 @@ export default function PdfWordCountClient() {
                                   : 'Ranges and single pages can be mixed.'}
                               </p>
                             )}
+                            <div className="mt-2">
+                              <button
+                                type="button"
+                                onClick={() => setRangeInput(String(previewPage))}
+                                className="inline-flex min-h-[32px] items-center rounded-full border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:border-primary/50"
+                              >
+                                Current Page Only
+                              </button>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => { void runCount(); }}
+                              disabled={isProcessing}
+                              className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
+                            >
+                              Recalculate Count
+                              <ArrowRight className="h-4 w-4" />
+                            </button>
                           </div>
                         )}
 
@@ -671,6 +659,153 @@ export default function PdfWordCountClient() {
                           <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
                             <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
                             Reading pages and counting words…
+                          </div>
+                        )}
+
+                        {result && !isProcessing && (
+                          <div className="space-y-3">
+                            {/* Results header */}
+                            <div>
+                              <div className="flex items-baseline justify-between gap-2">
+                                <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Results</div>
+                                <div className="truncate text-[11px] text-muted-foreground" title={result.fileName}>{result.fileName}</div>
+                              </div>
+                              {result.totalWords === 0 && (
+                                <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-700">
+                                  No selectable text found — this PDF appears to be a scanned image. Run OCR first, then count again.
+                                </p>
+                              )}
+                            </div>
+
+                            {/* Hero metric: total words */}
+                            <div className="rounded-lg border border-primary/40 bg-primary/5 p-3">
+                              <div className="text-[10px] uppercase text-muted-foreground">Total Words</div>
+                              <div className="text-3xl font-bold tabular-nums text-primary">{formatNum(result.totalWords)}</div>
+                            </div>
+
+                            {/* Metrics grid */}
+                            <div className="grid grid-cols-2 gap-2">
+                              <div className="rounded-lg border border-border/60 bg-background/60 p-2.5">
+                                <div className="text-[10px] uppercase text-muted-foreground">Chars (with spaces)</div>
+                                <div className="text-sm font-bold tabular-nums">{formatNum(result.totalCharsWithSpaces)}</div>
+                              </div>
+                              <div className="rounded-lg border border-border/60 bg-background/60 p-2.5">
+                                <div className="text-[10px] uppercase text-muted-foreground">Chars (no spaces)</div>
+                                <div className="text-sm font-bold tabular-nums">{formatNum(result.totalCharsNoSpaces)}</div>
+                              </div>
+                              <div className="rounded-lg border border-border/60 bg-background/60 p-2.5">
+                                <div className="text-[10px] uppercase text-muted-foreground">Sentences</div>
+                                <div className="text-sm font-bold tabular-nums">{formatNum(result.sentences)}</div>
+                              </div>
+                              <div className="rounded-lg border border-border/60 bg-background/60 p-2.5">
+                                <div className="text-[10px] uppercase text-muted-foreground">Paragraphs</div>
+                                <div className="text-sm font-bold tabular-nums">{formatNum(result.paragraphs)}</div>
+                              </div>
+                              <div className="rounded-lg border border-border/60 bg-background/60 p-2.5">
+                                <div className="text-[10px] uppercase text-muted-foreground">Reading time · @ 225 wpm</div>
+                                <div className="text-sm font-bold tabular-nums">{formatDuration(result.readingSec)}</div>
+                              </div>
+                              <div className="rounded-lg border border-border/60 bg-background/60 p-2.5">
+                                <div className="text-[10px] uppercase text-muted-foreground">Speaking time · @ 130 wpm</div>
+                                <div className="text-sm font-bold tabular-nums">{formatDuration(result.speakingSec)}</div>
+                              </div>
+                            </div>
+
+                            {/* Per-page breakdown (collapsible, open by default) */}
+                            <div className="rounded-lg border border-border/60 bg-background/60">
+                              <button
+                                type="button"
+                                onClick={() => setShowPerPage((v) => !v)}
+                                aria-expanded={showPerPage}
+                                className="flex w-full items-center justify-between px-2.5 py-2"
+                              >
+                                <span className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                                  {showPerPage ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                                  Per-page breakdown
+                                </span>
+                                <span className="text-[11px] text-muted-foreground">{result.rows.length} page{result.rows.length === 1 ? '' : 's'}</span>
+                              </button>
+                              {showPerPage && (
+                                <div className="max-h-72 overflow-y-auto pdfwc-scroll pb-1.5">
+                                  <div className="space-y-0.5 px-1.5">
+                                    {result.rows.map((row) => (
+                                      <button
+                                        key={row.page}
+                                        type="button"
+                                        onClick={() => setPreviewPage(row.page)}
+                                        className={`flex w-full items-center justify-between px-2.5 py-1.5 text-[11px] rounded-md transition-colors ${
+                                          previewPage === row.page
+                                            ? 'bg-primary/10 text-primary'
+                                            : 'text-foreground hover:bg-muted/60'
+                                        }`}
+                                      >
+                                        <span className="font-semibold">Page {row.page}</span>
+                                        {row.empty ? (
+                                          <span className="italic text-muted-foreground">Image-only or empty</span>
+                                        ) : (
+                                          <span className="tabular-nums">{formatNum(row.words)} words · {formatNum(row.charsNoSpaces)} chars</span>
+                                        )}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Top keywords (collapsible, closed by default) */}
+                            <div className="rounded-lg border border-border/60 bg-background/60">
+                              <button
+                                type="button"
+                                onClick={() => setShowKeywords((v) => !v)}
+                                aria-expanded={showKeywords}
+                                className="flex w-full items-center justify-between px-2.5 py-2"
+                              >
+                                <span className="flex items-center gap-1.5 text-xs font-bold text-foreground">
+                                  {showKeywords ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                                  Top keywords
+                                </span>
+                              </button>
+                              {showKeywords && (
+                                <div className="space-y-2 px-2.5 pb-2.5">
+                                  <label className="flex items-center gap-2 text-[11px] text-muted-foreground">
+                                    <input
+                                      type="checkbox"
+                                      checked={includeStopWords}
+                                      onChange={(e) => setIncludeStopWords(e.target.checked)}
+                                      className="h-3.5 w-3.5 accent-primary"
+                                    />
+                                    Include common words (the, and, of…)
+                                  </label>
+                                  {keywords.length === 0 ? (
+                                    <p className="text-[11px] text-muted-foreground">No keywords — page text is too short.</p>
+                                  ) : (
+                                    <div className="space-y-1">
+                                      {keywords.map((kw, i) => (
+                                        <div key={kw.word} className="flex items-center gap-2 text-[11px]">
+                                          <span className="w-4 shrink-0 tabular-nums text-muted-foreground">{i + 1}.</span>
+                                          <span className="flex-1 truncate font-semibold text-foreground">{kw.word}</span>
+                                          <span className="shrink-0 tabular-nums text-muted-foreground">{formatNum(kw.count)} ({kw.pct.toFixed(1)}%)</span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Export row */}
+                            <div className="flex flex-wrap gap-2">
+                              <Button onClick={handleCopy} variant="outline" className="rounded-full px-4 h-9 text-xs">
+                                {copied ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                                {copied ? 'Copied!' : 'Copy Summary'}
+                              </Button>
+                              <Button onClick={handleTxt} variant="outline" className="rounded-full px-4 h-9 text-xs">
+                                <FileDown className="h-3.5 w-3.5" /> Export TXT
+                              </Button>
+                              <Button onClick={handleCsv} variant="outline" className="rounded-full px-4 h-9 text-xs">
+                                <FileDown className="h-3.5 w-3.5" /> Export CSV
+                              </Button>
+                            </div>
                           </div>
                         )}
                       </div>
@@ -688,7 +823,7 @@ export default function PdfWordCountClient() {
         </section>
 
         {/* Mobile-only settings drawer controls */}
-        {!result && file && (
+        {file && (
           <>
             <div
               className="pdf-drawer-backdrop lg:hidden fixed inset-0 top-[57px] z-[180] bg-black/45"
@@ -718,7 +853,7 @@ export default function PdfWordCountClient() {
           </>
         )}
 
-        {!result && (
+        {!file && (
           <>
             {/* SECTION: FEATURES — unified ToolLanding kit */}
             <FeatureList title="Why Use This PDF Word Counter" features={FEATURE_CARDS} band="light" />
@@ -755,7 +890,7 @@ export default function PdfWordCountClient() {
           </div>
         </section>
 
-        {!result && <RelatedPdfTools currentHref="/pdf-word-count/" />}
+        {!file && <RelatedPdfTools currentHref="/pdf-word-count/" />}
         <PremiumFooter />
       </div>
     </ContentPageShell>

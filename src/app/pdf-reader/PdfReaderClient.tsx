@@ -15,7 +15,7 @@ import {
   BookOpen, Loader2, ArrowRight, MousePointerClick,
   FileText, Eye, Smartphone, ArrowLeft,
   ZoomIn, ZoomOut, Play, Pause, ListTree, Columns2, ScrollText, Sun,
-  Maximize2, Minimize2,
+  Maximize2, Minimize2, Download,
   Type as TypeIcon,
 } from '@/components/shared/sprite-icons';
 
@@ -78,24 +78,31 @@ const THEME_META: { id: ReadingTheme; label: string; swatch: string; desc: strin
   { id: 'contrast', label: 'Contrast+', swatch: 'bg-white border-black', desc: 'Maximum text contrast' },
 ];
 
-// Background of the reading surface around the pages, per theme.
-// Light themes use the SAME site indigo gradient as every other PDF tool
-// workspace (pdf-viewer, pdf-edit, …) so the preview pane looks consistent
-// across the suite — never a plain white/gray canvas. Dark themes keep their
-// own dark surfaces (a bright indigo behind inverted night pages would defeat
-// the point of the theme). Page tinting itself still comes from the canvas
-// filter for warm/sepia/mint.
-const SITE_INDIGO_SURFACE = 'linear-gradient(to bottom right, var(--primary-gradient-from), var(--primary-gradient-via), var(--primary-gradient-to))';
+// Adaptive outer backdrop — the surface AROUND the pages matches the active
+// reading theme (transition: background-color 200ms ease) so dark and warm
+// themes have zero eye strain and no harsh blue glare. Page tinting itself
+// still comes from the canvas filter for warm/sepia/mint.
 const THEME_SURFACE: Record<ReadingTheme, string> = {
-  light: SITE_INDIGO_SURFACE,
-  warm: '#f1e9d6',
-  sepia: '#e8ddc7',
-  mint: '#e7efe2',
-  dark: '#1e242c',
-  night: '#111519',
-  nord: '#2e3440',
-  contrast: SITE_INDIGO_SURFACE,
+  light: '#e5e7eb',
+  warm: '#ede6d6',
+  sepia: '#e8dec8',
+  mint: '#dcebe2',
+  dark: '#111827',
+  night: '#090d16',
+  nord: '#242933',
+  contrast: '#000000',
 };
+
+// ─── Per-document resume state (keyed by filename + size) ────────────────────
+type SavedDocState = {
+  page: number;
+  scrollTop: number;
+  mode: ReadingMode;
+  theme: ReadingTheme;
+  autoSpeed: number;
+  zoom: number;
+};
+const docResumeKey = (f: File): string => `pdf-reader-doc-v1:${f.name}:${f.size}`;
 
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfReaderClient() {
@@ -117,6 +124,16 @@ export default function PdfReaderClient() {
   const [autoPlaying, setAutoPlaying] = useState<boolean>(false);
   const [autoSpeed, setAutoSpeed] = useState<number>(4); // 0.1 (ultra slow) .. 20 (fast); px/sec = autoSpeed * 3
   const [renderTick, setRenderTick] = useState<number>(0); // forces re-render of visible pages
+  const [curScrollPage, setCurScrollPage] = useState<number>(1);
+  const [chipEditing, setChipEditing] = useState<boolean>(false);
+  const [chipPage, setChipPage] = useState<string>('1');
+  const [jumpInput, setJumpInput] = useState<string>('1');
+  const jumpInputRef = useRef<HTMLInputElement | null>(null);
+  // Keep the sidebar "Jump to page" input in sync while the reader scrolls —
+  // unless the user is actively typing in it.
+  useEffect(() => {
+    if (document.activeElement !== jumpInputRef.current) setJumpInput(String(curScrollPage));
+  }, [curScrollPage]);
 
   // Refs
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -137,6 +154,7 @@ export default function PdfReaderClient() {
   const singleCanvasWrapRef = useRef<HTMLDivElement | null>(null);
   const spreadCanvasWrapRef = useRef<HTMLDivElement | null>(null);
   const settingsOpenRef = useRef<boolean>(false);
+  const pendingRestoreRef = useRef<SavedDocState | null>(null);
 
   // Mobile settings drawer (same pattern as other PDF tools)
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
@@ -180,6 +198,8 @@ export default function PdfReaderClient() {
   // ─── Fullscreen (distraction-free) reading mode ───
   const readerPaneRef = useRef<HTMLDivElement | null>(null);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [cssFocus, setCssFocus] = useState<boolean>(false);
+  const isFocusActive = isFullscreen || cssFocus;
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener('fullscreenchange', onFsChange);
@@ -190,8 +210,16 @@ export default function PdfReaderClient() {
     if (!el) return;
     if (document.fullscreenElement) {
       void document.exitFullscreen().catch(() => { /* ignore */ });
-    } else if (el.requestFullscreen) {
-      void el.requestFullscreen().catch(() => { /* ignore */ });
+      setCssFocus(false);
+      return;
+    }
+    // Real Fullscreen API first; if the browser refuses (embedded preview
+    // iframes without allowfullscreen), fall back to a CSS focus overlay so
+    // the Focus button ALWAYS produces a working distraction-free state.
+    if (el.requestFullscreen) {
+      el.requestFullscreen().then(() => setCssFocus(false)).catch(() => setCssFocus(true));
+    } else {
+      setCssFocus(true);
     }
   }, []);
 
@@ -231,6 +259,10 @@ export default function PdfReaderClient() {
     setAutoPlaying(false);
     setZoom(1);
     setMode('scroll');
+    setJumpInput('1');
+    setCurScrollPage(1);
+    setChipEditing(false);
+    pendingRestoreRef.current = null;
     setNumPages(null);
     setPdfFile(file);
     fileBlobRef.current = file;
@@ -279,6 +311,28 @@ export default function PdfReaderClient() {
           setOutline(null);
         }
       } catch { setOutline(null); }
+      // Auto-resume: reopen the same PDF (same name + size) exactly where
+      // the reader was last closed — position, theme, mode, speed, zoom.
+      try {
+        const raw = localStorage.getItem(docResumeKey(file));
+        if (raw) {
+          const s = JSON.parse(raw) as Partial<SavedDocState>;
+          if (s.mode === 'scroll' || s.mode === 'single' || s.mode === 'spread') setMode(s.mode);
+          if (s.theme && THEME_META.some((t) => t.id === s.theme)) setTheme(s.theme);
+          if (typeof s.zoom === 'number' && s.zoom >= 0.5 && s.zoom <= 3) setZoom(s.zoom);
+          if (typeof s.autoSpeed === 'number' && s.autoSpeed >= 0.1 && s.autoSpeed <= 20) setAutoSpeed(s.autoSpeed);
+          if (typeof s.page === 'number' && s.page >= 1 && s.page <= pdf.numPages) {
+            pendingRestoreRef.current = {
+              page: s.page,
+              scrollTop: typeof s.scrollTop === 'number' && s.scrollTop > 0 ? s.scrollTop : 0,
+              mode: (s.mode === 'scroll' || s.mode === 'single' || s.mode === 'spread') ? s.mode : 'scroll',
+              theme: s.theme && THEME_META.some((t) => t.id === s.theme) ? s.theme : 'light',
+              autoSpeed: typeof s.autoSpeed === 'number' && s.autoSpeed >= 0.1 && s.autoSpeed <= 20 ? s.autoSpeed : 4,
+              zoom: typeof s.zoom === 'number' && s.zoom >= 0.5 && s.zoom <= 3 ? s.zoom : 1,
+            };
+          }
+        }
+      } catch { /* corrupted resume data — start fresh */ }
       setIsReading(false);
       setRenderTick((t) => t + 1);
     } catch (err) {
@@ -331,6 +385,72 @@ export default function PdfReaderClient() {
 
   // ─── Scale: current px-per-pt ───
   const scale = fitScale * zoom;
+
+  // ─── Auto-save per-document reading state (name+size key, debounced) ───
+  const saveDocState = useCallback((el?: HTMLDivElement | null) => {
+    const f = pdfFile;
+    const N = numPages;
+    if (!f || !N) return;
+    const slotH = baseWHRef.current.h * scale + 24;
+    const page = mode === 'scroll'
+      ? (el ? Math.max(1, Math.min(N, Math.floor(el.scrollTop / Math.max(1, slotH)) + 1)) : 1)
+      : singlePage;
+    const payload: SavedDocState = {
+      page,
+      scrollTop: mode === 'scroll' && el ? Math.max(0, Math.round(el.scrollTop)) : 0,
+      mode,
+      theme,
+      autoSpeed,
+      zoom,
+    };
+    try { localStorage.setItem(docResumeKey(f), JSON.stringify(payload)); } catch { /* ignore */ }
+  }, [pdfFile, numPages, mode, theme, autoSpeed, zoom, scale, singlePage]);
+
+  // Debounced save after any reading-state change settles (500ms idle).
+  useEffect(() => {
+    if (!pdfFile || !numPages) return;
+    const t = window.setTimeout(() => saveDocState(scrollRef.current), 500);
+    return () => window.clearTimeout(t);
+  }, [pdfFile, numPages, progress, singlePage, theme, autoSpeed, zoom, mode, saveDocState]);
+
+  // Hard save when the tab is hidden or closed.
+  useEffect(() => {
+    if (!pdfFile) return;
+    const onHide = () => saveDocState(scrollRef.current);
+    const onVis = () => { if (document.visibilityState === 'hidden') onHide(); };
+    window.addEventListener('pagehide', onHide);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.removeEventListener('pagehide', onHide);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [pdfFile, saveDocState]);
+
+  // Apply the pending resume once pages are mounted (slots render
+  // synchronously; a short delay lets fit-scale settle first).
+  useEffect(() => {
+    const saved = pendingRestoreRef.current;
+    if (!saved || !pdfFile || !numPages) return;
+    const t = window.setTimeout(() => {
+      const still = pendingRestoreRef.current;
+      if (!still) return;
+      if (still.mode === 'scroll') {
+        const el = scrollRef.current;
+        if (el && still.scrollTop > 0) {
+          el.scrollTop = Math.min(still.scrollTop, Math.max(0, el.scrollHeight - el.clientHeight));
+          syncVisiblePages();
+        } else {
+          jumpToPage(still.page);
+        }
+      } else {
+        const anchor = still.mode === 'spread' ? (still.page % 2 === 0 ? still.page - 1 : still.page) : still.page;
+        setSinglePage(Math.max(1, Math.min(numPages, anchor)));
+      }
+      pendingRestoreRef.current = null;
+    }, 400);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pdfFile, numPages]);
 
   // Compute fit width after the reading container mounts / resizes.
   // For single/spread modes, measure the fixed-width OUTER scroll container
@@ -442,6 +562,7 @@ export default function PdfReaderClient() {
     const pxPerPt = scale;
     const slotH = baseWHRef.current.h * pxPerPt + 24; // + gap
     const firstVisible = Math.max(1, Math.floor(el.scrollTop / slotH) + 1);
+    setCurScrollPage(firstVisible);
     const visibleCount = Math.ceil(el.clientHeight / slotH) + 1;
     const lo = Math.max(1, firstVisible - 2);
     const hi = Math.min(N, firstVisible + visibleCount + 2);
@@ -570,6 +691,12 @@ export default function PdfReaderClient() {
     const handler = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        toggleFullscreen();
+        return;
+      }
+      if (e.key === 'Escape' && cssFocus) { setCssFocus(false); return; }
       if (mode !== 'scroll') {
         if (e.key === 'ArrowRight' || e.key === 'PageDown') {
           e.preventDefault();
@@ -588,7 +715,7 @@ export default function PdfReaderClient() {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [pdfFile, mode, numPages]);
+  }, [pdfFile, mode, numPages, cssFocus, toggleFullscreen]);
 
   // ─── Navigation helpers ───
   const jumpToPage = useCallback((page: number) => {
@@ -643,6 +770,24 @@ export default function PdfReaderClient() {
       printFrameRef.current = iframe;
     } catch {
       setError('Print dialog blocked — download the PDF to print.');
+    }
+  }, [pdfFile]);
+
+  // ─── Download the original PDF (viewer never modifies the file) ───
+  const handleDownload = useCallback(() => {
+    const f = pdfFile;
+    if (!f) return;
+    try {
+      const url = URL.createObjectURL(f);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = f.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => { try { URL.revokeObjectURL(url); } catch { /* ignore */ } }, 1500);
+    } catch {
+      setError('Download failed — try again or use a different browser.');
     }
   }, [pdfFile]);
 
@@ -785,8 +930,8 @@ export default function PdfReaderClient() {
                     leftPane={
                       <div
                         ref={readerPaneRef}
-                        className="reader-leftpane relative flex flex-col h-full w-full min-h-0"
-                        style={{ background: THEME_SURFACE[theme] }}
+                        className={'reader-leftpane relative flex flex-col h-full w-full min-h-0' + (cssFocus ? ' fixed inset-0 z-[130] bg-background' : '')}
+                        style={{ background: THEME_SURFACE[theme], transition: 'background-color 200ms ease' }}
                       >
                         {/* ── Reading surface — fills the ENTIRE left pane
                             edge-to-edge (fullBleed). Page position + Focus live
@@ -796,27 +941,63 @@ export default function PdfReaderClient() {
                           className={'reader-surface relative flex-1 min-h-0 ' + (mode === 'scroll' ? '' : 'flex items-start justify-center')}
                           data-theme={theme}
                         >
-                          {/* Floating page-position chip (top-left) */}
-                          <div className="absolute top-3 left-3 z-20 pointer-events-none" aria-live="polite">
-                            <span className="inline-flex items-center rounded-full bg-black/45 text-white text-[11px] font-semibold tabular-nums px-3 py-1.5 backdrop-blur-sm shadow-sm">
-                              {mode === 'scroll' ? (
-                                <>{numPages ?? '—'} page{(numPages ?? 0) === 1 ? '' : 's'} · {Math.round(progress)}% read</>
-                              ) : (
-                                <>Page {pageLabel}{mode === 'spread' && singlePage + 1 <= (numPages ?? 1) ? `–${singlePage + 1}` : ''} of {numPages ?? '—'}</>
-                              )}
-                            </span>
+                          {/* Floating page-position chip (top-left) — click it
+                              to type a page number and press Enter to jump */}
+                          <div className="absolute top-3 left-3 z-20" aria-live="polite">
+                            {chipEditing ? (
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-black/60 text-white text-[11px] font-semibold px-2.5 py-1.5 backdrop-blur-sm shadow-sm">
+                                <input
+                                  autoFocus
+                                  type="number"
+                                  min={1}
+                                  max={numPages ?? 1}
+                                  value={chipPage}
+                                  onChange={(e) => setChipPage(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                      const n = parseInt(chipPage, 10);
+                                      if (Number.isFinite(n)) jumpToPage(n);
+                                      setChipEditing(false);
+                                    } else if (e.key === 'Escape') {
+                                      setChipEditing(false);
+                                    }
+                                  }}
+                                  onBlur={() => setChipEditing(false)}
+                                  className="w-12 bg-transparent text-white text-[11px] font-semibold text-center tabular-nums focus:outline-none"
+                                  aria-label="Page number to jump to"
+                                />
+                                <span className="tabular-nums">of {numPages ?? '—'}</span>
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setChipPage(String(mode === 'scroll' ? curScrollPage : (pageLabel ?? 1)));
+                                  setChipEditing(true);
+                                }}
+                                className="inline-flex items-center rounded-full bg-black/45 text-white text-[11px] font-semibold tabular-nums px-3 py-1.5 backdrop-blur-sm shadow-sm hover:bg-black/60 transition-colors"
+                                aria-label="Jump to page — click to type a page number"
+                                title="Click, type a page number, press Enter"
+                              >
+                                {mode === 'scroll' ? (
+                                  <>{numPages ?? '—'} page{(numPages ?? 0) === 1 ? '' : 's'} · {Math.round(progress)}% read</>
+                                ) : (
+                                  <>Page {pageLabel}{mode === 'spread' && singlePage + 1 <= (numPages ?? 1) ? `–${singlePage + 1}` : ''} of {numPages ?? '—'}</>
+                                )}
+                              </button>
+                            )}
                           </div>
                           {/* Floating Focus (fullscreen) button (top-right) */}
                           <button
                             type="button"
                             onClick={toggleFullscreen}
                             className="absolute top-3 right-3 z-20 inline-flex h-8 items-center gap-1.5 px-3 rounded-full bg-black/45 text-white text-[11px] font-semibold backdrop-blur-sm shadow-sm hover:bg-black/60 transition-colors shrink-0"
-                            aria-pressed={isFullscreen}
-                            aria-label={isFullscreen ? 'Exit fullscreen reading' : 'Fullscreen reading'}
-                            title={isFullscreen ? 'Exit fullscreen (Esc)' : 'Distraction-free fullscreen'}
+                            aria-pressed={isFocusActive}
+                            aria-label={isFocusActive ? 'Exit fullscreen reading' : 'Fullscreen reading'}
+                            title={isFocusActive ? 'Exit fullscreen (Esc)' : 'Distraction-free fullscreen'}
                           >
-                            {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-                            {isFullscreen ? 'Exit' : 'Focus'}
+                            {isFocusActive ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+                            {isFocusActive ? 'Exit' : 'Focus'}
                           </button>
 
                           {mode === 'scroll' ? (
@@ -826,7 +1007,7 @@ export default function PdfReaderClient() {
                               className="h-full w-full overflow-y-auto overscroll-contain"
                               style={{
                                 background: THEME_SURFACE[theme],
-                                transition: 'background 0.3s ease',
+                                transition: 'background-color 200ms ease',
                               }}
                             >
                               <div ref={slotWrapRef} className="flex flex-col items-center gap-6 px-2 sm:px-4 py-4 sm:py-5">
@@ -860,7 +1041,7 @@ export default function PdfReaderClient() {
                               className="h-full w-full overflow-auto flex items-start p-3 sm:p-5"
                               style={{
                                 background: THEME_SURFACE[theme],
-                                transition: 'background 0.3s ease',
+                                transition: 'background-color 200ms ease',
                               }}
                             >
                               <div
@@ -875,7 +1056,7 @@ export default function PdfReaderClient() {
                               className="h-full w-full overflow-auto flex items-start p-3 sm:p-5"
                               style={{
                                 background: THEME_SURFACE[theme],
-                                transition: 'background 0.3s ease',
+                                transition: 'background-color 200ms ease',
                               }}
                             >
                               <div
@@ -941,6 +1122,33 @@ export default function PdfReaderClient() {
                             ))}
                           </div>
                         </div>
+
+                        {/* Quick page jump (scroll mode) */}
+                        {mode === 'scroll' && (
+                          <div className="border-b border-border/70 py-3 px-3 -mx-1">
+                            <p className="text-sm font-bold uppercase tracking-wide text-foreground mb-2">Jump to page</p>
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs text-muted-foreground shrink-0">Page</span>
+                              <input
+                                ref={jumpInputRef}
+                                type="number"
+                                min={1}
+                                max={numPages ?? 1}
+                                value={jumpInput}
+                                onChange={(e) => setJumpInput(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    const n = parseInt(jumpInput, 10);
+                                    if (Number.isFinite(n)) jumpToPage(n);
+                                  }
+                                }}
+                                className="w-16 h-8 border border-border bg-card px-1.5 text-center text-xs text-foreground tabular-nums focus:outline-none focus:ring-1 focus:ring-primary"
+                                aria-label="Go to page number"
+                              />
+                              <span className="text-xs text-muted-foreground shrink-0">of {numPages ?? '—'}</span>
+                            </div>
+                          </div>
+                        )}
 
                         {/* Auto-scroll (scroll mode) — ultra-slow speeds for easy reading along */}
                         {mode === 'scroll' ? (
@@ -1105,6 +1313,13 @@ export default function PdfReaderClient() {
                     isProcessing={false}
                     actionDisabled={!numPages}
                     actionHint="Opens the print dialog with the original PDF."
+                    secondaryAction={{
+                      label: 'Download PDF',
+                      icon: <Download className="h-5 w-5" />,
+                      onClick: handleDownload,
+                      disabled: !numPages,
+                      title: 'Download the original PDF',
+                    }}
                   />
                   {error && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
