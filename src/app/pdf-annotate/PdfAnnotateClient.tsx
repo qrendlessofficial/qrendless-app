@@ -16,7 +16,7 @@ import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { PdfSettingsPageNav, PdfSettingsZoom } from '@/components/shared/pdf-settings-controls';
-import { Brush, PenTool, StickyNote, Square, Circle, Minus, ArrowRight, Undo2, Trash2, Download, Loader2, Shield, Layers, MousePointerClick, Settings2, FileDown, FileText, Globe, Move, CheckCircle2, RotateCw, ArrowLeft, Check, X, Spline, Type, LucideIcon } from '@/components/shared/sprite-icons';
+import { Brush, PenTool, StickyNote, Square, Circle, Minus, ArrowRight, Undo2, Redo2, Trash2, Download, Loader2, Shield, Layers, MousePointerClick, Settings2, FileDown, FileText, Globe, Move, CheckCircle2, RotateCw, ArrowLeft, Check, X, Spline, Type, LucideIcon } from '@/components/shared/sprite-icons';
 import { loadPdfjs } from '@/lib/pdfjs';
 
 
@@ -107,6 +107,54 @@ interface NoteDraft {
   kind?: 'note' | 'textbox';
 }
 
+// The Erase tool is a mode, not a mark type — it deletes existing marks.
+type ToolKind = MarkType | 'erase';
+
+// ─── Erase hit-testing (PDF point space) ────────────────────────────────────
+
+/** Touch tolerance around marks, in PDF points. */
+const ERASE_TOL = 6;
+
+function distToSegment(px: number, py: number, x1: number, y1: number, x2: number, y2: number): number {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len2 = dx * dx + dy * dy;
+  if (len2 <= 0) return Math.hypot(px - x1, py - y1);
+  let t = ((px - x1) * dx + (py - y1) * dy) / len2;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+
+/** True when a click/drag point touches the mark's on-page geometry. */
+function markHitsPoint(m: AnnotMark, pt: Pt): boolean {
+  const tol = ERASE_TOL + (m.width ?? 0);
+  switch (m.type) {
+    case 'line':
+    case 'arrow':
+      return distToSegment(pt.x, pt.y, m.x1, m.y1, m.x2, m.y2) <= tol;
+    case 'pen':
+    case 'polyline':
+    case 'polygon': {
+      const pts = m.points ?? [];
+      if (pts.length === 0) return false;
+      if (pts.length === 1) return Math.hypot(pt.x - pts[0].x, pt.y - pts[0].y) <= tol;
+      for (let i = 0; i + 1 < pts.length; i += 1) {
+        if (distToSegment(pt.x, pt.y, pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y) <= tol) return true;
+      }
+      return false;
+    }
+    case 'note':
+    case 'stamp':
+      // Free-floating chips — approximate their footprint with a small box.
+      return pt.x >= m.x - tol && pt.x <= m.x + 30 + tol && pt.y >= m.y - tol && pt.y <= m.y + 30 + tol;
+    case 'textbox':
+      return pt.x >= m.x - tol && pt.x <= m.x + (m.w || 180) + tol && pt.y >= m.y - tol && pt.y <= m.y + (m.h || 40) + tol;
+    default:
+      // highlight, rect, ellipse, strike, squiggly, underline — bounding boxes
+      return pt.x >= m.x - tol && pt.x <= m.x + m.w + tol && pt.y >= m.y - tol && pt.y <= m.y + m.h + tol;
+  }
+}
+
 // PDFCraft LineEnding parity (ISO 32000-2 Table 217): the ten styles a line,
 // arrow or polyline can put at each end.
 const LINE_ENDINGS = ['none', 'open', 'closed', 'square', 'circle', 'diamond', 'butt', 'slash', 'ropen', 'rclosed'] as const;
@@ -143,7 +191,7 @@ const STAMPS: Array<{ label: string; color: string }> = [
 
 const MAX_MARKS = 500;
 
-const TOOL_META: { value: MarkType; label: string; icon: LucideIcon; hint: string }[] = [
+const TOOL_META: { value: ToolKind; label: string; icon: LucideIcon; hint: string }[] = [
   { value: 'highlight', label: 'Highlight', icon: Brush, hint: 'Drag on the page to highlight an area.' },
   { value: 'rect', label: 'Rectangle', icon: Square, hint: 'Drag to draw a rectangle outline.' },
   { value: 'ellipse', label: 'Ellipse', icon: Circle, hint: 'Drag to draw an ellipse outline.' },
@@ -159,6 +207,7 @@ const TOOL_META: { value: MarkType; label: string; icon: LucideIcon; hint: strin
   { value: 'polygon', label: 'Polygon', icon: Square, hint: 'Click each corner, then Finish shape.' },
   { value: 'polyline', label: 'Connected lines', icon: Spline, hint: 'Click each vertex, then Finish shape.' },
   { value: 'stamp', label: 'Stamp', icon: CheckCircle2, hint: 'Click where the stamp goes.' },
+  { value: 'erase', label: 'Erase', icon: Trash2, hint: 'Click a mark or drag across marks to delete them.' },
 ];
 
 const COLORS: { hex: string; name: string; check: string }[] = [
@@ -753,7 +802,7 @@ export default function PdfAnnotateClient() {
 
   // Marks + settings
   const [marks, setMarks] = useState<AnnotMark[]>([]);
-  const [tool, setTool] = useState<MarkType>('highlight');
+  const [tool, setTool] = useState<ToolKind>('highlight');
   const [color, setColor] = useState<string>('#FDE047');
   const [strokeW, setStrokeW] = useState<number>(2);
   const [highlightOpacity, setHighlightOpacity] = useState<number>(35);
@@ -768,6 +817,95 @@ export default function PdfAnnotateClient() {
   const [stampIdx, setStampIdx] = useState<number>(0);
   const [polyDraft, setPolyDraft] = useState<Pt[] | null>(null);
   const polyDraftRef = useRef<Pt[] | null>(null);
+
+  // ─── Document-level undo / redo history (marks array snapshots) ────────────
+  const undoStackRef = useRef<AnnotMark[][]>([]);
+  const redoStackRef = useRef<AnnotMark[][]>([]);
+  // Bumped whenever a stack changes so disabled states re-render.
+  const [, setHistTick] = useState(0);
+  // Live mirror of marks for stack bookkeeping and erase gestures.
+  const marksRef = useRef<AnnotMark[]>([]);
+  useEffect(() => { marksRef.current = marks; }, [marks]);
+  // Active erase drag — one history step per gesture, not per mark.
+  const eraseGestureRef = useRef<{ snapshot: AnnotMark[]; changed: boolean } | null>(null);
+
+  /** History-aware marks mutation — every committed change pushes one undo
+   *  step and drops the redo tail (standard editor semantics). */
+  const commitMarks = useCallback((updater: (prev: AnnotMark[]) => AnnotMark[]) => {
+    const prev = marksRef.current;
+    const next = updater(prev);
+    if (next !== prev) {
+      undoStackRef.current.push(prev);
+      if (undoStackRef.current.length > 200) undoStackRef.current.shift();
+      redoStackRef.current = [];
+      marksRef.current = next;
+      setMarks(next);
+      setHistTick((t) => t + 1);
+    }
+  }, []);
+
+  /** Undo the last committed marks change (document-wide). */
+  const undoMarkChange = useCallback(() => {
+    const past = undoStackRef.current;
+    if (past.length === 0) return;
+    const prevMarks = past.pop() as AnnotMark[];
+    redoStackRef.current.push(marksRef.current);
+    marksRef.current = prevMarks;
+    setMarks(prevMarks);
+    setNoteDraft(null);
+    polyDraftRef.current = null;
+    setPolyDraft(null);
+    draftRef.current = null;
+    setCanvasError(null);
+    setHistTick((t) => t + 1);
+  }, []);
+
+  /** Redo the last undone marks change (document-wide). */
+  const redoMarkChange = useCallback(() => {
+    const future = redoStackRef.current;
+    if (future.length === 0) return;
+    const nextMarks = future.pop() as AnnotMark[];
+    undoStackRef.current.push(marksRef.current);
+    marksRef.current = nextMarks;
+    setMarks(nextMarks);
+    setNoteDraft(null);
+    polyDraftRef.current = null;
+    setPolyDraft(null);
+    draftRef.current = null;
+    setCanvasError(null);
+    setHistTick((t) => t + 1);
+  }, []);
+
+  /** Erase every mark of the current page touched by `pt` (drag-safe). */
+  const eraseMarksAt = useCallback((pt: Pt) => {
+    const gesture = eraseGestureRef.current;
+    setMarks((prev) => {
+      const kept = prev.filter((m) => !(m.page === pageNum && markHitsPoint(m, pt)));
+      if (kept.length !== prev.length) {
+        if (gesture) gesture.changed = true;
+        marksRef.current = kept;
+      }
+      return kept;
+    });
+  }, [pageNum]);
+
+  // Ctrl+Z / Ctrl+Y (+ Ctrl+Shift+Z) — standard annotate shortcuts.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      const key = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        undoMarkChange();
+      } else if ((e.ctrlKey || e.metaKey) && (key === 'y' || (key === 'z' && e.shiftKey))) {
+        e.preventDefault();
+        redoMarkChange();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [undoMarkChange, redoMarkChange]);
 
   const drawerWsRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -835,6 +973,9 @@ export default function PdfAnnotateClient() {
     setIsProcessing(false);
     setFiles([pdfs[0]]);
     setMarks([]);
+    undoStackRef.current = [];
+    redoStackRef.current = [];
+    setHistTick((t) => t + 1);
     setNoteDraft(null);
     draftRef.current = null;
     setPageNum(1);
@@ -1075,6 +1216,13 @@ export default function PdfAnnotateClient() {
     const overlay = overlayRef.current;
     const pt = clientToPdf(e.clientX, e.clientY);
     if (!overlay || !pt) return;
+    // Erase: click starts a gesture that also covers drag-over deletion.
+    if (tool === 'erase') {
+      try { overlay.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      eraseGestureRef.current = { snapshot: marksRef.current, changed: false };
+      eraseMarksAt(pt);
+      return;
+    }
     if (tool === 'note') {
       setNoteDraft({ x: pt.x, y: pt.y, text: '' });
       return;
@@ -1091,7 +1239,7 @@ export default function PdfAnnotateClient() {
       }
       const stamp = STAMPS[stampIdx] ?? STAMPS[0];
       setCanvasError(null);
-      setMarks((prev) => [
+      commitMarks((prev) => [
         ...prev,
         {
           id: nextMarkId(),
@@ -1127,9 +1275,15 @@ export default function PdfAnnotateClient() {
     try { overlay.setPointerCapture(e.pointerId); } catch { /* ignore */ }
     draftRef.current = { type: tool, start: pt, current: pt, points: tool === 'pen' ? [pt] : [] };
     redrawOverlay();
-  }, [clientToPdf, isProcessing, isRendering, noteFontSize, redrawOverlay, strokeW, tool, marks.length, stampIdx, lineOpacity, fillColor, pageNum]);
+  }, [clientToPdf, isProcessing, isRendering, redrawOverlay, tool, marks.length, stampIdx, lineOpacity, fillColor, pageNum, eraseMarksAt, commitMarks]);
 
   const handleOverlayPointerMove = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
+    // Active erase gesture — delete every mark the pointer passes over.
+    if (eraseGestureRef.current) {
+      const ept = clientToPdf(e.clientX, e.clientY);
+      if (ept) eraseMarksAt(ept);
+      return;
+    }
     const d = draftRef.current;
     if (!d) return;
     const pt = clientToPdf(e.clientX, e.clientY);
@@ -1148,9 +1302,21 @@ export default function PdfAnnotateClient() {
       if (!last || Math.hypot(d.current.x - last.x, d.current.y - last.y) > 0.8) d.points.push(d.current);
     }
     redrawOverlay();
-  }, [clientToPdf, redrawOverlay]);
+  }, [clientToPdf, redrawOverlay, eraseMarksAt]);
 
   const handleOverlayPointerUp = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
+    // Finalize an erase gesture — one undo step for the whole drag.
+    const gesture = eraseGestureRef.current;
+    if (gesture) {
+      eraseGestureRef.current = null;
+      if (gesture.changed) {
+        undoStackRef.current.push(gesture.snapshot);
+        if (undoStackRef.current.length > 200) undoStackRef.current.shift();
+        redoStackRef.current = [];
+        setHistTick((t) => t + 1);
+      }
+      return;
+    }
     const d = draftRef.current;
     if (!d) return;
     draftRef.current = null;
@@ -1176,8 +1342,8 @@ export default function PdfAnnotateClient() {
       return;
     }
     setCanvasError(null);
-    setMarks((prev) => [...prev, mark]);
-  }, [clientToPdf, color, highlightOpacity, marks.length, noteFontSize, pageNum, redrawOverlay, strokeW, lineOpacity, fillColor, endStart, endEnd]);
+    commitMarks((prev) => [...prev, mark]);
+  }, [clientToPdf, color, marks.length, noteFontSize, pageNum, redrawOverlay, strokeW, lineOpacity, fillColor, endStart, endEnd, commitMarks]);
 
   // ─── Polygon / polyline commit (PDFCraft Polygon / PolyLine tools) ─────────
   const finishPoly = useCallback(() => {
@@ -1196,7 +1362,7 @@ export default function PdfAnnotateClient() {
       return;
     }
     setCanvasError(null);
-    setMarks((prev) => [
+    commitMarks((prev) => [
       ...prev,
       {
         id: nextMarkId(),
@@ -1221,7 +1387,7 @@ export default function PdfAnnotateClient() {
         endEnd: tool === 'polyline' ? endEnd : 'none',
       },
     ]);
-  }, [tool, marks.length, pageNum, color, strokeW, lineOpacity, fillColor, endStart, endEnd, noteFontSize, redrawOverlay]);
+  }, [tool, marks.length, pageNum, color, strokeW, lineOpacity, fillColor, endStart, endEnd, noteFontSize, redrawOverlay, commitMarks]);
 
   const cancelPoly = useCallback(() => {
     polyDraftRef.current = null;
@@ -1242,7 +1408,7 @@ export default function PdfAnnotateClient() {
     setCanvasError(null);
     // PDFCraft parity: a text box (FreeText) wraps its text in a bordered box.
     if (noteDraft.kind === 'textbox') {
-      setMarks((prev) => [
+      commitMarks((prev) => [
         ...prev,
         {
           id: nextMarkId(),
@@ -1267,7 +1433,7 @@ export default function PdfAnnotateClient() {
       ]);
       return;
     }
-    setMarks((prev) => [
+    commitMarks((prev) => [
       ...prev,
       {
         id: nextMarkId(),
@@ -1289,28 +1455,24 @@ export default function PdfAnnotateClient() {
         points: [],
       },
     ]);
-  }, [color, marks.length, noteDraft, noteFontSize, pageNum, strokeW, lineOpacity, fillColor]);
+  }, [color, marks.length, noteDraft, noteFontSize, pageNum, strokeW, lineOpacity, fillColor, commitMarks]);
 
-  // ─── Undo / clear (per page) ───────────────────────────────────────────────
-  const undoLast = useCallback(() => {
-    setMarks((prev) => {
-      for (let i = prev.length - 1; i >= 0; i -= 1) {
-        if (prev[i].page === pageNum) {
-          const copy = prev.slice();
-          copy.splice(i, 1);
-          return copy;
-        }
-      }
-      return prev;
-    });
-    setCanvasError(null);
-  }, [pageNum]);
-
+  // ─── Clear current page (document-level history aware) ────────────────────
   const clearPage = useCallback(() => {
-    setMarks((prev) => prev.filter((m) => m.page !== pageNum));
+    const prev = marksRef.current;
+    const kept = prev.filter((m) => m.page !== pageNum);
+    if (kept.length !== prev.length) {
+      undoStackRef.current.push(prev);
+      if (undoStackRef.current.length > 200) undoStackRef.current.shift();
+      redoStackRef.current = [];
+      marksRef.current = kept;
+      setMarks(kept);
+      setHistTick((t) => t + 1);
+    }
     setNoteDraft(null);
     polyDraftRef.current = null;
     setPolyDraft(null);
+    draftRef.current = null;
     setCanvasError(null);
   }, [pageNum]);
 
@@ -1639,6 +1801,9 @@ export default function PdfAnnotateClient() {
     setPageNum(1);
     setZoom(1);
     setMarks([]);
+    undoStackRef.current = [];
+    redoStackRef.current = [];
+    setHistTick((t) => t + 1);
     setNoteDraft(null);
     draftRef.current = null;
     setCanvasError(null);
@@ -1654,10 +1819,6 @@ export default function PdfAnnotateClient() {
     const top = clampv(((vp.height - noteDraft.y) / vp.height) * 100, 0, 62);
     return { left: `${left}%`, top: `${top}%` };
   }, [noteDraft]);
-
-  // ─── Toolbar button classes (match the site workspace style) ───────────────
-  const navBtnCls =
-    'inline-flex items-center gap-1 rounded-md border border-white/30 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20 disabled:opacity-40 disabled:pointer-events-none transition-colors';
 
   return (
     <ContentPageShell>
@@ -1798,55 +1959,47 @@ export default function PdfAnnotateClient() {
                     infoText="Marks are drawn into the PDF — nothing is uploaded."
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0">
-                        {/* Per-page mark actions (page changer + zoom live in the sidebar) */}
-                        <div className="flex items-center justify-center gap-2 py-2 px-3 border-b border-white/15 bg-black/10 shrink-0 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={undoLast}
-                            disabled={pageMarks.length === 0}
-                            className={navBtnCls}
-                            aria-label="Undo the last mark on this page"
-                          >
-                            <Undo2 className="h-3.5 w-3.5" /> Undo
-                          </button>
-                          <button
-                            type="button"
-                            onClick={clearPage}
-                            disabled={pageMarks.length === 0}
-                            className={navBtnCls}
-                            aria-label="Clear all marks on this page"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" /> Clear
-                          </button>
-                          {/* PDFCraft Polygon / PolyLine parity: finish or cancel a multi-click shape */}
-                          {polyDraft && polyDraft.length > 0 && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={finishPoly}
-                                className={navBtnCls + ' !bg-emerald-600/80 hover:!bg-emerald-600'}
-                                aria-label="Finish the shape you are drawing"
-                              >
-                                <Check className="h-3.5 w-3.5" /> Finish shape
-                              </button>
-                              <button
-                                type="button"
-                                onClick={cancelPoly}
-                                className={navBtnCls}
-                                aria-label="Cancel the shape you are drawing"
-                              >
-                                <X className="h-3.5 w-3.5" /> Cancel
-                              </button>
-                            </>
-                          )}
-                          {isRendering && (
-                            <span className="inline-flex items-center gap-1 text-[10px] text-white/80">
-                              <Loader2 className="h-3 w-3 animate-spin" /> Rendering…
-                            </span>
-                          )}
-                        </div>
+                        {/* CLEAN stage — page canvas + markup overlay + thumbnail
+                            rail only. Undo / Redo / Clear live in the settings
+                            sidebar; a floating pill appears only when contextually
+                            needed (poly draft, render state, inline errors). */}
                         {/* Page canvas + markup overlay + page-thumbnail rail */}
-                        <div className="flex-1 min-h-0 overflow-hidden flex">
+                        <div className="flex-1 min-h-0 overflow-hidden flex relative">
+                          {/* Contextual floating pill — never a permanent bar */}
+                          {(polyDraft && polyDraft.length > 0) || isRendering || canvasError ? (
+                            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 rounded-full bg-black/70 px-3 py-1.5 shadow-lg backdrop-blur-sm">
+                              {canvasError ? (
+                                <span className="inline-flex items-center gap-1 rounded bg-red-500/90 px-2 py-0.5 text-[11px] font-semibold text-white">
+                                  {canvasError}
+                                </span>
+                              ) : null}
+                              {polyDraft && polyDraft.length > 0 && (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={finishPoly}
+                                    className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-500 transition-colors"
+                                    aria-label="Finish the shape you are drawing"
+                                  >
+                                    <Check className="h-3 w-3" /> Finish shape
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={cancelPoly}
+                                    className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-white/25 transition-colors"
+                                    aria-label="Cancel the shape you are drawing"
+                                  >
+                                    <X className="h-3 w-3" /> Cancel
+                                  </button>
+                                </>
+                              )}
+                              {isRendering && (
+                                <span className="inline-flex items-center gap-1 text-[10px] text-white/80">
+                                  <Loader2 className="h-3 w-3 animate-spin" /> Rendering…
+                                </span>
+                              )}
+                            </div>
+                          ) : null}
                           <div ref={pageBoxRef} className="flex-1 min-h-0 overflow-auto p-3 sm:p-4 flex items-start justify-center">
                           <div className="relative shrink-0 shadow-[0_10px_40px_rgba(0,0,0,0.25)] bg-white">
                             <canvas ref={canvasRef} className="block bg-white" aria-label={`Page ${pageNum} of the PDF`} />
@@ -1900,18 +2053,6 @@ export default function PdfAnnotateClient() {
                               onSelect={goToPage}
                             />
                           ) : null}
-                        </div>
-                        {/* Tool hint / inline error */}
-                        <div className="shrink-0 px-3 py-1.5 border-t border-white/10 bg-black/10 min-h-[30px] flex items-center justify-center">
-                          {canvasError ? (
-                            <span className="inline-flex items-center gap-1 rounded bg-red-500/80 px-2 py-0.5 text-[11px] font-semibold text-white">
-                              {canvasError}
-                            </span>
-                          ) : (
-                            <span className="text-[11px] text-white/80 text-center">
-                              {activeToolMeta.hint} · {pageMarks.length} mark{pageMarks.length === 1 ? '' : 's'} on this page
-                            </span>
-                          )}
                         </div>
                       </div>
                     }
@@ -2156,6 +2297,48 @@ export default function PdfAnnotateClient() {
                             aria-label="Sticky note font size in points"
                           />
                           <p className="text-[11px] text-muted-foreground mt-1">Text size drawn beside the note chip.</p>
+                        </div>
+
+                        {/* UNDO / REDO / CLEAR — document-level history, disabled
+                            automatically when the matching stack is empty. Sits
+                            directly above Apply Marks & Download. */}
+                        <div className="py-4">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Actions</div>
+                          <div className="grid grid-cols-3 gap-1.5">
+                            <button
+                              type="button"
+                              onClick={undoMarkChange}
+                              disabled={undoStackRef.current.length === 0}
+                              className="inline-flex h-10 items-center justify-center gap-1 rounded-md border border-border bg-background text-xs font-semibold text-foreground hover:bg-muted/50 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+                              aria-label="Undo the last annotation change (Ctrl+Z)"
+                              title="Undo (Ctrl+Z)"
+                            >
+                              <Undo2 className="h-3.5 w-3.5" /> Undo
+                            </button>
+                            <button
+                              type="button"
+                              onClick={redoMarkChange}
+                              disabled={redoStackRef.current.length === 0}
+                              className="inline-flex h-10 items-center justify-center gap-1 rounded-md border border-border bg-background text-xs font-semibold text-foreground hover:bg-muted/50 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+                              aria-label="Redo the last undone annotation change (Ctrl+Y)"
+                              title="Redo (Ctrl+Y)"
+                            >
+                              <Redo2 className="h-3.5 w-3.5" /> Redo
+                            </button>
+                            <button
+                              type="button"
+                              onClick={clearPage}
+                              disabled={pageMarks.length === 0}
+                              className="inline-flex h-10 items-center justify-center gap-1 rounded-md border border-red-500/40 bg-background text-xs font-semibold text-red-600 hover:bg-red-500/10 disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer"
+                              aria-label="Clear all marks on this page"
+                              title="Clear all marks on this page"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" /> Clear
+                            </button>
+                          </div>
+                          <p className="text-[10px] text-muted-foreground mt-1.5">
+                            Undo/Redo step through the whole document history · Ctrl+Z / Ctrl+Y work too.
+                          </p>
                         </div>
 
                       </div>

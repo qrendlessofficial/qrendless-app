@@ -553,12 +553,15 @@ export default function PdfWatermarkClient() {
   // instead of the old char-count guess.
   const [previewDims, setPreviewDims] = useState<{ w: number; h: number } | null>(null);
   const [previewBoxW, setPreviewBoxW] = useState<number>(0);
+  const [stageSize, setStageSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
   const [textWpx, setTextWpx] = useState<number | null>(null);
   const previewBoxRef = useRef<HTMLDivElement | null>(null);
   const previewRoRef = useRef<ResizeObserver | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const stageRoRef = useRef<ResizeObserver | null>(null);
   const measSpanRef = useRef<HTMLSpanElement | null>(null);
   // Callback ref: the preview box mounts only after a file is uploaded, so
-  // the ResizeObserver must attach on mount (not in a mount-time effect).
+  // its listeners must attach on mount (not in a mount-time effect).
   // The same mount point also binds the non-passive wheel listener used for
   // frame zoom (see stampWheelHandlerRef). The bound-ref guard keeps exactly
   // ONE listener even when React StrictMode mounts → unmounts → remounts
@@ -584,6 +587,28 @@ export default function PdfWatermarkClient() {
       });
       ro.observe(el);
       previewRoRef.current = ro;
+    }
+  }, []);
+  // Stage measurement (Edit PDF approach): observe the STABLE non-scrolling
+  // wrapper — the scrollable page area inside it is absolutely positioned,
+  // so scrollbars can never feed back into the fit measurement.
+  const attachStage = useCallback((el: HTMLDivElement | null) => {
+    stageRef.current = el;
+    stageRoRef.current?.disconnect();
+    stageRoRef.current = null;
+    if (el && typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver((entries) => {
+        const r = entries[0]?.contentRect;
+        const w = r?.width ?? 0;
+        const h = r?.height ?? 0;
+        setStageSize((prev) =>
+          Math.abs(prev.w - w) < 0.5 && Math.abs(prev.h - h) < 0.5
+            ? prev
+            : { w: Math.round(w * 10) / 10, h: Math.round(h * 10) / 10 },
+        );
+      });
+      ro.observe(el);
+      stageRoRef.current = ro;
     }
   }, []);
   // Cache for fetched custom-font TTF ArrayBuffers — keyed by font id. The
@@ -2461,14 +2486,6 @@ export default function PdfWatermarkClient() {
                               );
                             })()}
                           </div>
-                          {/* Page navigation lives in the standard PAGE section at
-                              the top of the settings sidebar (shared Page control);
-                              the watermark overlay re-anchors to each page instantly.
-                              In custom range mode that section also says whether
-                              THIS page is stamped. */}
-                          <p className="mt-2.5 text-center text-[10px] text-muted-foreground/80 leading-snug">
-                            1 point = 1/72 inch
-                          </p>
                         </div>
                         {/* ─── Page thumbnails — the shared scrollable rail
                             (same-to-same with PdfPagePreview): multi-page

@@ -4,9 +4,8 @@ import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { PdfToolWorkspace, PdfPillSelect } from '@/components/shared/PdfToolWorkspace';
+import { PdfSettingsPageNav, PdfSettingsSection } from '@/components/shared/pdf-settings-controls';
 import PdfPagePreview from '@/components/shared/PdfPagePreview';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
@@ -25,11 +24,11 @@ import {
   Layers,
   Globe,
   Images,
-  CheckCircle2,
-  RotateCw,
   FileArchive,
   ImageIcon,
   Search,
+  FileText,
+  Loader2,
 } from '@/components/shared/sprite-icons';
 import { loadPdfjs } from '@/lib/pdfjs';
 
@@ -104,6 +103,7 @@ type ExtractedImage = {
   width: number;
   height: number;
   blobUrl: string;
+  blob: Blob;
   bytes: number;
 };
 
@@ -114,12 +114,16 @@ export default function PdfImageExtractClient() {
   const [error, setError] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState<number>(0);
-  const [hasResult, setHasResult] = useState(false);
   const [results, setResults] = useState<ExtractedImage[]>([]);
-  const [resultZip, setResultZip] = useState<Uint8Array | null>(null);
   const [resultName, setResultName] = useState('extracted-images.zip');
-  const [resultSize, setResultSize] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Controlled preview page — sidebar page nav, preview canvas and thumbnail
+  // rail stay perfectly in sync (same-to-same with PDF Attachments).
+  const [previewPage, setPreviewPage] = useState(1);
+  // Live extraction status line, e.g. "Scanning page 3 of 12 — Found 8 images..."
+  const [scanLabel, setScanLabel] = useState<string | null>(null);
+  // Per-image selection for "download selected only" ZIPs.
+  const [selected, setSelected] = useState<Record<string, boolean>>({});
 
   // Settings
   const [format, setFormat] = useState<'png' | 'jpeg'>('png');
@@ -139,17 +143,17 @@ export default function PdfImageExtractClient() {
     if (drawerWsRef.current) drawerWsRef.current.classList.add('drawer-open');
     setSettingsOpen(true);
   };
-  const closeSettingsNow = () => {
-    if (drawerWsRef.current) drawerWsRef.current.classList.remove('drawer-open');
-    setSettingsOpen(false);
-  };
 
   const originalFile = files[0] ?? null;
   const [pageCount, setPageCount] = useState(0);
 
+  const goToPage = useCallback((n: number) => {
+    setPreviewPage(Math.max(1, Math.min(n, pageCount || 1)));
+  }, [pageCount]);
+
   useEffect(() => {
-    if (files.length === 0 || hasResult) setSettingsOpen(false);
-  }, [files.length, hasResult]);
+    if (files.length === 0) setSettingsOpen(false);
+  }, [files.length]);
 
   // ─── Upload ────────────────────────────────────────────────────────────────
   const resetResult = useCallback(() => {
@@ -157,10 +161,16 @@ export default function PdfImageExtractClient() {
       URL.revokeObjectURL(resultUrlRef.current);
       resultUrlRef.current = null;
     }
-    setHasResult(false);
-    setResultZip(null);
-    setResultSize(0);
     setProgress(0);
+    setScanLabel(null);
+  }, []);
+
+  /** Revoke every gallery preview URL — called on new upload, reset and
+   *  re-extract so blob URLs never leak between sessions. */
+  const revokeGallery = useCallback((list: ExtractedImage[]) => {
+    for (const r of list) {
+      try { URL.revokeObjectURL(r.blobUrl); } catch { /* ignore */ }
+    }
   }, []);
 
   const addFiles = useCallback((newFiles: FileList | File[]) => {
@@ -179,7 +189,10 @@ export default function PdfImageExtractClient() {
     setError(null);
     resetResult();
     setIsProcessing(false);
+    revokeGallery(results);
     setResults([]);
+    setSelected({});
+    setPreviewPage(1);
     setFiles([pdfs[0]]);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     (async () => {
@@ -193,7 +206,7 @@ export default function PdfImageExtractClient() {
         setPageCount(0);
       }
     })();
-  }, [resetResult]);
+  }, [resetResult, results, revokeGallery]);
 
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -244,14 +257,16 @@ export default function PdfImageExtractClient() {
   // Cleanup gallery blob URLs when starting over
   const handleReset = useCallback(() => {
     resetResult();
-    for (const r of results) URL.revokeObjectURL(r.blobUrl);
+    revokeGallery(results);
     setResults([]);
+    setSelected({});
     setFiles([]);
     setPageCount(0);
     setError(null);
     setIsProcessing(false);
     setPages('');
-  }, [resetResult, results]);
+    setPreviewPage(1);
+  }, [resetResult, revokeGallery, results]);
 
   // ─── Engine: walk pages, decode image XObjects ─────────────────────────────
   const handleExtract = useCallback(async () => {
@@ -259,13 +274,14 @@ export default function PdfImageExtractClient() {
     setError(null);
     setIsProcessing(true);
     setProgress(5);
-    setHasResult(false);
-    setResultZip(null);
-    for (const r of results) URL.revokeObjectURL(r.blobUrl);
+    setScanLabel('Preparing…');
+    revokeGallery(results);
     setResults([]);
+    setSelected({});
     try {
+      // Centralized pdf.js loader — compat polyfills for older mobile browsers,
+      // workerSrc assigned once, module cached across tools (see src/lib/pdfjs.ts).
       const pdfjs = await loadPdfjs();
-      const JSZip = (await import('jszip')).default;
       const buf = new Uint8Array(await originalFile.arrayBuffer());
       setProgress(15);
       const doc = await pdfjs.getDocument({ data: buf }).promise;
@@ -276,7 +292,16 @@ export default function PdfImageExtractClient() {
       const mime = format === 'png' ? 'image/png' : 'image/jpeg';
       const ext = format === 'png' ? 'png' : 'jpg';
 
-      const decodeToBlob = async (obj: { width?: number; height?: number; data?: Uint8ClampedArray | Uint8Array; bitmap?: ImageBitmap }): Promise<{ blob: Blob | null; w: number; h: number } | null> => {
+      // pdf.js image-stream kinds (stable internal enum): 1 = GRAYSCALE_1BPP
+      // (packed bits, MSB-first), 2 = RGB_24BPP, 3 = RGBA_32BPP. Everything
+      // else is length-detected below. CMYK / Indexed / Grayscale streams are
+      // always normalized to RGB(A) by pdf.js before delivery, so colors never
+      // invert or turn black.
+      const PDF_KIND_GRAY_1BPP = 1;
+      const PDF_KIND_RGB_24BPP = 2;
+      const PDF_KIND_RGBA_32BPP = 3;
+
+      const decodeToBlob = async (obj: { width?: number; height?: number; data?: Uint8ClampedArray | Uint8Array; bitmap?: ImageBitmap; kind?: number; smask?: { data?: Uint8ClampedArray | Uint8Array; width?: number; height?: number } | null }): Promise<{ blob: Blob | null; w: number; h: number } | null> => {
         try {
           const w = obj.width ?? (obj.bitmap ? obj.bitmap.width : 0);
           const h = obj.height ?? (obj.bitmap ? obj.bitmap.height : 0);
@@ -286,35 +311,111 @@ export default function PdfImageExtractClient() {
           canvas.height = h;
           const ctx = canvas.getContext('2d');
           if (!ctx) return null;
+          // JPEG has no alpha channel — transparent pixels would turn BLACK,
+          // so every decode path paints an opaque white base first when the
+          // output format is JPEG. PNG keeps true transparency (SMask/alpha).
+          if (format === 'jpeg') {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+          }
           if (obj.bitmap) {
             ctx.drawImage(obj.bitmap, 0, 0);
           } else if (obj.data) {
             const data = obj.data;
-            let imageData: ImageData;
-            if (data.length === w * h * 4) {
-              imageData = new ImageData(new Uint8ClampedArray(data), w, h);
-            } else if (data.length === w * h * 3) {
-              imageData = new ImageData(w, h);
-              for (let p = 0, q = 0; p < w * h; p += 1) {
-                imageData.data[p * 4] = data[q];
-                imageData.data[p * 4 + 1] = data[q + 1];
-                imageData.data[p * 4 + 2] = data[q + 2];
-                imageData.data[p * 4 + 3] = 255;
+            const px = w * h;
+            let rgba: Uint8ClampedArray | null = null;
+            const kind = typeof obj.kind === 'number' ? obj.kind : -1;
+            if (kind === PDF_KIND_RGBA_32BPP || (kind === -1 && data.length === px * 4)) {
+              // Already RGBA — keep every channel (alpha preserved for PNG).
+              rgba = new Uint8ClampedArray(data);
+            } else if (kind === PDF_KIND_RGB_24BPP || (kind === -1 && data.length === px * 3)) {
+              rgba = new Uint8ClampedArray(px * 4);
+              for (let p = 0, q = 0; p < px; p += 1) {
+                rgba[p * 4] = data[q];
+                rgba[p * 4 + 1] = data[q + 1];
+                rgba[p * 4 + 2] = data[q + 2];
+                rgba[p * 4 + 3] = 255;
                 q += 3;
               }
-            } else if (data.length === w * h) {
-              imageData = new ImageData(w, h);
-              for (let p = 0; p < w * h; p += 1) {
-                imageData.data[p * 4] = data[p];
-                imageData.data[p * 4 + 1] = data[p];
-                imageData.data[p * 4 + 2] = data[p];
-                imageData.data[p * 4 + 3] = 255;
+            } else if (kind === -1 && data.length === px) {
+              // 8-bit grayscale (pdf.js already normalized the color space)
+              rgba = new Uint8ClampedArray(px * 4);
+              for (let p = 0; p < px; p += 1) {
+                const v = data[p];
+                rgba[p * 4] = v;
+                rgba[p * 4 + 1] = v;
+                rgba[p * 4 + 2] = v;
+                rgba[p * 4 + 3] = 255;
+              }
+            } else if (kind === -1 && data.length === px * 2) {
+              // Gray + alpha pair — keep the real alpha
+              rgba = new Uint8ClampedArray(px * 4);
+              for (let p = 0, q = 0; p < px; p += 1, q += 2) {
+                const v = data[q];
+                rgba[p * 4] = v;
+                rgba[p * 4 + 1] = v;
+                rgba[p * 4 + 2] = v;
+                rgba[p * 4 + 3] = data[q + 1];
               }
             } else {
-              // Packed or unsupported format — let pdf.js handle via a repaint path
-              return null;
+              // Packed 1-bit grayscale (GRAYSCALE_1BPP): rowBytes = ceil(w/8),
+              // MSB-first, bit 1 → white, bit 0 → black (PDF default Decode).
+              const rowBytes = Math.floor((w + 7) / 8);
+              if (kind === PDF_KIND_GRAY_1BPP || (data.length >= rowBytes * h && rowBytes > 0 && rowBytes * h <= px && data.length % rowBytes === 0)) {
+                rgba = new Uint8ClampedArray(px * 4);
+                for (let y = 0; y < h; y += 1) {
+                  for (let x = 0; x < w; x += 1) {
+                    const bit = (data[y * rowBytes + (x >> 3)] >> (7 - (x & 7))) & 1;
+                    const v = bit ? 255 : 0;
+                    const p = (y * w + x) * 4;
+                    rgba[p] = v;
+                    rgba[p + 1] = v;
+                    rgba[p + 2] = v;
+                    rgba[p + 3] = 255;
+                  }
+                }
+              } else {
+                // Truly unsupported layout — skip this image rather than
+                // risk a black or inverted export.
+                return null;
+              }
             }
-            ctx.putImageData(imageData, 0, 0);
+            // SMask compositing: PDF alpha masks ride on obj.smask as a
+            // separate grayscale stream. Merge it as the real alpha channel
+            // so transparent logos export as true transparent PNGs (JPEG
+            // keeps its opaque white base painted above).
+            const sm = obj.smask;
+            if (rgba && sm && sm.data && sm.width && sm.height && sm.data.length >= sm.width * sm.height) {
+              if (sm.width === w && sm.height === h) {
+                for (let p = 0; p < px; p += 1) rgba[p * 4 + 3] = sm.data[p];
+              } else {
+                // Dimension mismatch — stretch the mask via a temp canvas
+                // so its per-pixel gray values become the alpha channel.
+                const mc = document.createElement('canvas');
+                mc.width = sm.width;
+                mc.height = sm.height;
+                const mctx = mc.getContext('2d');
+                if (mctx) {
+                  const mImg = mctx.createImageData(sm.width, sm.height);
+                  for (let p = 0; p < sm.width * sm.height; p += 1) {
+                    const v = sm.data[p];
+                    mImg.data[p * 4] = v;
+                    mImg.data[p * 4 + 1] = v;
+                    mImg.data[p * 4 + 2] = v;
+                    mImg.data[p * 4 + 3] = 255;
+                  }
+                  mctx.putImageData(mImg, 0, 0);
+                  ctx.drawImage(mc, 0, 0, w, h);
+                  const stretched = ctx.getImageData(0, 0, w, h);
+                  for (let p = 0; p < px; p += 1) rgba[p * 4 + 3] = stretched.data[p * 4];
+                  mc.width = 0;
+                  mc.height = 0;
+                }
+              }
+            }
+            if (rgba) {
+              ctx.putImageData(new ImageData(rgba, w, h), 0, 0);
+            }
           } else {
             return null;
           }
@@ -333,6 +434,7 @@ export default function PdfImageExtractClient() {
       const pagesToScan = scope ?? Array.from({ length: total }, (_, i) => i + 1);
       for (let pi = 0; pi < pagesToScan.length; pi += 1) {
         const pageNo = pagesToScan[pi];
+        setScanLabel(`Scanning page ${pageNo} of ${total} — Found ${found.length} image${found.length === 1 ? '' : 's'}...`);
         const page = await doc.getPage(pageNo);
         const ops = await page.getOperatorList();
         const fn = ops.fnArray;
@@ -350,7 +452,7 @@ export default function PdfImageExtractClient() {
               const dec = await decodeToBlob(arg as never);
               if (!dec?.blob) continue;
               const name = `page-${pageNo}-img-${found.length + 1}.${ext}`;
-              found.push({ name, page: pageNo, width: dec.w, height: dec.h, blobUrl: URL.createObjectURL(dec.blob), bytes: dec.blob.size });
+              found.push({ name, page: pageNo, width: dec.w, height: dec.h, blobUrl: URL.createObjectURL(dec.blob), blob: dec.blob, bytes: dec.blob.size });
             } else {
               const objId = typeof arg === 'string' ? arg : String(arg);
               if (dedupe) {
@@ -374,53 +476,79 @@ export default function PdfImageExtractClient() {
               const dec = await decodeToBlob(img);
               if (!dec?.blob) continue;
               const name = `page-${pageNo}-img-${found.length + 1}.${ext}`;
-              found.push({ name, page: pageNo, width: dec.w, height: dec.h, blobUrl: URL.createObjectURL(dec.blob), bytes: dec.blob.size });
+              found.push({ name, page: pageNo, width: dec.w, height: dec.h, blobUrl: URL.createObjectURL(dec.blob), blob: dec.blob, bytes: dec.blob.size });
             }
           } catch {
             // This particular image could not be decoded — keep going
           }
         }
-        page.cleanup();
+        // Release the page's decoded resources IMMEDIATELY after scanning —
+        // on 500+ page PDFs this is what keeps memory flat on phones.
+        try { page.cleanup(); } catch { /* ignore */ }
         setProgress(15 + Math.round(((pi + 1) / pagesToScan.length) * 80));
       }
 
+      // Free the pdf.js document + worker right after extraction completes.
+      try { await doc.destroy(); } catch { /* ignore */ }
+
+      setScanLabel(null);
       if (found.length === 0) {
-        setError('No images found — vector graphics cannot be extracted.');
+        setError('No embedded images matched your current filters.');
+        setResults([]);
         setIsProcessing(false);
         setProgress(0);
+        openSettingsNow();
         return;
       }
 
-      // Pack ZIP
-      const zip = new JSZip();
-      for (const r of found) {
-        const blob = await (await fetch(r.blobUrl)).blob();
-        zip.file(r.name, blob);
-      }
-      const zipped = new Uint8Array(await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' }));
-      setResultZip(zipped);
       setResultName(originalFile.name.replace(/\.pdf$/i, '') + '-images.zip');
-      setResultSize(zipped.length);
       setResults(found);
-      setHasResult(true);
+      openSettingsNow();
     } catch (err) {
+      setScanLabel(null);
       setError(err instanceof Error ? err.message : 'Something went wrong while extracting images. Try a different PDF.');
     } finally {
       setIsProcessing(false);
       setProgress(0);
-      closeSettingsNow();
     }
-  }, [originalFile, format, skipTiny, minSize, dedupe, pages, results]);
+  }, [originalFile, format, skipTiny, minSize, dedupe, pages, results, revokeGallery]);
 
-  // ─── Download ──────────────────────────────────────────────────────────────
-  const handleDownload = useCallback(() => {
-    if (!resultZip) return;
-    const blob = new Blob([resultZip as unknown as BlobPart], { type: 'application/zip' });
+  // ─── ZIP building + downloads (built on demand — no giant buffer parked
+  //     in memory while the user browses the gallery) ────────────────────────
+  const buildZip = useCallback(async (list: ExtractedImage[]): Promise<Blob | null> => {
+    if (list.length === 0) return null;
+    const JSZip = (await import('jszip')).default;
+    const zip = new JSZip();
+    const used = new Set<string>();
+    for (const r of list) {
+      // Guard against duplicate filenames (dedupe off + same image twice).
+      let n = r.name;
+      let i = 1;
+      while (used.has(n)) {
+        const dot = n.lastIndexOf('.');
+        n = `${n.slice(0, dot)} (${i})${n.slice(dot)}`;
+        i += 1;
+      }
+      used.add(n);
+      // Images are already-compressed formats — STORE avoids a slow,
+      // memory-hungry DEFLATE pass (instant on mobile for 100+ images).
+      zip.file(n, r.blob, { compression: 'STORE' });
+    }
+    return zip.generateAsync({ type: 'blob', compression: 'STORE' });
+  }, []);
+
+  const saveBlob = useCallback((blob: Blob, filename: string) => {
+    // Revoke any previous download URL before replacing the ref — rapid
+    // single-image downloads never leak object URLs.
+    if (resultUrlRef.current && resultUrlRef.current.startsWith('blob:')) {
+      URL.revokeObjectURL(resultUrlRef.current);
+      resultUrlRef.current = null;
+    }
     const url = URL.createObjectURL(blob);
     resultUrlRef.current = url;
     const a = document.createElement('a');
     a.href = url;
-    a.download = resultName;
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -430,9 +558,31 @@ export default function PdfImageExtractClient() {
         resultUrlRef.current = null;
       }
     }, 1500);
-  }, [resultZip, resultName]);
+  }, []);
+
+  const handleDownloadAll = useCallback(async () => {
+    const zip = await buildZip(results);
+    if (zip) saveBlob(zip, resultName);
+  }, [buildZip, results, resultName, saveBlob]);
+
+  const handleDownloadSelected = useCallback(async () => {
+    const chosen = results.filter((r) => selected[r.name]);
+    const zip = await buildZip(chosen);
+    if (zip) saveBlob(zip, resultName.replace(/\.zip$/i, '') + '-selected.zip');
+  }, [buildZip, results, selected, resultName, saveBlob]);
+
+  const handleDownloadOne = useCallback((r: ExtractedImage) => {
+    saveBlob(r.blob, r.name);
+  }, [saveBlob]);
+
+  const toggleSelected = useCallback((name: string) => {
+    setSelected((prev) => ({ ...prev, [name]: !prev[name] }));
+  }, []);
 
   const totalImageBytes = results.reduce((s, r) => s + r.bytes, 0);
+  const selectedCount = results.filter((r) => selected[r.name]).length;
+  // Sidebar gallery is capped for smooth mobile rendering; ZIP/downloads
+  // always include every extracted image, not just the visible ones.
   const gallery = results.slice(0, 60);
 
   return (
@@ -464,47 +614,6 @@ export default function PdfImageExtractClient() {
                   multiple={false}
                   buttonLabel="Select PDF"
                 />
-              </div>
-            ) : hasResult ? (
-              <div className="max-w-3xl mx-auto py-6">
-                <Card className="border-primary/40 bg-primary/5 dark:bg-primary/10">
-                  <CardContent className="p-3 sm:p-5 space-y-4">
-                    <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
-                      <div className="inline-flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-primary/15 text-primary shrink-0">
-                        <CheckCircle2 className="h-5 w-5 sm:h-6 sm:w-6" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs sm:text-sm font-bold text-foreground">{results.length} image{results.length === 1 ? '' : 's'} extracted!</div>
-                        <div className="text-[10px] sm:text-xs text-muted-foreground mt-0.5 truncate">{resultName} · {formatBytes(resultSize)}</div>
-                      </div>
-                      <Button
-                        onClick={handleDownload}
-                        className="rounded-full px-6 py-2.5 h-auto bg-primary hover:bg-primary/90 text-primary-foreground"
-                      >
-                        <Download className="h-4 w-4" /> Download ZIP
-                      </Button>
-                    </div>
-                    {/* Gallery preview */}
-                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
-                      {gallery.map((r) => (
-                        <div key={r.name} className="group relative rounded border border-border/50 bg-background overflow-hidden">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={r.blobUrl} alt={`${r.name} — ${r.width}×${r.height}`} className="w-full h-20 object-contain bg-white" loading="lazy" />
-                          <span className="absolute bottom-0 inset-x-0 bg-black/55 text-white text-[9px] px-1 py-0.5 truncate">{r.width}×{r.height}</span>
-                        </div>
-                      ))}
-                    </div>
-                    {results.length > gallery.length && (
-                      <p className="text-[11px] text-muted-foreground text-center">Showing first {gallery.length} of {results.length} images.</p>
-                    )}
-                    <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
-                      <Button variant="outline" onClick={handleReset} className="rounded-full px-5 py-2.5 h-auto">
-                        <RotateCw className="h-3.5 w-3.5" /> Start over
-                      </Button>
-                      <a href="/" className="text-xs sm:text-sm text-muted-foreground hover:text-foreground underline underline-offset-4">Back to home</a>
-                    </div>
-                  </CardContent>
-                </Card>
               </div>
             ) : (
               <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
@@ -567,31 +676,52 @@ export default function PdfImageExtractClient() {
                     isProcessing={isProcessing}
                     actionDisabled={isProcessing}
                     leftPane={
-                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto">
-                        {/* Live page preview (same-to-same chrome across PDF tools) */}
+                      <div className="flex flex-col h-full w-full min-h-0">
+                        {/* CLEAN stage — only the PDF page canvas and the
+                            vertical thumbnail rail. No caption, no file info
+                            card, no nav bar under the preview: page switching,
+                            document info and the extracted-images gallery all
+                            live in the settings sidebar (same-to-same with PDF
+                            Attachments). */}
                         <div className="flex-1 min-h-[280px]">
                           <PdfPagePreview
                             file={originalFile}
-                            hint="Shows a gallery of extracted images."
+                            pageNum={previewPage}
+                            onPageChange={goToPage}
+                            nav={false}
+                            caption={false}
                             ariaLabel="Page preview of the PDF"
                           />
-                        </div>
-                        {/* Compact file card under the preview */}
-                        <div className="shrink-0 max-w-md mx-auto w-full px-1 pb-1">
-                          <div className="rounded border border-border/60 bg-card p-3">
-                            <div className="flex items-center gap-2">
-                              <Images className="h-5 w-5 text-primary shrink-0" />
-                              <div className="min-w-0">
-                                <div className="text-sm font-bold text-foreground truncate">{originalFile.name}</div>
-                                <div className="text-[11px] text-muted-foreground">{formatBytes(originalFile.size)}{pageCount > 0 ? ` · ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}</div>
-                              </div>
-                            </div>
-                          </div>
                         </div>
                       </div>
                     }
                     rightPane={
                       <div className="flex flex-col h-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-3">
+                        {/* DOCUMENT — compact info line (moved off the preview stage) */}
+                        <PdfSettingsSection>
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <FileText className="h-4 w-4 text-primary shrink-0" />
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-foreground truncate" title={originalFile.name}>
+                                {originalFile.name}
+                              </div>
+                              <div className="text-[11px] text-muted-foreground tabular-nums truncate">
+                                {formatBytes(originalFile.size)} • {pageCount} page{pageCount === 1 ? '' : 's'}
+                              </div>
+                            </div>
+                          </div>
+                        </PdfSettingsSection>
+
+                        {/* PAGE NAVIGATION — 100% synced with the thumbnail rail */}
+                        <PdfSettingsSection label="Page Navigation">
+                          <PdfSettingsPageNav
+                            page={previewPage}
+                            numPages={pageCount > 0 ? pageCount : null}
+                            onPageChange={goToPage}
+                            disabled={pageCount <= 0}
+                          />
+                        </PdfSettingsSection>
+
                         <div>
                           <div className="text-xs font-bold text-foreground mb-1">Output format</div>
                           <PdfPillSelect<'png' | 'jpeg'>
@@ -602,7 +732,7 @@ export default function PdfImageExtractClient() {
                               { value: 'jpeg', label: 'JPEG (smaller)' },
                             ]}
                           />
-                          <p className="text-[11px] text-muted-foreground mt-1">PNG for logos and charts. JPEG for photos.</p>
+                          <p className="text-[11px] text-muted-foreground mt-1">PNG keeps transparency. JPEG for photos.</p>
                         </div>
 
                         <label className="flex items-start gap-2 text-xs text-foreground cursor-pointer">
@@ -639,7 +769,19 @@ export default function PdfImageExtractClient() {
                         </label>
 
                         <div>
-                          <label className="block text-xs font-bold text-foreground mb-1" htmlFor="ie-pages">Pages (optional)</label>
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <label className="block text-xs font-bold text-foreground" htmlFor="ie-pages">Pages (optional)</label>
+                            {/* 1-click shortcut: extract from just the page
+                                currently shown in the preview. */}
+                            <button
+                              type="button"
+                              onClick={() => setPages(String(previewPage))}
+                              className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-[10px] font-semibold text-foreground hover:border-primary/60 hover:text-primary transition-colors"
+                              title={`Set pages to just page ${previewPage}`}
+                            >
+                              Current page: {previewPage}
+                            </button>
+                          </div>
                           <input
                             id="ie-pages"
                             value={pages}
@@ -647,14 +789,112 @@ export default function PdfImageExtractClient() {
                             placeholder={pageCount > 0 ? `All ${pageCount} pages — or type like 1-5, 8` : 'All pages — or type like 1-5, 8'}
                             className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
                           />
-                          {pages.trim() && pageCount > 0 && (
-                            <p className={'text-[11px] mt-1 ' + (parsePageList(pages, pageCount) ? 'text-muted-foreground' : 'text-red-500')}>
-                              {parsePageList(pages, pageCount)
-                                ? `${parsePageList(pages, pageCount)!.length} page${parsePageList(pages, pageCount)!.length === 1 ? '' : 's'} will be scanned.`
-                                : `Invalid page range — this PDF has ${pageCount} pages.`}
-                            </p>
-                          )}
+                          {pages.trim() && pageCount > 0 && (() => {
+                            const parsed = parsePageList(pages, pageCount);
+                            return (
+                              <p className={'text-[11px] mt-1 ' + (parsed ? 'text-muted-foreground' : 'text-red-500')}>
+                                {parsed
+                                  ? `${parsed.length} page${parsed.length === 1 ? '' : 's'} will be scanned.`
+                                  : `Invalid page range — this PDF has ${pageCount} pages.`}
+                              </p>
+                            );
+                          })()}
                         </div>
+
+                        {/* EXTRACTED IMAGES GALLERY — lives in the sidebar so
+                            the preview stage stays clean; downloads are 1-click. */}
+                        <PdfSettingsSection label={scanLabel ? 'Extracting' : 'Extracted Images'}>
+                          {scanLabel ? (
+                            <div className="flex items-center gap-2 rounded-md bg-primary/10 px-2.5 py-2">
+                              <Loader2 className="h-3.5 w-3.5 animate-spin text-primary shrink-0" />
+                              <span className="text-[11px] font-medium text-foreground leading-snug">{scanLabel}</span>
+                            </div>
+                          ) : results.length === 0 ? (
+                            <p className="text-[11px] text-muted-foreground leading-snug">
+                              {error
+                                ? error
+                                : 'No embedded images matched your current filters — press Extract Images to scan the PDF.'}
+                            </p>
+                          ) : (
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[11px] font-bold text-foreground tabular-nums">
+                                  Found {results.length} image{results.length === 1 ? '' : 's'} · {formatBytes(totalImageBytes)}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setSelected({})}
+                                  className="text-[10px] text-muted-foreground hover:text-foreground underline underline-offset-2"
+                                  disabled={selectedCount === 0}
+                                >
+                                  Clear selection
+                                </button>
+                              </div>
+                              <div className="grid grid-cols-2 gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => { void handleDownloadAll(); }}
+                                  className="inline-flex items-center justify-center gap-1.5 rounded-md bg-primary px-2 py-2 text-[11px] font-bold text-primary-foreground hover:bg-primary/90 transition-colors"
+                                >
+                                  <FileArchive className="h-3.5 w-3.5" /> Download All (ZIP)
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => { void handleDownloadSelected(); }}
+                                  disabled={selectedCount === 0}
+                                  className="inline-flex items-center justify-center gap-1.5 rounded-md border border-primary/50 bg-primary/10 px-2 py-2 text-[11px] font-bold text-primary hover:bg-primary/20 disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                                >
+                                  <Download className="h-3.5 w-3.5" /> Selected ({selectedCount})
+                                </button>
+                              </div>
+                              <div className="grid grid-cols-2 gap-2 pt-1">
+                                {gallery.map((r) => (
+                                  <div key={r.name} className="group relative rounded-md border border-border/60 bg-background overflow-hidden">
+                                    <img
+                                      src={r.blobUrl}
+                                      alt={`${r.name} — ${r.width} × ${r.height} pixels from page ${r.page}`}
+                                      className="w-full h-20 object-contain bg-white"
+                                      loading="lazy"
+                                    />
+                                    {/* Page source badge */}
+                                    <span className="absolute top-1 left-1 rounded bg-black/60 px-1 py-px text-[9px] font-bold text-white leading-none">
+                                      Page {r.page}
+                                    </span>
+                                    {/* Dimensions badge */}
+                                    <span className="absolute bottom-1 left-1 rounded bg-black/55 px-1 py-px text-[9px] font-semibold text-white tabular-nums leading-none">
+                                      {r.width} × {r.height}
+                                    </span>
+                                    {/* 1-click single download */}
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDownloadOne(r)}
+                                      aria-label={`Download ${r.name}`}
+                                      className="absolute top-1 right-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground shadow hover:bg-primary/90 transition-colors"
+                                    >
+                                      <Download className="h-3 w-3" />
+                                    </button>
+                                    {/* Selection checkbox */}
+                                    <label className="absolute bottom-1 right-1 inline-flex items-center gap-1 rounded bg-black/55 px-1 py-0.5 cursor-pointer">
+                                      <input
+                                        type="checkbox"
+                                        checked={!!selected[r.name]}
+                                        onChange={() => toggleSelected(r.name)}
+                                        className="h-3 w-3 accent-[hsl(var(--primary))]"
+                                        aria-label={`Select ${r.name} for batch download`}
+                                      />
+                                      <span className="text-[9px] font-semibold text-white tabular-nums">{formatBytes(r.bytes)}</span>
+                                    </label>
+                                  </div>
+                                ))}
+                              </div>
+                              {results.length > gallery.length && (
+                                <p className="text-[10px] text-muted-foreground text-center">
+                                  Showing first {gallery.length} of {results.length} images — the ZIP always contains every image.
+                                </p>
+                              )}
+                            </div>
+                          )}
+                        </PdfSettingsSection>
 
                         <button
                           type="button"

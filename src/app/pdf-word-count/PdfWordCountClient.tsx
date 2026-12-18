@@ -20,6 +20,10 @@ import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfPagePreview from '@/components/shared/PdfPagePreview';
+import {
+  PdfSettingsSection,
+  PdfSettingsPageNav,
+} from '@/components/shared/pdf-settings-controls';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import {
@@ -37,7 +41,6 @@ import {
   Loader2,
   ChevronDown,
   ChevronRight,
-  ChevronLeft,
 } from '@/components/shared/sprite-icons';
 import { loadPdfjs } from '@/lib/pdfjs';
 
@@ -208,6 +211,7 @@ export default function PdfWordCountClient() {
   const [copied, setCopied] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [previewPage, setPreviewPage] = useState(1);
+  const [pageSizePt, setPageSizePt] = useState<{ w: number; h: number } | null>(null);
 
   const drawerWsRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null) as RefObject<HTMLInputElement>;
@@ -501,7 +505,7 @@ export default function PdfWordCountClient() {
                     .pdfwc-ws > .grid { height: calc(100dvh - 57px); grid-template-rows: minmax(0, 1fr); }
                     .pdfwc-ws aside > div:first-child { min-height: 0; }
                     @media (min-width: 1024px) {
-                      /* Desktop: keep the preview nav bar + file card visible;
+                      /* Desktop: clean preview stage (canvas + thumbnail rail only);
                          the rendered page canvas scrolls inside the preview box. */
                       .pdfwc-ws > .grid > div:first-child > div:first-child { min-height: 0; }
                     }
@@ -530,10 +534,11 @@ export default function PdfWordCountClient() {
                     }
                     leftPane={
                       file ? (
-                        <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto">
-                          {/* Live page preview — CLEAN, PDF only: no nav bar,
-                              no caption bar under it (page switching lives in
-                              the settings pane; thumb rail still shows). */}
+                        <div className="flex flex-col h-full w-full min-h-0">
+                          {/* Live page preview — CLEAN stage, PDF canvas + vertical
+                              thumbnail rail ONLY: no nav bar, no caption and no
+                              file-info/range bar under it. Document info and the
+                              all-pages/range scope live in the settings pane. */}
                           <div className="flex-1 min-h-[280px]">
                             <PdfPagePreview
                               file={file}
@@ -542,23 +547,8 @@ export default function PdfWordCountClient() {
                               nav={false}
                               caption={false}
                               ariaLabel="Page preview of the PDF"
+                              onRendered={(info) => setPageSizePt({ w: info.widthPt, h: info.heightPt })}
                             />
-                          </div>
-                          {/* Compact file card under the preview */}
-                          <div className="shrink-0 max-w-md mx-auto w-full px-1 pb-1">
-                            <div className="rounded border border-border/60 bg-card p-3">
-                              <div className="flex items-center gap-2">
-                                <div className="inline-flex h-9 w-9 items-center justify-center rounded bg-primary/15 text-primary shrink-0">
-                                  <FileText className="h-4 w-4" />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-sm font-semibold text-foreground truncate" title={file.name}>{file.name}</p>
-                                  <p className="text-[11px] text-muted-foreground">
-                                    {formatBytes(file.size)} · {pageCount} page{pageCount === 1 ? '' : 's'} · {rangeScope === 'all' ? 'all pages' : 'custom range'}
-                                  </p>
-                                </div>
-                              </div>
-                            </div>
                           </div>
                         </div>
                       ) : (
@@ -584,48 +574,35 @@ export default function PdfWordCountClient() {
                     }
                     rightPane={
                       <div className="flex flex-col p-3 sm:p-4 gap-4">
-                        {/* PAGE NAVIGATION — the same Prev / Page x of N / Next
-                            bar the preview shows, mirrored here so the page can
-                            be changed from the settings side too. Drives the
-                            exact same previewPage state as the preview bar. */}
-                        {pageCount > 1 && (
-                          <div>
-                            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Page navigation</div>
-                            <div className="flex items-center justify-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => setPreviewPage((p) => Math.max(1, p - 1))}
-                                disabled={previewPage <= 1}
-                                className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:border-primary/50 disabled:opacity-40 disabled:pointer-events-none"
-                                aria-label="Previous page"
-                              >
-                                <ChevronLeft className="h-3.5 w-3.5" /> Prev
-                              </button>
-                              <span className="inline-flex items-center gap-1 text-xs font-semibold text-foreground tabular-nums">
-                                Page
-                                <input
-                                  type="number"
-                                  min={1}
-                                  max={pageCount || 1}
-                                  value={previewPage}
-                                  onChange={(e) => setPreviewPage(Math.max(1, Math.min(pageCount || 1, parseInt(e.target.value, 10) || 1)))}
-                                  className="w-14 h-9 rounded-md border border-border bg-background px-1.5 text-center text-xs tabular-nums focus:outline-none focus:ring-1 focus:ring-primary/40"
-                                  aria-label="Go to page number"
-                                />
-                                of {pageCount || '—'}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => setPreviewPage((p) => Math.min(pageCount, p + 1))}
-                                disabled={previewPage >= pageCount}
-                                className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-border bg-background px-3 text-xs font-semibold text-foreground transition-colors hover:border-primary/50 disabled:opacity-40 disabled:pointer-events-none"
-                                aria-label="Next page"
-                              >
-                                Next <ChevronRight className="h-3.5 w-3.5" />
-                              </button>
+                        {/* DOCUMENT — compact info line (moved off the preview
+                            stage, same-to-same with the other PDF tools) */}
+                        {file && (
+                          <PdfSettingsSection>
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <FileText className="h-4 w-4 text-primary shrink-0" />
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-foreground truncate" title={file.name}>
+                                  {file.name}
+                                </div>
+                                <div className="text-[11px] text-muted-foreground tabular-nums truncate">
+                                  {formatBytes(file.size)} • {pageCount} page{pageCount === 1 ? '' : 's'}
+                                  {pageSizePt ? ` • ${Math.round(pageSizePt.w)} × ${Math.round(pageSizePt.h)} pt` : ''}
+                                </div>
+                              </div>
                             </div>
-                          </div>
+                          </PdfSettingsSection>
                         )}
+
+                        {/* PAGE NAVIGATION — 100% synced with the thumbnail rail
+                            on the stage; drives the exact same previewPage state. */}
+                        <PdfSettingsSection label="Page Navigation">
+                          <PdfSettingsPageNav
+                            page={previewPage}
+                            numPages={pageCount > 0 ? pageCount : null}
+                            onPageChange={setPreviewPage}
+                            disabled={pageCount <= 0}
+                          />
+                        </PdfSettingsSection>
 
                         {/* PAGES TO COUNT */}
                         <div>

@@ -168,6 +168,10 @@ export function computeBlockOffsets(
 
   const sorted = [...blocks].sort((a, b) => (a.y - b.y) || (a.x - b.x));
   let prev: { y: number; h0: number; effTop: number; h: number } | null = null;
+  // Effective rects of already-placed blocks, in natural-y order. Drives the
+  // cross-column no-overlap floor below (the "text merges after an image
+  // move" bug class).
+  const placed: { x: number; w: number; y: number; h0: number; effTop: number; h: number }[] = [];
 
   for (const b of sorted) {
     const off = offsets.get(b.id) ?? { dx: 0, dy: 0, dw: 0 };
@@ -189,6 +193,18 @@ export function computeBlockOffsets(
       const flowMin = prev.effTop + prev.h + pitch;
       if (flowMin > effTop) effTop = flowMin;
     }
+
+    // ── 1b · Cross-column no-overlap floor (Fix 2 — "moved image merges text").
+    // The single-predecessor chain above BREAKS wherever two blocks sit
+    // side-by-side: a block pushed below an image in one column then never
+    // transmits its push to a full-width block further down, and the two land
+    // on the same y — paragraphs visually merge/overlap. The floor (step 3
+    // below, after the image step) only fires when an already-placed PUSHED
+    // block's effective body actually intersects this block's effective body
+    // (and the two naturally stack, spans meet). Blocks that genuinely sit
+    // beside a taller neighbor (true columns) never meet the natural-stacking
+    // test, and legitimate side-wrap layouts never intersect a pushed body,
+    // so unaffected pages reproduce the previous offsets bit-for-bit.
 
     // ── 2 · Image interaction (walk images top-down) ──
     for (const img of imgs) {
@@ -256,7 +272,43 @@ export function computeBlockOffsets(
       }
     }
 
+    // ── 3 · Cross-column no-overlap floor (see 1b note above). Runs after the
+    // image step so wrap offsets are final; repeats until stable because
+    // flooring below one pushed body can expose another.
+    {
+      let floored = true;
+      while (floored) {
+        floored = false;
+        const bxL = b.x + off.dx;
+        const bxR = bxL + Math.max(1, b.w + off.dw);
+        for (const p of placed) {
+          if (p.effTop <= p.y + 0.01) continue; // only PUSHED predecessors
+          if (p.y + p.h0 > b.y + 0.5) continue; // not a natural stack predecessor
+          if (p.effTop >= effTop + h) continue; // p starts at/below this block's body end
+          const pBottom = p.effTop + p.h;
+          if (pBottom <= effTop) continue; // p ends at/above this block's top
+          if (p.x + p.w <= bxL || p.x >= bxR) continue; // spans never meet
+          effTop = pBottom;
+          // Fully clear of every image now → a side-wrap shift no longer
+          // applies (the block resumes the full column below the images).
+          if (off.dx !== 0 || off.dw !== 0) {
+            const clearOfAll = imgs.every((img) => effTop >= img.y + img.h + REFLOW_GAP_PT);
+            if (clearOfAll) { off.dx = 0; off.dw = 0; }
+          }
+          floored = true;
+        }
+      }
+    }
+
     offsets.set(b.id, { dx: off.dx, dy: effTop - b.y, dw: off.dw });
+    placed.push({
+      x: b.x + off.dx,
+      w: Math.max(1, b.w + off.dw),
+      y: b.y,
+      h0,
+      effTop,
+      h,
+    });
     prev = { y: b.y, h0, effTop, h };
   }
   return offsets;

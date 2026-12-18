@@ -15,7 +15,7 @@ import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfPagePreview from '@/components/shared/PdfPagePreview';
-import { PdfSettingsPageNav } from '@/components/shared/pdf-settings-controls';
+import { PdfSettingsPageNav, PdfSettingsSection } from '@/components/shared/pdf-settings-controls';
 import {
   Bookmark,
   ListTree,
@@ -184,6 +184,9 @@ export default function PdfBookmarksClient() {
   // currently follows (two-way page sync target).
   const [previewPage, setPreviewPage] = useState(1);
   const [activeRowId, setActiveRowId] = useState<number | null>(null);
+  // Page geometry in PDF points for the compact document info line in the
+  // settings sidebar (same-to-same with the other PDF tools).
+  const [pageSizePt, setPageSizePt] = useState<{ w: number; h: number } | null>(null);
 
   // Inline rename
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -257,6 +260,7 @@ export default function PdfBookmarksClient() {
     setEditingId(null);
     setPreviewPage(1);
     setActiveRowId(null);
+    setPageSizePt(null);
     setLoadingOutline(true);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     (async () => {
@@ -839,6 +843,7 @@ export default function PdfBookmarksClient() {
     setEditingId(null);
     setPreviewPage(1);
     setActiveRowId(null);
+    setPageSizePt(null);
   }, [resetResult]);
 
   const topLevelCount = rows.filter((r) => r.level === 0).length;
@@ -992,50 +997,79 @@ export default function PdfBookmarksClient() {
                           : `${rows.length} bookmark${rows.length === 1 ? '' : 's'} will be written, ${topLevelCount} top level${indentedCount > 0 ? `, ${indentedCount} indented` : ''}.`
                     }
                     leftPane={
-                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
-                        <div className="max-w-5xl mx-auto w-full space-y-3 py-2">
-                          {/* File card */}
-                          <div className="rounded border border-border/60 bg-card p-4 space-y-2">
-                            <div className="flex items-center gap-2">
-                              <FileText className="h-5 w-5 text-primary shrink-0" />
-                              <div className="min-w-0">
-                                <div className="text-sm font-bold text-foreground truncate">{originalFile.name}</div>
-                                <div className="text-[11px] text-muted-foreground">
-                                  {formatBytes(originalFile.size)} · {pageCount} page{pageCount === 1 ? '' : 's'}
-                                </div>
+                      <div className="flex flex-col h-full w-full min-h-0">
+                        {/* Live page preview (same-to-same chrome across PDF tools) —
+                            clean stage: only the page canvas and the vertical
+                            thumbnail rail. Page navigation, document info and the
+                            bookmark editor list moved into the settings sidebar. */}
+                        <div className="flex-1 min-h-[280px]">
+                          <PdfPagePreview
+                            file={originalFile}
+                            ariaLabel="Page preview of the PDF"
+                            nav={false}
+                            caption={false}
+                            pageNum={previewPage}
+                            onPageChange={goPreviewPage}
+                            onRendered={(info) => setPageSizePt({ w: info.widthPt, h: info.heightPt })}
+                          />
+                        </div>
+                      </div>
+                    }
+                    rightPane={
+                      <div className="w-full">
+                        {/* DOCUMENT — compact info line (moved off the preview stage) */}
+                        <PdfSettingsSection>
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <FileText className="h-4 w-4 text-primary shrink-0" />
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-foreground truncate" title={originalFile.name}>
+                                {originalFile.name}
+                              </div>
+                              <div className="text-[11px] text-muted-foreground tabular-nums truncate">
+                                {formatBytes(originalFile.size)} • {pageCount} page{pageCount === 1 ? '' : 's'}
+                                {pageSizePt ? ` • ${Math.round(pageSizePt.w)} × ${Math.round(pageSizePt.h)} pt` : ''}
                               </div>
                             </div>
                           </div>
+                        </PdfSettingsSection>
 
-                          {/* Two-column workspace: bookmarks list (left) + live page
-                              preview (right). Stacks on mobile; lives INSIDE the
-                              existing blue stage area — stage style untouched. */}
-                          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
-                          {/* Editor list */}
-                          <div className="rounded border border-border/60 bg-card p-4">
-                            <div className="flex items-center justify-between gap-2 mb-2">
-                              <div className="text-xs font-bold uppercase tracking-wide text-foreground">
-                                Bookmarks ({rows.length})
-                              </div>
-                              <div className="flex items-center gap-2">
-                                {rows.length > 0 && (
-                                  <button
-                                    type="button"
-                                    onClick={clearAllBookmarks}
-                                    className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground hover:text-red-500 transition-colors"
-                                    aria-label="Clear all bookmarks"
-                                  >
-                                    Clear All
-                                  </button>
-                                )}
-                                {loadingOutline && (
-                                  <div className="flex items-center gap-1.5">
-                                    <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                                    <span className="text-[11px] text-muted-foreground">Reading outline…</span>
-                                  </div>
-                                )}
-                              </div>
+                        {/* PAGE NAVIGATION — 100% synced with the thumbnail rail on
+                            the stage; drives the exact same previewPage state. */}
+                        <PdfSettingsSection label="Page Navigation">
+                          <PdfSettingsPageNav
+                            page={previewPage}
+                            numPages={pageCount > 0 ? pageCount : null}
+                            onPageChange={goPreviewPage}
+                            disabled={pageCount <= 0}
+                          />
+                        </PdfSettingsSection>
+
+                        {/* BOOKMARKS — editor list (moved off the preview stage into
+                            the settings sidebar). Row click jumps the stage preview. */}
+                        <PdfSettingsSection>
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                              Bookmarks ({rows.length})
                             </div>
+                            <div className="flex items-center gap-2">
+                              {rows.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={clearAllBookmarks}
+                                  className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground hover:text-red-500 transition-colors"
+                                  aria-label="Clear all bookmarks"
+                                >
+                                  Clear All
+                                </button>
+                              )}
+                              {loadingOutline && (
+                                <div className="flex items-center gap-1.5">
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+                                  <span className="text-[11px] text-muted-foreground">Reading outline…</span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
 
                             {!loadingOutline && rows.length === 0 ? (
                               <div className="py-4 text-center">
@@ -1312,51 +1346,6 @@ export default function PdfBookmarksClient() {
                                 </p>
                               </div>
                             )}
-                          </div>
-
-                          {/* Live page preview card (right column) — reuses the shared
-                              PdfPagePreview renderer: DPR-aware canvas, render-task
-                              cancellation and page.cleanup() after every render. */}
-                          <div className="rounded border border-border/60 bg-card overflow-hidden flex flex-col">
-                            <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-border/60 flex-wrap">
-                              <div className="text-xs font-bold uppercase tracking-wide text-foreground">
-                                Live Page Preview
-                              </div>
-                              <Button
-                                type="button"
-                                onClick={addBookmarkFromPreview}
-                                variant="outline"
-                                className="h-8 rounded-lg gap-1 px-3 text-xs font-bold"
-                                aria-label={`Bookmark page ${previewPage}`}
-                              >
-                                <Plus className="h-3.5 w-3.5" /> Bookmark Page {previewPage}
-                              </Button>
-                            </div>
-                            <div className="px-3 py-2 border-b border-border/60">
-                              <PdfSettingsPageNav
-                                page={previewPage}
-                                numPages={pageCount > 0 ? pageCount : null}
-                                onPageChange={goPreviewPage}
-                                disabled={pageCount <= 0}
-                              />
-                            </div>
-                            <div className="h-[420px] min-h-0 bg-muted/30">
-                              <PdfPagePreview
-                                file={originalFile}
-                                pageNum={previewPage}
-                                onPageChange={goPreviewPage}
-                                nav={false}
-                                caption={false}
-                                rail={false}
-                                ariaLabel="Live page preview"
-                              />
-                            </div>
-                            <div className="px-3 py-2 border-t border-border/60 text-[11px] text-muted-foreground">
-                              Click a bookmark row to preview its target page.
-                            </div>
-                          </div>
-                          </div>
-
                           {unknownCount > 0 && (
                             <div className="flex items-start gap-2 rounded border border-amber-500/40 bg-amber-500/5 p-3">
                               <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
@@ -1365,15 +1354,15 @@ export default function PdfBookmarksClient() {
                               </p>
                             </div>
                           )}
-                        </div>
-                      </div>
-                    }
-                    rightPane={
-                      <div className="flex flex-col h-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-4">
-                        {/* ADD */}
-                        <div>
-                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Add Bookmark</div>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">
+
+                          <p className="text-[11px] text-muted-foreground leading-snug">
+                            Click a bookmark row to preview its target page.
+                          </p>
+                        </PdfSettingsSection>
+
+                        {/* ADD — quick add + one-click bookmark for the page on the stage */}
+                        <PdfSettingsSection label="Add Bookmark">
+                          <p className="text-[11px] text-muted-foreground mb-2">
                             New entries land at the end of the list.
                           </p>
                           <Button
@@ -1384,11 +1373,19 @@ export default function PdfBookmarksClient() {
                           >
                             <Plus className="h-4 w-4" /> Add bookmark
                           </Button>
-                        </div>
+                          <Button
+                            type="button"
+                            onClick={addBookmarkFromPreview}
+                            variant="outline"
+                            className="mt-2 w-full h-10 rounded-xl gap-2"
+                            aria-label={`Bookmark page ${previewPage}`}
+                          >
+                            <Plus className="h-4 w-4" /> Bookmark Page {previewPage}
+                          </Button>
+                        </PdfSettingsSection>
 
-                        {/* PDFCraft parity: destination view, JSON import/export, headings */}
-                        <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Destination when clicked</div>
+                        {/* PDFCraft parity: destination view */}
+                        <PdfSettingsSection label="Destination when clicked">
                           <Select value={destView} onValueChange={(v) => setDestView(v as typeof destView)}>
                             <SelectTrigger className="h-9 text-xs" aria-label="Where a bookmark's page opens">
                               <SelectValue />
@@ -1402,11 +1399,11 @@ export default function PdfBookmarksClient() {
                               <SelectItem value="actual">100% actual size</SelectItem>
                             </SelectContent>
                           </Select>
-                        </div>
+                        </PdfSettingsSection>
 
-                        <div>
-                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Import / Export</div>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">
+                        {/* PDFCraft bookmark_export / bookmark_import (JSON) */}
+                        <PdfSettingsSection label="Import / Export">
+                          <p className="text-[11px] text-muted-foreground mb-2">
                             Save or load the list as JSON.
                           </p>
                           <input
@@ -1430,11 +1427,11 @@ export default function PdfBookmarksClient() {
                               <FolderOpen className="h-4 w-4" /> Import JSON
                             </Button>
                           </div>
-                        </div>
+                        </PdfSettingsSection>
 
-                        <div>
-                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Auto-bookmarks</div>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">
+                        {/* PDFCraft bookmark_from_text_styles parity: propose bookmarks from headings */}
+                        <PdfSettingsSection label="Auto-bookmarks">
+                          <p className="text-[11px] text-muted-foreground mb-2">
                             Adds a bookmark for every heading larger than body text.
                           </p>
                           <Button
@@ -1448,11 +1445,10 @@ export default function PdfBookmarksClient() {
                             {busyOutline ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
                             {busyOutline ? 'Reading text styles…' : 'Find headings'}
                           </Button>
-                        </div>
+                        </PdfSettingsSection>
 
                         {/* STATS */}
-                        <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-2">Summary</div>
+                        <PdfSettingsSection label="Summary">
                           <div className="grid grid-cols-3 gap-2">
                             <div className="text-center p-2 rounded border border-border/50 bg-card">
                               <div className="text-base font-bold text-foreground tabular-nums">{rows.length}</div>
@@ -1467,22 +1463,23 @@ export default function PdfBookmarksClient() {
                               <div className="text-[10px] text-muted-foreground">indented</div>
                             </div>
                           </div>
-                        </div>
+                        </PdfSettingsSection>
 
-                        {/* HOW NESTING WORKS */}
-                        <div>
-                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">How Nesting Works</div>
+                        {/* HOW NESTING WORKS + save note */}
+                        <PdfSettingsSection last>
+                          <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
+                            How Nesting Works
+                          </p>
                           <p className="text-[11px] text-muted-foreground leading-relaxed">
                             Indented entries nest under the nearest Top level entry above.
                           </p>
-                        </div>
-
-                        <div className="flex items-start gap-2 rounded border border-amber-500/40 bg-amber-500/5 p-3">
-                          <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-                          <p className="text-[11px] text-muted-foreground leading-relaxed">
-                            Saving replaces the whole outline — pages never change.
-                          </p>
-                        </div>
+                          <div className="mt-3 flex items-start gap-2 rounded border border-amber-500/40 bg-amber-500/5 p-3">
+                            <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                            <p className="text-[11px] text-muted-foreground leading-relaxed">
+                              Saving replaces the whole outline — pages never change.
+                            </p>
+                          </div>
+                        </PdfSettingsSection>
 
                         <button
                           type="button"

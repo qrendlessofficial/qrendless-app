@@ -37,6 +37,7 @@ import {
   X,
 } from '@/components/shared/sprite-icons';
 import {
+  PdfSettingsSection,
   PdfSettingsPageNav,
   PdfSettingsZoom,
 } from '@/components/shared/pdf-settings-controls';
@@ -1615,7 +1616,9 @@ export default function PdfLinksClient() {
                     leftPane={
                       <div className="flex h-full w-full min-h-0 items-stretch">
                         <div ref={canvasWrapRef} className="flex h-full w-full min-w-0 flex-1 items-center justify-center overflow-auto p-3 sm:p-4">
-                        <div className="relative m-auto" style={zoom > 1 ? { width: 'fit-content' } : { width: 'fit-content', maxWidth: '100%' }}>
+                        {/* Same-to-same page chrome as PdfPagePreview (shadow card,
+                            no border) — the interactive link overlay sits on top. */}
+                        <div className="relative m-auto shrink-0 bg-white shadow-[0_10px_40px_rgba(0,0,0,0.25)]" style={zoom > 1 ? { width: 'fit-content' } : { width: 'fit-content', maxWidth: '100%' }}>
                           {rendering && !pageSize && (
                             <div className="flex items-center justify-center h-72 w-72 max-w-full rounded border border-border/60 bg-card">
                               <Loader2 className="h-7 w-7 animate-spin text-primary" />
@@ -1623,7 +1626,7 @@ export default function PdfLinksClient() {
                           )}
                           <canvas
                             ref={canvasRef}
-                            className={'block border border-border/60 bg-white shadow-sm' + (zoom > 1 ? '' : ' max-w-full h-auto')}
+                            className={'block bg-white' + (zoom > 1 ? '' : ' max-w-full h-auto')}
                             style={{ display: rendering && !pageSize ? 'none' : 'block' }}
                           />
                           {pageSize && (
@@ -1843,6 +1846,23 @@ export default function PdfLinksClient() {
                     /* ── RIGHT: clean settings. Page nav + zoom live here. ── */
                     rightPane={
                       <div className="w-full">
+                        {/* DOCUMENT — compact info line (same-to-same with the
+                            other PDF tools; moved off the preview stage) */}
+                        <PdfSettingsSection>
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <FileText className="h-4 w-4 text-primary shrink-0" />
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-foreground truncate" title={originalFile.name}>
+                                {originalFile.name}
+                              </div>
+                              <div className="text-[11px] text-muted-foreground tabular-nums truncate">
+                                {formatBytes(originalFile.size)} • {pageCount} page{pageCount === 1 ? '' : 's'}
+                                {pageSize ? ` • ${Math.round(pageSize.w)} × ${Math.round(pageSize.h)} pt` : ''}
+                              </div>
+                            </div>
+                          </div>
+                        </PdfSettingsSection>
+
                         {/* MODE */}
                         <div className="py-4 border-b border-border/70">
                           <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Mode</div>
@@ -1862,9 +1882,9 @@ export default function PdfLinksClient() {
                           </div>
                         </div>
 
-                        {/* PAGE — shared control, same in every tool */}
-                        <div className="py-4 border-b border-border/70">
-                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Page</div>
+                        {/* PAGE NAVIGATION — 100% synced with the thumbnail rail
+                            on the stage (shared control, same in every tool) */}
+                        <PdfSettingsSection label="Page Navigation">
                           <PdfSettingsPageNav
                             page={currentPage}
                             numPages={pageCount || null}
@@ -1876,7 +1896,7 @@ export default function PdfLinksClient() {
                               <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" /> Rendering…
                             </div>
                           )}
-                        </div>
+                        </PdfSettingsSection>
 
                         {/* ZOOM — view-only preview magnification, shared control */}
                         <div className="py-4 border-b border-border/70">
