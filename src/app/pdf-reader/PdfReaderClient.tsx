@@ -18,6 +18,7 @@ import {
   Maximize2, Minimize2, Download,
   Type as TypeIcon,
 } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -271,10 +272,7 @@ export default function PdfReaderClient() {
     fileBlobRef.current = file;
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const buf = await file.arrayBuffer();
       const bytes = new Uint8Array(buf);
       const loadingTask = pdfjsLib.getDocument({ data: bytes.slice(), disableRange: true, disableStream: true });

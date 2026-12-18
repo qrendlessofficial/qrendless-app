@@ -15,6 +15,7 @@ import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { GitCompareArrows, Download, Shield, ArrowRight, ArrowLeft, MousePointerClick, FileDown, FileText, Smartphone, Briefcase, Search, FileCheck2, Plus, Minus, Equal, X, Scale, FileDiff, CheckCircle2, RotateCw,  } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -439,9 +440,7 @@ export default function PdfCompareClient() {
     async function renderOne(file: File, canvas: HTMLCanvasElement | null) {
       if (!canvas) return;
       try {
-        const pdfjs = await import('pdfjs-dist');
-        // @ts-expect-error – worker URL is fine at runtime
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const pdfjs = await loadPdfjs();
         const buf = await file.arrayBuffer();
         const doc = await pdfjs.getDocument({ data: buf }).promise;
         if (cancelled) return;
@@ -500,10 +499,7 @@ export default function PdfCompareClient() {
     setTotalLinesA(0);
     setTotalLinesB(0);
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const buf = await file.arrayBuffer();
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
@@ -544,10 +540,7 @@ export default function PdfCompareClient() {
     setTotalLinesA(0);
     setTotalLinesB(0);
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const buf = await file.arrayBuffer();
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
@@ -653,10 +646,7 @@ export default function PdfCompareClient() {
     const TOLERANCE = 24; // PDFCraft compare_visual tolerance
     const SCALE = 1; // 72 dpi render, like PDFCraft's low-end visual compare
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       setProgress(10);
       setProgressLabel('Rendering original PDF...');
       const bufA = await fileA.arrayBuffer();
@@ -799,10 +789,7 @@ export default function PdfCompareClient() {
     visualPreviewRef.current = [];
 
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       setProgress(10);
 
       setProgressLabel('Reading original PDF...');

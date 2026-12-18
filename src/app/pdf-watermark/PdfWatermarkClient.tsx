@@ -29,6 +29,7 @@ import {
 import { measureTextTracked, drawTextTracked } from '@/lib/pdf-text-tracking';
 import type { PDFName, PDFDocument, PDFImage } from 'pdf-lib';
 import type { PDFDocumentProxy, PDFDocumentLoadingTask } from 'pdfjs-dist';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -618,8 +619,7 @@ export default function PdfWatermarkClient() {
     const cached = pdfjsDocEntryRef.current;
     if (cached && cached.key === file) return cached.docPromise;
     const pdfjsPromise = (async () => {
-      const pdfjs = await import('pdfjs-dist');
-      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+      const pdfjs = await loadPdfjs();
       const buf = await file.arrayBuffer();
       return pdfjs.getDocument({ data: buf });
     })();

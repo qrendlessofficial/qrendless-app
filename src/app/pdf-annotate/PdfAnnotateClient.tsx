@@ -17,6 +17,7 @@ import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { PdfSettingsPageNav, PdfSettingsZoom } from '@/components/shared/pdf-settings-controls';
 import { Brush, PenTool, StickyNote, Square, Circle, Minus, ArrowRight, Undo2, Trash2, Download, Loader2, Shield, Layers, MousePointerClick, Settings2, FileDown, FileText, Globe, Move, CheckCircle2, RotateCw, ArrowLeft, Check, X, Spline, Type, LucideIcon } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -915,10 +916,7 @@ export default function PdfAnnotateClient() {
     (async () => {
       setIsRendering(true);
       try {
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        }
+        const pdfjsLib = await loadPdfjs();
         const buf = await originalFile.arrayBuffer();
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
         const pdf = await loadingTask.promise;

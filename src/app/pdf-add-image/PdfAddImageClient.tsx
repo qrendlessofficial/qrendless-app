@@ -42,6 +42,7 @@ import {
   Copy,
   Type,
 } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -617,10 +618,7 @@ export default function PdfAddImageClient() {
     (async () => {
       setIsRendering(true);
       try {
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        }
+        const pdfjsLib = await loadPdfjs();
         const buf = await originalFile.arrayBuffer();
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
         const pdf = await loadingTask.promise;

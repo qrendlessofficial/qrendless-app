@@ -18,6 +18,8 @@
  * Safety: self-contained new file. Does not modify existing pdf-render.ts.
  */
 
+import { loadPdfjs } from '@/lib/pdfjs';
+
 export interface PdfPageRender {
   imageData: ImageData;
   pageNumber: number;
@@ -55,13 +57,7 @@ export async function renderPdfAllPages(
 ): Promise<PdfPageRender[]> {
   // Dynamic import — keeps pdf.js out of the initial bundle (same pattern
   // as src/lib/pdf-render.ts and every existing PDF tool client).
-  const pdfjs = await import('pdfjs-dist');
-
-  // Use the LOCAL worker served from /public (no CDN).
-  const workerUrl = '/pdf-worker.min.mjs';
-  if (pdfjs.GlobalWorkerOptions) {
-    pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-  }
+  const pdfjs = await loadPdfjs();
 
   const arrayBuffer = await file.arrayBuffer();
   const loadingTask = pdfjs.getDocument({

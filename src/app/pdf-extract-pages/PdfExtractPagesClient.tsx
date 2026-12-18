@@ -15,6 +15,7 @@ import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { Scissors, UploadCloud, Download, Settings2, Zap, Shield, Globe, ArrowRight, ArrowLeft, MousePointerClick, FileDown, FileText, Eye, Smartphone, Boxes, RotateCw, CheckCircle2, Loader2,  } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -282,10 +283,7 @@ export default function PdfExtractPagesClient() {
     setIsGeneratingThumbs(true);
     (async () => {
       try {
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        }
+        const pdfjsLib = await loadPdfjs();
         const buf = await originalFile.arrayBuffer();
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
         const pdf = await loadingTask.promise;
@@ -329,9 +327,7 @@ export default function PdfExtractPagesClient() {
     async function renderAllPreviews() {
       if (files.length === 0) return;
       try {
-        const pdfjs = await import('pdfjs-dist');
-        // @ts-expect-error – worker URL is fine at runtime
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const pdfjs = await loadPdfjs();
         for (let i = 0; i < files.length; i += 1) {
           if (cancelled) return;
           const f = files[i];

@@ -37,6 +37,7 @@ import {
   Type,
   Braces,
 } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -152,10 +153,7 @@ export default function PdfToTextClient() {
     }
     try {
       const buf = await f.arrayBuffer();
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const doc = await pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true }).promise;
       setFile(f);
       setPageCount(doc.numPages);
@@ -200,10 +198,7 @@ export default function PdfToTextClient() {
     setResult(null);
     try {
       const buf = await file.arrayBuffer();
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const doc = await pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true }).promise;
       const total = doc.numPages;
 

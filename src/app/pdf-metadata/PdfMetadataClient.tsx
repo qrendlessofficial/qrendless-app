@@ -15,6 +15,7 @@ import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { UploadCloud, Download, Loader2, Shield, Globe, ArrowRight, ArrowLeft, MousePointerClick, Settings2, FileDown, Check, Tag, Calendar, User, Pencil, Info, Lock, Briefcase, CheckCircle2, RotateCw,  } from '@/components/shared/sprite-icons';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -392,9 +393,7 @@ export default function PdfMetadataClient() {
     async function renderAllPreviews() {
       if (files.length === 0) return;
       try {
-        const pdfjs = await import('pdfjs-dist');
-        // @ts-expect-error – worker URL is fine at runtime
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const pdfjs = await loadPdfjs();
         for (let i = 0; i < files.length; i += 1) {
           if (cancelled) return;
           const f = files[i];

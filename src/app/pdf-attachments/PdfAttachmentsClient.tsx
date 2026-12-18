@@ -32,6 +32,7 @@ import {
   Layers,
   X,
 } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -396,8 +397,7 @@ export default function PdfAttachmentsClient() {
         fileBytesRef.current = bytes;
 
         // Primary lister: pdf.js getAttachments()
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const pdfjsLib = await loadPdfjs();
         const task = pdfjsLib.getDocument({
           data: bytes.slice(),
           disableRange: true,

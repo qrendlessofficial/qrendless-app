@@ -43,6 +43,7 @@ import {
 import {
   extractPdfTextItems, findTextItemAt, type PdfTextItem,
 } from '@/lib/pdf-text-items';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -604,8 +605,7 @@ export default function PdfLinksClient() {
     let task: { destroy: () => Promise<void> } | null = null;
     (async () => {
       try {
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const pdfjsLib = await loadPdfjs();
         const bytesNow = fileBytesRef.current;
         if (!bytesNow || cancelled) return;
         const t = pdfjsLib.getDocument({ data: bytesNow.slice(), disableRange: true, disableStream: true });
@@ -1345,8 +1345,7 @@ export default function PdfLinksClient() {
     setAutoLinkBusy(true);
     setError(null);
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+      const pdfjsLib = await loadPdfjs();
       const task = pdfjsLib.getDocument({ data: fileBytesRef.current.slice(), disableRange: true, disableStream: true });
       const doc = await task.promise;
       const newLinks: LinkEntry[] = [];

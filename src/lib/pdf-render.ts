@@ -17,6 +17,7 @@
  *   - The first page is rendered at 2x scale for better QR detection accuracy.
  */
 
+import { loadPdfjs } from '@/lib/pdfjs';
 
 export interface PdfRenderResult {
   imageData: ImageData;
@@ -32,17 +33,7 @@ export interface PdfRenderResult {
  */
 export async function renderPdfFirstPage(file: File): Promise<PdfRenderResult> {
   // Dynamic import — keeps pdf.js out of the initial bundle
-  const pdfjs = await import('pdfjs-dist');
-
-  // Configure the worker — use the LOCAL worker served from /public
-  // (/pdf-worker.min.mjs, same pattern as all PDF tool clients). Local worker
-  // keeps this tool fully local and removes the third-party CDN (jsdelivr)
-  // dependency.
-  const workerUrl = '/pdf-worker.min.mjs';
-
-  if (pdfjs.GlobalWorkerOptions) {
-    pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-  }
+  const pdfjs = await loadPdfjs();
 
   // Read the file as ArrayBuffer
   const arrayBuffer = await file.arrayBuffer();

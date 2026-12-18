@@ -31,6 +31,7 @@ import {
   ImageIcon,
   Search,
 } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -263,8 +264,7 @@ export default function PdfImageExtractClient() {
     for (const r of results) URL.revokeObjectURL(r.blobUrl);
     setResults([]);
     try {
-      const pdfjs = await import('pdfjs-dist');
-      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+      const pdfjs = await loadPdfjs();
       const JSZip = (await import('jszip')).default;
       const buf = new Uint8Array(await originalFile.arrayBuffer());
       setProgress(15);

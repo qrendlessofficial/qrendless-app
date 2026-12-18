@@ -25,6 +25,7 @@ import {
 } from '@/lib/pdf-fonts';
 import { measureTextTracked, drawTextTracked } from '@/lib/pdf-text-tracking';
 import { Type, Download, Loader2, Settings2, Zap, Shield, Globe, ArrowRight, ArrowLeft, MousePointerClick, FileDown, FileText, Eye, Smartphone, Boxes, RotateCw, Move, Palette, CheckCircle2, Bold, Italic, Underline, Square, Sparkles, AlignLeft, AlignJustify, CircleDot, Hash, FileUp, TriangleAlert,  } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -548,10 +549,7 @@ export default function PdfAddTextClient() {
       renderTaskRef.current = null;
       setIsRenderingPreview(true);
       try {
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        }
+        const pdfjsLib = await loadPdfjs();
         const buf = await originalFile.arrayBuffer();
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
         const pdf = await loadingTask.promise;

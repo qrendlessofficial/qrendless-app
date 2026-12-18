@@ -16,6 +16,7 @@ import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import { FileText, UploadCloud, Download, Loader2, Zap, Shield, Globe, Star, Layers, ArrowRight, MousePointerClick, Settings2, FileDown, Check, Gauge, Sparkles, Mail, HardDrive, Briefcase, CheckCircle2, RotateCw, Minimize2, ArrowLeft, Folder, User, Type, PenTool, ArrowLeftRight, Grid3x3, Scissors, Image as ImageIcon, Crop, Trash2, ArrowUpDown, Hash, Lock, Unlock, Info, EyeOff, GitCompare, Code2, Combine, Stamp,  } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -164,9 +165,7 @@ export default function PdfCompressorClient() {
     async function renderAllPreviews() {
       if (files.length === 0) return;
       try {
-        const pdfjs = await import('pdfjs-dist');
-        // @ts-expect-error – worker URL is fine at runtime
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const pdfjs = await loadPdfjs();
         // Render each file's first page to its canvas (queried by data attribute)
         for (let i = 0; i < files.length; i += 1) {
           if (cancelled) return;
@@ -311,10 +310,7 @@ export default function PdfCompressorClient() {
 
         // Scan pages for real raster images (masks excluded so text pages with
         // a small logo mask stay vector). Only image pages need re-encoding.
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        }
+        const pdfjsLib = await loadPdfjs();
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(bytes.slice(0)), disableRange: true, disableStream: true });
         const pdf = await loadingTask.promise;
         const OPS = pdfjsLib.OPS;

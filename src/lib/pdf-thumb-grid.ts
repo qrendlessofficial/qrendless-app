@@ -25,6 +25,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 /* Duck-typed pdf.js proxies (same approach as PdfPageThumbRail — no
    pdfjs-dist type import needed; keeps the hook decoupled from the library). */
@@ -83,10 +84,7 @@ export function usePdfPageThumbs({ file, pdfDoc, numPages, targetW = 200, cacheC
     let cancelled = false;
     (async () => {
       try {
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        }
+        const pdfjsLib = await loadPdfjs();
         const buf = await file.arrayBuffer();
         const task = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
         const pdf = await task.promise;

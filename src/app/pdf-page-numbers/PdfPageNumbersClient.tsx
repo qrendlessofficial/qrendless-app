@@ -26,6 +26,7 @@ import {
 } from '@/lib/pdf-fonts';
 import { measureTextTracked, drawTextTracked } from '@/lib/pdf-text-tracking';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -941,10 +942,7 @@ export default function PdfPageNumbersClient() {
     setIsGeneratingThumbs(true);
     (async () => {
       try {
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        }
+        const pdfjsLib = await loadPdfjs();
         const buf = await pdfFile.arrayBuffer();
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
         const pdf = await loadingTask.promise;

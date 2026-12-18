@@ -38,6 +38,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 /* Duck-typed pdf.js document proxy (same approach as PdfPagePreview — no
    pdfjs-dist type import needed; keeps the rail decoupled from the library). */
@@ -117,10 +118,7 @@ export default function PdfPageThumbRail({
     let cancelled = false;
     (async () => {
       try {
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        }
+        const pdfjsLib = await loadPdfjs();
         const buf = await file.arrayBuffer();
         const task = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
         const pdf = await task.promise;

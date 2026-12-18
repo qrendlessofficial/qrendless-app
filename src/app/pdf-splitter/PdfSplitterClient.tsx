@@ -18,6 +18,7 @@ import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import { FileText, UploadCloud, Download, Zap, Shield, Globe, Layers, ArrowRight, ArrowLeft, MousePointerClick, Settings2, FileDown, Check, Scissors, Archive, Mail, Briefcase, BookOpen, FileStack, SplitSquareHorizontal, HardDrive, GitBranch, Columns2, RotateCw, Loader2 } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -707,8 +708,7 @@ export default function PdfSplitterClient() {
     async function renderAllPreviews() {
       if (files.length <= 1) return;
       try {
-        const pdfjs = await import('pdfjs-dist');
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const pdfjs = await loadPdfjs();
         for (let i = 0; i < files.length; i += 1) {
           if (cancelled) return;
           const canvas = document.querySelector<HTMLCanvasElement>(`canvas[data-file-idx="${i}"]`);
@@ -755,10 +755,7 @@ export default function PdfSplitterClient() {
     setIsGeneratingThumbs(true);
     (async () => {
       try {
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        }
+        const pdfjsLib = await loadPdfjs();
         const buf = await originalFile.arrayBuffer();
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
         const pdf = await loadingTask.promise;
@@ -933,10 +930,7 @@ export default function PdfSplitterClient() {
     setSmartScanning(true);
     setSmartPct(0);
     try {
-      const pdfjs = await import('pdfjs-dist');
-      if (pdfjs.GlobalWorkerOptions) {
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjs = await loadPdfjs();
       const buf = await originalFile.arrayBuffer();
       // Private copy — pdf.js detaches the buffer it is handed.
       const task = pdfjs.getDocument({ data: new Uint8Array(buf.slice(0)), disableRange: true, disableStream: true });
@@ -1203,8 +1197,7 @@ export default function PdfSplitterClient() {
           groups = cachedSmart.groups;
         } else {
           setProgress(12);
-          const pdfjs = await import('pdfjs-dist');
-          pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+          const pdfjs = await loadPdfjs();
           let firstLines: string[] = [];
           try {
             const smartTask = pdfjs.getDocument({ data: bytes.slice(0) });

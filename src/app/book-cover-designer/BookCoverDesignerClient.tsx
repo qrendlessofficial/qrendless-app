@@ -93,6 +93,7 @@ import {
   type ShapeLayer,
   type TextLayer,
 } from './designer-engine';
+import { loadPdfjs } from '@/lib/pdfjs';
 import {
   AlignCenter,
   AlignLeft,
@@ -1721,8 +1722,7 @@ export default function BookCoverDesignerClient() {
    *  pages are skipped instead of aborting the whole window. */
   const renderPdfWindow = useCallback(
     async (buf: ArrayBuffer, from: number, count: number): Promise<{ pages: { src: string; w: number; h: number }[]; numPages: number }> => {
-      const pdfjs = await import('pdfjs-dist');
-      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+      const pdfjs = await loadPdfjs();
       const pdf = await pdfjs.getDocument({ data: buf.slice(0) }).promise;
       const out: { src: string; w: number; h: number }[] = [];
       const to = Math.min(from + count, pdf.numPages);

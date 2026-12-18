@@ -37,6 +37,7 @@ import {
   Package,
   BookOpen,
 } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -450,10 +451,7 @@ export default function PdfOcrClient() {
     // Page count via pdf.js (viewer pattern) — also rejects password-protected files.
     (async () => {
       try {
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        }
+        const pdfjsLib = await loadPdfjs();
         const buf = await pdfs[0].arrayBuffer();
         const doc = await pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true }).promise;
         setPageCount(doc.numPages);
@@ -560,10 +558,7 @@ export default function PdfOcrClient() {
       const origBytes = new Uint8Array(await originalFile.arrayBuffer());
 
       // Open with pdf.js (fresh copy — getDocument may detach the buffer).
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       loadingTask = pdfjsLib.getDocument({
         data: origBytes.slice(),
         disableRange: true,

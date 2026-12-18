@@ -17,6 +17,7 @@ import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { Download, Loader2, Shield, Globe, Layers, ArrowRight, ArrowLeft, MousePointerClick, Settings2, FileDown, Boxes, RotateCw, RotateCcw, Trash2, GripVertical, Eye, Wand2, CheckCircle2, Copy, Plus, LayoutGrid, ArrowLeftRight, FileInput, FileText, X,  } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -235,10 +236,7 @@ export default function PdfOrganizerClient() {
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     (async () => {
       try {
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        }
+        const pdfjsLib = await loadPdfjs();
         const buf = await file.arrayBuffer();
         // pdf.js transfers/detaches the ArrayBuffer handed to getDocument() (v6, unconditional),
         // so the app keeps a private copy — preview re-renders (rotate/reset) must never rely
@@ -380,10 +378,7 @@ export default function PdfOrganizerClient() {
     }));
     if (srcIndex < 0) return;
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const buf = srcBytesRef.current;
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf.slice()), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
@@ -411,10 +406,7 @@ export default function PdfOrganizerClient() {
     }));
     if (srcIndex < 0) return;
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const buf = srcBytesRef.current;
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf.slice()), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
@@ -445,10 +437,7 @@ export default function PdfOrganizerClient() {
     if (!entry || entry.blank || entry.inserted) return;
     let thumbUrl: string | null = null;
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const buf = srcBytesRef.current;
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf.slice()), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
@@ -724,10 +713,7 @@ export default function PdfOrganizerClient() {
         .map((p) => ({ ...p, deleted: false, addedRotation: 0 as 0 | 90 | 180 | 270 }))
     );
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const buf = srcBytesRef.current;
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf.slice()), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
@@ -757,10 +743,7 @@ export default function PdfOrganizerClient() {
     if (start >= nextLimit) return;
     setIsRenderingThumbs(true);
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(bytes.slice(0)), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
       for (let i = start; i < nextLimit; i += 1) {

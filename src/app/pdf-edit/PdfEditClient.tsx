@@ -15,7 +15,7 @@ import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import PdfPageThumbRail from '@/components/shared/PdfPageThumbRail';
 import {
-  Download, Loader2, Settings2, Shield, MousePointerClick,
+  Download, Loader2, Shield, MousePointerClick,
   FileDown, Eye, CheckCircle2, ArrowLeft, Eraser, PenTool,
   Type as TypeIcon, Image as ImageIcon, Pencil, Square,
   Undo2, Redo2, Trash2, Minus, Plus, Copy,
@@ -31,6 +31,7 @@ import {
   PDF_FONTS, getFontById, getStandardFontEnum, getPreviewFontCss, FONT_FACE_CSS,
 } from '@/lib/pdf-fonts';
 import { extractPdfTextItems, groupItemsIntoLines } from '@/lib/pdf-text-items';
+import { loadPdfjs } from '@/lib/pdfjs';
 import {
   collectBlockSegments, segmentsToPlainText, plainTextToHtml,
   mergeLinesIntoParagraphs, settleBlocks, wrapSegmentsToVisualLines,
@@ -1329,10 +1330,7 @@ export default function PdfEditClient() {
     setPdfFile(file);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const buf = await file.arrayBuffer();
       const bytes = new Uint8Array(buf);
       const loadingTask = pdfjsLib.getDocument({ data: bytes.slice(), disableRange: true, disableStream: true });
@@ -5055,8 +5053,8 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
                     aria-label="Open settings panel"
                     className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg active:scale-95 transition-transform"
                   >
-                    <Settings2 className="h-4 w-4" />
-                    Tools
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
+                    Settings
                   </button>
                 </>
               )}

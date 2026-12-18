@@ -39,6 +39,7 @@ import {
   ChevronRight,
   ChevronLeft,
 } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -250,10 +251,7 @@ export default function PdfWordCountClient() {
       countSeqRef.current += 1; // invalidate any in-flight count before tearing down the old doc
       if (docRef.current) { try { await docRef.current.destroy(); } catch { /* ignore */ } docRef.current = null; }
       const buf = await f.arrayBuffer();
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const doc = await pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true }).promise;
       docRef.current = doc;
       setFile(f);

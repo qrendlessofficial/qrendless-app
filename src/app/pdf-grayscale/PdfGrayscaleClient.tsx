@@ -29,6 +29,7 @@ import {
   CheckCircle2,
   RotateCw,
 } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -247,8 +248,7 @@ export default function PdfGrayscaleClient() {
     setPagesConverted(0);
     setPagesAlreadyGray(0);
     try {
-      const pdfjs = await import('pdfjs-dist');
-      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+      const pdfjs = await loadPdfjs();
       const { PDFDocument } = await import('pdf-lib');
       setProgress(10);
       const srcBytes = new Uint8Array(await originalFile.arrayBuffer());

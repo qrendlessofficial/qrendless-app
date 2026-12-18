@@ -16,6 +16,7 @@ import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import { FileText, Download, Zap, Shield, Globe, ArrowRight, ArrowLeft, MousePointerClick, FileDown, Check, Lock, Key, Eye, EyeOff, AlertTriangle, Briefcase, Smartphone, CheckCircle2, RotateCw, ChevronLeft, ChevronRight, BookOpen, Copy, Layers, Pencil, Printer, Settings2, SlidersHorizontal } from '@/components/shared/sprite-icons';
 import type { PDFDocumentProxy, PDFDocumentLoadingTask } from 'pdfjs-dist';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -231,8 +232,7 @@ export default function PdfProtectClient() {
     const cached = pdfjsDocEntryRef.current;
     if (cached && cached.key === file) return cached.docPromise;
     const pdfjsPromise = (async () => {
-      const pdfjs = await import('pdfjs-dist');
-      pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+      const pdfjs = await loadPdfjs();
       const buf = await file.arrayBuffer();
       return pdfjs.getDocument({ data: buf });
     })();

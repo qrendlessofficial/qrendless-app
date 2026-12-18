@@ -19,6 +19,7 @@ import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import { PdfSettingsPageNav } from '@/components/shared/pdf-settings-controls';
 import { EyeOff, Download, Settings2, Shield, ArrowRight, ArrowLeft, MousePointerClick, FileDown, Search, Smartphone, Briefcase, Lock, Eraser, Mail, X, Type, CheckCircle2, RotateCw,  } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -675,9 +676,7 @@ export default function PdfRedactClient() {
     async function renderPreview() {
       if (!pdfFile) return;
       try {
-        const pdfjs = await import('pdfjs-dist');
-        // @ts-expect-error – worker URL is fine at runtime
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const pdfjs = await loadPdfjs();
         const canvas = previewCanvasRef.current;
         if (!canvas) return;
         const buf = await pdfFile.arrayBuffer();
@@ -832,10 +831,7 @@ export default function PdfRedactClient() {
     setPdfFile(file);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const buf = await file.arrayBuffer();
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
@@ -936,10 +932,7 @@ export default function PdfRedactClient() {
       // list, patterns, regex, or whole-page marks) ──
       const hasTextModes = Boolean(keyword.trim()) || wordList.length > 0 || activePatterns.length > 0 || regexActive || wholePages;
       if (hasTextModes) {
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        }
+        const pdfjsLib = await loadPdfjs();
         setProgress(5);
         setProgressLabel('Reading PDF text...');
         const buf = await pdfFile.arrayBuffer();
@@ -1089,10 +1082,7 @@ export default function PdfRedactClient() {
 
       const RENDER_SCALE = 2; // ~144 DPI — crisp text rendering for flattened pages
       const JPEG_QUALITY = 0.92;
-      const pdfjsFlatten = await import('pdfjs-dist');
-      if (pdfjsFlatten.GlobalWorkerOptions) {
-        pdfjsFlatten.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsFlatten = await loadPdfjs();
       const renderBuf = await pdfFile.arrayBuffer();
       const renderLoadingTask = pdfjsFlatten.getDocument({ data: new Uint8Array(renderBuf), disableRange: true, disableStream: true });
       const renderPdf = await renderLoadingTask.promise;

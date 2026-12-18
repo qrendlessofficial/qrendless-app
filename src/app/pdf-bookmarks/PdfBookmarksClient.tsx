@@ -40,6 +40,8 @@ import {
   FolderOpen,
   Search,
 } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
+import type { PDFDocumentProxy } from 'pdfjs-dist';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -121,7 +123,7 @@ function rgbArrToHex(c: number[]): string {
   return `#${[b(c[0]), b(c[1]), b(c[2])].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }
 
-type PdfjsDoc = import('pdfjs-dist').PDFDocumentProxy;
+type PdfjsDoc = PDFDocumentProxy;
 
 interface OutlineItemLike {
   title?: string;
@@ -263,8 +265,7 @@ export default function PdfBookmarksClient() {
         const bytes = new Uint8Array(buf);
         fileBytesRef.current = bytes;
 
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const pdfjsLib = await loadPdfjs();
         const task = pdfjsLib.getDocument({
           data: bytes.slice(),
           disableRange: true,
@@ -587,8 +588,7 @@ export default function PdfBookmarksClient() {
     setBusyOutline(true);
     setError(null);
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+      const pdfjsLib = await loadPdfjs();
       const buf = new Uint8Array(await originalFile.arrayBuffer());
       const task = pdfjsLib.getDocument({ data: buf, disableRange: true, disableStream: true });
       const doc = await task.promise;

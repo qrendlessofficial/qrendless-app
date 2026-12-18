@@ -807,12 +807,13 @@ function SiteMobileDrawer({
   return (
     <>
       {/* Overlay — pure opacity transition (GPU-composited) */}
+      {/* Nav overlay must sit ABOVE every tool-page floating layer (FABs z-[80], settings drawers z-[180]/[190], close buttons z-[200], menus z-[230]) — otherwise tool UI bleeds through the hamburger menu on mobile. */}
       <div
         onClick={onClose}
         style={{
           position: 'fixed',
           inset: 0,
-          zIndex: 40,
+          zIndex: 300,
           backgroundColor: 'rgba(0,0,0,0.4)',
           opacity: isAnimating ? 1 : 0,
           transition: 'opacity 160ms cubic-bezier(0.4, 0, 0.2, 1)',
@@ -825,7 +826,7 @@ function SiteMobileDrawer({
       {/* Drawer panel — pure translateX (GPU-composited) */}
       <nav
         onTransitionEnd={handleTransitionEnd}
-        className="fixed inset-y-0 right-0 z-50 h-full w-64 max-h-dvh bg-background border-l border-border/40 p-0 px-4 pb-4 pt-[max(0px,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain"
+        className="fixed inset-y-0 right-0 z-[310] h-full w-64 max-h-dvh bg-background border-l border-border/40 p-0 px-4 pb-4 pt-[max(0px,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain"
         style={{
           transform: isAnimating ? 'translateX(0)' : 'translateX(100%)',
           transition: 'transform 200ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 200ms ease',
@@ -925,7 +926,8 @@ function SiteHeaderImpl({ qrMode }: { qrMode?: QrModeNav }) {
   return (
     <TooltipProvider delayDuration={300}>
       <Fragment>
-        <header className="sticky top-0 shrink-0 w-full bg-background/95 backdrop-blur-sm border-b border-border/70 z-50 pt-[max(0px,env(safe-area-inset-top))]" style={{ contain: 'style paint' }}>
+        {/* Header stays above the nav overlay (zIndex 300) + drawer (z-[310]) so the hamburger remains tappable to close, but below viewer fullscreen (z-[330]). */}
+        <header className="sticky top-0 shrink-0 w-full bg-background/95 backdrop-blur-sm border-b border-border/70 z-[320] pt-[max(0px,env(safe-area-inset-top))]" style={{ contain: 'style paint' }}>
           <div className="flex h-14 sm:h-14 w-full items-center px-2 sm:px-4 lg:px-6 xl:px-8 gap-1 sm:gap-3">
             {/* Brand / Home link */}
             <Link

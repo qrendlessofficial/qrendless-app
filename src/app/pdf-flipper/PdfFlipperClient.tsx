@@ -18,6 +18,7 @@ import {
   ArrowRight, MousePointerClick, FileDown, FileText, Eye, Smartphone,
   CheckCircle2, ArrowLeft, Eraser, Layers, BookOpen,
 } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -181,10 +182,7 @@ export default function PdfFlipperClient() {
     setPdfFile(file);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const buf = await file.arrayBuffer();
       const bytes = new Uint8Array(buf);
       // Hand pdf.js its OWN copy: it may detach the buffer it receives.

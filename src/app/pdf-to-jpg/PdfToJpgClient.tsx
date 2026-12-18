@@ -15,6 +15,7 @@ import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import { FileImage, UploadCloud, Download, Settings2, Zap, Shield, Globe, ArrowRight, MousePointerClick, FileDown, Images, Eye, Smartphone, Boxes, RotateCw, CheckCircle2, ArrowLeft, Loader2 } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -189,9 +190,7 @@ export default function PdfToJpgClient() {
     async function renderAllPreviews() {
       if (files.length === 0) return;
       try {
-        const pdfjs = await import('pdfjs-dist');
-        // @ts-expect-error – worker URL is fine at runtime
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const pdfjs = await loadPdfjs();
         // Render each file's first page to its canvas (queried by data attribute)
         for (let i = 0; i < files.length; i += 1) {
           if (cancelled) return;
@@ -363,10 +362,7 @@ export default function PdfToJpgClient() {
     setIsGeneratingThumbs(true);
     (async () => {
       try {
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        }
+        const pdfjsLib = await loadPdfjs();
         const buf = await originalFile.arrayBuffer();
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
         const pdf = await loadingTask.promise;
@@ -462,10 +458,7 @@ export default function PdfToJpgClient() {
     setZipSize(0);
     setHasResult(false);
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const JSZip = (await import('jszip')).default;
       const zip = new JSZip();
       const mime = format === 'jpg' ? 'image/jpeg' : 'image/png';

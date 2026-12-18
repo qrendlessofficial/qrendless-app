@@ -1,6 +1,7 @@
 'use client';
 
 import { pdfSizeRejection } from '@/lib/pdf-size-guard';
+import { loadPdfjs } from '@/lib/pdfjs';
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -273,6 +274,7 @@ function PageSlot(props: {
       const c = canvasRef.current;
       if (c) { c.width = 0; c.height = 0; }
       if (textHostRef.current) textHostRef.current.innerHTML = '';
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- pre-existing memory hygiene (clear stale rects when offscreen); unmasked by the pdf.js loader port (dynamic import no longer hides this effect from the rule)
       setHighlights([]);
       return;
     }
@@ -360,7 +362,7 @@ function PageSlot(props: {
         const host = textHostRef.current;
         if (cursorMode === 'select' && rot === 0 && host && !cancelled) {
           try {
-            const pdfjsLib = await import('pdfjs-dist');
+            const pdfjsLib = await loadPdfjs();
             host.innerHTML = '';
             const cssScale = canvas.width / dpr / base.width;
             host.style.setProperty('--total-scale-factor', String(cssScale));
@@ -525,6 +527,24 @@ export default function PdfViewerClient() {
   // each rect to its scan occurrence so the active match can be marked).
   const [pageHighlights, setPageHighlights] = useState<Array<{ left: number; top: number; width: number; height: number; active: boolean; occ: number }>>([]);
 
+  // Mobile settings drawer (same pattern as all other PDF tools)
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
+  const drawerWsRef = useRef<HTMLDivElement | null>(null);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const openSettingsNow = () => {
+    if (drawerWsRef.current) drawerWsRef.current.classList.add('drawer-open');
+    if (backdropRef.current) backdropRef.current.style.display = 'block';
+    if (closeBtnRef.current) closeBtnRef.current.style.display = 'inline-flex';
+    setSettingsOpen(true);
+  };
+  const closeSettingsNow = () => {
+    if (drawerWsRef.current) drawerWsRef.current.classList.remove('drawer-open');
+    if (backdropRef.current) backdropRef.current.style.display = 'none';
+    if (closeBtnRef.current) closeBtnRef.current.style.display = 'none';
+    setSettingsOpen(false);
+  };
+
   // ─── Destroy the cached document (frees pdf.js worker memory) ───
   const destroyDoc = useCallback(() => {
     const doc = docRef.current;
@@ -588,11 +608,15 @@ export default function PdfViewerClient() {
     setPdfFile(file);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+      const pdfjsLib = await loadPdfjs();
+      let buf: ArrayBuffer;
+      try {
+        buf = await file.arrayBuffer();
+      } catch {
+        setError('Not enough memory to open this PDF on this device. Try a smaller file.');
+        setIsReading(false);
+        return;
       }
-      const buf = await file.arrayBuffer();
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
       docRef.current = pdf;
@@ -610,9 +634,12 @@ export default function PdfViewerClient() {
           producer: info.Producer || undefined,
         });
       } catch { /* metadata is optional */ }
-    } catch {
+    } catch (err) {
       destroyDoc();
-      setError('Could not read that PDF. It may be damaged or password-protected.');
+      const reason = err instanceof Error ? err.message : '';
+      setError(reason
+        ? `Could not read that PDF. (${reason})`
+        : 'Could not read that PDF. It may be damaged or password-protected.');
       setPdfFile(null);
       setNumPages(null);
     } finally {
@@ -708,7 +735,7 @@ export default function PdfViewerClient() {
         // it entirely (pointer-events none) so drag-scroll owns the pointer.
         if (cursorMode === 'select' && totalRot === 0) {
           try {
-            const pdfjsLib = await import('pdfjs-dist');
+            const pdfjsLib = await loadPdfjs();
             const host = textLayerHostRef.current;
             if (host && !cancelled && seq === renderSeqRef.current) {
               host.innerHTML = '';
@@ -1477,7 +1504,7 @@ export default function PdfViewerClient() {
             ) : (
               <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
                 <PdfToolNavRail activeHref="/pdf-viewer/" />
-                <div className="flex-1 min-w-0 compressor-workspace">
+                <div ref={drawerWsRef} className={'flex-1 min-w-0 compressor-workspace pdf-mobile-drawer' + (settingsOpen ? ' drawer-open' : '')}>
                   <style>{`
                     .compressor-workspace button, .compressor-workspace div, .compressor-workspace canvas, .compressor-workspace aside { border-radius: 0 !important; }
                     .compressor-workspace { overflow: hidden !important; }
@@ -1499,6 +1526,31 @@ export default function PdfViewerClient() {
                     .viewer-text-layer ::-moz-selection { background: rgba(37, 99, 235, 0.28); color: transparent; }
                     .viewer-text-layer-pan { pointer-events: none !important; }
                     .viewer-text-layer-pan :is(span, br) { cursor: inherit !important; }
+                    /* ── Mobile-only settings drawer (PDF Viewer — desktop lg+ completely untouched) ── */
+                    @media (max-width: 1023px) {
+                      .pdf-mobile-drawer aside {
+                        position: fixed !important;
+                        top: 57px !important;
+                        right: 0 !important;
+                        left: auto !important;
+                        bottom: auto !important;
+                        width: min(85vw, 360px) !important;
+                        height: calc(100dvh - 57px) !important;
+                        max-height: calc(100dvh - 57px) !important;
+                        border-top: 0 !important;
+                        border-left: 1px solid rgba(0, 0, 0, 0.12) !important;
+                        z-index: 190 !important;
+                        transform: translateX(105%) !important;
+                        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
+                        will-change: transform !important;
+                        box-shadow: -10px 0 34px rgba(0, 0, 0, 0.28) !important;
+                      }
+                      .pdf-mobile-drawer.drawer-open aside { transform: translateX(0) !important; }
+                      .pdf-mobile-drawer.drawer-open .pdf-drawer-back { visibility: hidden !important; }
+                      .pdf-mobile-drawer aside > div:first-child { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
+                      .pdf-drawer-backdrop { animation: pdfBackdropIn 0.15s ease both; will-change: opacity; }
+                    }
+                    @keyframes pdfBackdropIn { from { opacity: 0; } to { opacity: 1; } }
                   `}</style>
                   <input
                     ref={fileInputRef}
@@ -1516,7 +1568,7 @@ export default function PdfViewerClient() {
                       <button
                         type="button"
                         onClick={handleReset}
-                        className="group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
+                        className="pdf-drawer-back group inline-flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-primary transition-colors"
                       >
                         <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
                         Back
@@ -1526,7 +1578,7 @@ export default function PdfViewerClient() {
                     leftPane={
                       <div
                         ref={stageRef}
-                        className={'flex flex-col h-full w-full min-h-0' + (cssFullscreen ? ' fixed inset-0 z-[130] bg-background' : '')}
+                        className={'flex flex-col h-full w-full min-h-0' + (cssFullscreen ? ' fixed inset-0 z-[330] bg-background' : '')}
                       >
                         {/* ── Top action header bar (44px): identity + cursor mode +
                             view mode + quick actions ── */}
@@ -2185,6 +2237,38 @@ export default function PdfViewerClient() {
                     onAction={handleDownload}
                     actionHint="Saves the original file, untouched."
                   />
+                  {/* ── Mobile-only settings drawer controls (desktop lg+ uses inline sidebar) ── */}
+                  {pdfFile && (
+                    <>
+                      <div
+                        ref={backdropRef}
+                        className="pdf-drawer-backdrop lg:hidden fixed inset-0 top-[57px] z-[180] bg-black/45"
+                        style={{ display: settingsOpen ? 'block' : 'none' }}
+                        onClick={closeSettingsNow}
+                        aria-hidden="true"
+                      />
+                      <button
+                        ref={closeBtnRef}
+                        type="button"
+                        onClick={closeSettingsNow}
+                        className="lg:hidden fixed top-[68px] right-3 z-[200] inline-flex h-9 w-9 items-center justify-center rounded-full bg-card/95 dark:bg-slate-800/95 text-foreground dark:text-slate-200 shadow-lg border border-border dark:border-slate-700"
+                        style={{ display: settingsOpen ? 'inline-flex' : 'none' }}
+                        aria-label="Close settings panel"
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={openSettingsNow}
+                        aria-expanded={settingsOpen}
+                        aria-label="Open settings panel"
+                        className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg active:scale-95 transition-transform"
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
+                        Settings
+                      </button>
+                    </>
+                  )}
                   {/* ── Document Properties modal ── */}
                   {showInfo && (
                     <div

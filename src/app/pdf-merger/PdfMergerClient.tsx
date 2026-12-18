@@ -15,6 +15,7 @@ import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { Download, Shield, Globe, Layers, Zap, ArrowRight, ArrowLeft, MousePointerClick, Settings2, FileDown, Check, X, Plus, Mail, Briefcase, BookOpen, ScrollText, FileStack, UploadCloud, RotateCw,  } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -154,9 +155,7 @@ export default function PdfMergerClient() {
     async function renderAllPreviews() {
       if (items.length === 0) return;
       try {
-        const pdfjs = await import('pdfjs-dist');
-        // @ts-expect-error – worker URL is fine at runtime
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const pdfjs = await loadPdfjs();
         for (let i = 0; i < items.length; i += 1) {
           if (cancelled) return;
           const canvas = document.querySelector<HTMLCanvasElement>(`canvas[data-file-idx="${i}"]`);

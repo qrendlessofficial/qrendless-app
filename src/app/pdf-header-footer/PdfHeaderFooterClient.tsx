@@ -42,6 +42,7 @@ import {
   getPreviewFontCss,
   type FontDef,
 } from '@/lib/pdf-fonts';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -405,8 +406,7 @@ export default function PdfHeaderFooterClient() {
     async function renderPreview() {
       if (!originalFile || hasResult) return;
       try {
-        const pdfjs = await import('pdfjs-dist');
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const pdfjs = await loadPdfjs();
         const buf = await originalFile.arrayBuffer();
         const doc = await pdfjs.getDocument({ data: new Uint8Array(buf) }).promise;
         if (cancelled) return;

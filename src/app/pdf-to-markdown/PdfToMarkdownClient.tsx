@@ -14,6 +14,7 @@ import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { FileText, UploadCloud, Download, Settings2, Zap, Shield, Globe, ArrowRight, MousePointerClick, FileDown, Eye, Smartphone, Boxes, RotateCw, Code2, Copy, Check, Type as TypeIcon, CheckCircle2, ArrowLeft,  } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -1298,9 +1299,7 @@ export default function PdfToMarkdownClient() {
     async function renderAllPreviews() {
       if (files.length === 0) return;
       try {
-        const pdfjs = await import('pdfjs-dist');
-        // @ts-expect-error – worker URL is fine at runtime
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const pdfjs = await loadPdfjs();
         for (let i = 0; i < files.length; i += 1) {
           if (cancelled) return;
           const f = files[i];
@@ -1399,10 +1398,7 @@ export default function PdfToMarkdownClient() {
     setCopied(false);
     setHasResult(false);
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const results: { name: string; md: string }[] = [];
       let grandTotalChars = 0;
       const total = files.length;

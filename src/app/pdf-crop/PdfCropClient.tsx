@@ -54,6 +54,7 @@ import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfPageThumbRail from '@/components/shared/PdfPageThumbRail';
 import { PdfSettingsPageNav } from '@/components/shared/pdf-settings-controls';
 import { Crop, Download, Loader2, Settings2, Zap, Shield, Globe, ArrowRight, ArrowLeft, MousePointerClick, FileDown, Eye, Smartphone, Boxes, RotateCw, FileText, CheckCircle2,  } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -576,9 +577,7 @@ export default function PdfCropClient() {
 
         // 2) pdf.js: open the document ONCE — pages render on demand as the
         //    user slides 1-by-1 (Effect below renders the current page).
-        const pdfjs = await import('pdfjs-dist');
-        // @ts-expect-error – worker URL is fine at runtime
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const pdfjs = await loadPdfjs();
         const loadingTask = pdfjs.getDocument({ data: new Uint8Array(buf.slice(0)), disableRange: true, disableStream: true });
         const pdf = await loadingTask.promise;
         if (cancelled) {

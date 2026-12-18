@@ -17,6 +17,7 @@ import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { toast } from 'sonner';
 import { PdfSettingsPageNav, PdfSettingsZoom } from '@/components/shared/pdf-settings-controls';
 import { ClipboardList, Type, CheckSquare, ChevronDown, CircleDot, Loader2, Undo2, Trash2, X, Download, CheckCircle2, RotateCw, ArrowLeft, ArrowRight, Settings2, Shield, MousePointerClick, FileDown, FileText, Layers, Globe, Briefcase, ListOrdered, LucideIcon } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -330,10 +331,7 @@ export default function PdfFormMakerClient() {
     (async () => {
       setIsRendering(true);
       try {
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        }
+        const pdfjsLib = await loadPdfjs();
         const buf = await originalFile.arrayBuffer();
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
         const pdf = await loadingTask.promise;

@@ -35,6 +35,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Loader2 } from '@/components/shared/sprite-icons';
 import PdfPageThumbRail from '@/components/shared/PdfPageThumbRail';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 export interface PdfPageRenderInfo {
   pageNum: number;
@@ -135,10 +136,7 @@ export default function PdfPagePreview({
     let cancelled = false;
     (async () => {
       try {
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        }
+        const pdfjsLib = await loadPdfjs();
         const buf = await file.arrayBuffer();
         const task = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
         const pdf = await task.promise;
