@@ -91,6 +91,9 @@ export const UTILITY_ROUTES: ToolRoute[] = [
   { mode: 'image-splitter', path: '/image-splitter/', priority: 0.7 },
   { mode: 'image-exif-remover', path: '/image-exif-remover/', priority: 0.8 },
   { mode: 'image-exif-viewer', path: '/image-exif-viewer/', priority: 0.7 },
+  // ── Universal-format image compressor + converter (all formats, browser codecs) ──
+  { mode: 'image-compressor', path: '/image-compressor/', priority: 0.9 },
+  { mode: 'image-converter', path: '/image-converter/', priority: 0.9 },
   // ── Generators (100% browser-based, Web Crypto API + pure JS) ──
   { mode: 'password-generator', path: '/password-generator/', priority: 0.9 },
   { mode: 'passphrase-generator', path: '/passphrase-generator/', priority: 0.8 },

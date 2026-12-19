@@ -37,7 +37,7 @@ import { hasImageHandoff } from '@/lib/image-handoff';
 import {
   FileImage, Crop, RotateCw, FlipHorizontal, Boxes, Aperture, Grid3x3,
   Contrast, ZoomIn, Brush, Layers, Eye, Shield, Camera,
-  Scissors, Stamp, FileDown,
+  Scissors, Stamp, FileDown, Gauge, ArrowRightLeft,
 } from '@/components/shared/sprite-icons';
 
 const ALL_IMAGE_TOOLS = [
@@ -60,6 +60,8 @@ const ALL_IMAGE_TOOLS = [
   { href: '/image-color-picker/', label: 'Picker', icon: Eye },
   { href: '/image-exif-viewer/', label: 'EXIF', icon: Camera },
   { href: '/image-exif-remover/', label: 'Strip', icon: Shield },
+  { href: '/image-compressor/', label: 'Squeeze', icon: Gauge },
+  { href: '/image-converter/', label: 'Convert', icon: ArrowRightLeft },
 ];
 
 const STORAGE_KEY = 'image-nav-rail-open';

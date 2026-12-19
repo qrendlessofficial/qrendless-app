@@ -56,6 +56,8 @@ export const IMAGE_TOOLS: ImageToolDef[] = [
   { slug: 'image-color-picker', href: '/image-color-picker/', label: 'Picker', title: 'Color Picker', load: () => import('@/app/image-color-picker/ImageColorPickerClient') },
   { slug: 'image-exif-viewer', href: '/image-exif-viewer/', label: 'EXIF', title: 'EXIF Viewer', load: () => import('@/app/image-exif-viewer/ExifViewerClient') },
   { slug: 'image-exif-remover', href: '/image-exif-remover/', label: 'Strip', title: 'EXIF Remover', load: () => import('@/app/image-exif-remover/ImageExifRemoverClient') },
+  { slug: 'image-compressor', href: '/image-compressor/', label: 'Squeeze', title: 'Image Compressor', load: () => import('@/app/image-compressor/ImageCompressorClient') },
+  { slug: 'image-converter', href: '/image-converter/', label: 'Convert', title: 'Image Converter', load: () => import('@/app/image-converter/ImageConverterClient') },
 ];
 
 /** Registry lookup by canonical href (trailing slash tolerated). */

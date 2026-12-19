@@ -134,6 +134,8 @@ const IMAGE_TOOLS: SearchableTool[] = [
   { name: 'Image Color Picker', path: '/image-color-picker/', category: 'image', blurb: 'Pick exact HEX / RGB colors from any image.', keywords: 'color picker hex rgb eyedropper palette image' },
   { name: 'EXIF Viewer', path: '/image-exif-viewer/', category: 'image', blurb: 'View photo metadata — camera, GPS, settings.', keywords: 'exif metadata camera gps info viewer photo' },
   { name: 'EXIF Remover', path: '/image-exif-remover/', category: 'image', blurb: 'Strip EXIF metadata for privacy before sharing.', keywords: 'exif remove strip metadata privacy clean photo' },
+  { name: 'Image Compressor', path: '/image-compressor/', category: 'image', blurb: 'Compress images to an exact KB target or quality level — all formats.', keywords: 'compress reduce size kb optimize jpeg png webp shrink smaller image', hot: true },
+  { name: 'Image Converter', path: '/image-converter/', category: 'image', blurb: 'Convert JPG, PNG, WebP, TIFF, AVIF, HEIC and more — batch, no upload.', keywords: 'convert jpg png webp tiff avif heic bmp ico svg pdf format change image', hot: true },
 ];
 
 const GENERATOR_TOOLS: SearchableTool[] = [
@@ -211,7 +213,7 @@ const MORE_TOOLS: SearchableTool[] = [
   // Category hub pages — searchable so users can jump straight to a category
   // landing (also surfaces in "barcode", "image", "generator", "pdf" queries).
   { name: 'All Barcode Tools', path: '/barcode/', category: 'barcode', blurb: 'Browse all 16 barcode tools — generate, scan, verify, label.', keywords: 'barcode hub browse all list symbology ean upc code128' },
-  { name: 'All Image Tools', path: '/image-tools/', category: 'image', blurb: 'Browse all 19 image tools — resize, crop, upscale, convert.', keywords: 'image hub browse all list photo picture editor convert' },
+  { name: 'All Image Tools', path: '/image-tools/', category: 'image', blurb: 'Browse all 21 image tools — resize, crop, compress, convert.', keywords: 'image hub browse all list photo picture editor convert' },
   { name: 'All Generators', path: '/generators/', category: 'generators', blurb: 'Browse all 16 generators — password, UUID, hash, palette.', keywords: 'generator hub browse all list random password uuid hash' },
   { name: 'All PDF Tools', path: '/pdf/', category: 'pdf', blurb: 'Browse all 40 PDF tools — merge, split, convert, sign.', keywords: 'pdf hub browse all list merge split convert compress' },
   { name: 'All Calculators', path: '/calculators/', category: 'more', blurb: 'Browse the full calculator suite — 160+ free calculators.', keywords: 'calculators hub browse all list financial math' },

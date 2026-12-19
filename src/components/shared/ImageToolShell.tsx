@@ -41,7 +41,7 @@ import { usePathname } from 'next/navigation';
 import { clearImageHandoff, getImageHandoffSync, type HandoffPreview } from '@/lib/image-handoff';
 import {
   FileImage, Image as ImageIcon, Settings2, Globe,
-  ArrowLeft, Download,
+  ArrowLeft, Download, ArrowRightLeft, Gauge,
   Crop, RotateCw, FlipHorizontal, Boxes, Aperture, Grid3x3,
   Contrast, ZoomIn, Brush, FileText, Layers, Eye, Lock, Shield, Camera,
 } from '@/components/shared/sprite-icons';
@@ -81,6 +81,10 @@ type ImageToolShellProps = {
   accept?: string;
   multiple?: boolean;
   dropzoneLabel?: string;
+  /** Format list shown under the dropzone label (mono line). Defaults to the
+      shared site-wide string — existing tools never pass it, so their pages
+      render byte-identical markup. */
+  dropzoneFormats?: string;
   originalDims?: { width: number; height: number } | null;
   originalSize?: number;
   fileName?: string;
@@ -122,6 +126,8 @@ const DEFAULT_USE_CASES = [
 
 // All image tools — shown in the "More Free Image Tools" section by default
 export const DEFAULT_RELATED_TOOLS = [
+  { icon: Gauge, name: 'Image Compressor', desc: 'Shrink to an exact KB', href: '/image-compressor/' },
+  { icon: ArrowRightLeft, name: 'Image Converter', desc: 'JPG, PNG, WebP, TIFF…', href: '/image-converter/' },
   { icon: FileImage, name: 'Image Resizer', desc: 'Resize by pixels', href: '/image-resizer/' },
   { icon: Crop, name: 'Image Cropper', desc: 'Cut and trim photos', href: '/image-cropper/' },
   { icon: RotateCw, name: 'Image Rotator', desc: 'Rotate 90°, 180°, 270°', href: '/image-rotator/' },
@@ -149,6 +155,7 @@ export default function ImageToolShell({
   onDrop, onDragOver, onDragLeave, onFileInput,
   accept = 'image/*', multiple = false,
   dropzoneLabel = 'Drop an image, click to browse, or paste',
+  dropzoneFormats = 'PNG · JPEG · WebP · GIF · BMP · processed locally, never uploaded',
   originalDims, originalSize, fileName,
   leftPane, rightPane,
   seoTitle: _seoTitle, seoDescription: _seoDesc,
@@ -316,7 +323,7 @@ export default function ImageToolShell({
                 </h3>
 
                 <p className="font-mono text-xs text-muted-foreground sm:text-sm">
-                  PNG · JPEG · WebP · GIF · BMP · processed locally, never uploaded
+                  {dropzoneFormats}
                 </p>
               </div>
 
@@ -457,7 +464,7 @@ export default function ImageToolShell({
                       {dropzoneLabel}
                     </h3>
                     <p className="font-mono text-[11px] text-muted-foreground sm:text-xs">
-                      PNG · JPEG · WebP · GIF · BMP · processed locally, never uploaded
+                      {dropzoneFormats}
                     </p>
                   </div>
                   <p className="mt-3 text-center text-[11px] text-muted-foreground">

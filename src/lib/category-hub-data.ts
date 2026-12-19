@@ -16,10 +16,10 @@
 
 import type { LucideIcon } from 'lucide-react';
 import {
-  Activity, ArrowLeftRight, BarChart3, Barcode, Binary, Boxes, Brush,
+  Activity, ArrowLeftRight, ArrowRightLeft, BarChart3, Barcode, Binary, Boxes, Brush,
   Calculator, CalendarDays, CalendarRange, Car, ClipboardList, Coins, Combine, Contrast,
   Crop, DollarSign, Droplets, Eye, EyeOff, FileStack, FileText,
-  FlipHorizontal, Fuel, FunctionSquare, GraduationCap, Grid3x3, HardHat, Hash,
+  FlipHorizontal, Fuel, FunctionSquare, Gauge, GraduationCap, Grid3x3, HardHat, Hash,
   Images, Info, KeyRound, Landmark, Layers, Link2, Lock, Maximize, Percent, PiggyBank,
   Receipt, RefreshCw, RotateCw, Ruler, ScanLine, Scissors, Search, Shapes, Shield, Sigma,
   Square, Stamp, Tag, TrendingUp, Type, Wand2, Wallet,
@@ -492,11 +492,11 @@ const IMAGE_HUB: HubConfig = {
   mockLabel: 'image-resizer',
   badgeIcon: Maximize,
   hero: {
-    badge: '19 Tools · Zero Uploads · Free',
+    badge: '21 Tools · Zero Uploads · Free',
     hookPre: 'Image edits that',
     hookGradient: 'stay on your phone',
     hookPost: '.',
-    sub: 'Resize to exact pixels or centimetres, crop for every social platform, compress, convert, upscale, watermark and strip EXIF — 19 tools that process everything on your device. Your photos are never uploaded anywhere.',
+    sub: 'Resize to exact pixels or centimetres, crop for every social platform, compress to an exact KB target, convert between 9 formats, upscale, watermark and strip EXIF — 21 tools that process everything on your device. Your photos are never uploaded anywhere.',
     ctaPrimary: { label: 'Browse all image tools', href: '#categories' },
     ctaSecondary: { label: 'Open Image Resizer', href: '/image-resizer/' },
   },
@@ -521,6 +521,8 @@ const IMAGE_HUB: HubConfig = {
       tools: [
         { label: 'Image Resizer', href: '/image-resizer/', icon: Maximize, desc: 'Exact pixels, cm or mm with live preview.' },
         { label: 'Bulk Image Resizer', href: '/bulk-image-resizer/', icon: Layers, desc: 'A whole folder in one pass.' },
+        { label: 'Image Compressor', href: '/image-compressor/', icon: Gauge, desc: 'Hit an exact KB target — quality or target-size mode.' },
+        { label: 'Image Converter', href: '/image-converter/', icon: ArrowRightLeft, desc: 'JPG, PNG, WebP, TIFF, AVIF, HEIC in — 9 formats out.' },
         { label: 'Image Upscaler', href: '/image-upscaler/', icon: Wand2, desc: 'Enlarge 2× to 4× without the mush.' },
         { label: 'Image to PDF', href: '/image-to-pdf/', icon: FileText, desc: 'Photos and scans into one PDF — A4, Letter or fit.' },
       ],
@@ -569,9 +571,9 @@ const IMAGE_HUB: HubConfig = {
     },
   ],
   stats: [
-    { value: '19', label: 'Free Image Tools', detail: 'Resize, crop, convert, filter, protect' },
+    { value: '21', label: 'Free Image Tools', detail: 'Resize, crop, compress, convert, filter, protect' },
     { value: '0', label: 'Photos Uploaded', detail: 'Everything processes on your device' },
-    { value: '6', label: 'Output Formats', detail: 'PNG, JPG, WebP, PDF, BMP and more' },
+    { value: '9+', label: 'Output Formats', detail: 'PNG, JPG, WebP, TIFF, PDF, BMP, ICO, SVG and more' },
     { value: '∞', label: 'Free Forever', detail: 'No sign-up, no watermark, no cap' },
   ],
   stepsTitle: 'edit-without-uploading',
@@ -649,7 +651,7 @@ const IMAGE_HUB: HubConfig = {
     },
   ],
   faq: [
-    { q: 'Are these image tools really free?', a: 'Yes. All 19 image tools are 100% free with no sign-up, no watermark and no daily limit.' },
+    { q: 'Are these image tools really free?', a: 'Yes. All 21 image tools are 100% free with no sign-up, no watermark and no daily limit.' },
     { q: 'Are my photos uploaded to a server?', a: 'No. Every tool processes your images on your device with the browser Canvas API. Your photos never leave your browser tab.' },
     { q: 'What formats can I convert between?', a: 'PNG, JPG, WebP, BMP and PDF — most export tools offer all of them, with quality control where it applies.' },
     { q: 'How much can I enlarge an image?', a: 'The Image Upscaler supports 2× to 4× enlargement with edge-aware processing. Plain resizing past roughly 120% starts to look soft.' },
