@@ -550,6 +550,19 @@ export interface PdfEditEngineProps {
    * sections, exactly like their previous layouts).
    */
   belowContent?: (fileLoaded: boolean) => ReactNode;
+  /**
+   * Optional pre-built PDF handed to the engine INSTEAD of the upload
+   * dropzone (Text-to-PDF generates its document from the typed text, then
+   * opens the full same-to-same editor on it). Consumed once per non-null
+   * value — the file is loaded exactly like an uploaded one.
+   */
+  initialFile?: File | null;
+  /**
+   * Called when the user resets the engine (result card "start fresh") —
+   * tools that handed off a pre-built file can return to their own landing
+   * instead of the engine's dropzone.
+   */
+  onExited?: () => void;
 }
 
 /**
@@ -563,7 +576,7 @@ export interface PdfEditEngineProps {
  * page thumbnails, settings sidebar and the pdf-lib save pipeline.
  * Only branding and landing marketing differ per tool.
  */
-export default function PdfEditEngine({ branding, belowContent }: PdfEditEngineProps) {
+export default function PdfEditEngine({ branding, belowContent, initialFile, onExited }: PdfEditEngineProps) {
   const {
     toolTitle,
     heroIcon,
@@ -1398,6 +1411,17 @@ export default function PdfEditEngine({ branding, belowContent }: PdfEditEngineP
     e.target.value = '';
   }, [loadPdf]);
 
+  // ─── Pre-built file hand-off (Text-to-PDF) ─────────────────────────────
+  // One-shot: when the parent hands us a generated PDF we load it exactly
+  // like an uploaded one — the dropzone is skipped and the full same-to-same
+  // editor opens on it. Consumed once per non-null File value.
+  const initialFileKeyRef = useRef<File | null>(null);
+  useEffect(() => {
+    if (!initialFile || initialFileKeyRef.current === initialFile) return;
+    initialFileKeyRef.current = initialFile;
+    void loadPdf(initialFile);
+  }, [initialFile, loadPdf]);
+
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setDragOver(false);
@@ -1928,6 +1952,10 @@ export default function PdfEditEngine({ branding, belowContent }: PdfEditEngineP
       // Press on empty space: a click creates a new text block at the spot
       // (Notepad), a drag becomes a marquee multi-select of objects.
       dragStateRef.current = { kind: 'marquee', startX: pt.x, startY: pt.y, moved: false };
+      // Suppress native text selection while rubber-banding objects — the host
+      // is hit-testable now (Fix: cross-block selection), so a marquee drag
+      // must never also drag-select paragraph text.
+      try { (e.currentTarget as HTMLDivElement).dataset.marqueeDrag = '1'; } catch { /* ignore */ }
       setMarqueeSynced(null);
       return;
     }
@@ -2041,6 +2069,8 @@ export default function PdfEditEngine({ branding, belowContent }: PdfEditEngineP
     if (!st) return;
     const { w, h } = baseWHRef.current;
     if (st.kind === 'marquee') {
+      const wrap = overlayRef.current;
+      if (wrap) { try { delete wrap.dataset.marqueeDrag; } catch { /* ignore */ } }
       const m = marqueeRef.current;
       setMarqueeSynced(null);
       if (m && m.w * pxPerPt > 8 && m.h * pxPerPt > 8) {
@@ -2104,13 +2134,13 @@ export default function PdfEditEngine({ branding, belowContent }: PdfEditEngineP
       w: drawWpt / W, h: drawHpt / H,
       color: '#111111', imageSrc: dataUrl,
       rotation: 0, opacity: 1,
-      // Fix 2 (bug no6) — new images FLOAT by default: text and images are
-      // independent absolutely-positioned layers, so uploading and moving an
-      // image never reflows, overlaps or merges the existing paragraphs —
-      // every text block keeps its exact saved position. Users who want
-      // Word-style wrap opt in per image via the pill (Smart Wrap / Push
-      // Below); the reflow engine honors that choice exactly as before.
-      layout: 'float',
+      // Fix (no2) — new images default to PUSH-BELOW reflow (PowerPoint-style
+      // placement): text automatically flows to the space under/around the
+      // image the moment it lands, with no overlap and no dead gaps — the
+      // preview and the saved PDF reflow identically. Users who want a pure
+      // floating stamp opt in per image via the pill (Float); the reflow
+      // engine honors every choice exactly as before.
+      layout: 'push',
     };
     updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), obj] }));
     setSelection([obj.id]);
@@ -2208,7 +2238,10 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
         // Image-free page: keep the historical cascade AND the flow-solve
         // bookkeeping in sync (h0 always tracks the natural bottom).
         if (newH > 0) blockFlowH0Ref.current.set(id, newH / pptNow);
-        if (Math.abs(dy) < 0.75) return;
+        // 0.35pt guard — still filters sub-pixel RO jitter, but no longer
+        // swallows small-but-real growth (a 1–3 pt font-size increase used
+        // to leave lower blocks unpushed → structure broke).
+        if (Math.abs(dy) < 0.35) return;
         for (const ob of blocksRef.current[bNow.page] ?? []) {
           if (ob.id === id || ob.y <= bNow.y + 0.01) continue;
           ob.y += dy;
@@ -3983,6 +4016,10 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
     if (canvasRef.current) { canvasRef.current.width = 0; canvasRef.current.height = 0; }
     imgPoolRef.current.clear();
     imgPoolKeysRef.current.clear();
+    // Tools that handed off a pre-built file (Text-to-PDF) return to their
+    // own landing instead of the engine dropzone.
+    initialFileKeyRef.current = null;
+    onExited?.();
     setPdfFile(null);
     setNumPages(null);
     setResultBlobUrl(null);
@@ -4020,7 +4057,7 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
     textItemsCacheRef.current = new Map();
     historyRef.current = { stack: [], index: -1 };
     setHistoryMeta({ canUndo: false, canRedo: false });
-  }, [setDraftSynced, setMarqueeSynced]);
+  }, [setDraftSynced, setMarqueeSynced, onExited]);
 
   const selected = selectedIds.length
     ? (objectsByPage[currentPage] ?? []).find((o) => o.id === selectedIds[selectedIds.length - 1]) ?? null
@@ -4213,7 +4250,6 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
           z-index: 5;
           touch-action: auto;
           caret-color: #2563eb;
-          -webkit-user-modify: read-write;
           min-height: 1em;
           /* Fix 3 — free character-by-character selection: the browser's native
              caret/selection is never overridden by any handler, so dragging
@@ -4230,11 +4266,14 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
         .notepad-block sup { vertical-align: super; font-size: 0.75em; }
         .notepad-block::selection { background: rgba(37, 99, 235, 0.22); }
         /* Single editing host (Fix 3): the layer itself is the contenteditable
-           root; blocks inherit editability. Clicks outside blocks fall through
-           to the overlay (marquee / new text block) via pointer-events none on
-           the host; the block elements re-enable hit-testing. */
-        .notepad-host { pointer-events: none; outline: none; }
+           root; blocks inherit editability. The host is hit-testable so a
+           drag-selection keeps extending across the gaps BETWEEN blocks (and
+           across paragraphs) — native selection never dies at a block edge.
+           While an object marquee is rubber-banding, text selection inside the
+           host is suspended so the two gestures can never fight. */
+        .notepad-host { pointer-events: auto; outline: none; }
         .notepad-host .notepad-block { pointer-events: auto; }
+        [data-marquee-drag='1'] .notepad-host { user-select: none !important; -webkit-user-select: none !important; }
         .pdf-obj-svg { pointer-events: none; }
       `}</style>
       <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>

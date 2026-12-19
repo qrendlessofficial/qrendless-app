@@ -15,6 +15,7 @@ import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfPagePreview from '@/components/shared/PdfPagePreview';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import PdfEditEngine, { type PdfEditEngineBranding } from '@/components/shared/pdf-edit-engine';
 import { looksLikeUrl, normalizeUrl } from '@/lib/notepad-blocks';
 import {
   Type,
@@ -52,7 +53,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 // ─── Marketing data ──────────────────────────────────────────────────────────
 
 const FEATURE_CARDS = [
-  { icon: Zap, title: 'Text to PDF in Seconds', desc: 'Type or paste, click "Create PDF", and download. Lines wrap to fit the page automatically — no formatting work needed.', color: 'from-primary-gradient-from to-primary-gradient-to' },
+  { icon: Zap, title: 'Text to PDF in Seconds', desc: 'Type or paste, click "Create PDF", and the full editor opens on your generated document — refine anything visually, then save. Lines wrap to fit the page automatically.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Type, title: 'Edit Like Microsoft Word', desc: 'A Word-style editor: bold, italic, underline, text color, highlighter, and fonts applied to anything you select. Insert images anywhere in the text.', color: 'from-primary to-primary' },
   { icon: SlidersHorizontal, title: 'Every Page Option', desc: 'Page size, orientation, font, font size, margins, and line spacing. Add page numbers and a first-page title if you want them.', color: 'from-amber-600 to-amber-500' },
   { icon: Shield, title: '100% Private', desc: 'Your text never leaves your device. The PDF is built inside your browser with pdf-lib. No uploads. No tracking. No copies.', color: 'from-teal-600 to-teal-500' },
@@ -68,7 +69,7 @@ const USE_CASES = [
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Type or Paste Your Text', desc: 'Type directly, paste from your clipboard, or load a .txt file. Blank lines stay blank lines in the PDF.' },
   { icon: Settings2, title: '2. Format and Set Up the Page', desc: 'Select text to make it bold, italic, highlighted, or colored — like Word. Pick page size, orientation, font, size, margins, and spacing.' },
-  { icon: FileDown, title: '3. Create and Download', desc: 'Click "Create PDF". Check the page count and file size, then download — with any file name you want.' },
+  { icon: FileDown, title: '3. Create and Download', desc: 'Click "Create PDF" and the full editor opens — tweak text, fonts, and images if you want, then Save PDF and download with any file name.' },
 ];
 
 const FAQ_ITEMS = [
@@ -428,6 +429,9 @@ export default function TextToPdfClient() {
   const [resultPages, setResultPages] = useState(0);
   const [fileName, setFileName] = useState('text-to-pdf');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Same-to-same editor hand-off: when set, the generated document opens in
+  // the shared PdfEditEngine (identical experience to /pdf-edit).
+  const [engineFile, setEngineFile] = useState<File | null>(null);
 
   // Settings
   const [pageSize, setPageSize] = useState<PageSize>('a4');
@@ -1050,23 +1054,24 @@ export default function TextToPdfClient() {
     setError(null);
     setIsProcessing(true);
     setProgress(5);
-    setHasResult(false);
     try {
-      setProgress(15);
-      const { bytes, pages } = await buildPdfBytes();
-      setProgress(98);
-      setResultBytes(bytes);
-      setResultSize(bytes.length);
-      setResultPages(pages);
-      setHasResult(true);
+      setProgress(40);
+      const { bytes } = await buildPdfBytes();
+      setProgress(90);
+      // Same-to-same with Edit PDF: hand the generated document to the shared
+      // PdfEditEngine — the full editor opens on it (ribbon, notepad blocks,
+      // images, undo, thumb rail, settings sidebar, Save PDF pipeline).
+      const safe = (fileName.trim().replace(/[\\/:*?"<>|]/g, '') || 'text-to-pdf').replace(/\.pdf$/i, '');
+      const f = new File([bytes as unknown as BlobPart], `${safe}.pdf`, { type: 'application/pdf' });
+      setEngineFile(f);
+      closeSettingsNow();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong — try less text.');
     } finally {
       setIsProcessing(false);
       setProgress(0);
-      closeSettingsNow();
     }
-  }, [docText, buildPdfBytes, closeSettingsNow]);
+  }, [docText, buildPdfBytes, fileName, closeSettingsNow]);
 
   // ─── Debounced live preview: rebuild the PDF as text/settings change ───────
   const [previewFile, setPreviewFile] = useState<File | null>(null);
@@ -1074,7 +1079,7 @@ export default function TextToPdfClient() {
   const previewUrlRef = useRef<string | null>(null);
   const previewSeqRef = useRef(0);
   useEffect(() => {
-    if (!hasInput || !docText.trim() || docText.length > 200000 || hasResult) {
+    if (!hasInput || !docText.trim() || docText.length > 200000 || hasResult || engineFile) {
       setPreviewFile(null);
       return;
     }
@@ -1098,7 +1103,7 @@ export default function TextToPdfClient() {
       }
     }, 700);
     return () => clearTimeout(timer);
-  }, [hasInput, docText, htmlTick, hasResult, buildPdfBytes]);
+  }, [hasInput, docText, htmlTick, hasResult, buildPdfBytes, engineFile]);
 
   // ─── Download ──────────────────────────────────────────────────────────────
   const handleDownload = useCallback(() => {
@@ -1433,6 +1438,35 @@ export default function TextToPdfClient() {
       </div>
     </div>
   );
+
+  // Same-to-same editor branding (Text to PDF) — the generated document opens
+  // in the exact same editing experience as Edit PDF.
+  const engineBranding: PdfEditEngineBranding = {
+    toolTitle: 'Text to PDF',
+    heroIcon: <Type className="h-5 w-5 sm:h-6 sm:w-6" />,
+    heroTagline: 'Your text, now a real document — refine it in the same editor as PDF Edit: click any paragraph and type, select and highlight, drop in images, full undo. 100% browser-based.',
+    dropzoneAriaLabel: 'Upload a PDF: click, drag and drop, or paste from clipboard',
+    dropzoneButtonLabel: 'Select PDF files',
+    actionLabel: 'Save PDF',
+    navRailHref: '/text-to-pdf/',
+    resultFileSuffix: 'converted',
+    resultReadyTitle: 'Your PDF is ready!',
+    resetLabel: 'Create another PDF',
+    imageAccept: 'image/png,image/jpeg,image/webp,image/gif',
+  };
+
+  // Editor mode: the generated document handed to the shared engine — the
+  // full A-to-Z editing experience (ribbon, blocks, images, undo, thumb rail,
+  // zoom, settings sidebar, Save PDF). Reset returns to the text landing.
+  if (engineFile) {
+    return (
+      <PdfEditEngine
+        branding={engineBranding}
+        initialFile={engineFile}
+        onExited={() => setEngineFile(null)}
+      />
+    );
+  }
 
   return (
     <ContentPageShell>

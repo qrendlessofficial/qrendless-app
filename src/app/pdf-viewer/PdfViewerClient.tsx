@@ -1587,19 +1587,6 @@ export default function PdfViewerClient() {
                           aria-label="Document actions"
                           className="shrink-0 flex items-center gap-1 sm:gap-1.5 h-11 min-h-11 px-2 sm:px-3 border-b border-border/60 bg-background/95 dark:bg-card/95 backdrop-blur overflow-x-auto custom-scrollbar"
                         >
-                          {/* Document title + page dimensions badge */}
-                          <span className="flex items-center gap-1.5 min-w-0 shrink-0 max-w-[42%]">
-                            <FileText className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
-                            <span className="text-xs font-bold text-foreground truncate" title={pdfFile?.name}>
-                              {pdfFile?.name ?? 'document.pdf'}
-                            </span>
-                            {dimBadge && (
-                              <span className="hidden md:inline-flex items-center rounded border border-border bg-muted/60 px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground tabular-nums whitespace-nowrap">
-                                {dimBadge}
-                              </span>
-                            )}
-                          </span>
-                          <span className="h-5 w-px bg-border shrink-0" aria-hidden="true" />
                           {/* Cursor mode: Select Text vs Hand / Pan */}
                           <div role="group" aria-label="Cursor mode" className="flex items-center gap-0.5 shrink-0">
                             <button

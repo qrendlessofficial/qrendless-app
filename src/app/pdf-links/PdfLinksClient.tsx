@@ -408,6 +408,8 @@ export default function PdfLinksClient() {
   // ORIGINAL annotation positions so deletions can remove them on export.
   const existingAnnotsRef = useRef<ExistingLinkAnnot[][] | null>(null);
   const renderTokenRef = useRef(0);
+  const renderTaskRef = useRef<{ cancel: () => void } | null>(null);
+  const pageBaseRef = useRef<{ w: number; h: number }>({ w: 612, h: 792 });
   const textItemsRef = useRef<Map<number, PdfTextItem[] | null>>(new Map());
   const popoverInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -584,19 +586,9 @@ export default function PdfLinksClient() {
     };
   }, []);
 
-  // Re-render the preview when the window is resized (debounced)
-  useEffect(() => {
-    let t: ReturnType<typeof setTimeout> | null = null;
-    const onResize = () => {
-      if (t) clearTimeout(t);
-      t = setTimeout(() => setRenderTick((v) => v + 1), 200);
-    };
-    window.addEventListener('resize', onResize);
-    return () => {
-      window.removeEventListener('resize', onResize);
-      if (t) clearTimeout(t);
-    };
-  }, []);
+  // Re-render the preview when the window is resized — now handled by the
+  // ResizeObserver fit pipeline below (any container change, not just window
+  // resize) — same-to-same with pdf-edit-engine.
 
   // ─── Shared pdf.js document: opened ONCE per file, reused by the page
   //     preview, the page-thumbnail rail and the existing-link import. ────────
@@ -713,6 +705,10 @@ export default function PdfLinksClient() {
   }, [pageCount, hasResult, fileEpoch]);
 
   // ─── Page preview rendering (pdf.js, reuses the shared document) ───────────
+  // Same-to-same fit pipeline with pdf-edit-engine: measured fit scale from
+  // the ACTUAL wrap box (via ResizeObserver), DPR-aware backing store, real
+  // render-task cancellation, and an always-explicit CSS size so the link
+  // overlay math (px per pt) is exact at any zoom.
   useEffect(() => {
     if (!pdfDoc || pageCount <= 0 || hasResult) {
       // Shared document not open yet — show the loading state while it parses.
@@ -722,20 +718,25 @@ export default function PdfLinksClient() {
     let cancelled = false;
     const token = ++renderTokenRef.current;
     setRendering(true);
+    // Cancel any in-flight render first — a stale slow page can never paint
+    // over a fresh one (same guard as the editor).
+    try { renderTaskRef.current?.cancel(); } catch { /* ignore */ }
     (async () => {
       try {
         const doc = pdfDoc;
         const page = await doc.getPage(Math.min(Math.max(1, currentPage), doc.numPages));
         const base = page.getViewport({ scale: 1 });
+        pageBaseRef.current = { w: base.width, h: base.height };
         const wrap = canvasWrapRef.current;
-        const maxW = wrap ? Math.max(260, wrap.clientWidth - 4) : 620;
-        const maxH = Math.max(320, Math.min(typeof window !== 'undefined' ? window.innerHeight * 0.62 : 560, 800));
-        const fit = Math.max(0.2, Math.min(4, Math.min(maxW / base.width, maxH / base.height)));
-        // Effective display scale = fit × zoom. Backing store capped at a long
-        // edge of 5000px (same guard as the editor) so extreme zoom can never
-        // blow past canvas limits; CSS displays the full zoomed size.
+        const avail = wrap ? Math.max(200, wrap.clientWidth - 32) : 620;
+        const availH = wrap && wrap.clientHeight > 120 ? Math.max(120, wrap.clientHeight - 32) : 560;
+        const fit = Math.min(2.5, Math.max(0.3, Math.min(avail / base.width, availH / base.height)));
+        // Effective display scale = fit × zoom (px per pt). Backing store is
+        // DPR-aware and capped at a long edge of 5000px (same guards as the
+        // editor) so extreme zoom can never blow past canvas limits.
         const scale = fit * zoom;
-        const backingScale = Math.min(scale, 5000 / Math.max(base.width, base.height));
+        const dpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 2);
+        const backingScale = Math.min(scale * dpr, 5000 / Math.max(base.width, base.height));
         const vp = page.getViewport({ scale: backingScale });
         const canvas = canvasRef.current;
         if (cancelled || token !== renderTokenRef.current || !canvas) {
@@ -744,16 +745,15 @@ export default function PdfLinksClient() {
         }
         canvas.width = Math.max(1, Math.floor(vp.width));
         canvas.height = Math.max(1, Math.floor(vp.height));
-        if (zoom > 1) {
-          canvas.style.width = `${Math.round(base.width * scale)}px`;
-          canvas.style.height = `${Math.round(base.height * scale)}px`;
-        } else {
-          canvas.style.width = '';
-          canvas.style.height = '';
-        }
+        // CSS size is ALWAYS explicit — the overlay divides by this exact
+        // scale, so what you see is what the link geometry maps to.
+        canvas.style.width = `${Math.round(base.width * scale)}px`;
+        canvas.style.height = `${Math.round(base.height * scale)}px`;
         const ctx = canvas.getContext('2d');
         if (!ctx) throw new Error('Your browser blocked canvas rendering — try Chrome, Edge, or Firefox.');
-        await page.render({ canvasContext: ctx, viewport: vp, canvas } as never).promise;
+        const task = page.render({ canvasContext: ctx, viewport: vp, canvas } as never);
+        renderTaskRef.current = task;
+        await task.promise;
         if (cancelled || token !== renderTokenRef.current) {
           page.cleanup();
           return;
@@ -781,6 +781,24 @@ export default function PdfLinksClient() {
       cancelled = true;
     };
   }, [currentPage, pageCount, renderTick, hasResult, zoom, pdfDoc]);
+
+  // Fit pipeline (same-to-same with the editor): a ResizeObserver on the wrap
+  // re-renders the preview on ANY container resize — sidebar open/close,
+  // mobile drawer, window resize — so the page always fits its box.
+  useEffect(() => {
+    const el = canvasWrapRef.current;
+    if (!el || !originalFile) return;
+    let t: ReturnType<typeof setTimeout> | null = null;
+    const ro = new ResizeObserver(() => {
+      if (t) clearTimeout(t);
+      t = setTimeout(() => setRenderTick((v) => v + 1), 120);
+    });
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      if (t) clearTimeout(t);
+    };
+  }, [originalFile]);
 
   // ─── Overlay geometry helpers ──────────────────────────────────────────────
   const overlayPoint = useCallback((e: { clientX: number; clientY: number }): { x: number; y: number } => {
@@ -1626,7 +1644,7 @@ export default function PdfLinksClient() {
                           )}
                           <canvas
                             ref={canvasRef}
-                            className={'block bg-white' + (zoom > 1 ? '' : ' max-w-full h-auto')}
+                            className="block bg-white"
                             style={{ display: rendering && !pageSize ? 'none' : 'block' }}
                           />
                           {pageSize && (
@@ -1838,7 +1856,6 @@ export default function PdfLinksClient() {
                             onSelect={(n) => { setCurrentPage(n); clearSelection(); setSelectedLinkId(null); }}
                             badgeFor={linkCountForPage}
                             ariaLabel="Page thumbnails"
-                            className="border-l-0! bg-transparent! h-full! max-h-none!"
                           />
                         )}
                       </div>
@@ -1904,8 +1921,8 @@ export default function PdfLinksClient() {
                           <PdfSettingsZoom
                             zoom={zoom}
                             onZoomChange={setZoom}
-                            min={0.5}
-                            max={4}
+                            min={0.4}
+                            max={3}
                             onFit={() => setZoom(1)}
                             disabled={rendering}
                           />

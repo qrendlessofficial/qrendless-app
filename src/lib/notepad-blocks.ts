@@ -517,12 +517,14 @@ export function mergeLinesIntoParagraphs(lines: PdfTextLine[], pageWpt: number, 
       const leftDelta = leftPt - cand.minLeft;
       if (leftDelta < -6 || leftDelta > 40) continue;
       // Continuation test: either a tight leading (≤ 1.3× — the historical
-      // rule, safe for indented continuations) or the previous line was a
-      // full-width wrap line (the paragraph runs on mid-sentence). Without
-      // this, Word-style 1.4–1.5 leading splits paragraphs into ONE BLOCK
-      // PER VISUAL LINE and multi-line selection can never span them.
+      // rule, safe for indented continuations) or the previous line wrapped
+      // to (near) the column width. The 0.30 slack covers RAGGED-RIGHT text
+      // — where wrap lines end well short of the widest line — which used to
+      // split paragraphs into ONE BLOCK PER VISUAL LINE so multi-line
+      // selection could never span them (bug no2). Paragraph breaks still
+      // split: their gap exceeds 1.85× the font size.
       const tight = gap <= 1.3 * Math.max(fs, cand.fontSize);
-      const prevLineFull = (colMaxRight - cand.lastRight) <= 0.12 * colW;
+      const prevLineFull = (colMaxRight - cand.lastRight) <= 0.30 * colW;
       if (!tight && !prevLineFull) continue;
       target = cand;
       break;

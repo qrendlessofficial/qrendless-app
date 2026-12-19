@@ -748,7 +748,7 @@ export default function PdfWatermarkClient() {
   // measurement so the overlay shows the exact size the engine draws.
   const fitFontSizePt = (() => {
     if (!fitToPage || !previewDims || !textWpx || previewFontPx <= 0 || previewScale <= 0) return null;
-    const widest1pt = textWpx / (previewFontPx * previewScale);
+    const widest1pt = textWpx / previewFontPx; // px/px = pt per pt — preview fit now equals the engine fit
     return Math.max(6, Math.min(300, (Math.hypot(viewWpt, viewHpt) * 0.5) / Math.max(0.01, widest1pt)));
   })();
   const effFontSize = fitToPage && fitFontSizePt !== null ? fitFontSizePt : fontSize;
@@ -770,9 +770,9 @@ export default function PdfWatermarkClient() {
   useLayoutEffect(() => {
     const el = measSpanRef.current;
     if (!el) return;
-    const w = el.getBoundingClientRect().width; // fractional — offsetWidth rounds
+    const w = el.getBoundingClientRect().width / (previewZoom || 1); // fractional — offsetWidth rounds; divide out CSS zoom so measurement stays layout-px consistent with previewScale
     setTextWpx((prev) => (prev !== null && Math.abs(prev - w) < 0.5 ? prev : w));
-  }, [wmText, fontId, bold, italic, letterSpacing, previewFontPx, previewDims]);
+  }, [wmText, fontId, bold, italic, letterSpacing, previewFontPx, previewDims, previewZoom]);
 
   // pt→display anchor computation — EXACT same zone/tile math as the drawing
   // engines (handleAddWatermark for text, handleAddLogoWatermark for logos),
@@ -1268,9 +1268,8 @@ export default function PdfWatermarkClient() {
   // end a drag.
   const handlePreviewClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (mosaic || isDraggingStamp || stampDragMovedRef.current) return;
-    // Click outside the watermark (on the page) → hide the dashed frame for a
-    // clean print-preview look; hovering or dragging the stamp shows it again.
-    setStampFrameActive(false);
+    // Click-to-jump only — the selection frame stays visible so the watermark
+    // is always easy to find and drag (fix: frame no longer auto-hides).
     const pt = previewBoxToView(e.clientX, e.clientY);
     if (!pt) return;
     setCustomPos({ x: Math.round(pt.x), y: Math.round(pt.y) });
@@ -2293,7 +2292,6 @@ export default function PdfWatermarkClient() {
                     leftPane={
                       <div
                         className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4"
-                        onClick={() => setStampFrameActive(false)}
                       >
                         {/* Live watermark preview row — preview stage + the
                             shared page-thumb rail (multi-page docs, sm+). */}
@@ -2302,7 +2300,7 @@ export default function PdfWatermarkClient() {
                           <div
                             ref={attachPreviewBox}
                             onClick={handlePreviewClick}
-                            className="mx-auto rounded-md border border-border/60 bg-white shadow-sm overflow-hidden relative w-[min(100%,calc(58vh_*_var(--wm-ar,0.75)))] lg:w-[min(100%,calc((100dvh_-_57px_-_6rem)_*_var(--wm-ar,0.75)))]"
+                            className="mx-auto shrink-0 rounded-md border border-border/60 bg-white shadow-sm overflow-hidden relative w-[min(100%,calc(58vh_*_var(--wm-ar,0.75)))] lg:w-[min(100%,calc((100dvh_-_57px_-_6rem)_*_var(--wm-ar,0.75)))]"
                             style={
                               {
                                 aspectRatio: previewDims ? `${previewDims.w} / ${previewDims.h}` : '3 / 4',
@@ -2372,7 +2370,15 @@ export default function PdfWatermarkClient() {
                                   if (ry > maxY) maxY = ry;
                                 }
                                 const pad = 4;
-                                return { left: a.x + minX - pad, top: a.y + minY - pad, width: maxX - minX + pad * 2, height: maxY - minY + pad * 2 };
+                                const width = maxX - minX + pad * 2;
+                                const height = maxY - minY + pad * 2;
+                                // Clamp to the page box so the drag frame never
+                                // clips to a broken corner sliver at page edges.
+                                const boxW = viewWpt * previewScale;
+                                const boxH = viewHpt * previewScale;
+                                const left = Math.max(Math.min(a.x + minX - pad, boxW - 56), 56 - width);
+                                const top = Math.max(Math.min(a.y + minY - pad, boxH - 56), 56 - height);
+                                return { left, top, width, height };
                               };
                               return (
                                 <div
@@ -2402,10 +2408,12 @@ export default function PdfWatermarkClient() {
                                           top: `${f.top}px`,
                                           width: `${f.width}px`,
                                           height: `${f.height}px`,
-                                          border: stampFrameActive || isDraggingStamp
-                                            ? (isDraggingStamp ? '1.5px solid rgba(220,38,38,0.85)' : '1px dashed rgba(220,38,38,0.55)')
-                                            : '1px dashed transparent',
-                                          boxShadow: stampFrameActive && isDraggingStamp ? '0 0 0 3px rgba(220,38,38,0.18)' : 'none',
+                                          border: isDraggingStamp
+                                            ? '1.5px solid rgba(220,38,38,0.9)'
+                                            : stampFrameActive
+                                              ? '1.5px dashed rgba(220,38,38,0.8)'
+                                              : '1.5px dashed rgba(220,38,38,0.6)',
+                                          boxShadow: isDraggingStamp ? '0 0 0 3px rgba(220,38,38,0.18)' : 'none',
                                           borderRadius: '2px',
                                           cursor: isDraggingStamp ? 'grabbing' : 'grab',
                                           pointerEvents: 'auto',
@@ -2430,15 +2438,26 @@ export default function PdfWatermarkClient() {
                                 const phi = (-rotation * Math.PI) / 180;
                                 const cosP = Math.cos(phi);
                                 const sinP = Math.sin(phi);
-                                const w = textWpx;
-                                const H = previewFontPx * 1.2;
+                                // Use the EFFECTIVE (fit-to-page) sizes so the
+                                // frame hugs the text the engine actually draws
+                                // in every mode — slider sizes only when fit is off.
+                                const w = (effTextWpx ?? textWpx);
+                                const H = (effPreviewFontPx || previewFontPx) * 1.2;
                                 const extra = (bgEnabled ? Math.max(0, bgPadding) * previewScale : 0) + (borderEnabled ? Math.max(0.5, borderWidth) * previewScale : 0);
                                 const pad = 3 + extra;
                                 const halfW = (w * Math.abs(cosP) + H * Math.abs(sinP)) / 2 + pad;
                                 const halfH = (w * Math.abs(sinP) + H * Math.abs(cosP)) / 2 + pad;
                                 const cx = a.x + (w / 2) * cosP + 0.28 * H * sinP;
                                 const cy = a.y + (w / 2) * sinP - 0.28 * H * cosP;
-                                return { left: cx - halfW, top: cy - halfH, width: halfW * 2, height: halfH * 2 };
+                                const width = halfW * 2;
+                                const height = halfH * 2;
+                                // Clamp to the page box so the drag frame never
+                                // clips to a broken corner sliver at page edges.
+                                const boxW = viewWpt * previewScale;
+                                const boxH = viewHpt * previewScale;
+                                const left = Math.max(Math.min(cx - halfW, boxW - 56), 56 - width);
+                                const top = Math.max(Math.min(cy - halfH, boxH - 56), 56 - height);
+                                return { left, top, width, height };
                               };
                               return (
                                 <div
@@ -2468,10 +2487,12 @@ export default function PdfWatermarkClient() {
                                           top: `${f.top}px`,
                                           width: `${f.width}px`,
                                           height: `${f.height}px`,
-                                          border: stampFrameActive || isDraggingStamp
-                                            ? (isDraggingStamp ? '1.5px solid rgba(220,38,38,0.85)' : '1px dashed rgba(220,38,38,0.55)')
-                                            : '1px dashed transparent',
-                                          boxShadow: stampFrameActive && isDraggingStamp ? '0 0 0 3px rgba(220,38,38,0.18)' : 'none',
+                                          border: isDraggingStamp
+                                            ? '1.5px solid rgba(220,38,38,0.9)'
+                                            : stampFrameActive
+                                              ? '1.5px dashed rgba(220,38,38,0.8)'
+                                              : '1.5px dashed rgba(220,38,38,0.6)',
+                                          boxShadow: isDraggingStamp ? '0 0 0 3px rgba(220,38,38,0.18)' : 'none',
                                           borderRadius: '2px',
                                           cursor: isDraggingStamp ? 'grabbing' : 'grab',
                                           pointerEvents: 'auto',

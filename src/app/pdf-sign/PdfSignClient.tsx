@@ -102,6 +102,12 @@ interface SignItem {
   borderEnabled: boolean; // outline around typed text box
   borderColor: string;
   borderWidth: number; // pt 0.5..10
+  // REAL glyph box ratios measured at place time (ascent / descent in em).
+  // Script fonts (Dancing Script, Great Vibes…) tower far above the old
+  // 0.85/0.20 defaults — these make the background/border box hug the ink in
+  // BOTH the live preview and the saved PDF. Absent = legacy 0.85/0.20.
+  ascR?: number;
+  descR?: number;
 }
 
 interface SigImage {
@@ -380,10 +386,14 @@ function whiteToTransparent(src: HTMLCanvasElement): string {
 }
 
 // Shared geometry so the canvas preview and the pdf-lib output match.
+// baseline = ink top (item.y) − measured ascent, so the ink hangs from the
+// stored top edge for every font — script fonts included (ascR-aware).
 function typedGeom(item: SignItem, W: number, H: number, textW: number): { x: number; baseline: number } {
+  const ascR = item.ascR ?? 0.85;
+  const descR = item.descR ?? 0.2;
   return {
     x: clampv(item.x, 2, Math.max(2, W - textW - 2)),
-    baseline: clampv(item.y - item.size * 0.85, item.size * 0.6, H - 2),
+    baseline: clampv(item.y - item.size * ascR, 2 + item.size * descR, H - 2),
   };
 }
 
@@ -444,6 +454,31 @@ function measureTypedPt(text: string, cssFamily: string, bold: boolean, italic: 
   let w = 0;
   for (const ch of chars) w += measCtx.measureText(ch).width;
   return w + spacing * Math.max(0, chars.length - 1);
+}
+
+// REAL glyph box ratios (ascent / descent in em) for the exact text — script
+// fonts tower far above the 0.85/0.20 em defaults, which is why the old
+// background/border box could not cover the ink. Both the live overlay and
+// the pdf-lib engine read these ratios from the item snapshot, so the box
+// hugs the ink in the preview AND in the saved PDF (big, small, any font).
+function measureTypedBoxRatios(text: string, cssFamily: string, bold: boolean, italic: boolean, size: number): { ascR: number; descR: number } {
+  const fallback = { ascR: 0.85, descR: 0.2 };
+  if (!text || size <= 0) return fallback;
+  if (!measCtx) {
+    const c = document.createElement('canvas');
+    measCtx = c.getContext('2d');
+  }
+  if (!measCtx) return fallback;
+  const probe = 100; // measure at a fixed size, ratios are resolution-independent
+  measCtx.font = `${bold ? 'bold ' : ''}${italic ? 'italic ' : ''}${probe}px ${cssFamily}`;
+  const m = measCtx.measureText(text);
+  const asc = m.actualBoundingBoxAscent;
+  const desc = m.actualBoundingBoxDescent;
+  if (!Number.isFinite(asc) || !Number.isFinite(desc) || asc <= 0 || desc <= 0) return fallback;
+  return {
+    ascR: Math.min(1.6, Math.max(0.5, asc / probe)),
+    descR: Math.min(0.8, Math.max(0.08, desc / probe)),
+  };
 }
 
 // ─── Dev-only self tests (zero cost in production builds) ────────────────────
@@ -1023,9 +1058,17 @@ export default function PdfSignClient() {
           // unrotated text box (same-to-same with the watermark engine).
           if (item.bgEnabled || item.borderEnabled) {
             const pad = Math.max(0, item.bgPadding) * S;
-            const asc = item.size * 0.85 * S;
-            const desc = item.size * 0.20 * S;
-            const rectW = textW * S + pad * 2;
+            // Real measured ink ratios + the engine's synthetic bold/italic
+            // width extras — the box covers the full ink at any size/font,
+            // same-to-same with the pdf-lib export below.
+            const asc = item.size * (item.ascR ?? 0.85) * S;
+            const desc = item.size * (item.descR ?? 0.2) * S;
+            const synthBold = item.bold && def.source !== 'standard';
+            const synthItalic = item.italic && def.source !== 'standard';
+            const boldStrokeW = Math.max(0.35, item.size * 0.03);
+            const boldExtraW = synthBold ? boldStrokeW * 0.66 : 0;
+            const italicExtraW = synthItalic ? item.size * 0.85 * Math.tan((12 * Math.PI) / 180) : 0;
+            const rectW = (textW + boldExtraW + italicExtraW) * S + pad * 2;
             const rectH = asc + desc + pad * 2;
             if (item.bgEnabled) {
               ctx.fillStyle = item.bgColor;
@@ -1500,8 +1543,9 @@ export default function PdfSignClient() {
           ? Math.round(fitSizeForPt(measureTypedPt(name, fontDef.cssFamily, sigBold, sigItalic, 100, 0) / 100, chars, sigLetterSpacing, sigTextSize, vp.width, vp.height))
           : sigTextSize;
         const textW = measureTypedPt(name, fontDef.cssFamily, sigBold, sigItalic, size, sigLetterSpacing);
-        footprint = { w: textW, h: size };
-        newItem = { id: 0, page: pageNum, kind: 'typed', text: name, size, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: 0, ...style };
+        const boxR = measureTypedBoxRatios(name, fontDef.cssFamily, sigBold, sigItalic, size);
+        footprint = { w: textW, h: (boxR.ascR + boxR.descR) * size };
+        newItem = { id: 0, page: pageNum, kind: 'typed', text: name, size, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: 0, ascR: boxR.ascR, descR: boxR.descR, ...style };
       } else {
         const sig = sigMode === 'draw' ? drawnSig : uploadedSig;
         if (!sig) {
@@ -1524,8 +1568,9 @@ export default function PdfSignClient() {
           ? Math.round(fitSizeForPt(measureTypedPt(text, fontDef.cssFamily, sigBold, sigItalic, 100, 0) / 100, chars, sigLetterSpacing, initTextSize, vp.width, vp.height))
           : initTextSize;
         const textW = measureTypedPt(text, fontDef.cssFamily, sigBold, sigItalic, size, sigLetterSpacing);
-        footprint = { w: textW, h: size };
-        newItem = { id: 0, page: pageNum, kind: 'initials-typed', text, size, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: 0, ...style };
+        const boxR = measureTypedBoxRatios(text, fontDef.cssFamily, sigBold, sigItalic, size);
+        footprint = { w: textW, h: (boxR.ascR + boxR.descR) * size };
+        newItem = { id: 0, page: pageNum, kind: 'initials-typed', text, size, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: 0, ascR: boxR.ascR, descR: boxR.descR, ...style };
       } else {
         const ini = initDrawn;
         if (!ini) {
@@ -1543,8 +1588,9 @@ export default function PdfSignClient() {
         ? Math.round(fitSizeForPt(measureTypedPt(text, fontDef.cssFamily, sigBold, sigItalic, 100, 0) / 100, chars, sigLetterSpacing, sigTextSize, vp.width, vp.height))
         : sigTextSize;
       const textW = measureTypedPt(text, fontDef.cssFamily, sigBold, sigItalic, size, sigLetterSpacing);
-      footprint = { w: textW, h: size };
-      newItem = { id: 0, page: pageNum, kind: 'date', text, size, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: 0, ...style };
+      const boxR = measureTypedBoxRatios(text, fontDef.cssFamily, sigBold, sigItalic, size);
+      footprint = { w: textW, h: (boxR.ascR + boxR.descR) * size };
+      newItem = { id: 0, page: pageNum, kind: 'date', text, size, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: 0, ascR: boxR.ascR, descR: boxR.descR, ...style };
     } else {
       footprint = { w: CHECK_SIZE, h: CHECK_SIZE };
       newItem = { id: 0, page: pageNum, kind: pk === 'check' ? 'check' : 'cross', text: '', size: 0, color: inkHex, dataUrl: '', wPt: 0, aspect: 0, s: CHECK_SIZE, ...style, letterSpacing: 0, bgEnabled: false, borderEnabled: false };
@@ -1664,19 +1710,22 @@ export default function PdfSignClient() {
   }, [items, currentKindList, buildAndPlace, buildCurrentItem, commitItems, pageNum]);
 
   // ─── Instant live placement (upgrade) ───────────────────────────────
-  // Default anchor: bottom-center area, ~12% of the page height above the
-  // bottom edge; each placement on the page cascades a few points so stacked
-  // elements never sit pixel-identical on top of each other. Every kind
-  // stores its TOP edge (the ink hangs below it), so anchoring y at
-  // baseY + height puts the ink at baseY for text, marks, and images alike.
+  // Default anchor: UPPER area of the page — ink top ~8% below the top edge,
+  // centered — so a freshly placed signature is visible immediately, no
+  // scrolling and no hunting (fix: it used to land near the bottom edge).
+  // Each placement on the page cascades a few points so stacked elements
+  // never sit pixel-identical on top of each other. Every kind stores its
+  // ink-top edge as y (the ink hangs below it), so anchoring y near the top
+  // of the y-up space puts the ink near the top of the view for text, marks,
+  // and images alike.
   const defaultAnchorFor = useCallback((footprint: { w: number; h: number }): Pt => {
     const vp = pageVpRef.current;
     const n = itemsRef.current.filter((it) => it.page === pageNum).length;
     const step = n % 5;
-    const baseY = vp.height * 0.12;
+    const topOffset = vp.height * 0.08;
     return {
       x: clampv(Math.round((vp.width - footprint.w) / 2 + step * 16), 0, Math.round(vp.width)),
-      y: clampv(Math.round(baseY + step * 9 + footprint.h), 0, Math.round(vp.height)),
+      y: clampv(Math.round(vp.height - topOffset - step * 9), Math.round(footprint.h), Math.round(vp.height)),
     };
   }, [pageNum]);
 
@@ -1712,10 +1761,15 @@ export default function PdfSignClient() {
     commitItems((prev) => [...prev, item]);
     setSelectedId(item.id);
     setCanvasError(null);
+    // The fresh item sits near the page top — scroll the preview pane there
+    // so it is visible the instant it lands (no searching for it).
+    requestAnimationFrame(() => {
+      try { pageBoxRef.current?.scrollTo({ top: 0, behavior: 'smooth' }); } catch { /* ignore */ }
+    });
     return true;
   }, [buildCurrentItem, commitItems, defaultAnchorFor, pageNum]);
 
-  // Type mode: ~300ms after the last keystroke the signature lands on the
+  // Type mode: ~120ms after the last keystroke the signature lands on the
   // active page — reused when one of the same kind is already there. The
   // name guard keeps page flips and unrelated setting tweaks from re-placing.
   const lastNamePlacedRef = useRef('');
@@ -1726,7 +1780,7 @@ export default function PdfSignClient() {
     const t = setTimeout(() => {
       lastNamePlacedRef.current = name;
       instantPlace('reuse-or-create');
-    }, 300);
+    }, 120);
     return () => clearTimeout(t);
   }, [typedName, placeKind, sigMode, instantPlace]);
 
@@ -1742,8 +1796,11 @@ export default function PdfSignClient() {
     const key = `${placeKind}|${sigMode}|${initMode}|${src.dataUrl.length}|${src.dataUrl.slice(-48)}`;
     if (lastAutoPlaceKeyRef.current === key) return;
     lastAutoPlaceKeyRef.current = key;
+    // Prime the preview image cache BEFORE placing — the decode completes
+    // async and bumps renderTick, so the overlay never shows a blank frame.
+    getImage(src.dataUrl);
     instantPlace('reuse-or-create');
-  }, [drawnSig, uploadedSig, initDrawn, placeKind, sigMode, initMode, instantPlace]);
+  }, [drawnSig, uploadedSig, initDrawn, placeKind, sigMode, initMode, instantPlace, getImage]);
 
   // ─── Live restyle: changing ANY setting instantly updates every placed
   // item of the current kind (position and page untouched). This is what
@@ -2218,8 +2275,16 @@ export default function PdfSignClient() {
   // the same RELATIVE position and the same size (positions are view-space
   // points, so they are scaled by each page's own viewport).
   const stampAllPages = useCallback(async () => {
-    const sid = selectedIdRef.current;
-    if (sid === null || !pdfDoc || numPages <= 1) return;
+    if (!pdfDoc || numPages <= 1) return;
+    let sid = selectedIdRef.current;
+    if (sid === null) {
+      // Nothing selected: stamp the most recently placed element instead of
+      // silently doing nothing — one click, visible result.
+      const last = itemsRef.current[itemsRef.current.length - 1];
+      if (!last) return;
+      sid = last.id;
+      setSelectedId(last.id);
+    }
     const src = itemsRef.current.find((it) => it.id === sid);
     const srcVp = pageVpRef.current;
     if (!src || srcVp.width <= 0 || srcVp.height <= 0) return;
@@ -2363,8 +2428,8 @@ export default function PdfSignClient() {
             //     around the same anchor and inherits the draw rotation). ───
             if (item.bgEnabled || item.borderEnabled) {
               const pad = Math.max(0, item.bgPadding);
-              const ascenderH = item.size * 0.85;
-              const descenderH = item.size * 0.20;
+              const ascenderH = item.size * (item.ascR ?? 0.85);
+              const descenderH = item.size * (item.descR ?? 0.2);
               const boldStrokeW = Math.max(0.35, item.size * 0.03);
               const boldExtraW = synthBold ? boldStrokeW * 0.66 : 0;
               const italicExtraW = synthItalic ? item.size * 0.85 * Math.tan((12 * Math.PI) / 180) : 0;
@@ -3621,6 +3686,18 @@ export default function PdfSignClient() {
                               </p>
                             </div>
                           </div>
+                          {/* Apply-to-all-pages — promoted to a visible control
+                              (it used to hide behind a tiny floating pill icon). */}
+                          <button
+                            type="button"
+                            onClick={() => { void stampAllPages(); }}
+                            disabled={isProcessing || numPages <= 1 || items.length === 0}
+                            className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-md border border-border/70 bg-muted/40 px-3 py-2.5 text-xs font-bold text-foreground transition-colors hover:bg-muted/70 disabled:opacity-40 disabled:pointer-events-none"
+                            aria-label="Stamp the current element on every page of the document"
+                          >
+                            <Layers className="h-3.5 w-3.5" />
+                            {numPages <= 1 ? 'Single-page document' : `Stamp on every page (${numPages})`}
+                          </button>
                         </div>
 
                         {/* ─── ROTATION — same-to-same slider + degree chips ─── */}
