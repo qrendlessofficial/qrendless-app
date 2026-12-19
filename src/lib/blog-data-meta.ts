@@ -11,9 +11,12 @@
  *
  * 2026-12-11: publication dates normalized to a regular publishing cadence
  * (1 post every 1-2 days, 2026-09-01 → 2026-12-10, newest first, no future
- * dates). free-qr-code-api-developers is pinned to 2026-11-05 because its
- * body describes a November 2026 status; free-barcode-generator-guide is
- * dated 2026-12-10 and describes the November 2026 update retrospectively.
+ * dates). free-barcode-generator-guide is dated 2026-12-10 and describes the
+ * November 2026 update retrospectively.
+ *
+ * 2026-12-12: the free-qr-code-api-developers post was REMOVED — the public
+ * QR Code API it documented was permanently discontinued (functions/api/qr.ts
+ * deleted; the URL now 301-redirects to the homepage via public/_redirects).
  */
 
 import type { LucideIcon } from 'lucide-react';
@@ -485,19 +488,6 @@ export const BLOG_POSTS_META: BlogPostMeta[] = [
     coverImageAlt: "GS1 prefix lookup tool identifying France as the country behind the 301 barcode prefix",
     contentImage: "/images/barcode-tools/gs1-prefix-lookup.png",
     contentImageAlt: "How the first three digits of an EAN-13 barcode map to a GS1 country prefix",
-  },
-  {
-    slug: "free-qr-code-api-developers",
-    icon: CodeXml,
-    title: "Free QR Code API — Generate QR Codes Without Signup or API Key",
-    description: "Complete guide to the QREndless free QR code API: PNG, JPG, SVG, and PDF via HTTP — no signup, no API key. Status: temporarily disabled while we upgrade infrastructure. Features, formats, limits, and code examples.",
-    category: "Tools",
-    readTime: "8 min read",
-    publishedAt: "2026-11-05",
-    coverImage: "/blog/free-qr-code-api-developers-hero.png",
-    coverImageAlt: "Free QR code API — generate QR codes without signup, shown with code editor and API endpoint",
-    contentImage: "/blog/free-qr-code-api-developers-content.png",
-    contentImageAlt: "QR code formats comparison — PNG, JPG, SVG, and PDF QR codes generated via API side by side",
   },
   {
     slug: "qr-code-vs-barcode",

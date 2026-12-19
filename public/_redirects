@@ -129,3 +129,18 @@
 /bulk-barcode-scanner/    /bulk-barcode/    301
 /api-docs                 /                 301
 /api-docs/                /                 301
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Discontinued QR Code API — permanently removed (2026-12-12).
+# The public developer endpoint functions/api/qr.ts, its /api-docs page and
+# the /blog/free-qr-code-api-developers/ post were all deleted. No developer
+# API is offered anymore. Google-indexed / backlinked URLs 301 to the
+# homepage so no crawler or visitor ever dead-ends on a 404, and Google
+# consolidates each removed URL onto / (redirect = clean deindex).
+# NOTE: exact-path rules only — /api/qr/share and /api/qr/share/[id] are
+# INTERNAL site features (QR Customizer share links) and remain live.
+# ═══════════════════════════════════════════════════════════════════════════
+/api/qr                   /                 301
+/api/qr/                  /                 301
+/blog/free-qr-code-api-developers     /     301
+/blog/free-qr-code-api-developers/    /     301

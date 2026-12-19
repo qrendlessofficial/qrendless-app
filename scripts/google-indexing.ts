@@ -100,7 +100,7 @@ const ALL_PAGES = [
   '/blog/free-qr-barcode-decoder/',
   '/blog/free-qr-code-enhancer/',
   // New pages — added September 2026
-  '/blog/free-qr-code-api-developers/',
+  // (free-qr-code-api-developers removed 2026-12-12 — QR Code API discontinued)
   '/chrome-extension/',
   '/wordpress-plugin/',
   '/qr-expiry-checker/',
