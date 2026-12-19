@@ -127,20 +127,15 @@
 /marriage-tax-calculator/ /calculators/     301
 /bulk-barcode-scanner     /bulk-barcode/    301
 /bulk-barcode-scanner/    /bulk-barcode/    301
-/api-docs                 /                 301
-/api-docs/                /                 301
 
 # ═══════════════════════════════════════════════════════════════════════════
-# Discontinued QR Code API — permanently removed (2026-12-12).
-# The public developer endpoint functions/api/qr.ts, its /api-docs page and
-# the /blog/free-qr-code-api-developers/ post were all deleted. No developer
-# API is offered anymore. Google-indexed / backlinked URLs 301 to the
-# homepage so no crawler or visitor ever dead-ends on a 404, and Google
-# consolidates each removed URL onto / (redirect = clean deindex).
-# NOTE: exact-path rules only — /api/qr/share and /api/qr/share/[id] are
-# INTERNAL site features (QR Customizer share links) and remain live.
+# Discontinued QR Code API — FULLY RETIRED (2026-12-12). No developer API is
+# offered. The public endpoint (functions/api/qr.ts), its /api-docs page and
+# the /blog/free-qr-code-api-developers/ post were all permanently deleted.
+# VERIFIED: /api/qr, /api-docs and /blog/free-qr-code-api-developers each
+# return ZERO results on site: Google searches (never indexed / deindexed),
+# so per final policy they are completely removed — no 301, no 404 handler,
+# no trace. They behave exactly like URLs that never existed.
+# NOTE: /api/qr/share and /api/qr/share/[id] are INTERNAL site features
+# (QR Customizer share links) and remain live — never redirect or block them.
 # ═══════════════════════════════════════════════════════════════════════════
-/api/qr                   /                 301
-/api/qr/                  /                 301
-/blog/free-qr-code-api-developers     /     301
-/blog/free-qr-code-api-developers/    /     301

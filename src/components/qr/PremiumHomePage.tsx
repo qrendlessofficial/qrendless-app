@@ -3175,7 +3175,7 @@ export default function PremiumHomePage() {
               What&apos;s New
             </div>
             <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground">
-              Extension, Web App, Plugin, API &amp; Tool Updates
+              Extension, Web App, Plugin &amp; Tool Updates
             </h2>
             <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
               Latest improvements — free Chrome extension, installable PWA, WordPress plugin, and new PDF &amp; transparent-PNG support in our QR tools. All on-device, zero tracking, zero harm.

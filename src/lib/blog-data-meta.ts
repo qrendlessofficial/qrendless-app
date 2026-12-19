@@ -14,9 +14,10 @@
  * dates). free-barcode-generator-guide is dated 2026-12-10 and describes the
  * November 2026 update retrospectively.
  *
- * 2026-12-12: the free-qr-code-api-developers post was REMOVED — the public
- * QR Code API it documented was permanently discontinued (functions/api/qr.ts
- * deleted; the URL now 301-redirects to the homepage via public/_redirects).
+ * 2026-12-12: the free-qr-code-api-developers post was permanently removed —
+ * the public QR Code API it documented was discontinued and fully retired
+ * (endpoint, docs page and post deleted; URLs verified not indexed in
+ * Google and completely retired — no redirect, no trace).
  */
 
 import type { LucideIcon } from 'lucide-react';
