@@ -1,7 +1,7 @@
 'use client';
 
 import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
-import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
@@ -14,9 +14,10 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import { PdfSettingsPageNav, PdfSettingsZoom, PdfSettingsUndoRedo } from '@/components/shared/pdf-settings-controls';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
-import { PenTool, Calendar, Check, X, Loader2, Trash2, Upload, Image as ImageIcon, Type, Shield, MousePointerClick, Settings2, FileDown, FileText, Globe, CheckCircle2, Download, RotateCw, ArrowLeft, ArrowRight, Sparkles, Square, Bold, Italic, Underline, Copy, Layers, ChevronDown, LucideIcon } from '@/components/shared/sprite-icons';
+import { PenTool, Calendar, Check, X, Loader2, Trash2, Upload, Image as ImageIcon, Type, Shield, MousePointerClick, Settings2, FileDown, FileText, Globe, CheckCircle2, Download, RotateCw, ArrowLeft, ArrowRight, Sparkles, Square, Bold, Italic, Underline, Copy, ChevronDown, LucideIcon } from '@/components/shared/sprite-icons';
 import {
   getFontsByCategory,
   getFontById,
@@ -33,7 +34,7 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 // ─── Marketing data ──────────────────────────────────────────────────────────
 
 const FEATURE_CARDS = [
-  { icon: PenTool, title: 'Three Ways to Sign', desc: 'Type your name in italic script, draw it with a finger or mouse, or upload a photo of your signature. Place it anywhere on any page.', color: 'from-primary-gradient-from to-primary-gradient-to' },
+  { icon: PenTool, title: 'Three Ways to Sign', desc: 'Type your name in italic script, draw it with a finger or mouse, or upload a photo of your signature. Place it once — it appears on every page of the document automatically.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF and your signature never leave your device. All signing happens inside your browser. No upload, no server, no copies.', color: 'from-primary to-primary' },
   { icon: Settings2, title: 'Full Control', desc: '17 fonts with bold, italic, and underline, a background box, border, letter spacing, size, color, opacity, a 3×3 position grid, Mosaic tiling, and rotation — plus dates, initials, and check or cross marks.', color: 'from-amber-600 to-amber-500' },
   { icon: FileDown, title: 'Works Everywhere', desc: 'The signature is flattened into the PDF, so the signed file opens the same in every reader. Download instantly — no signup, no watermark.', color: 'from-teal-600 to-teal-500' },
@@ -57,7 +58,7 @@ const USE_CASES = [
 const FAQ_ITEMS = [
   { q: 'Is a typed or drawn signature legally binding?', a: 'This tool creates a visible signature — text, an image, or marks — drawn into the PDF. Whether that counts as a legal signature depends on your country and the agreement. For digital certificates and audit trails, use specialised e-signature software.' },
   { q: 'Is my document private?', a: 'Yes. Your PDF and your signature never leave your device. All signing happens inside your browser with pdf-lib. No upload, no server, no copies.' },
-  { q: 'Can I sign several pages?', a: 'Yes. Flip pages with the arrows in the sidebar and click to place your signature, date, or marks anywhere. The list shows every placed item with its page, and you can remove any of them before applying.' },
+  { q: 'Can I sign several pages?', a: 'Yes — automatically. Whatever you place (signature, initials, date, check, or cross) appears on every page of the document at the same relative spot. Move or resize it on any page and every page updates together — no extra clicks.', },
   { q: 'Does it work on scanned documents?', a: 'Yes. Scanned pages render on the preview like any other page, and your signature is drawn on top. Sign in the blank areas of the scan.' },
   { q: 'Does it work on phones and tablets?', a: 'Yes. The draw pad accepts finger and stylus input, and everything else works by tapping. Open the Settings pill on small screens to pick your signature options.' },
 ];
@@ -108,6 +109,14 @@ interface SignItem {
   // BOTH the live preview and the saved PDF. Absent = legacy 0.85/0.20.
   ascR?: number;
   descR?: number;
+  // ─── Multi-page model: EVERY element automatically covers ALL pages ───
+  // (zero-click signing: place once on the first page, it appears everywhere).
+  // `page` is the ANCHOR page whose view-space (x, y) the item was placed in;
+  // `vw`/`vh` are that page's scale-1 viewport size, so every other page
+  // renders the element at the same RELATIVE position.
+  vw: number; // anchor-page view width (scale-1 PDF points)
+  vh: number; // anchor-page view height (scale-1 PDF points)
+  allPages: boolean; // true = drawn on every page, not just the anchor page
 }
 
 interface SigImage {
@@ -415,6 +424,40 @@ function boxGeom(item: SignItem, W: number, H: number): { x: number; y: number }
   };
 }
 
+// Anchor footprint clamp — EVERY kind stores its ink box as [x, x+w] × [y-h, y]
+// (typed/date/marks: y is the ink TOP edge; images: y is the BOTTOM edge — both
+// make the box [y-h, y]). Clamping the whole ink box — not the raw anchor — is
+// what lets a dragged or clicked element reach EVERY corner and area of the
+// page without its ink being cut off at the edges.
+function clampAnchorToPage(x: number, y: number, w: number, h: number, W: number, H: number): Pt {
+  const ww = Math.max(1, w);
+  const hh = Math.max(1, h);
+  const nx = ww >= W ? (W - ww) / 2 : clampv(x, 0, W - ww);
+  const ny = hh >= H ? (H + hh) / 2 : clampv(y, hh, H);
+  return { x: nx, y: ny };
+}
+
+// Axis-aligned bounds of a rotated ink box — the selection/hit box must hug
+// the drawn ink even when the element is rotated. (An AABB is symmetric, so
+// the rotation sign does not change the result.)
+function rotatedAabb(box: { x0: number; y0: number; x1: number; y1: number }, pivot: Pt, rotDeg: number): { x0: number; y0: number; x1: number; y1: number } {
+  const rot = ((Math.round(rotDeg || 0)) % 360 + 360) % 360;
+  if (rot === 0) return box;
+  const rad = (rot * Math.PI) / 180;
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const c of [{ x: box.x0, y: box.y0 }, { x: box.x1, y: box.y0 }, { x: box.x0, y: box.y1 }, { x: box.x1, y: box.y1 }]) {
+    const r = rotAround(c.x, c.y, pivot.x, pivot.y, rad);
+    if (r.x < x0) x0 = r.x;
+    if (r.y < y0) y0 = r.y;
+    if (r.x > x1) x1 = r.x;
+    if (r.y > y1) y1 = r.y;
+  }
+  return { x0, y0, x1, y1 };
+}
+
 function checkLines(x: number, yTop: number, s: number): Array<{ a: Pt; b: Pt }> {
   return [
     { a: { x: x + 0.18 * s, y: yTop - 0.48 * s }, b: { x: x + 0.42 * s, y: yTop - 0.82 * s } },
@@ -507,6 +550,17 @@ function runDevSelfTests(): void {
   expect(mosaicAnchorsFor(20, 20, 45, 595, 842, 200).length <= 200, 'mosaic rotated cap');
   // Zone centers land inside the page
   expect(ZONE_ORDER.every((z) => { const c = zoneCenterFor(z, 595, 842); return c.x > 0 && c.x < 595 && c.y > 0 && c.y < 842; }), 'zone centers in page');
+  // Ink-box clamp: anchor + footprint stays inside the page at every corner
+  const cl = clampAnchorToPage(500, 800, 120, 40, 595, 842);
+  expect(cl.x <= 595 - 120 && cl.y <= 842 && cl.y - 40 >= 0, 'clamp bottom-right corner');
+  const cl2 = clampAnchorToPage(0, 0, 120, 40, 595, 842);
+  expect(cl2.x === 0 && cl2.y === 40, 'clamp top-left corner');
+  const cl3 = clampAnchorToPage(-50, 900, 700, 900, 595, 842);
+  expect(Math.abs(cl3.x - (595 - 700) / 2) < 1e-9 && Math.abs(cl3.y - (842 + 900) / 2) < 1e-9, 'clamp oversized centers');
+  // Rotated AABB: 90° swap of extents around the box center
+  const rb = rotatedAabb({ x0: 10, y0: 10, x1: 30, y1: 50 }, { x: 20, y: 30 }, 90);
+  expect(Math.abs((rb.x1 - rb.x0) - 40) < 1e-6 && Math.abs((rb.y1 - rb.y0) - 20) < 1e-6, 'rotated aabb extents');
+  expect(rotatedAabb({ x0: 1, y0: 2, x1: 3, y1: 4 }, { x: 2, y: 3 }, 0).x0 === 1, 'rotated aabb identity');
   // Colors + encoding
   const red = hexToRgb('#FF0000');
   expect(red.r === 1 && red.g === 0 && red.b === 0, 'hexToRgb red');
@@ -598,6 +652,10 @@ export default function PdfSignClient() {
   const lastWheelHistoryAtRef = useRef(0);
   const dragMovedRef = useRef(false);
   const dragPinchRef = useRef<{ d0: number; s0: number } | null>(null);
+  // Grab geometry for a drag session: pointer→anchor offset plus the ink-box
+  // offset/size, so the element follows the finger EXACTLY (no jump on grab)
+  // and its full ink box can reach every corner and area of the page.
+  const dragGrabRef = useRef<{ offX: number; offY: number; dx: number; dy: number; w: number; h: number } | null>(null);
   const activePointersRef = useRef<Map<number, Pt>>(new Map());
   const sessionItemsRef = useRef<SignItem[] | null>(null);
 
@@ -637,7 +695,9 @@ export default function PdfSignClient() {
   const ttfCacheRef = useRef<Map<string, ArrayBuffer>>(new Map());
 
   const originalFile = files[0] ?? null;
-  const pagesWithItems = useMemo(() => new Set(items.map((it) => it.page)).size, [items]);
+  // Every element covers ALL pages automatically — the placed-items count for
+  // the action hint is simply the document's page count.
+  const pagesWithItems = items.length > 0 ? numPages : 0;
   // Ink applies to the typed signature, typed initials, date stamp, and marks —
   // not to the fixed-ink draw pads.
   const showInk =
@@ -1016,6 +1076,17 @@ export default function PdfSignClient() {
     return lines;
   }, [sigReason, sigLocation, sigContact, showSigLabels]);
 
+  // ─── Per-page view of an item (multi-page model) ───
+  // Items anchored on page A render on page B at the same RELATIVE position:
+  // x/y are mapped from the anchor viewport (item.vw/vh) into page B's own
+  // viewport. On the anchor page (or for non-all-pages items) it is identity.
+  const itemViewForPage = useCallback((item: SignItem, page: number): SignItem => {
+    const vp = pageVpRef.current;
+    if (item.page === page || item.allPages === false) return item;
+    if (!(item.vw > 0 && item.vh > 0) || !(vp.width > 0 && vp.height > 0)) return item;
+    return { ...item, x: (item.x / item.vw) * vp.width, y: (item.y / item.vh) * vp.height };
+  }, []);
+
   // ─── Overlay: draw the placed items for the current page ───────────────────
   const redrawOverlay = useCallback(() => {
     const overlay = overlayRef.current;
@@ -1027,8 +1098,9 @@ export default function PdfSignClient() {
     ctx.clearRect(0, 0, overlay.width, overlay.height);
     const pH = vp.height;
     const pW = vp.width;
-    for (const item of items) {
-      if (item.page !== pageNum) continue;
+    for (const rawItem of items) {
+      if (!rawItem.allPages && rawItem.page !== pageNum) continue;
+      const item = itemViewForPage(rawItem, pageNum);
       const alpha = clampv(item.opacity, 0.05, 1);
       const rot = (item.rotation ?? 0) * Math.PI / 180;
       switch (item.kind) {
@@ -1178,7 +1250,8 @@ export default function PdfSignClient() {
     // ─── Selection UI (upgrade): dashed border, corner resize handles and a
     // rotation knob around the selected item — drawn in device px like the
     // items above, using the shared hit-box geometry. ───
-    const selItem = selectedId !== null ? items.find((it) => it.id === selectedId && it.page === pageNum) : null;
+    const selRaw = selectedId !== null ? items.find((it) => it.id === selectedId) : null;
+    const selItem = selRaw && (selRaw.allPages !== false || selRaw.page === pageNum) ? itemViewForPage(selRaw, pageNum) : null;
     if (selItem) {
       const box = itemHitBoxRef.current(selItem, S);
       if (box) {
@@ -1215,7 +1288,7 @@ export default function PdfSignClient() {
         ctx.restore();
       }
     }
-  }, [items, pageNum, getImage, signatureDetailLines, selectedId]);
+  }, [items, pageNum, getImage, signatureDetailLines, selectedId, itemViewForPage]);
 
   useEffect(() => {
     redrawOverlay();
@@ -1399,6 +1472,10 @@ export default function PdfSignClient() {
     if (item.kind === 'typed' || item.kind === 'initials-typed' || item.kind === 'date') {
       if (!item.text) return null;
       const def = getFontById(item.fontId);
+      // EXACT same font string + measurement as redrawOverlay — the selection
+      // box must hug the drawn ink. The old fixed 0.85/0.35/0.2 em guesses let
+      // script-font ascenders/descenders (Dancing Script, Great Vibes…)
+      // overflow the dashed box and "break" the text structure while dragging.
       ctx.save();
       ctx.font = `${item.bold ? 'bold ' : ''}${item.italic ? 'italic ' : ''}${Math.max(6, item.size * S)}px ${def.cssFamily}`;
       const chars = Array.from(item.text);
@@ -1411,18 +1488,47 @@ export default function PdfSignClient() {
       ctx.restore();
       const textW = glyphWpx / S + (item.letterSpacing ?? 0) * Math.max(0, chars.length - 1);
       const g = typedGeom(item, pW, pH, textW);
-      // Include the appearance detail lines in the grab area for signatures.
-      const bottom = item.kind === 'typed'
-        ? Math.max(6, g.baseline - item.size * 0.35 - 10 - 7 * signatureDetailLines().length)
-        : Math.max(6, g.baseline - item.size * 0.35 - 10);
-      return { x0: g.x, y0: bottom - item.size * 0.2, x1: g.x + textW, y1: g.baseline + item.size * 0.35 };
+      // REAL measured ink ratios (ascR/descR) — same snapshot the draw and the
+      // pdf-lib export use — plus the synthetic bold/italic width extras so
+      // the box covers the full ink at any size, font, or style.
+      const asc = item.size * (item.ascR ?? 0.85);
+      const desc = item.size * (item.descR ?? 0.2);
+      const synthBold = item.bold && def.source !== 'standard';
+      const synthItalic = item.italic && def.source !== 'standard';
+      const boldStrokeW = Math.max(0.35, item.size * 0.03);
+      const boldExtraW = synthBold ? boldStrokeW * 0.66 : 0;
+      const italicExtraW = synthItalic ? item.size * 0.85 * Math.tan((12 * Math.PI) / 180) : 0;
+      const inkTop = g.baseline + asc;
+      const inkBottom = g.baseline - desc;
+      let x0 = g.x;
+      let x1 = g.x + textW + boldExtraW + italicExtraW;
+      let y0 = inkBottom;
+      let y1 = inkTop;
+      // Background box / border padding extends the grab area to match the ink.
+      const pad = (item.bgEnabled || item.borderEnabled)
+        ? Math.max(0, item.bgPadding) + (item.borderEnabled ? Math.max(0.5, item.borderWidth) : 0)
+        : 0;
+      if (pad > 0) {
+        x0 -= pad;
+        x1 += pad;
+        y0 -= pad;
+        y1 += pad;
+      }
+      if (item.underline) y0 = Math.min(y0, g.baseline - item.size * 0.18 - 2);
+      if (item.kind === 'typed') {
+        // Signature appearance detail lines hang below the ink — include them.
+        const n = signatureDetailLines().length;
+        if (n > 0) y0 = Math.min(y0, g.baseline - item.size * 0.35 - 10 - 7 * n - 2);
+      }
+      // Rotation-aware bounds: pivot matches the draw path (baseline-left).
+      return rotatedAabb({ x0, y0, x1, y1 }, { x: g.x, y: g.baseline }, item.rotation ?? 0);
     }
     if (item.kind === 'image' || item.kind === 'initials-image') {
       const g = imageGeom(item, pW, pH);
-      return { x0: g.x, y0: g.y - g.h, x1: g.x + g.w, y1: g.y };
+      return rotatedAabb({ x0: g.x, y0: g.y - g.h, x1: g.x + g.w, y1: g.y }, { x: g.x, y: g.y - g.h }, item.rotation ?? 0);
     }
     const g = boxGeom(item, pW, pH);
-    return { x0: g.x, y0: g.y - item.s, x1: g.x + item.s, y1: g.y };
+    return rotatedAabb({ x0: g.x, y0: g.y - item.s, x1: g.x + item.s, y1: g.y }, { x: g.x + item.s / 2, y: g.y - item.s / 2 }, item.rotation ?? 0);
   }, [signatureDetailLines]);
 
   // Mirror for redrawOverlay, which is declared earlier in the file — the
@@ -1465,14 +1571,15 @@ export default function PdfSignClient() {
   const findItemAt = useCallback((x: number, y: number): SignItem | null => {
     const S = renderScaleRef.current;
     for (let i = items.length - 1; i >= 0; i -= 1) {
-      const item = items[i];
-      if (item.page !== pageNum) continue;
+      const raw = items[i];
+      if (!raw.allPages && raw.page !== pageNum) continue;
+      const item = itemViewForPage(raw, pageNum);
       const box = itemHitBox(item, S);
       if (!box) continue;
-      if (x >= box.x0 - 3 && x <= box.x1 + 3 && y >= box.y0 - 3 && y <= box.y1 + 3) return item;
+      if (x >= box.x0 - 3 && x <= box.x1 + 3 && y >= box.y0 - 3 && y <= box.y1 + 3) return raw;
     }
     return null;
-  }, [items, pageNum, itemHitBox]);
+  }, [items, pageNum, itemHitBox, itemViewForPage]);
 
   // Resize an item to an absolute value with per-kind clamps (wheel / pinch).
   const resizeItemTo = useCallback((id: number, value: number) => {
@@ -1527,6 +1634,12 @@ export default function PdfSignClient() {
       borderEnabled: sigBorderEnabled,
       borderColor: sigBorderColor,
       borderWidth: sigBorderWidth,
+      // Multi-page model: every new element automatically covers ALL pages.
+      // The current page becomes the anchor whose viewport (vw/vh) defines the
+      // relative position every other page maps into.
+      vw: vp.width,
+      vh: vp.height,
+      allPages: true,
     };
     let newItem: Omit<SignItem, 'x' | 'y'> | null = null;
     let footprint: { w: number; h: number } = { w: 0, h: 0 };
@@ -1641,8 +1754,11 @@ export default function PdfSignClient() {
       // (existing behavior: bottom edge of an image sits at the pointer).
       const topLeftMode = mosaicOn || zone !== null;
       const isImageKind = created.kind === 'image' || created.kind === 'initials-image';
-      const y = isImageKind && topLeftMode ? a.y - footprint.h : a.y;
-      return { ...created, id: (idRef.current += 1), x: clampv(Math.round(a.x), 0, Math.round(vp.width)), y: clampv(Math.round(y), 0, Math.round(vp.height)) };
+      const rawY = isImageKind && topLeftMode ? a.y - footprint.h : a.y;
+      // Clamp the whole ink footprint into the page — not just the anchor —
+      // so the element can sit flush against every corner and edge.
+      const c = clampAnchorToPage(a.x, rawY, footprint.w, footprint.h, vp.width, vp.height);
+      return { ...created, id: (idRef.current += 1), x: Math.round(c.x), y: Math.round(c.y) };
     });
     setCanvasError(null);
     commitItems((prev) => [...prev, ...toAdd]);
@@ -1676,8 +1792,12 @@ export default function PdfSignClient() {
     const tid = targetId;
     const vp = pageVpRef.current;
     const created = built.created;
+    // Clamp the whole ink footprint so the element lands flush against any
+    // corner, and re-anchor to THIS page: the move propagates to every page
+    // at the same relative position.
+    const c = clampAnchorToPage(pt.x, pt.y, built.footprint.w, built.footprint.h, vp.width, vp.height);
     commitItems((prev) => prev.map((it) => (it.id === tid
-      ? { ...created, id: it.id, page: pageNum, x: clampv(Math.round(pt.x), 0, Math.round(vp.width)), y: clampv(Math.round(pt.y), 0, Math.round(vp.height)) }
+      ? { ...created, id: it.id, page: pageNum, vw: vp.width, vh: vp.height, x: Math.round(c.x), y: Math.round(c.y) }
       : it)));
     setCanvasError(null);
     return true;
@@ -1696,14 +1816,15 @@ export default function PdfSignClient() {
     const built = buildCurrentItem();
     if (!built) return false; // builder already surfaced the real error
     const vp = pageVpRef.current;
-    const c = zoneCenterFor(zone, vp.width, vp.height);
-    const anchorX = c.x - built.footprint.w / 2;
-    const anchorY = c.y + built.footprint.h / 2;
+    const c0 = zoneCenterFor(zone, vp.width, vp.height);
+    const anchorX = c0.x - built.footprint.w / 2;
+    const anchorY = c0.y + built.footprint.h / 2;
     const isImageKind = built.created.kind === 'image' || built.created.kind === 'initials-image';
-    const y = isImageKind ? anchorY - built.footprint.h : anchorY;
+    const rawY = isImageKind ? anchorY - built.footprint.h : anchorY;
+    const cc = clampAnchorToPage(anchorX, rawY, built.footprint.w, built.footprint.h, vp.width, vp.height);
     const tid = targetId;
     commitItems((prev) => prev.map((it) => (it.id === tid
-      ? { ...built.created, id: it.id, page: pageNum, x: clampv(Math.round(anchorX), 0, Math.round(vp.width)), y: clampv(Math.round(y), 0, Math.round(vp.height)) }
+      ? { ...built.created, id: it.id, page: pageNum, vw: vp.width, vh: vp.height, x: Math.round(cc.x), y: Math.round(cc.y) }
       : it)));
     setCanvasError(null);
     return true;
@@ -1743,7 +1864,9 @@ export default function PdfSignClient() {
     if (mode === 'reuse-or-create') {
       for (let i = itemsRef.current.length - 1; i >= 0; i -= 1) {
         const it = itemsRef.current[i];
-        if (it.page === pageNum && it.kind === kind) {
+        // Items cover ALL pages — reuse the same kind regardless of which page
+        // it was anchored on, so typing on page 2 never spawns a duplicate.
+        if (it.kind === kind) {
           // Content + style are kept live-synced by the restyle effect; just
           // make sure it is selected (only when nothing else is).
           if (selectedIdRef.current === null) setSelectedId(it.id);
@@ -1767,7 +1890,7 @@ export default function PdfSignClient() {
       try { pageBoxRef.current?.scrollTo({ top: 0, behavior: 'smooth' }); } catch { /* ignore */ }
     });
     return true;
-  }, [buildCurrentItem, commitItems, defaultAnchorFor, pageNum]);
+  }, [buildCurrentItem, commitItems, defaultAnchorFor]);
 
   // Type mode: ~120ms after the last keystroke the signature lands on the
   // active page — reused when one of the same kind is already there. The
@@ -1814,7 +1937,8 @@ export default function PdfSignClient() {
     if (!built) return;
     const { created } = built;
     setItems((prev) => prev.map((it) => (kinds.includes(it.kind)
-      ? { ...created, id: it.id, page: it.page, x: it.x, y: it.y }
+      // Position and anchor viewport stay untouched — only the look rebuilds.
+      ? { ...created, id: it.id, page: it.page, x: it.x, y: it.y, vw: it.vw, vh: it.vh }
       : it)));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: fires on EVERY settings change
   }, [typedName, initText, dateValue, drawnSig, uploadedSig, inkHex, inkOpacity, inkRotation, fontId, sigBold, sigItalic, sigUnderline, sigLetterSpacing, sigBgEnabled, sigBgColor, sigBgPadding, sigBorderEnabled, sigBorderColor, sigBorderWidth, sigFitToPage, sigTextSize, initTextSize, sigWidthPt, initWidthPt, placeKind, sigMode, initMode, isDraggingItem, currentKindList, buildCurrentItem]);
@@ -1852,7 +1976,8 @@ export default function PdfSignClient() {
     let startedHandleSession = false;
     const selIdNow = selectedIdRef.current;
     if (selIdNow !== null && activePointersRef.current.size === 1) {
-      const sel = items.find((it) => it.id === selIdNow && it.page === pageNum);
+      const selRaw = items.find((it) => it.id === selIdNow);
+      const sel = selRaw && (selRaw.allPages !== false || selRaw.page === pageNum) ? itemViewForPage(selRaw, pageNum) : null;
       if (sel) {
         const session = hitTestSelectionHandles(sel, pt);
         if (session) {
@@ -1880,6 +2005,19 @@ export default function PdfSignClient() {
       dragMovedRef.current = false;
       dragPinchRef.current = null;
       sessionItemsRef.current = items;
+      // Grab-offset geometry: the element keeps its exact grab point under the
+      // pointer (no jump), and the ink box can later be clamped flush against
+      // every corner and edge of the page.
+      const hitView = itemViewForPage(hit, pageNum);
+      const hb = itemHitBox(hitView, renderScaleRef.current);
+      dragGrabRef.current = hb ? {
+        offX: pt.x - hitView.x,
+        offY: pt.y - hitView.y,
+        dx: hb.x0 - hitView.x,
+        dy: hb.y1 - hitView.y,
+        w: hb.x1 - hb.x0,
+        h: hb.y1 - hb.y0,
+      } : null;
       setSelectedId(hit.id); // tap = select: handles + quick-action pill follow
       setIsDraggingItem(true);
       // Pointer capture keeps the grab on the overlay even when the finger
@@ -1947,8 +2085,19 @@ export default function PdfSignClient() {
       if (!p2) return;
       dragMovedRef.current = true;
       const vp = pageVpRef.current;
+      // Move by the GRAB OFFSET (pointer never jumps the ink) and clamp the
+      // whole ink box — so the element reaches every corner and area of the
+      // page. Re-anchor to THIS page: the move propagates to all pages.
+      const grab = dragGrabRef.current;
+      let nx = p2.x;
+      let ny = p2.y;
+      if (grab) {
+        const cc = clampAnchorToPage(p2.x - grab.offX + grab.dx, p2.y - grab.offY + grab.dy, grab.w, grab.h, vp.width, vp.height);
+        nx = cc.x - grab.dx;
+        ny = cc.y - grab.dy;
+      }
       setItems((prev) => prev.map((it) => (it.id === target
-        ? { ...it, x: clampv(Math.round(p2.x), 2, Math.max(2, Math.round(vp.width - 2))), y: clampv(Math.round(p2.y), 2, Math.max(2, Math.round(vp.height - 2))) }
+        ? { ...it, page: pageNum, vw: vp.width, vh: vp.height, x: Math.round(nx), y: Math.round(ny) }
         : it)));
     };
     const onUp = (ev: PointerEvent) => {
@@ -1965,11 +2114,19 @@ export default function PdfSignClient() {
         if (pending && dragIdRef.current === null) {
           const selId = selectedIdRef.current;
           if (selId !== null) {
-            const sel = itemsRef.current.find((it) => it.id === selId);
-            if (sel && sel.page === pageNum) {
+            const selRaw = itemsRef.current.find((it) => it.id === selId);
+            if (selRaw && (selRaw.allPages !== false || selRaw.page === pageNum)) {
               const vp = pageVpRef.current;
+              const v = itemViewForPage(selRaw, pageNum);
+              const hb = itemHitBoxRef.current(v, renderScaleRef.current);
+              const bw = hb ? hb.x1 - hb.x0 : 1;
+              const bh = hb ? hb.y1 - hb.y0 : 1;
+              // Tap = drop the selected element with its anchor at the tap
+              // point, ink box clamped flush inside the page, re-anchored to
+              // this page so every page follows.
+              const cc = clampAnchorToPage(pending.x, pending.y, bw, bh, vp.width, vp.height);
               commitItems((prev) => prev.map((it) => (it.id === selId
-                ? { ...it, x: clampv(Math.round(pending.x), 0, Math.round(vp.width)), y: clampv(Math.round(pending.y), 0, Math.round(vp.height)) }
+                ? { ...it, page: pageNum, vw: vp.width, vh: vp.height, x: Math.round(cc.x), y: Math.round(cc.y) }
                 : it)));
             }
             setSelectedId(null);
@@ -1979,6 +2136,7 @@ export default function PdfSignClient() {
         }
         dragIdRef.current = null;
         dragPinchRef.current = null;
+        dragGrabRef.current = null;
         sessionItemsRef.current = null;
         setIsDraggingItem(false);
         try { overlayRef.current?.style.setProperty('touch-action', 'pan-y'); } catch { /* ignore */ }
@@ -1992,7 +2150,7 @@ export default function PdfSignClient() {
     document.addEventListener('pointermove', onMove);
     document.addEventListener('pointerup', onUp);
     document.addEventListener('pointercancel', onUp);
-  }, [clientToPdf, placeOrMove, findItemAt, hitTestSelectionHandles, syncSizeSetting, commitItems, pageNum, isDraggingItem, isProcessing, isRendering, items, pushHistory, resizeItemTo]);
+  }, [clientToPdf, placeOrMove, findItemAt, hitTestSelectionHandles, syncSizeSetting, commitItems, pageNum, isDraggingItem, isProcessing, isRendering, items, pushHistory, resizeItemTo, itemViewForPage, itemHitBox]);
 
   // ─── Wheel resize on placed items (non-passive, watermark same-to-same) ────
   // Over an item → preventDefault + resize; elsewhere the page scrolls on.
@@ -2190,10 +2348,13 @@ export default function PdfSignClient() {
   }, [initInitPad]);
 
   // ─── Uploaded signature (Upload tab) ───────────────────────────────────────
+  // Accepts ANY browser-decodable image format — PNG, JPG, WebP, GIF, BMP,
+  // AVIF, SVG — and re-encodes exotic formats to PNG via canvas so pdf-lib
+  // can embed them (it only supports PNG/JPG natively).
   const handleSigFile = useCallback(async (file: File) => {
-    const ok = /image\/(png|jpe?g)/.test(file.type) || /\.(png|jpe?g)$/i.test(file.name);
+    const ok = /^image\//.test(file.type) || /\.(png|jpe?g|webp|gif|bmp|avif|svg)$/i.test(file.name);
     if (!ok) {
-      setCanvasError('Please pick a PNG or JPG image for the signature.');
+      setCanvasError('Please pick an image file for the signature (PNG, JPG, WebP, GIF, BMP, AVIF or SVG).');
       return;
     }
     setCanvasError(null);
@@ -2204,16 +2365,36 @@ export default function PdfSignClient() {
       r.readAsDataURL(file);
     }).catch(() => '');
     if (!dataUrl) {
-      setCanvasError('Could not read that image. Try another PNG or JPG.');
+      setCanvasError('Could not read that image. Try a different file.');
       return;
     }
-    const dims = await new Promise<{ w: number; h: number }>((resolve) => {
+    const decoded = await new Promise<HTMLImageElement | null>((resolve) => {
       const img = new Image();
-      img.onload = () => resolve({ w: img.naturalWidth || 1, h: img.naturalHeight || 1 });
-      img.onerror = () => resolve({ w: 1, h: 1 });
+      img.onload = () => resolve(img.complete && img.naturalWidth > 0 ? img : null);
+      img.onerror = () => resolve(null);
       img.src = dataUrl;
     });
-    setUploadedSig({ dataUrl, w: dims.w, h: dims.h });
+    if (!decoded) {
+      setCanvasError('This browser could not decode that image. Try a PNG or JPG.');
+      return;
+    }
+    let finalUrl = dataUrl;
+    if (!/^data:image\/(png|jpeg);base64/i.test(dataUrl)) {
+      try {
+        const c = document.createElement('canvas');
+        c.width = decoded.naturalWidth;
+        c.height = decoded.naturalHeight;
+        const cx = c.getContext('2d');
+        if (cx) {
+          cx.drawImage(decoded, 0, 0);
+          finalUrl = c.toDataURL('image/png');
+        }
+      } catch {
+        // keep the original data URL — embedPng/embedJpg will surface a real
+        // error at Apply time if the format is truly unsupported
+      }
+    }
+    setUploadedSig({ dataUrl: finalUrl, w: decoded.naturalWidth || 1, h: decoded.naturalHeight || 1 });
   }, []);
 
   // ─── Item management ───────────────────────────────────────────────────────
@@ -2232,29 +2413,33 @@ export default function PdfSignClient() {
 
   // ─── Floating quick-action pill position ───────────────────────────────
   // CSS px inside the page container, above the selected element. The canvas
-  // CSS size is viewport/dpr (independent of render zoom), so 1 pt = 1/dpr px.
+  // CSS size is (scale-1 viewport × renderScale / dpr), so 1 pt = S/dpr CSS px
+  // — zoom-aware (the old 1/dpr mis-placed the pill at any zoom ≠ fit).
   useEffect(() => {
     if (selectedId === null) { setSelPill(null); return; }
-    const it = items.find((i) => i.id === selectedId);
+    const raw = items.find((i) => i.id === selectedId);
     const vp = pageVpRef.current;
     const S = renderScaleRef.current;
-    if (!it || it.page !== pageNum || vp.width <= 0 || vp.height <= 0 || S <= 0) { setSelPill(null); return; }
+    if (!raw || (!raw.allPages && raw.page !== pageNum) || vp.width <= 0 || vp.height <= 0 || S <= 0) { setSelPill(null); return; }
+    const it = itemViewForPage(raw, pageNum);
     const box = itemHitBox(it, S);
     if (!box) { setSelPill(null); return; }
     const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
-    const cssPerPt = 1 / dpr;
+    const cssPerPt = S / dpr;
     const pageWCss = vp.width * cssPerPt;
     const boxLeft = box.x0 * cssPerPt;
     const boxTop = (vp.height - box.y1) * cssPerPt;
     const boxBottom = (vp.height - box.y0) * cssPerPt;
-    const PILL_W = 156;
+    const PILL_W = 96;
     setSelPill({
       left: clampv(boxLeft - PILL_W / 2, 2, Math.max(2, pageWCss - PILL_W - 2)),
       top: boxTop >= 40 ? Math.max(2, boxTop - 42) : boxBottom + 8,
     });
-  }, [selectedId, items, pageNum, renderTick, itemHitBox]);
+  }, [selectedId, items, pageNum, renderTick, itemHitBox, itemViewForPage]);
 
-  // ─── Pill actions: duplicate / stamp on every page / delete ────────────
+  // One-click duplicate: copies the selected element onto the CURRENT page
+  // (slightly offset) — the copy covers all pages automatically, exactly like
+  // the original.
   const duplicateSelectedItem = useCallback(() => {
     const sid = selectedIdRef.current;
     if (sid === null) return;
@@ -2265,56 +2450,16 @@ export default function PdfSignClient() {
       setCanvasError(`Item limit reached (${MAX_ITEMS}). Remove some first.`);
       return;
     }
-    const copy: SignItem = { ...src, id: (idRef.current += 1), x: clampv(src.x + 14, 0, Math.round(vp.width)), y: clampv(src.y + 10, 0, Math.round(vp.height)) };
+    const v = itemViewForPage(src, pageNum);
+    const hb = itemHitBox(v, renderScaleRef.current);
+    const bw = hb ? hb.x1 - hb.x0 : 10;
+    const bh = hb ? hb.y1 - hb.y0 : 10;
+    const c = clampAnchorToPage(v.x + 14, v.y + 10, bw, bh, vp.width, vp.height);
+    const copy: SignItem = { ...src, id: (idRef.current += 1), page: pageNum, vw: vp.width, vh: vp.height, x: Math.round(c.x), y: Math.round(c.y) };
     commitItems((prev) => [...prev, copy]);
     setSelectedId(copy.id);
     setCanvasError(null);
-  }, [commitItems]);
-
-  // One-click stamp: copies the selected element onto every other page at
-  // the same RELATIVE position and the same size (positions are view-space
-  // points, so they are scaled by each page's own viewport).
-  const stampAllPages = useCallback(async () => {
-    if (!pdfDoc || numPages <= 1) return;
-    let sid = selectedIdRef.current;
-    if (sid === null) {
-      // Nothing selected: stamp the most recently placed element instead of
-      // silently doing nothing — one click, visible result.
-      const last = itemsRef.current[itemsRef.current.length - 1];
-      if (!last) return;
-      sid = last.id;
-      setSelectedId(last.id);
-    }
-    const src = itemsRef.current.find((it) => it.id === sid);
-    const srcVp = pageVpRef.current;
-    if (!src || srcVp.width <= 0 || srcVp.height <= 0) return;
-    const room = MAX_ITEMS - itemsRef.current.length;
-    if (room <= 0) {
-      setCanvasError(`Item limit reached (${MAX_ITEMS}). Remove some first.`);
-      return;
-    }
-    const relX = src.x / srcVp.width;
-    const relY = src.y / srcVp.height;
-    const added: SignItem[] = [];
-    for (let p = 1; p <= numPages && added.length < room; p += 1) {
-      if (p === src.page) continue;
-      try {
-        const pg = await pdfDoc.getPage(p);
-        const vp = pg.getViewport({ scale: 1 });
-        added.push({
-          ...src,
-          id: (idRef.current += 1),
-          page: p,
-          x: clampv(Math.round(relX * vp.width), 0, Math.round(vp.width)),
-          y: clampv(Math.round(relY * vp.height), 0, Math.round(vp.height)),
-        });
-      } catch { /* skip a page that fails to open */ }
-    }
-    if (added.length > 0) {
-      commitItems((prev) => [...prev, ...added]);
-      setCanvasError(null);
-    }
-  }, [pdfDoc, numPages, commitItems]);
+  }, [commitItems, itemViewForPage, itemHitBox, pageNum]);
 
   const deleteSelectedItem = useCallback(() => {
     const sid = selectedIdRef.current;
@@ -2340,6 +2485,34 @@ export default function PdfSignClient() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [removeItem]);
+
+  // Production-grade keyboard shortcuts: Ctrl/⌘+Z undo, Ctrl/⌘+Shift+Z or
+  // Ctrl/⌘+Y redo, Escape deselects. Guarded against text fields so typing
+  // a signature is never hijacked.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      const tag = t ? t.tagName : '';
+      const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t !== null && t.isContentEditable);
+      if ((e.ctrlKey || e.metaKey) && !typing) {
+        const k = e.key.toLowerCase();
+        if (k === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) redoHistory();
+          else undoHistory();
+        } else if (k === 'y') {
+          e.preventDefault();
+          redoHistory();
+        }
+        return;
+      }
+      if (e.key === 'Escape' && !typing && selectedIdRef.current !== null) {
+        setSelectedId(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [undoHistory, redoHistory]);
 
   // ─── Apply: flatten everything into the PDF with pdf-lib ───────────────────
   const handleApply = useCallback(async () => {
@@ -2399,57 +2572,78 @@ export default function PdfSignClient() {
       const pages = doc.getPages();
       const embeddedCache = new Map<string, Awaited<ReturnType<typeof doc.embedPng>>>();
       let done = 0;
+      // ─── Multi-page engine: EVERY element is drawn on EVERY page at the
+      // same RELATIVE position (zero-click signing). The element's anchor
+      // page (item.page + item.vw/vh) defines the relative coordinates each
+      // target page maps into — mixed page sizes are handled per page. ───
+      const totalUnits = Math.max(1, items.length * pages.length);
       for (const item of items) {
-        const pg = pages[item.page - 1];
+        // Anchor-page view dims (item.vw/vh with a pdf-lib fallback).
+        const anchorPg = pages[item.page - 1];
+        let refW = item.vw > 0 ? item.vw : 0;
+        let refH = item.vh > 0 ? item.vh : 0;
+        if ((!refW || !refH) && anchorPg) {
+          const sz = anchorPg.getSize();
+          const art = norm360(anchorPg.getRotation()?.angle ?? 0);
+          refW = refW || (art === 90 || art === 270 ? sz.height : sz.width);
+          refH = refH || (art === 90 || art === 270 ? sz.width : sz.height);
+        }
+        for (let p = 1; p <= pages.length; p += 1) {
+        const pg = pages[p - 1];
         if (!pg) {
           done += 1;
           continue;
         }
         const { width: W, height: H } = pg.getSize();
         const rt = norm360(pg.getRotation()?.angle ?? 0);
-        // Visible (view) page dimensions — the space every item was placed in.
+        // Visible (view) page dimensions — the space this page is drawn in.
         const viewW = rt === 90 || rt === 270 ? H : W;
         const viewH = rt === 90 || rt === 270 ? W : H;
-        const ink = hexToRgb(item.color);
+        // Map the element into THIS page's view space (identity on the anchor
+        // page; relative mapping elsewhere).
+        const itemAt = refW > 0 && refH > 0 && p !== item.page
+          ? { ...item, x: (item.x / refW) * viewW, y: (item.y / refH) * viewH }
+          : item;
+        const ink = hexToRgb(itemAt.color);
         const textColor = rgb(ink.r, ink.g, ink.b);
-        const alpha = clampv(item.opacity, 0.05, 1);
-        switch (item.kind) {
+        const alpha = clampv(itemAt.opacity, 0.05, 1);
+        switch (itemAt.kind) {
           case 'typed':
           case 'initials-typed':
           case 'date': {
-            const text = sanitizeWinAnsi(item.text).trim();
+            const text = sanitizeWinAnsi(itemAt.text).trim();
             if (!text) break;
-            const { f, synthBold, synthItalic } = await getFontFor(item);
-            const textW = measureTextTracked(text, f, item.size, item.letterSpacing ?? 0);
-            const g = typedGeom(item, viewW, viewH, textW);
-            const rotDeg = (item.rotation ?? 0) + rt;
+            const { f, synthBold, synthItalic } = await getFontFor(itemAt);
+            const textW = measureTextTracked(text, f, itemAt.size, itemAt.letterSpacing ?? 0);
+            const g = typedGeom(itemAt, viewW, viewH, textW);
+            const rotDeg = (itemAt.rotation ?? 0) + rt;
             // ─── 1. Background box + border (BEFORE text, same-to-same with
             //     the watermark engine — the rect hugs the unrotated text box
             //     around the same anchor and inherits the draw rotation). ───
-            if (item.bgEnabled || item.borderEnabled) {
-              const pad = Math.max(0, item.bgPadding);
-              const ascenderH = item.size * (item.ascR ?? 0.85);
-              const descenderH = item.size * (item.descR ?? 0.2);
-              const boldStrokeW = Math.max(0.35, item.size * 0.03);
+            if (itemAt.bgEnabled || itemAt.borderEnabled) {
+              const pad = Math.max(0, itemAt.bgPadding);
+              const ascenderH = itemAt.size * (itemAt.ascR ?? 0.85);
+              const descenderH = itemAt.size * (itemAt.descR ?? 0.2);
+              const boldStrokeW = Math.max(0.35, itemAt.size * 0.03);
               const boldExtraW = synthBold ? boldStrokeW * 0.66 : 0;
-              const italicExtraW = synthItalic ? item.size * 0.85 * Math.tan((12 * Math.PI) / 180) : 0;
+              const italicExtraW = synthItalic ? itemAt.size * 0.85 * Math.tan((12 * Math.PI) / 180) : 0;
               const rectVX = g.x - pad;
               const rectVY = g.baseline - descenderH - pad;
               const rectW = textW + boldExtraW + italicExtraW + pad * 2;
               const rectH = ascenderH + descenderH + pad * 2;
               const rc = viewToPage(rectVX, rectVY, rt, W, H);
-              const bgRgb = hexToRgb(item.bgColor);
-              const borderRgb = hexToRgb(item.borderColor);
+              const bgRgb = hexToRgb(itemAt.bgColor);
+              const borderRgb = hexToRgb(itemAt.borderColor);
               pg.drawRectangle({
                 x: rc.x,
                 y: rc.y,
                 width: rectW,
                 height: rectH,
-                color: item.bgEnabled ? rgb(bgRgb.r, bgRgb.g, bgRgb.b) : undefined,
-                opacity: item.bgEnabled ? alpha : 0,
-                borderColor: item.borderEnabled ? rgb(borderRgb.r, borderRgb.g, borderRgb.b) : undefined,
-                borderWidth: item.borderEnabled ? Math.max(0.5, item.borderWidth) : 0,
-                borderOpacity: item.borderEnabled ? alpha : 0,
+                color: itemAt.bgEnabled ? rgb(bgRgb.r, bgRgb.g, bgRgb.b) : undefined,
+                opacity: itemAt.bgEnabled ? alpha : 0,
+                borderColor: itemAt.borderEnabled ? rgb(borderRgb.r, borderRgb.g, borderRgb.b) : undefined,
+                borderWidth: itemAt.borderEnabled ? Math.max(0.5, itemAt.borderWidth) : 0,
+                borderOpacity: itemAt.borderEnabled ? alpha : 0,
                 rotate: degrees(rotDeg),
               });
             }
@@ -2470,7 +2664,7 @@ export default function PdfSignClient() {
               const gsKey = pageExt.maybeEmbedGraphicsState?.({ opacity: alpha, borderOpacity: alpha });
               const rotRad = (rotDeg * Math.PI) / 180;
               const skewRad = (skewDeg * Math.PI) / 180;
-              const boldStrokeW = Math.max(0.35, item.size * 0.03);
+              const boldStrokeW = Math.max(0.35, itemAt.size * 0.03);
               const pushChunk = (chunk: string, cx: number, cy: number) => {
                 pg.pushOperators(
                   pushGraphicsState(),
@@ -2480,14 +2674,14 @@ export default function PdfSignClient() {
                   setStrokingColor(textColor),
                   setLineWidth(boldStrokeW),
                   setTextRenderingMode(TextRenderingMode.FillAndOutline),
-                  setFontAndSize(fontKey, item.size),
+                  setFontAndSize(fontKey, itemAt.size),
                   rotateAndSkewTextRadiansAndTranslate(rotRad, skewRad, 0, anchorP.x + cx, anchorP.y + cy),
                   showText(f.encodeText(chunk)),
                   endText(),
                   popGraphicsState(),
                 );
               };
-              if ((item.letterSpacing ?? 0) === 0) {
+              if ((itemAt.letterSpacing ?? 0) === 0) {
                 pushChunk(text, 0, 0);
               } else {
                 const dx = Math.cos(rotRad);
@@ -2496,8 +2690,8 @@ export default function PdfSignClient() {
                 for (const ch of Array.from(text)) {
                   pushChunk(ch, dx * cursor, dy * cursor);
                   let w = 0;
-                  try { w = f.widthOfTextAtSize(ch, item.size); } catch { w = ch.length * item.size * 0.55; }
-                  cursor += w + (item.letterSpacing ?? 0);
+                  try { w = f.widthOfTextAtSize(ch, itemAt.size); } catch { w = ch.length * itemAt.size * 0.55; }
+                  cursor += w + (itemAt.letterSpacing ?? 0);
                 }
               }
             } else {
@@ -2511,35 +2705,35 @@ export default function PdfSignClient() {
                 {
                   x: anchorP.x,
                   y: anchorP.y,
-                  size: item.size,
+                  size: itemAt.size,
                   rotateDeg: rotDeg,
                   degreesFn: degrees,
                   color: textColor,
                   opacity: alpha,
-                  spacing: item.letterSpacing ?? 0,
+                  spacing: itemAt.letterSpacing ?? 0,
                 },
               );
             }
             // ─── 3. Underline (AFTER text; rotates with it) ───
-            if (item.underline) {
-              const sp = viewToPage(g.x, g.baseline - item.size * 0.18, rt, W, H);
-              const ep = viewToPage(g.x + textW, g.baseline - item.size * 0.18, rt, W, H);
+            if (itemAt.underline) {
+              const sp = viewToPage(g.x, g.baseline - itemAt.size * 0.18, rt, W, H);
+              const ep = viewToPage(g.x + textW, g.baseline - itemAt.size * 0.18, rt, W, H);
               pg.drawLine({
                 start: { x: sp.x, y: sp.y },
                 end: { x: ep.x, y: ep.y },
-                thickness: Math.max(0.5, item.size / 18),
+                thickness: Math.max(0.5, itemAt.size / 18),
                 color: textColor,
                 opacity: alpha,
               });
             }
             // ─── 4. Signature appearance detail lines (typed signature only) ───
-            if (item.kind === 'typed') {
-              let dy = g.baseline - item.size * 0.35 - 10;
+            if (itemAt.kind === 'typed') {
+              let dy = g.baseline - itemAt.size * 0.35 - 10;
               for (const line of signatureDetailLines()) {
                 const clean = sanitizeWinAnsi(line);
                 if (clean) {
-                  const p = viewToPage(g.x, Math.max(6, dy), rt, W, H);
-                  pg.drawText(clean, { x: p.x, y: p.y, size: 7, font: detailFont, color: textColor, opacity: alpha, rotate: degrees(rt) });
+                  const pt2 = viewToPage(g.x, Math.max(6, dy), rt, W, H);
+                  pg.drawText(clean, { x: pt2.x, y: pt2.y, size: 7, font: detailFont, color: textColor, opacity: alpha, rotate: degrees(rt) });
                 }
                 dy -= 10;
               }
@@ -2548,25 +2742,25 @@ export default function PdfSignClient() {
           }
           case 'image':
           case 'initials-image': {
-            let embedded = embeddedCache.get(item.dataUrl);
+            let embedded = embeddedCache.get(itemAt.dataUrl);
             if (!embedded) {
-              const bytes = dataUrlToBytes(item.dataUrl);
-              embedded = item.dataUrl.startsWith('data:image/png')
+              const bytes = dataUrlToBytes(itemAt.dataUrl);
+              embedded = itemAt.dataUrl.startsWith('data:image/png')
                 ? await doc.embedPng(bytes)
                 : await doc.embedJpg(bytes);
-              embeddedCache.set(item.dataUrl, embedded);
+              embeddedCache.set(itemAt.dataUrl, embedded);
             }
-            const g = imageGeom(item, viewW, viewH);
+            const g = imageGeom(itemAt, viewW, viewH);
             const anchorP = viewToPage(g.x, g.y - g.h, rt, W, H);
-            pg.drawImage(embedded, { x: anchorP.x, y: anchorP.y, width: g.w, height: g.h, opacity: alpha, rotate: degrees((item.rotation ?? 0) + rt) });
-            if (item.kind === 'image') {
+            pg.drawImage(embedded, { x: anchorP.x, y: anchorP.y, width: g.w, height: g.h, opacity: alpha, rotate: degrees((itemAt.rotation ?? 0) + rt) });
+            if (itemAt.kind === 'image') {
               // Signature appearance detail lines under the signature image.
               let dy = g.y - g.h - 10;
               for (const line of signatureDetailLines()) {
                 const clean = sanitizeWinAnsi(line);
                 if (clean) {
-                  const p = viewToPage(g.x, Math.max(6, dy), rt, W, H);
-                  pg.drawText(clean, { x: p.x, y: p.y, size: 7, font: detailFont, color: textColor, opacity: alpha, rotate: degrees(rt) });
+                  const pt2 = viewToPage(g.x, Math.max(6, dy), rt, W, H);
+                  pg.drawText(clean, { x: pt2.x, y: pt2.y, size: 7, font: detailFont, color: textColor, opacity: alpha, rotate: degrees(rt) });
                 }
                 dy -= 10;
               }
@@ -2575,12 +2769,12 @@ export default function PdfSignClient() {
           }
           case 'check':
           case 'cross': {
-            const g = boxGeom(item, viewW, viewH);
-            const lines = item.kind === 'check' ? checkLines(g.x, g.y, item.s) : crossLines(g.x, g.y, item.s);
+            const g = boxGeom(itemAt, viewW, viewH);
+            const lines = itemAt.kind === 'check' ? checkLines(g.x, g.y, itemAt.s) : crossLines(g.x, g.y, itemAt.s);
             // Rotate the mark around its box center — same math as the preview.
-            const cx = g.x + item.s / 2;
-            const cy = g.y - item.s / 2;
-            const rad = (item.rotation ?? 0) * Math.PI / 180;
+            const cx = g.x + itemAt.s / 2;
+            const cy = g.y - itemAt.s / 2;
+            const rad = (itemAt.rotation ?? 0) * Math.PI / 180;
             for (const seg of lines) {
               const a = rotAround(seg.a.x, seg.a.y, cx, cy, rad);
               const b = rotAround(seg.b.x, seg.b.y, cx, cy, rad);
@@ -2599,7 +2793,8 @@ export default function PdfSignClient() {
           }
         }
         done += 1;
-        setProgress(12 + Math.round((done / items.length) * 83));
+        setProgress(12 + Math.round((done / totalUnits) * 83));
+        }
       }
       const outBytes = await doc.save({ useObjectStreams: true });
       setProgress(96);
@@ -2658,6 +2853,36 @@ export default function PdfSignClient() {
     setError(null);
     setIsProcessing(false);
   }, [resetResult, clearHistory]);
+
+  // ─── Desktop shortcuts (additive, shared engine) ────────────────────────────
+  // Registers ONLY what this tool genuinely supports. The tool's own guarded
+  // keydown listeners already own Delete/Backspace (remove placed element),
+  // Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z (history) and Esc (deselect), and
+  // Ctrl/⌘+Wheel over the preview already zooms the page — all documented in
+  // extraShortcuts below, never re-registered here.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'PDF Sign',
+    disabled: !originalFile,
+    handlers: {
+      onSave: handleApply,
+      onZoomIn: () => setZoom((z) => clampv(+(z + 0.25).toFixed(2), 0.5, 4)),
+      onZoomOut: () => setZoom((z) => clampv(+(z - 0.25).toFixed(2), 0.5, 4)),
+      onZoomReset: () => setZoom(1),
+      onNextPage: () => goToPage(pageNum + 1),
+      onPrevPage: () => goToPage(pageNum - 1),
+      onFirstPage: () => goToPage(1),
+      onLastPage: () => goToPage(numPages),
+      onDuplicate: duplicateSelectedItem,
+    },
+    extraShortcuts: [
+      { keys: 'Ctrl+Z', label: 'Undo', group: 'History' },
+      { keys: 'Ctrl+Y / Ctrl+Shift+Z', label: 'Redo', group: 'History' },
+      { keys: 'Del', label: 'Remove selected element', group: 'Edit' },
+      { keys: 'Esc', label: 'Deselect element', group: 'Edit' },
+      { keys: 'Ctrl+Wheel', label: 'Zoom the page', group: 'View' },
+      { keys: 'Wheel on element', label: 'Fine-resize selected element', group: 'Edit' },
+    ],
+  });
 
   const actionDisabled = isProcessing || !originalFile || numPages <= 0 || items.length === 0;
 
@@ -2788,6 +3013,7 @@ export default function PdfSignClient() {
                         Back
                       </button>
                     }
+                    headerExtras={shortcuts.button}
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     progress={isProcessing ? progress : null}
                     actionLabel="Apply Signature & Download"
@@ -2831,16 +3057,6 @@ export default function PdfSignClient() {
                                     className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
                                   >
                                     <Copy className="h-3.5 w-3.5" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => { void stampAllPages(); }}
-                                    disabled={isProcessing || numPages <= 1}
-                                    title={numPages <= 1 ? 'Single-page document' : 'Stamp on every page (same relative position and size)'}
-                                    aria-label="Stamp the selected element on every page"
-                                    className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors disabled:opacity-40 disabled:pointer-events-none"
-                                  >
-                                    <Layers className="h-3.5 w-3.5" />
                                   </button>
                                   <span className="h-4 w-px bg-border/70" aria-hidden="true" />
                                   <button
@@ -2948,7 +3164,7 @@ export default function PdfSignClient() {
                             />
                           </div>
                           <p className="mt-1.5 text-[10px] leading-snug text-muted-foreground">
-                            Placed on the page as you type, draw, or upload. Tap it to select, drag to move, or click empty space to reposition the selected item.
+                            Placed on the page as you type, draw, or upload — and repeated on every page automatically. Tap it to select, drag to move it anywhere (every corner), or click empty space to reposition.
                           </p>
                         </div>
 
@@ -3026,7 +3242,7 @@ export default function PdfSignClient() {
                                 <input
                                   ref={sigFileRef}
                                   type="file"
-                                  accept="image/png,image/jpeg,.png,.jpg,.jpeg"
+                                  accept="image/*,.png,.jpg,.jpeg,.webp,.gif,.bmp,.avif,.svg"
                                   className="hidden"
                                   onChange={(e) => {
                                     const f = e.target.files?.[0];
@@ -3041,11 +3257,11 @@ export default function PdfSignClient() {
                                     type="button"
                                     onClick={() => sigFileRef.current?.click()}
                                     className="flex w-full flex-col items-center justify-center gap-1 border border-dashed border-border/70 px-3 py-6 text-center transition-colors hover:border-primary/40 hover:bg-muted/40"
-                                    aria-label="Upload a signature image: click and pick a PNG or JPG"
+                                    aria-label="Upload a signature image: click and pick any image format"
                                   >
                                     <Upload className="h-5 w-5 text-muted-foreground" />
                                     <span className="text-xs font-bold text-foreground">Upload signature</span>
-                                    <span className="text-[10px] text-muted-foreground">PNG or JPG</span>
+                                    <span className="text-[10px] text-muted-foreground">Any image format</span>
                                   </button>
                                 ) : (
                                   <div className="flex items-center gap-3 border border-border/60 p-2">
@@ -3686,18 +3902,9 @@ export default function PdfSignClient() {
                               </p>
                             </div>
                           </div>
-                          {/* Apply-to-all-pages — promoted to a visible control
-                              (it used to hide behind a tiny floating pill icon). */}
-                          <button
-                            type="button"
-                            onClick={() => { void stampAllPages(); }}
-                            disabled={isProcessing || numPages <= 1 || items.length === 0}
-                            className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-md border border-border/70 bg-muted/40 px-3 py-2.5 text-xs font-bold text-foreground transition-colors hover:bg-muted/70 disabled:opacity-40 disabled:pointer-events-none"
-                            aria-label="Stamp the current element on every page of the document"
-                          >
-                            <Layers className="h-3.5 w-3.5" />
-                            {numPages <= 1 ? 'Single-page document' : `Stamp on every page (${numPages})`}
-                          </button>
+                          <p className="mt-3 text-[10px] leading-snug text-muted-foreground">
+                            Everything you place is applied to all {numPages || ''} page{numPages === 1 ? '' : 's'} automatically — move it on any page and every page follows.
+                          </p>
                         </div>
 
                         {/* ─── ROTATION — same-to-same slider + degree chips ─── */}
@@ -3816,12 +4023,12 @@ export default function PdfSignClient() {
                                   <li key={it.id} className="flex items-center gap-2 rounded-md border border-border/60 bg-background px-2.5 py-2">
                                     <Icon className="h-3.5 w-3.5 text-primary shrink-0" />
                                     <span className="flex-1 min-w-0 text-xs font-semibold text-foreground truncate">{itemLabel(it)}</span>
-                                    <span className="text-[10px] text-muted-foreground shrink-0 tabular-nums">Page {it.page}</span>
+                                    <span className="text-[10px] text-muted-foreground shrink-0 tabular-nums">{it.allPages === false ? `Page ${it.page}` : 'All pages'}</span>
                                     <button
                                       type="button"
                                       onClick={() => removeItem(it.id)}
                                       className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground hover:bg-red-50 hover:text-red-500 transition-colors"
-                                      aria-label={`Remove ${itemLabel(it)} on page ${it.page}`}
+                                      aria-label={`Remove ${itemLabel(it)}${it.allPages === false ? ` on page ${it.page}` : ' from all pages'}`}
                                     >
                                       <X className="h-3.5 w-3.5" />
                                     </button>
@@ -3838,6 +4045,7 @@ export default function PdfSignClient() {
                       </div>
                     }
                   />
+                  {shortcuts.modal}
                   {/* Mobile-only drawer controls — siblings of the workspace so the
                       fixed-position buttons are never caught by the drawer transform. */}
                   <div

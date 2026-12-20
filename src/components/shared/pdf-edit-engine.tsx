@@ -22,6 +22,7 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import PdfPageThumbRail from '@/components/shared/PdfPageThumbRail';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 import {
   Download, Loader2, MousePointerClick,
   CheckCircle2, ArrowLeft, Eraser, PenTool,
@@ -4174,6 +4175,39 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
   const hasTextTarget = !!focusedBlock;
   // Display page count = pdf.js pages + user-inserted blanks (Page Break).
   const displayNumPages = (numPages ?? 0) + insertedPageCount;
+
+  // ─── Desktop shortcut engine (opt-in handlers only) ───
+  // The engine's own window listener below keeps undo/redo, Delete,
+  // arrow-nudge and Escape — this hook registers ONLY what it does not
+  // already own: Ctrl+S save · Ctrl+D duplicate · PageUp/Down page turns ·
+  // Home/End · Ctrl+=/-/0/1 zoom · Ctrl+Wheel stage zoom · ? shortcuts modal.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: branding?.name || 'PDF Editor',
+    handlers: {
+      onSave: () => { if (pdfFile && numPages && !isProcessing) void handleSave(); },
+      onDuplicate: () => { if (selectedIds.length > 0) duplicateSelection(); },
+      onNextPage: () => { if (displayNumPages > 1) { flushBlocks(); setCurrentPage(Math.min(currentPage + 1, displayNumPages)); setSelectedIds([]); } },
+      onPrevPage: () => { if (currentPage > 1) { flushBlocks(); setCurrentPage(currentPage - 1); setSelectedIds([]); } },
+      onFirstPage: () => { if (currentPage !== 1) { flushBlocks(); setCurrentPage(1); setSelectedIds([]); } },
+      onLastPage: () => { if (displayNumPages > 0 && currentPage !== displayNumPages) { flushBlocks(); setCurrentPage(displayNumPages); setSelectedIds([]); } },
+      onZoomIn: () => setZoom((z) => Math.min(3, Math.round((z + 0.25) * 100) / 100)),
+      onZoomOut: () => setZoom((z) => Math.max(0.4, Math.round((z - 0.25) * 100) / 100)),
+      onZoomReset: () => setZoom(1),
+      onZoomFitWidth: () => setZoom(1),
+      onWheelZoom: (deltaY) => setZoom((z) => {
+        const f = Math.exp(-deltaY * 0.0012);
+        return Math.min(3, Math.max(0.4, Math.round(z * f * 100) / 100));
+      }),
+    },
+    extraShortcuts: [
+      { keys: 'Ctrl+Z', label: 'Undo', group: 'History' },
+      { keys: 'Ctrl+Shift+Z / Ctrl+Y', label: 'Redo', group: 'History' },
+      { keys: 'Del', label: 'Delete selection', group: 'Edit' },
+      { keys: 'Arrows', label: 'Nudge selection 1 px', group: 'Edit' },
+      { keys: 'Shift+Arrows', label: 'Nudge selection 10 px', group: 'Edit' },
+      { keys: 'Esc', label: 'Deselect / close menus', group: 'Edit' },
+    ],
+  });
   const pageTables = useMemo(() => (
     pageObjs
       .filter((o) => o.type === 'table')
@@ -4725,8 +4759,9 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
                               </div>
                             </>
                           )}
-                          {/* Right cluster: undo / redo */}
+                          {/* Right cluster: shortcuts help / undo / redo */}
                           <div className="ml-auto flex items-center gap-0.5 pl-2 shrink-0">
+                            {shortcuts.button}
                             <button
                               type="button"
                               onClick={undo}
@@ -5114,7 +5149,7 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
                                         type="button"
                                         onClick={duplicateSelection}
                                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
-                                        title="Duplicate"
+                                        title="Duplicate (Ctrl+D)"
                                         aria-label="Duplicate selection"
                                       >
                                         <Copy className="h-3.5 w-3.5" />
@@ -5269,6 +5304,7 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
                     progress={isProcessing ? progress : null}
                     actionHint={isProcessing && progressLabel ? progressLabel : `${totalBlocks + totalObjects} edit${totalBlocks + totalObjects === 1 ? '' : 's'} on ${displayNumPages || '?'} page${displayNumPages === 1 ? '' : 's'}`}
                   />
+                  {shortcuts.modal}
                   {/* ── Equation bar (Insert + menu): common math symbols + smart
                       formatting (sqrt, +/-, <=, >=, !=, ^n, _n) with live preview ── */}
                   {eqOpen && (

@@ -37,6 +37,7 @@ import {
   ClipboardCheck,
   FileText,
 } from '@/components/shared/sprite-icons';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -494,6 +495,12 @@ export default function PdfFormFillerClient() {
 
   const actionDisabled = isProcessing || !originalFile || fillableCount === 0;
 
+  // Shared desktop shortcuts: Ctrl+S / Ctrl+Enter fires the Fill Form CTA.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Fill PDF Form',
+    handlers: { onSave: handleFill },
+  });
+
   return (
     <ContentPageShell>
       <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -607,6 +614,7 @@ export default function PdfFormFillerClient() {
                       </button>
                     }
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
+                    headerExtras={shortcuts.button}
                     progress={isProcessing ? progress : null}
                     actionLabel="Fill Form"
                     onAction={handleFill}
@@ -785,6 +793,7 @@ export default function PdfFormFillerClient() {
                       </div>
                     }
                   />
+                  {shortcuts.modal}
                 </div>
               </div>
             )}

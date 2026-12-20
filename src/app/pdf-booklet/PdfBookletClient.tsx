@@ -33,6 +33,7 @@ import {
   Grid3x3,
 } from '@/components/shared/sprite-icons';
 import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -519,6 +520,12 @@ export default function PdfBookletClient() {
 
   const actionDisabled = isProcessing || !originalFile || pageCount <= 0;
 
+  // Shared desktop shortcuts: Ctrl+S / Ctrl+Enter fires the Impose CTA.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Booklet Maker',
+    handlers: { onSave: handleImpose },
+  });
+
   return (
     <ContentPageShell>
       <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -637,6 +644,7 @@ export default function PdfBookletClient() {
                       </button>
                     }
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
+                    headerExtras={shortcuts.button}
                     progress={isProcessing ? progress : null}
                     actionLabel={mode === 'booklet' ? 'Create Booklet' : `Create ${nup}-Up PDF`}
                     onAction={handleImpose}
@@ -806,6 +814,7 @@ export default function PdfBookletClient() {
                       </div>
                     }
                   />
+                  {shortcuts.modal}
                 </div>
               </div>
             )}

@@ -16,6 +16,7 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
@@ -440,6 +441,17 @@ export default function PdfWordCountClient() {
     downloadTextFile(lines.join('\n'), 'pdf-word-count.csv', 'text/csv');
   }, [result]);
 
+  // ─── Desktop keyboard shortcuts (additive shared engine) ───
+  // The count CTA exists (sidebar "Count Words" + Recount), so Ctrl/Cmd+S and
+  // Ctrl/Cmd+Enter re-run it (runCount is idempotent and self-guarded). The
+  // auto-count on upload stays untouched; no other handlers apply to this tool.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Count Words in PDF',
+    handlers: {
+      onSave: () => { void runCount(); },
+    },
+  });
+
   return (
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
@@ -518,6 +530,7 @@ export default function PdfWordCountClient() {
                   <PdfToolWorkspace
                     title="Count Words in PDF"
                     icon={<Hash className="h-5 w-5" />}
+                    headerExtras={shortcuts.button}
                     infoText="Runs in your browser — the PDF is never uploaded."
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     progress={isProcessing ? progress : null}
@@ -835,6 +848,7 @@ export default function PdfWordCountClient() {
                       </div>
                     }
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}

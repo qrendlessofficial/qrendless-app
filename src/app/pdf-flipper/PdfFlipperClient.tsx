@@ -19,6 +19,7 @@ import {
   CheckCircle2, ArrowLeft, Eraser, Layers, BookOpen,
 } from '@/components/shared/sprite-icons';
 import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -385,6 +386,12 @@ export default function PdfFlipperClient() {
   // Count of pages with a queued flip
   const flippedCount = Object.values(pageFlips).filter((f) => f.h || f.v).length;
 
+  // Shared desktop shortcuts: Ctrl+S / Ctrl+Enter fires the Flip CTA.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Flip PDF',
+    handlers: { onSave: handleFlip },
+  });
+
   return (
     <ContentPageShell>
       <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -536,6 +543,7 @@ export default function PdfFlipperClient() {
                       </button>
                     }
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
+                    headerExtras={shortcuts.button}
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                         {numPages && numPages > MAX_THUMBS && (
@@ -707,6 +715,7 @@ export default function PdfFlipperClient() {
                     progress={isProcessing ? progress : null}
                     actionHint={isProcessing && progressLabel ? progressLabel : `${flippedCount} of ${numPages ?? '—'} page${(numPages ?? 0) === 1 ? '' : 's'} flipped`}
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}

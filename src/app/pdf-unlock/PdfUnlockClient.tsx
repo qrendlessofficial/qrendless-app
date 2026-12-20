@@ -17,6 +17,7 @@ import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import { FileText, Download, Zap, Shield, Globe, ArrowRight, ArrowLeft, MousePointerClick, FileDown, Check, Lock, Unlock, Eye, EyeOff, AlertTriangle, Key, Briefcase, Smartphone, CheckCircle2, RotateCw, ChevronLeft, ChevronRight } from '@/components/shared/sprite-icons';
 import type { PDFDocumentProxy, PDFDocumentLoadingTask } from 'pdfjs-dist';
 import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -435,6 +436,12 @@ export default function PdfUnlockClient() {
     setIsProcessing(false);
   }, []);
 
+  // Shared desktop shortcuts: Ctrl+S / Ctrl+Enter fires the Unlock CTA.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Unlock PDF',
+    handlers: { onSave: handleUnlock },
+  });
+
   return (
     <ContentPageShell>
       <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -608,6 +615,7 @@ export default function PdfUnlockClient() {
                         Back
                       </button>
                     }
+                    headerExtras={shortcuts.button}
                     leftPane={
                     <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                       <div className="flex flex-col items-center justify-center flex-1 py-4">
@@ -756,6 +764,7 @@ export default function PdfUnlockClient() {
                   progress={isProcessing ? progress : null}
                   actionHint={numPages != null ? `${numPages} page${numPages === 1 ? '' : 's'} · ${formatBytes(originalSize)}` : undefined}
                   />
+                  {shortcuts.modal}
                   </div>
                 </div>
               )}

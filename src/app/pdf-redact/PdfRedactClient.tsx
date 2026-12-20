@@ -18,6 +18,7 @@ import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import { PdfSettingsPageNav } from '@/components/shared/pdf-settings-controls';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 import { EyeOff, Download, Settings2, Shield, ArrowRight, ArrowLeft, MousePointerClick, FileDown, Search, Smartphone, Briefcase, Lock, Eraser, Mail, X, Type, CheckCircle2, RotateCw,  } from '@/components/shared/sprite-icons';
 import { loadPdfjs } from '@/lib/pdfjs';
 
@@ -1308,6 +1309,24 @@ export default function PdfRedactClient() {
   const redactHasFinder = Boolean(keyword.trim()) || wordsListLines.length > 0 || activePatternIds.length > 0 || Boolean(regexText.trim()) || wholePages;
   const selectedCodeSet = codeSet === 'none' ? null : REDACT_CODE_SETS[codeSet];
 
+  // ─── Desktop keyboard shortcuts (additive shared engine) ───
+  // Ctrl/Cmd+S + Ctrl/Cmd+Enter run the Apply Redaction CTA; PageUp/PageDown/
+  // Home/End navigate the preview page through the existing goToPage (clamps).
+  // onDelete / onEscape omitted: manual rects carry no selection state (the only
+  // removal affordance is the per-row X button), and wiring a global Delete or
+  // Esc would require inventing selection state + UI. onFocusPageInput omitted:
+  // PdfSettingsPageNav does not forward a ref to its page input.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Redact PDF',
+    handlers: {
+      onSave: () => { void handleRedact(); },
+      onNextPage: () => goToPage(previewPageNum + 1),
+      onPrevPage: () => goToPage(previewPageNum - 1),
+      onFirstPage: () => goToPage(1),
+      onLastPage: () => goToPage(numPages ?? 1),
+    },
+  });
+
   return (
     <ContentPageShell>
       <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -1468,6 +1487,7 @@ export default function PdfRedactClient() {
                   <PdfToolWorkspace
                     title="Redact PDF"
                     icon={<EyeOff className="h-5 w-5" />}
+                    headerExtras={shortcuts.button}
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     headerBadge={
                       <button
@@ -1888,6 +1908,7 @@ export default function PdfRedactClient() {
                   progress={isProcessing ? progress : null}
                   actionHint={isProcessing && progressLabel ? progressLabel : 'True redaction — text under boxes is removed'}
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}

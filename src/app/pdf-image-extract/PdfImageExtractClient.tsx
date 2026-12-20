@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { PdfToolWorkspace, PdfPillSelect } from '@/components/shared/PdfToolWorkspace';
 import { PdfSettingsPageNav, PdfSettingsSection } from '@/components/shared/pdf-settings-controls';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 import PdfPagePreview from '@/components/shared/PdfPagePreview';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
@@ -31,6 +32,7 @@ import {
   Loader2,
 } from '@/components/shared/sprite-icons';
 import { loadPdfjs } from '@/lib/pdfjs';
+import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -97,6 +99,97 @@ function parsePageList(input: string, max: number): number[] | null {
   return out.size > 0 ? Array.from(out).sort((x, y) => x - y) : null;
 }
 
+// ─── pdf.js image-object resolution (both object stores) ──────────────────
+
+/** Shape of an image payload pdf.js delivers to the main thread. */
+type PdfImageObj = {
+  width?: number;
+  height?: number;
+  data?: Uint8ClampedArray | Uint8Array;
+  bitmap?: ImageBitmap;
+  kind?: number;
+  smask?: { data?: Uint8ClampedArray | Uint8Array; width?: number; height?: number } | null;
+};
+
+/** Minimal structural view of pdf.js's PDFObjects store. */
+type PdfObjectsStore = {
+  has?: (objId: string) => boolean;
+  get?: (objId: string, callback?: (o: PdfImageObj) => void) => PdfImageObj | null;
+};
+
+/** Minimal structural view of pdf.js's PDFPageProxy for object lookup. */
+type PdfPageProxyLike = {
+  objs?: PdfObjectsStore | null;
+  commonObjs?: PdfObjectsStore | null;
+};
+
+/**
+ * Resolve a paintImageXObject payload from pdf.js's TWO object stores.
+ *
+ * pdf.js keeps page-local images in `page.objs`, but REUSED images (the
+ * global image cache — pdf.js `_sendImgData(..., cacheGlobally)` →
+ * `handler.send("commonobj", …)`) land in `transport.commonObjs` with a
+ * `g_`-prefixed id. Reading only one store left the await promise pending
+ * FOREVER on globally cached images — the exact "extraction stuck on
+ * page 1" hang. Both stores are now probed, synchronously first, then via
+ * registered callbacks, always under a hard timeout so a single
+ * undecodable/undelivered image can never freeze the scan.
+ */
+async function resolvePdfImageObj(
+  page: PdfPageProxyLike,
+  objId: string,
+  timeoutMs = 10000
+): Promise<PdfImageObj | null> {
+  const stores = [page.objs, page.commonObjs].filter(Boolean) as PdfObjectsStore[];
+  // Fast path — the object already reached the main thread.
+  for (const store of stores) {
+    try {
+      if (store.has?.(objId)) {
+        const o = store.get?.(objId);
+        if (o && typeof o === 'object') return o;
+      }
+    } catch { /* raced or unreadable — fall through to the callback path */ }
+  }
+  // Slow path — wait for the worker to deliver it (whichever store wins).
+  return new Promise<PdfImageObj | null>((resolve) => {
+    let settled = false;
+    const finish = (o: PdfImageObj | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(o && typeof o === 'object' ? o : null);
+    };
+    const timer = setTimeout(() => finish(null), timeoutMs);
+    for (const store of stores) {
+      try {
+        store.get?.(objId, (o) => finish(o ?? null));
+      } catch { /* store refuses callbacks — ignore */ }
+    }
+  });
+}
+
+/**
+ * Content-level dedupe fingerprint: size + sampled FNV-1a over the encoded
+ * blob. pdf.js can deliver the SAME picture twice under different object ids
+ * (page-local on first paint, `g_`-prefixed once the global image cache kicks
+ * in) — id-based dedupe alone then exports the logo N times. Canvas encoding
+ * is deterministic, so identical images always produce identical blobs.
+ */
+async function blobFingerprint(blob: Blob): Promise<string> {
+  try {
+    const buf = new Uint8Array(await blob.arrayBuffer());
+    let h = 0x811c9dc5;
+    const step = Math.max(1, Math.floor(buf.length / 8192));
+    for (let i = 0; i < buf.length; i += step) {
+      h ^= buf[i];
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return `${buf.length}-${h.toString(16)}`;
+  } catch {
+    return ''; // unreadable blob — never block extraction on dedupe
+  }
+}
+
 type ExtractedImage = {
   name: string;
   page: number;
@@ -138,6 +231,10 @@ export default function PdfImageExtractClient() {
   const drawerWsRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultUrlRef = useRef<string | null>(null);
+  // Cancellation token — bumped whenever a new run starts OR the user swaps
+  // the file / resets, so a slow in-flight scan can never write stale results
+  // into a fresh session (no ghost results, no leaked pdf.js workers).
+  const runIdRef = useRef(0);
 
   const openSettingsNow = () => {
     if (drawerWsRef.current) drawerWsRef.current.classList.add('drawer-open');
@@ -189,6 +286,7 @@ export default function PdfImageExtractClient() {
     setError(null);
     resetResult();
     setIsProcessing(false);
+    runIdRef.current += 1; // abort any in-flight scan before swapping files
     revokeGallery(results);
     setResults([]);
     setSelected({});
@@ -256,6 +354,7 @@ export default function PdfImageExtractClient() {
 
   // Cleanup gallery blob URLs when starting over
   const handleReset = useCallback(() => {
+    runIdRef.current += 1; // abort any in-flight scan
     resetResult();
     revokeGallery(results);
     setResults([]);
@@ -271,6 +370,8 @@ export default function PdfImageExtractClient() {
   // ─── Engine: walk pages, decode image XObjects ─────────────────────────────
   const handleExtract = useCallback(async () => {
     if (!originalFile) return;
+    const runId = ++runIdRef.current;
+    const alive = () => runIdRef.current === runId;
     setError(null);
     setIsProcessing(true);
     setProgress(5);
@@ -278,16 +379,20 @@ export default function PdfImageExtractClient() {
     revokeGallery(results);
     setResults([]);
     setSelected({});
+    let doc: PDFDocumentProxy | null = null;
     try {
       // Centralized pdf.js loader — compat polyfills for older mobile browsers,
       // workerSrc assigned once, module cached across tools (see src/lib/pdfjs.ts).
       const pdfjs = await loadPdfjs();
       const buf = new Uint8Array(await originalFile.arrayBuffer());
+      if (!alive()) return;
       setProgress(15);
-      const doc = await pdfjs.getDocument({ data: buf }).promise;
+      doc = await pdfjs.getDocument({ data: buf }).promise;
+      if (!alive()) return;
       const total = doc.numPages;
       const scope = parsePageList(pages, total);
       const seen = new Set<string>();
+      const seenFp = new Set<string>();
       const found: ExtractedImage[] = [];
       const mime = format === 'png' ? 'image/png' : 'image/jpeg';
       const ext = format === 'png' ? 'png' : 'jpg';
@@ -434,62 +539,80 @@ export default function PdfImageExtractClient() {
       const pagesToScan = scope ?? Array.from({ length: total }, (_, i) => i + 1);
       for (let pi = 0; pi < pagesToScan.length; pi += 1) {
         const pageNo = pagesToScan[pi];
+        if (!alive()) return;
         setScanLabel(`Scanning page ${pageNo} of ${total} — Found ${found.length} image${found.length === 1 ? '' : 's'}...`);
-        const page = await doc.getPage(pageNo);
-        const ops = await page.getOperatorList();
-        const fn = ops.fnArray;
-        const args = ops.argsArray;
-        for (let i = 0; i < fn.length; i += 1) {
-          const op = fn[i];
-          if (op !== (pdfjs.OPS.paintImageXObject as number) && op !== (pdfjs.OPS.paintImageXObjectRepeat as number) && op !== (pdfjs.OPS.paintInlineImageXObject as number)) continue;
-          try {
-            const arg = args[i]?.[0];
-            if (op === (pdfjs.OPS.paintInlineImageXObject as number)) {
-              // arg IS the image object
-              const w = (arg as { width?: number }).width ?? 0;
-              const h = (arg as { height?: number }).height ?? 0;
-              if (skipTiny && (w < minSize || h < minSize)) continue;
-              const dec = await decodeToBlob(arg as never);
-              if (!dec?.blob) continue;
-              const name = `page-${pageNo}-img-${found.length + 1}.${ext}`;
-              found.push({ name, page: pageNo, width: dec.w, height: dec.h, blobUrl: URL.createObjectURL(dec.blob), blob: dec.blob, bytes: dec.blob.size });
-            } else {
-              const objId = typeof arg === 'string' ? arg : String(arg);
-              if (dedupe) {
-                if (seen.has(objId)) continue;
-                seen.add(objId);
-              }
-              const img = await new Promise<{ width?: number; height?: number; data?: Uint8ClampedArray; bitmap?: ImageBitmap }>((resolve, reject) => {
-                try {
-                  // CommonObjs — resolved images
-                  const objs = (page as unknown as { objs: { get: (id: string, cb?: (o: never) => void) => unknown } }).objs;
-                  const got = objs.get(objId, (o: never) => resolve(o as never));
-                  if (got && typeof got === 'object') resolve(got as never);
-                  // If neither sync nor callback fired, pdf.js throws when missing
-                } catch (e) {
-                  reject(e);
+        // Per-page error isolation: one damaged or unsupported page must
+        // never kill the whole extraction — skip it, keep scanning.
+        let page: PDFPageProxy | null = null;
+        try {
+          page = await doc.getPage(pageNo);
+          const ops = await page.getOperatorList();
+          const fn = ops.fnArray;
+          const args = ops.argsArray;
+          for (let i = 0; i < fn.length; i += 1) {
+            const op = fn[i];
+            if (op !== (pdfjs.OPS.paintImageXObject as number) && op !== (pdfjs.OPS.paintImageXObjectRepeat as number) && op !== (pdfjs.OPS.paintInlineImageXObject as number)) continue;
+            try {
+              const arg = args[i]?.[0];
+              if (op === (pdfjs.OPS.paintInlineImageXObject as number)) {
+                // arg IS the image object
+                const w = (arg as { width?: number }).width ?? 0;
+                const h = (arg as { height?: number }).height ?? 0;
+                if (skipTiny && (w < minSize || h < minSize)) continue;
+                const dec = await decodeToBlob(arg as never);
+                if (!dec?.blob) continue;
+                // Content-level dedupe — see blobFingerprint().
+                if (dedupe) {
+                  const fp = await blobFingerprint(dec.blob);
+                  if (fp) {
+                    if (seenFp.has(fp)) continue;
+                    seenFp.add(fp);
+                  }
                 }
-              });
-              const w = img?.width ?? 0;
-              const h = img?.height ?? 0;
-              if (skipTiny && (w < minSize || h < minSize)) continue;
-              const dec = await decodeToBlob(img);
-              if (!dec?.blob) continue;
-              const name = `page-${pageNo}-img-${found.length + 1}.${ext}`;
-              found.push({ name, page: pageNo, width: dec.w, height: dec.h, blobUrl: URL.createObjectURL(dec.blob), blob: dec.blob, bytes: dec.blob.size });
+                const name = `page-${pageNo}-img-${found.length + 1}.${ext}`;
+                found.push({ name, page: pageNo, width: dec.w, height: dec.h, blobUrl: URL.createObjectURL(dec.blob), blob: dec.blob, bytes: dec.blob.size });
+              } else {
+                const objId = typeof arg === 'string' ? arg : String(arg);
+                if (dedupe) {
+                  if (seen.has(objId)) continue;
+                  seen.add(objId);
+                }
+                // Resolve from BOTH page.objs and commonObjs under a hard
+                // timeout — resolvePdfImageObj() is the fix for the "stuck
+                // scanning page 1" hang on globally cached (reused) images.
+                const img = await resolvePdfImageObj(page as unknown as PdfPageProxyLike, objId);
+                const w = img?.width ?? 0;
+                const h = img?.height ?? 0;
+                if (skipTiny && (w < minSize || h < minSize)) continue;
+                const dec = await decodeToBlob(img);
+                if (!dec?.blob) continue;
+                // Content-level dedupe — see blobFingerprint(). Catches the
+                // same picture delivered under different ids (page-local +
+                // g_-prefixed global cache entry).
+                if (dedupe) {
+                  const fp = await blobFingerprint(dec.blob);
+                  if (fp) {
+                    if (seenFp.has(fp)) continue;
+                    seenFp.add(fp);
+                  }
+                }
+                const name = `page-${pageNo}-img-${found.length + 1}.${ext}`;
+                found.push({ name, page: pageNo, width: dec.w, height: dec.h, blobUrl: URL.createObjectURL(dec.blob), blob: dec.blob, bytes: dec.blob.size });
+              }
+            } catch {
+              // This particular image could not be decoded — keep going
             }
-          } catch {
-            // This particular image could not be decoded — keep going
           }
+        } catch {
+          // Damaged page isolated — continue with the remaining pages.
+        } finally {
+          // Release the page's decoded resources IMMEDIATELY after scanning —
+          // on 500+ page PDFs this is what keeps memory flat on phones. Also
+          // runs when the page itself threw mid-scan.
+          if (page) { try { page.cleanup(); } catch { /* ignore */ } }
         }
-        // Release the page's decoded resources IMMEDIATELY after scanning —
-        // on 500+ page PDFs this is what keeps memory flat on phones.
-        try { page.cleanup(); } catch { /* ignore */ }
         setProgress(15 + Math.round(((pi + 1) / pagesToScan.length) * 80));
       }
-
-      // Free the pdf.js document + worker right after extraction completes.
-      try { await doc.destroy(); } catch { /* ignore */ }
 
       setScanLabel(null);
       if (found.length === 0) {
@@ -505,11 +628,23 @@ export default function PdfImageExtractClient() {
       setResults(found);
       openSettingsNow();
     } catch (err) {
-      setScanLabel(null);
-      setError(err instanceof Error ? err.message : 'Something went wrong while extracting images. Try a different PDF.');
+      if (alive()) {
+        setScanLabel(null);
+        setError(err instanceof Error ? err.message : 'Something went wrong while extracting images. Try a different PDF.');
+      }
     } finally {
-      setIsProcessing(false);
-      setProgress(0);
+      // ALWAYS release the pdf.js document + worker — success, failure or an
+      // aborted run — so no worker or file buffer ever leaks between runs
+      // (the old code only destroyed the document on the success path).
+      if (doc) {
+        try { await doc.destroy(); } catch { /* ignore */ }
+        doc = null;
+      }
+      if (alive()) {
+        setIsProcessing(false);
+        setProgress(0);
+        setScanLabel(null);
+      }
     }
   }, [originalFile, format, skipTiny, minSize, dedupe, pages, results, revokeGallery]);
 
@@ -585,6 +720,23 @@ export default function PdfImageExtractClient() {
   // always include every extracted image, not just the visible ones.
   const gallery = results.slice(0, 60);
 
+  // ─── Desktop keyboard shortcuts (additive shared engine) ───
+  // Ctrl/Cmd+S + Ctrl/Cmd+Enter run the Extract Images CTA; PageUp/PageDown/
+  // Home/End drive the preview page through the existing clamped goToPage.
+  // The three download buttons (All ZIP / Selected ZIP / single) intentionally
+  // get NO extra bindings — downloads stay click-only. onFocusPageInput
+  // omitted: PdfSettingsPageNav does not forward a ref.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Extract Images from PDF',
+    handlers: {
+      onSave: () => { void handleExtract(); },
+      onNextPage: () => goToPage(previewPage + 1),
+      onPrevPage: () => goToPage(previewPage - 1),
+      onFirstPage: () => goToPage(1),
+      onLastPage: () => goToPage(pageCount),
+    },
+  });
+
   return (
     <ContentPageShell>
       <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -659,6 +811,7 @@ export default function PdfImageExtractClient() {
                   <PdfToolWorkspace
                     title="Extract Images from PDF"
                     icon={<Images className="h-5 w-5" />}
+                    headerExtras={shortcuts.button}
                     headerBadge={
                       <button
                         type="button"
@@ -906,6 +1059,7 @@ export default function PdfImageExtractClient() {
                       </div>
                     }
                   />
+                  {shortcuts.modal}
                 </div>
               </div>
             )}

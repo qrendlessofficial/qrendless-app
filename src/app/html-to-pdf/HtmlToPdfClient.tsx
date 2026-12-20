@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { isUrlSafe } from '@/lib/url-validator';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
@@ -554,6 +555,14 @@ export default function HtmlToPdfClient() {
     setIsProcessing(false);
   }, []);
 
+  // ─── Desktop shortcut engine (opt-in handlers only) ───
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'HTML to PDF',
+    handlers: {
+      onSave: () => { if ((htmlInput.trim() || urlInput.trim()) && !isProcessing) void handleConvert(); },
+    },
+  });
+
   return (
     <ContentPageShell>
       <div className={hasInput ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -988,7 +997,9 @@ export default function HtmlToPdfClient() {
                     isProcessing={isProcessing}
                     progress={isProcessing ? progress : null}
                     actionHint={isProcessing && progressLabel ? progressLabel : '100% browser-based · No upload to server'}
+                    headerExtras={shortcuts.button}
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}

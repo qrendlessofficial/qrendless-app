@@ -9,6 +9,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
 import { Textarea } from '@/components/ui/textarea';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 import PdfPageThumbRail from '@/components/shared/PdfPageThumbRail';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
@@ -1811,6 +1812,35 @@ export default function PdfAnnotateClient() {
     setIsProcessing(false);
   }, [resetResult]);
 
+  // ─── Desktop shortcuts (additive, shared engine) ────────────────────────────
+  // Registers ONLY what this tool genuinely supports. Ctrl+Z / Ctrl+Y /
+  // Ctrl+Shift+Z (undo/redo) are already handled by the tool's own guarded
+  // keydown listener, and Escape closes the sticky-note draft — those are
+  // documented in extraShortcuts instead of being re-registered here.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'PDF Annotate',
+    disabled: !originalFile,
+    handlers: {
+      onSave: handleApply,
+      onZoomIn: () => setZoom((z) => Math.min(4, +(z + 0.25).toFixed(2))),
+      onZoomOut: () => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2))),
+      onZoomReset: () => setZoom(1),
+      onWheelZoom: (deltaY: number) => {
+        // Smooth exponential zoom (deltaY > 0 = out), clamped to the tool's 0.5x–4x range.
+        setZoom((z) => Math.min(4, Math.max(0.5, +(z * Math.exp(-deltaY * 0.0012)).toFixed(2))));
+      },
+      onNextPage: () => goToPage(pageNum + 1),
+      onPrevPage: () => goToPage(pageNum - 1),
+      onFirstPage: () => goToPage(1),
+      onLastPage: () => goToPage(numPages),
+    },
+    extraShortcuts: [
+      { keys: 'Ctrl+Z', label: 'Undo last change', group: 'History' },
+      { keys: 'Ctrl+Y / Ctrl+Shift+Z', label: 'Redo', group: 'History' },
+      { keys: 'Esc', label: 'Close sticky-note draft', group: 'Edit' },
+    ],
+  });
+
   const actionDisabled = isProcessing || !originalFile || numPages <= 0 || marks.length === 0;
   const noteDialogPos = useMemo(() => {
     const vp = pageVpRef.current;
@@ -1945,6 +1975,7 @@ export default function PdfAnnotateClient() {
                         Back
                       </button>
                     }
+                    headerExtras={shortcuts.button}
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     progress={isProcessing ? progress : null}
                     actionLabel="Apply Marks & Download"
@@ -2344,6 +2375,7 @@ export default function PdfAnnotateClient() {
                       </div>
                     }
                   />
+                  {shortcuts.modal}
                   {/* Mobile-only drawer controls — siblings of the workspace so the
                       fixed-position buttons are never caught by the drawer transform. */}
                   <div

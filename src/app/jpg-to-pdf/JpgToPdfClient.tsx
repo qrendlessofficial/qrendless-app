@@ -1,6 +1,7 @@
 'use client';
 
 import { IMAGE_MAX_FILE_BYTES } from '@/lib/image-size-guard';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
@@ -432,6 +433,14 @@ export default function JpgToPdfClient() {
     link.href = pdfBlobUrl;
     link.click();
   }, [pdfBlobUrl]);
+
+  // ─── Desktop shortcut engine (opt-in handlers only) ───
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'JPG to PDF',
+    handlers: {
+      onSave: () => { if (imageItems.length > 0 && !isProcessing) void handleCreatePdf(); },
+    },
+  });
 
   // ─── Reset ───
   const handleReset = useCallback(() => {
@@ -966,7 +975,9 @@ export default function JpgToPdfClient() {
                     isProcessing={isProcessing}
                     progress={isProcessing ? progress : null}
                     actionHint={isProcessing && progressLabel ? progressLabel : '100% browser-based · No upload to server'}
+                    headerExtras={shortcuts.button}
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}

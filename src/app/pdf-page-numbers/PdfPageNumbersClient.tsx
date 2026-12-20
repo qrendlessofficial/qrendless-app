@@ -27,6 +27,7 @@ import {
 import { measureTextTracked, drawTextTracked } from '@/lib/pdf-text-tracking';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -1902,6 +1903,19 @@ export default function PdfPageNumbersClient() {
     destroyThumbDoc();
   }, [destroyThumbDoc]);
 
+  // Shared desktop shortcuts: Ctrl+S / Ctrl+Enter fires the Add Numbers CTA;
+  // Ctrl+= / Ctrl+- zoom the stamp size (clamped by zoomStampSize, 8-144 pt).
+  // No wheel handler here — the preview frames already have their own wheel
+  // zoom, and a window-level one would double-fire over a stamp frame.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Add Page Numbers',
+    handlers: {
+      onSave: handleAddNumbers,
+      onZoomIn: () => zoomStampSize(2),
+      onZoomOut: () => zoomStampSize(-2),
+    },
+  });
+
   const formatList = Object.keys(FORMAT_META) as NumFormat[];
   const fontCount = getFontsByCategory().reduce((n, g) => n + g.fonts.length, 0);
   // The full-screen split-view workspace exists ONLY while a file is loaded
@@ -2074,6 +2088,7 @@ export default function PdfPageNumbersClient() {
                       </button>
                     }
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
+                    headerExtras={shortcuts.button}
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                         {/* Hidden measurer spans — measure the REAL rendered width
@@ -3058,6 +3073,7 @@ export default function PdfPageNumbersClient() {
                     progress={isProcessing ? progress : null}
                     actionHint={isProcessing && progressLabel ? progressLabel : 'Live preview'}
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}

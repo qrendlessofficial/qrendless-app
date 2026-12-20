@@ -28,6 +28,7 @@ import {
   Printer,
   Stamp,
 } from '@/components/shared/sprite-icons';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -387,6 +388,12 @@ export default function BlankPdfClient() {
     setResultSize(0);
     setError(null);
   }, []);
+
+  // Shared desktop shortcuts: Ctrl+S / Ctrl+Enter fires the Create CTA.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Blank PDF Maker',
+    handlers: { onSave: handleCreate },
+  });
 
   // ─── Live preview values ───────────────────────────────────────────────────
   const previewShown = countValid ? Math.min(count, 8) : 0;
@@ -750,6 +757,8 @@ export default function BlankPdfClient() {
 
                     {/* CREATE */}
                     <div className="pt-1">
+                      {/* Desktop shortcuts toggle — near the primary action (no PdfToolWorkspace header here) */}
+                      <div className="flex justify-end">{shortcuts.button}</div>
                       <Button
                         onClick={handleCreate}
                         disabled={isProcessing || !countValid || !sizeValid}
@@ -779,6 +788,9 @@ export default function BlankPdfClient() {
             )}
           </div>
         </section>
+
+        {/* Shared desktop-shortcuts modal (fixed overlay; renders only when open) */}
+        {shortcuts.modal}
 
         {!hasResult && (
           <>

@@ -17,6 +17,7 @@ import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { Trash2, Download, Loader2, Settings2, Zap, Shield, ArrowRight, ArrowLeft, MousePointerClick, FileDown, Eye, Smartphone, Boxes, FileType, Check, X, Plus, Minus, RotateCcw, RotateCw, CheckCircle2 } from '@/components/shared/sprite-icons';
 import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -685,6 +686,32 @@ export default function PdfPageRemoverClient() {
     setIsReading(false);
   }, [destroyThumbDoc]);
 
+  // ─── Desktop shortcuts (shared engine) ───
+  // Ctrl+A marks EVERY page for removal through the tool's own removeSet
+  // state (same result-clearing ritual togglePage performs on every mark);
+  // Ctrl+S runs the Delete Pages CTA. The CTA itself refuses an all-pages
+  // removal, so a full mark can never produce an empty PDF.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Delete Pages',
+    handlers: {
+      onSelectAll: () => {
+        if (!numPages || numPages <= 0) return false;
+        setRemoveSet(() => {
+          const all = new Set<number>();
+          for (let p = 1; p <= numPages; p += 1) all.add(p);
+          return all;
+        });
+        if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
+        resultBlobUrlRef.current = null;
+        setResultBlobUrl(null);
+        setResultSize(0);
+        setError(null);
+        return true;
+      },
+      onSave: handleRemove,
+    },
+  });
+
   const remainingCount = (numPages ?? 0) - removeSet.size;
 
   return (
@@ -844,6 +871,7 @@ export default function PdfPageRemoverClient() {
                         Back
                       </button>
                     }
+                    headerExtras={shortcuts.button}
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
@@ -1121,6 +1149,7 @@ export default function PdfPageRemoverClient() {
                     actionDisabled={!numPages || removeSet.size === 0 || removeSet.size >= (numPages ?? 1)}
                     actionHint={numPages ? `${originalFile.name} · ${numPages} page${numPages === 1 ? '' : 's'} in source · ${formatBytes(originalSize)} · Result keeps ${remainingCount} page${remainingCount === 1 ? '' : 's'}.` : 'Reading PDF…'}
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}

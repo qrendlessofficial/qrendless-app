@@ -16,6 +16,7 @@ import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import { usePdfPageThumbs } from '@/lib/pdf-thumb-grid';
 import { RotateCw, RotateCcw, Download, Loader2, Settings2, Zap, Shield, ArrowRight, MousePointerClick, FileDown, FileText, Eye, Smartphone, Boxes, CheckCircle2, ArrowLeft } from '@/components/shared/sprite-icons';
 import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -351,6 +352,18 @@ export default function PdfRotatorClient() {
     setAllSpinCcw(0);
   }, []);
 
+  // ─── Desktop shortcuts (shared engine) ───
+  // R / Shift+R reuse the tool's own rotate-all handlers (both directions
+  // exist); Ctrl+S runs the Rotate PDF CTA. Nothing else applies to this tool.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'PDF Rotator',
+    handlers: {
+      onSave: handleRotate,
+      onRotateCW: handleRotateAllCw,
+      onRotateCCW: handleRotateAllCcw,
+    },
+  });
+
   // Count of pages with a queued rotation delta > 0
   const rotatedCount = Object.values(pageRotations).filter((r) => r !== 0).length;
 
@@ -522,6 +535,7 @@ export default function PdfRotatorClient() {
                         Back
                       </button>
                     }
+                    headerExtras={shortcuts.button}
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
@@ -532,62 +546,67 @@ export default function PdfRotatorClient() {
                             </div>
                           </div>
                         ) : (
-                          /* Same-to-same page grid as the Page Reorder tool:
-                              2 / 3 / 4 columns, number badge top-left, page
-                              footer — every page of ANY length PDF (thumbnails
-                              lazy-render on scroll, so nothing lags). */
-                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 flex-1 content-start">
+                        /* Same-to-same page grid as the Merge PDF preview:
+                            2 / 3 / 4 columns, square 1/1 cells with the SAME
+                            card style, primary page badge, merger-style round
+                            rotate button, and clean quarter-turn rotation —
+                            every page of ANY length PDF (thumbnails lazy-render
+                            on scroll, so nothing lags). */
+                          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 flex-1 content-start">
                             {Array.from({ length: numPages }).map((_, i) => {
                               const n = i + 1;
                               const applied = pageRotations[n] || 0;
                               const thumb = thumbs[n];
                               return (
-                                <div key={n} className="rounded-lg bg-card dark:bg-slate-900 shadow-sm dark:shadow-md overflow-hidden border border-border dark:border-slate-700 flex flex-col">
-                                  <div ref={refFor(n)} className="relative aspect-[3/4] bg-muted/30 dark:bg-slate-800 flex items-center justify-center overflow-hidden">
+                                <div key={n} className="group/card relative rounded-none bg-card dark:bg-slate-900 shadow-sm dark:shadow-md overflow-hidden border border-border dark:border-slate-700 flex flex-col">
+                                  <div ref={refFor(n)} className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-1" style={{ aspectRatio: '1/1', overflow: 'hidden' }}>
                                     {/* Rotation is a pure CSS transform on the
                                         thumbnail — instant, and always in sync
-                                        with what "Rotate PDF" saves. The 3/4
-                                        cell is the SAME shape the Page Reorder
-                                        grid uses; a quarter-turn scales by 3/4
-                                        so the turned page always fits inside. */}
+                                        with what "Rotate PDF" saves. The square
+                                        cell is the SAME shape the Merge PDF
+                                        grid uses, so a quarter-turned page
+                                        always fits (no scale squash). */}
                                     {thumb ? (
                                       <img
                                         src={thumb}
                                         alt={`Page ${n}`}
-                                        className="w-full h-full object-contain pointer-events-none"
+                                        className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600 pointer-events-none"
                                         draggable={false}
                                         style={{
-                                          transform: `rotate(${applied}deg) scale(${applied % 180 !== 0 ? 0.75 : 1})`,
+                                          maxWidth: '100%',
+                                          maxHeight: '100%',
+                                          transform: `rotate(${applied}deg)`,
                                           transition: 'transform 0.3s ease',
                                         }}
                                       />
                                     ) : (
                                       <div className="w-full h-full bg-slate-200/70 dark:bg-slate-700/50 animate-pulse" aria-hidden="true" />
                                     )}
-                                    {/* Top-right: per-page rotate button (always
-                                        visible — works on touch too) */}
+                                    {/* Top-right: per-page rotate button — same
+                                        style and position as the Merge PDF
+                                        preview's rotate button. */}
                                     <button
                                       type="button"
                                       onClick={() => handleRotatePage(n)}
-                                      className="absolute top-1.5 right-1.5 z-10 inline-flex items-center justify-center h-7 w-7 rounded-md bg-black/60 text-white shadow-sm transition-colors hover:bg-black/80 active:scale-90"
+                                      className="absolute top-1 right-1 z-10 inline-flex h-6 w-6 items-center justify-center rounded-full bg-card/90 dark:bg-slate-800/90 text-muted-foreground dark:text-slate-300 shadow-sm border border-border dark:border-slate-700 hover:bg-white hover:text-primary transition-colors active:scale-90"
                                       aria-label={`Rotate page ${n} 90 degrees clockwise`}
                                       title="Rotate 90° clockwise"
                                     >
-                                      <RotateCw className="h-3.5 w-3.5" />
+                                      <RotateCw className="h-3 w-3" />
                                     </button>
                                     {/* Top-left: page number badge — same style
-                                        and position as the Reorder grid */}
-                                    <span className="absolute top-1.5 left-1.5 z-10 inline-flex h-6 min-w-6 px-1 items-center justify-center rounded-md bg-black/60 text-white text-[10px] font-bold tabular-nums">
+                                        and position as the Merge PDF grid */}
+                                    <span className="absolute top-1 left-1 z-10 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums">
                                       {n}
                                     </span>
                                     {/* Applied-rotation badge (bottom-left) */}
                                     {applied !== 0 && (
-                                      <span className="absolute bottom-1.5 left-1.5 z-10 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums shadow-sm">
+                                      <span className="absolute bottom-1 left-1 z-10 inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold tabular-nums shadow-sm">
                                         {Math.abs(applied) % 360}°
                                       </span>
                                     )}
                                   </div>
-                                  <div className="px-2 pt-1 pb-1.5 text-center">
+                                  <div className="px-2 pt-1">
                                     <p className="text-[11px] font-medium text-slate-700 dark:text-slate-200 tabular-nums">Page {n}</p>
                                   </div>
                                 </div>
@@ -674,6 +693,7 @@ export default function PdfRotatorClient() {
                     progress={isProcessing ? progress : null}
                     actionHint={isProcessing && progressLabel ? progressLabel : `${rotatedCount} of ${numPages ?? '—'} page${(numPages ?? 0) === 1 ? '' : 's'} rotated`}
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}

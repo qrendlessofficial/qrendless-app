@@ -41,6 +41,7 @@ import {
   Rows3,
 } from '@/components/shared/sprite-icons';
 import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -1695,6 +1696,12 @@ export default function PdfToWordClient() {
     setPageCount(0);
   }, []);
 
+  // Shared desktop shortcuts: Ctrl+S / Ctrl+Enter fires the Convert CTA.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'PDF to Word',
+    handlers: { onSave: handleConvert },
+  });
+
   return (
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
@@ -1803,6 +1810,7 @@ export default function PdfToWordClient() {
                     icon={<FileText className="h-5 w-5" />}
                     infoText="Runs in your browser — the PDF is never uploaded."
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
+                    headerExtras={shortcuts.button}
                     progress={isProcessing ? progress : null}
                     actionLabel="Convert to Word"
                     onAction={handleConvert}
@@ -2044,6 +2052,7 @@ export default function PdfToWordClient() {
                       </div>
                     }
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}

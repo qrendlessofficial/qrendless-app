@@ -16,6 +16,7 @@ import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { Download, Shield, Globe, Layers, Zap, ArrowRight, ArrowLeft, MousePointerClick, Settings2, FileDown, Check, X, Plus, Mail, Briefcase, BookOpen, ScrollText, FileStack, UploadCloud, RotateCw,  } from '@/components/shared/sprite-icons';
 import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -467,6 +468,18 @@ export default function PdfMergerClient() {
     setIsProcessing(false);
   }, []);
 
+  // ─── Desktop shortcuts (shared engine) ───
+  // Ctrl+O reuses the SAME hidden file input the "Add more PDFs" buttons use;
+  // Ctrl+S runs the merge CTA. A multi-file queue has no page shortcuts —
+  // everything else is deliberately omitted.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'PDF Merger',
+    handlers: {
+      onOpen: () => { fileInputRef.current?.click(); },
+      onSave: handleMerge,
+    },
+  });
+
   const totalSize = items.reduce((sum, it) => sum + it.size, 0);
   const totalPages = items.reduce((sum, it) => sum + (it.pageCount ?? 0), 0);
 
@@ -589,6 +602,7 @@ export default function PdfMergerClient() {
                           Back
                         </button>
                       }
+                      headerExtras={shortcuts.button}
                   leftPane={
                     <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                       {items.length === 1 ? (
@@ -736,6 +750,7 @@ export default function PdfMergerClient() {
                     </PdfOptionList>
                   }
                     />
+                    {shortcuts.modal}
                   </div>
                 </div>
               )}

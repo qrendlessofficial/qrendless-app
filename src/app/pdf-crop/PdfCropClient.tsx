@@ -53,6 +53,7 @@ import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfPageThumbRail from '@/components/shared/PdfPageThumbRail';
 import { PdfSettingsPageNav } from '@/components/shared/pdf-settings-controls';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 import { Crop, Download, Loader2, Settings2, Zap, Shield, Globe, ArrowRight, ArrowLeft, MousePointerClick, FileDown, Eye, Smartphone, Boxes, RotateCw, FileText, CheckCircle2,  } from '@/components/shared/sprite-icons';
 import { loadPdfjs } from '@/lib/pdfjs';
 
@@ -1073,6 +1074,22 @@ export default function PdfCropClient() {
     if (!pageImageDims) setPageImageDims({ w: img.naturalWidth, h: img.naturalHeight });
   }, [pageImageDims]);
 
+  // ─── Desktop keyboard shortcuts (additive shared engine) ───
+  // Ctrl/Cmd+S + Ctrl/Cmd+Enter run the Crop CTA; PageUp/PageDown/Home/End
+  // navigate pages through the existing goToPage (already clamps to numPages).
+  // onFocusPageInput omitted: PdfSettingsPageNav does not forward a ref to its
+  // page input and no new shared-component props are allowed.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Crop PDF',
+    handlers: {
+      onSave: () => { void handleCrop(); },
+      onNextPage: () => goToPage(pageNum + 1),
+      onPrevPage: () => goToPage(pageNum - 1),
+      onFirstPage: () => goToPage(1),
+      onLastPage: () => goToPage(pageCount ?? 1),
+    },
+  });
+
   return (
     <ContentPageShell>
       <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -1203,6 +1220,7 @@ export default function PdfCropClient() {
                   <PdfToolWorkspace
                     title="Crop PDF"
                     icon={<Crop className="h-5 w-5" />}
+                    headerExtras={shortcuts.button}
                     headerBadge={
                       <button
                         type="button"
@@ -1556,6 +1574,7 @@ export default function PdfCropClient() {
                     progress={isProcessing ? progress : null}
                     actionHint={isProcessing && progressLabel ? progressLabel : `${ownCropCount} of ${pageCount ?? '—'} page${(pageCount ?? 0) === 1 ? '' : 's'} with own crops`}
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}

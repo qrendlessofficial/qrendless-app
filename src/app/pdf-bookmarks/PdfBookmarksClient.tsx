@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
@@ -850,6 +851,17 @@ export default function PdfBookmarksClient() {
   const indentedCount = rows.length - topLevelCount;
   const unknownCount = rows.filter((r) => r.page === null).length;
 
+  // ─── Desktop keyboard shortcuts (additive shared engine) ───
+  // Ctrl/Cmd+S + Ctrl/Cmd+Enter run the Save CTA. Delete is deliberately NOT
+  // wired: deleteRow is row-scoped (per-row X button) and a global Delete key
+  // with no selection concept would be a guess. No other handlers apply.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'PDF Bookmarks',
+    handlers: {
+      onSave: () => { void handleSave(); },
+    },
+  });
+
   return (
     <ContentPageShell>
       <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -973,6 +985,7 @@ export default function PdfBookmarksClient() {
                   <PdfToolWorkspace
                     title="PDF Bookmarks"
                     icon={<Bookmark className="h-5 w-5" />}
+                    headerExtras={shortcuts.button}
                     infoText="Edits are written into the saved file."
                     headerBadge={
                       <button
@@ -1491,6 +1504,7 @@ export default function PdfBookmarksClient() {
                       </div>
                     }
                   />
+                  {shortcuts.modal}
                 </div>
               </div>
             )}

@@ -17,6 +17,7 @@ import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import { FileText, UploadCloud, Download, Loader2, Zap, Shield, Globe, Star, Layers, ArrowRight, MousePointerClick, Settings2, FileDown, Check, Gauge, Sparkles, Mail, HardDrive, Briefcase, CheckCircle2, RotateCw, Minimize2, ArrowLeft, Folder, User, Type, PenTool, ArrowLeftRight, Grid3x3, Scissors, Image as ImageIcon, Crop, Trash2, ArrowUpDown, Hash, Lock, Unlock, Info, EyeOff, GitCompare, Code2, Combine, Stamp,  } from '@/components/shared/sprite-icons';
 import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -484,6 +485,12 @@ export default function PdfCompressorClient() {
     ? Math.max(0, Math.round((1 - compressedSize / originalSize) * 100))
     : 0;
 
+  // Shared desktop shortcuts: Ctrl+S / Ctrl+Enter fires the Compress CTA.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'PDF Compressor',
+    handlers: { onSave: handleCompress },
+  });
+
   return (
     <ContentPageShell>
       <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -653,6 +660,7 @@ export default function PdfCompressorClient() {
                       </button>
                     }
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
+                    headerExtras={shortcuts.button}
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                         {files.length === 1 ? (
@@ -864,6 +872,7 @@ export default function PdfCompressorClient() {
                     isProcessing={isProcessing}
                     progress={isProcessing ? progress : null}
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}

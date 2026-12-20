@@ -43,6 +43,7 @@ import {
   type FontDef,
 } from '@/lib/pdf-fonts';
 import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -881,6 +882,13 @@ export default function PdfHeaderFooterClient() {
 
   const actionDisabled = isProcessing || (isBates ? files.length === 0 : !originalFile);
 
+  // Shared desktop shortcuts: Ctrl+S / Ctrl+Enter fires the mode's primary
+  // CTA (Add Header & Footer, or Stamp Bates Numbers in Bates mode).
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: isBates ? 'Bates Numbering' : 'Header & Footer',
+    handlers: { onSave: isBates ? handleApplyBates : handleApplyHeaderFooter },
+  });
+
   return (
     <ContentPageShell>
       <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -996,6 +1004,7 @@ export default function PdfHeaderFooterClient() {
                       </button>
                     }
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
+                    headerExtras={shortcuts.button}
                     progress={isProcessing ? progress : null}
                     actionLabel={isBates ? 'Stamp Bates Numbers' : 'Add Header & Footer'}
                     onAction={isBates ? handleApplyBates : handleApplyHeaderFooter}
@@ -1322,6 +1331,7 @@ export default function PdfHeaderFooterClient() {
                       </div>
                     }
                   />
+                  {shortcuts.modal}
                 </div>
               </div>
             )}

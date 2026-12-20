@@ -16,6 +16,7 @@ import { UploadCloud, Download, Loader2, Shield, Globe, ArrowRight, ArrowLeft, M
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -650,6 +651,12 @@ export default function PdfMetadataClient() {
     setCustom((prev) => prev.filter((_, i) => i !== idx));
   }, []);
 
+  // Shared desktop shortcuts: Ctrl+S / Ctrl+Enter fires the Save Metadata CTA.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'PDF Metadata Editor',
+    handlers: { onSave: handleUpdate },
+  });
+
   return (
     <ContentPageShell>
       <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -820,6 +827,7 @@ export default function PdfMetadataClient() {
                       </button>
                     }
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
+                    headerExtras={shortcuts.button}
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                         {files.length === 1 ? (
@@ -1269,6 +1277,7 @@ export default function PdfMetadataClient() {
                     actionDisabled={isReading}
                     progress={isProcessing ? progress : null}
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}

@@ -16,6 +16,7 @@ import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 import {
   BookOpen,
   Search,
@@ -1328,6 +1329,51 @@ export default function PdfViewerClient() {
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }, [pdfFile]);
 
+  // ─── Desktop shortcut engine (opt-in handlers only) ───
+  // Registered: Ctrl+S download · Ctrl+P print · PageUp/Down + Alt+Arrows page
+  // turns · Home/End first/last page · Ctrl+= / Ctrl+- zoom · Ctrl+0 fit page
+  // · Ctrl+1 fit width · Ctrl+Wheel stage zoom · Shift+Wheel horizontal pan ·
+  // Space-hold hand pan · ? shortcuts modal. The viewer's own keydown block
+  // below keeps its existing keys (F11, +, -, arrows, R, Ctrl+F, Esc) — the
+  // engine skips any event that was already default-prevented, so nothing
+  // double-fires.
+  const prevCursorModeRef = useRef<CursorMode>('select');
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'PDF Viewer',
+    handlers: {
+      onSave: handleDownload,
+      onPrint: handlePrint,
+      onNextPage: () => goToPage(pageNum + 1),
+      onPrevPage: () => goToPage(pageNum - 1),
+      onFirstPage: () => goToPage(1),
+      onLastPage: () => goToPage(numPages ?? 1),
+      onZoomIn: () => setZoom((z) => Math.min(3, Math.round((z + 0.25) * 100) / 100)),
+      onZoomOut: () => setZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100)),
+      onZoomReset: () => { setZoom(1); setFitMode('width'); },
+      onZoomFitWidth: () => { setFitMode('width'); setZoom(1); },
+      onWheelZoom: (deltaY) => setZoom((z) => {
+        const f = Math.exp(-deltaY * 0.0012);
+        return Math.min(3, Math.max(0.5, Math.round(z * f * 100) / 100));
+      }),
+      onWheelHorizontalPan: (deltaY) => pageBoxRef.current?.scrollBy({ left: deltaY }),
+      onSpaceHoldChange: (active) => {
+        if (active) {
+          prevCursorModeRef.current = cursorMode;
+          setCursorMode('hand');
+        } else {
+          setCursorMode(prevCursorModeRef.current);
+        }
+      },
+    },
+    extraShortcuts: [
+      { keys: 'F11', label: 'Presentation / fullscreen', group: 'View' },
+      { keys: '+ / -', label: 'Zoom in / out', group: 'View' },
+      { keys: '← / →', label: 'Previous / next page', group: 'Pages' },
+      { keys: 'R', label: 'Rotate view 90° clockwise', group: 'Rotate' },
+      { keys: 'Ctrl+F', label: 'Search in document', group: 'Edit' },
+    ],
+  });
+
   // File input + drag/drop + paste handlers
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1645,6 +1691,7 @@ export default function PdfViewerClient() {
                           </div>
                           {/* Quick actions */}
                           <span className="ml-auto shrink-0" aria-hidden="true" />
+                          {shortcuts.button}
                           <button
                             type="button"
                             onClick={toggleFullscreen}
@@ -1657,7 +1704,7 @@ export default function PdfViewerClient() {
                           <button
                             type="button"
                             onClick={handlePrint}
-                            title="Print PDF"
+                            title="Print PDF (Ctrl+P)"
                             aria-label="Print PDF"
                             className={barBtn(false)}
                           >
@@ -1666,7 +1713,7 @@ export default function PdfViewerClient() {
                           <button
                             type="button"
                             onClick={handleDownload}
-                            title="Download original PDF"
+                            title="Download original PDF (Ctrl+S)"
                             aria-label="Download original PDF"
                             className={barBtn(false)}
                           >
@@ -1682,6 +1729,7 @@ export default function PdfViewerClient() {
                             <Info className="h-3.5 w-3.5" />
                           </button>
                         </div>
+                        {shortcuts.modal}
 
                         {/* ── Stage: single canvas OR virtualized page column ── */}
                         <div className="flex-1 min-h-0 overflow-hidden flex">

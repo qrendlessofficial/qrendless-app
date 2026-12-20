@@ -16,6 +16,7 @@ import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { Scissors, UploadCloud, Download, Settings2, Zap, Shield, Globe, ArrowRight, ArrowLeft, MousePointerClick, FileDown, FileText, Eye, Smartphone, Boxes, RotateCw, CheckCircle2, Loader2,  } from '@/components/shared/sprite-icons';
 import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -633,6 +634,25 @@ export default function PdfExtractPagesClient() {
     });
   }, []);
 
+  // ─── Desktop shortcuts (shared engine) ───
+  // Ctrl+A selects every page through the tool's own selection state (the
+  // "Pages to extract" text input is the single source of truth, so the
+  // handler writes a full 1-N range through the same onRangeChange path the
+  // page boxes use); Ctrl+S runs the extract CTA. Nothing else applies.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Extract Pages',
+    handlers: {
+      onSelectAll: () => {
+        if (!pageCount || pageCount <= 0) return false;
+        const all: number[] = [];
+        for (let p = 1; p <= pageCount; p += 1) all.push(p);
+        onRangeChange(formatPageRangeLoose(all));
+        return true;
+      },
+      onSave: handleExtract,
+    },
+  });
+
   return (
     <ContentPageShell>
       <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -801,6 +821,7 @@ export default function PdfExtractPagesClient() {
                         Back
                       </button>
                     }
+                    headerExtras={shortcuts.button}
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
@@ -1064,6 +1085,7 @@ export default function PdfExtractPagesClient() {
                     actionDisabled={!pageCount || selectedCount === 0}
                     actionHint={pageCount ? `${pageCount} page${pageCount === 1 ? '' : 's'} in source · ${formatBytes(originalSize)}` : 'Reading PDF…'}
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}

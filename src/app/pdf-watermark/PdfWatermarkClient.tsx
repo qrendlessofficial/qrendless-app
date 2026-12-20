@@ -17,6 +17,7 @@ import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import { Stamp, Download, Settings2, Zap, Shield, ArrowRight, MousePointerClick, FileDown, FileText, Smartphone, Boxes, FileType, RotateCw, CheckCircle2, ArrowLeft, Sparkles, Bold, Italic, Underline, Square, Type, Image as ImageIcon, ImagePlus, X, Loader2 } from '@/components/shared/sprite-icons';
 import { PdfSettingsPageNav, PdfSettingsZoom, PdfSettingsUndoRedo } from '@/components/shared/pdf-settings-controls';
 import PdfPageThumbRail from '@/components/shared/PdfPageThumbRail';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 import {
   getFontsByCategory,
@@ -76,7 +77,7 @@ const FAQ_ITEMS = [
   { q: 'Is my PDF uploaded to a server?', a: 'No. Your PDF never leaves your device. All watermarking happens inside your browser using pdf-lib. There is no upload, no server, no copy of your file saved anywhere. 100% private.' },
   { q: 'Can I pick the position of the watermark?', a: 'Yes. Tap a cell in the 3×3 position grid — nine zones from Top Left to Bottom Right — or drag the watermark right in the live preview to place it anywhere, clicking the page to jump it. Want all-over coverage? Turn on Mosaic and the watermark repeats across the whole page in a grid, with your rotation and opacity applied to every stamp.' },
   { q: 'Can I make the watermark transparent?', a: 'Yes. The opacity slider runs from 10% to 100%. Lower opacity makes a faint, see-through watermark over the text. Higher opacity makes a solid, bold watermark on top.' },
-  { q: 'Can I rotate the watermark?', a: 'Yes. Drag the rotation slider anywhere from -180° to +180° in 5° steps, or tap a preset: 0° (straight), 45° and -45° (diagonals), 90° and -90° (sideways), 135°, and 180° (upside down). A diagonal watermark across the center is the classic draft stamp look.' },
+  { q: 'Can I rotate the watermark?', a: 'Yes — three direct ways. Tap the round rotate chip on the watermark frame in the live preview to turn it 15° clockwise per tap, grab the round handle at the bottom of the frame and drag to turn it freely like a dial, or Shift + scroll over the frame in 5° steps. The sidebar slider still offers fine −180° to +180° control in 5° steps plus presets: 0° (straight), 45° and -45° (diagonals), 90° and -90° (sideways), 135°, and 180° (upside down). A diagonal watermark across the center is the classic draft stamp look.' },
   { q: 'What font does the watermark use?', a: 'You pick the font. There are 17 choices: three standard PDF fonts (Helvetica, Times, Courier — each with bold and italic variants, built into every PDF viewer so they add almost nothing to the file size) plus 14 premium fonts (sans, serif, signature scripts like Dancing Script and Great Vibes, and display faces like Bebas Neue and Anton). Premium fonts are embedded into the watermarked PDF, so they display correctly on any device even without the font installed.' },
   { q: 'Can I get a styled watermark without fiddling with settings?', a: 'Yes — 15 curated style presets are built in: Classic Diagonal, Confidential Stamp, Ghost Slate, Spine Label, Signature Gold, Editorial Serif, Monogram Tag, Wedding Blush, Studio Mark, Mosaic Slate, Legal Footer, Top Secret Banner, Rosé Pop, First Edition, and Approved Tag. Type your own text, tap a preset, and it sets the font, size, color, rotation, position (or Mosaic tiling), letter spacing, and background/border in one tap — always at full 100% opacity, with subtlety coming from refined colors. Every value stays editable — tweak anything afterwards to make the look yours.' },
   { q: 'Can I add an image or logo watermark instead of text?', a: 'Yes. Switch the Watermark type toggle to “Logo (image)” and upload your image — PNG (keeps transparent backgrounds), JPG, WebP, GIF, BMP, or SVG. Set the logo size, opacity, position (or drag it in the live preview), rotation, and Mosaic tiling exactly like a text watermark. The image is embedded into the PDF right in your browser — it is never uploaded to a server.' },
@@ -432,6 +433,13 @@ export default function PdfWatermarkClient() {
   const stampDragMovedRef = useRef<boolean>(false);
   // Two-finger pinch state for frame zoom (start distance + start stamp size).
   const stampPinchRef = useRef<{ d0: number; s0: number } | null>(null);
+  // Live anchor mirror (display px, top-left space) — refreshed on every
+  // overlay render so a drag can start from the stamp's VISUAL position.
+  const lastStampAnchorRef = useRef<{ x: number; y: number } | null>(null);
+  // Grab offset in view-space points (anchor − pointer at drag start). Keeping
+  // it means the watermark follows the cursor EXACTLY as grabbed — it never
+  // jumps so its anchor snaps under the finger/cursor (the old jump bug).
+  const dragGrabOffsetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const [rotation, setRotation] = useState<number>(45);
   // Mosaic — repeat the watermark across the whole page (position is ignored
   // while it's on; the 3×3 grid dims to show that).
@@ -1276,10 +1284,14 @@ export default function PdfWatermarkClient() {
     clearResult();
   }, [mosaic, isDraggingStamp, previewBoxToView, clearResult]);
 
+  const onRotationChange = useCallback((v: number) => { setRotation(v); clearResult(); }, [clearResult]);
+
   // Drag / pinch the selection frame: mousedown/touchstart on it →
   // document-level move updates the anchor in real time, release ends. Same
-  // gesture model as the Add Text overlay: the cursor becomes the stamp's
-  // anchor point. Starting with TWO fingers is a pinch-zoom instead of a
+  // gesture model as the Add Text overlay, with one fix: the GRAB OFFSET is
+  // captured at drag start (anchor − pointer), so the watermark follows the
+  // cursor exactly as grabbed and NEVER jumps so its anchor snaps under the
+  // finger/cursor. Starting with TWO fingers is a pinch-zoom instead of a
   // drag — the finger distance scales the font size (8–144 pt clamp).
   const handleStampDragStart = useCallback((e: React.MouseEvent<HTMLDivElement> | React.TouchEvent<HTMLDivElement>) => {
     if (mosaic || (wmMode === 'text' ? !wmText.trim() : !logo)) return;
@@ -1295,6 +1307,18 @@ export default function PdfWatermarkClient() {
         d0: Math.max(1, Math.hypot(startTouches[0].clientX - startTouches[1].clientX, startTouches[0].clientY - startTouches[1].clientY)),
         s0: wmMode === 'image' ? logoWidthRef.current : fontSizeRef.current,
       };
+    }
+    // Grab-offset fix: remember where the user grabbed RELATIVE to the stamp
+    // anchor (view-space points) so the stamp tracks the pointer 1:1.
+    const mx0 = startTouches ? startTouches[0]?.clientX ?? 0 : (e as React.MouseEvent).clientX;
+    const my0 = startTouches ? startTouches[0]?.clientY ?? 0 : (e as React.MouseEvent).clientY;
+    const startPt = previewBoxToView(mx0, my0);
+    const anchorDisp = lastStampAnchorRef.current;
+    if (startPt && anchorDisp && previewScale > 0) {
+      const anchorView = { x: anchorDisp.x / previewScale, y: viewHpt - anchorDisp.y / previewScale };
+      dragGrabOffsetRef.current = { x: anchorView.x - startPt.x, y: anchorView.y - startPt.y };
+    } else {
+      dragGrabOffsetRef.current = { x: 0, y: 0 };
     }
     const twoFingerDist = (ev: MouseEvent | TouchEvent) => {
       if (!('touches' in ev) || ev.touches.length < 2) return 0;
@@ -1318,7 +1342,10 @@ export default function PdfWatermarkClient() {
       const my = 'touches' in ev ? ev.touches[0]?.clientY ?? 0 : (ev as MouseEvent).clientY;
       const pt = previewBoxToView(mx, my);
       if (!pt) return;
-      setCustomPos({ x: Math.round(pt.x), y: Math.round(pt.y) });
+      setCustomPos({
+        x: Math.round(Math.max(0, Math.min(viewWpt, pt.x + dragGrabOffsetRef.current.x))),
+        y: Math.round(Math.max(0, Math.min(viewHpt, pt.y + dragGrabOffsetRef.current.y))),
+      });
     };
     const onUp = () => {
       setIsDraggingStamp(false);
@@ -1339,7 +1366,127 @@ export default function PdfWatermarkClient() {
     document.addEventListener('touchmove', onMove, { passive: false });
     document.addEventListener('touchend', onUp);
     document.addEventListener('touchcancel', onUp);
-  }, [mosaic, wmMode, wmText, logo, previewBoxToView, clearResult]);
+  }, [mosaic, wmMode, wmText, logo, previewBoxToView, previewScale, viewWpt, viewHpt, clearResult]);
+
+  // ─── Drag-to-rotate handle on the selection frame ───
+  // A small round handle at the frame's bottom edge: grabbing it and moving
+  // the pointer turns the watermark around the frame's center — the pointer
+  // angle IS the angle. Tapping the frame's rotate chip (above) adds 15° per
+  // tap; Shift + scroll over the frame turns in 5° steps.
+  const handleRotateDragStart = useCallback((e: React.MouseEvent<HTMLDivElement> | React.TouchEvent<HTMLDivElement>) => {
+    if (mosaic || (wmMode === 'text' ? !wmText.trim() : !logo)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setStampFrameActive(true);
+    setIsDraggingStamp(true);
+    const frameEl = (e.currentTarget as HTMLElement).closest('[data-stamp-frame]') as HTMLElement | null;
+    const rect = frameEl?.getBoundingClientRect();
+    const cx = rect ? rect.left + rect.width / 2 : 0;
+    const cy = rect ? rect.top + rect.height / 2 : 0;
+    const pointerOf = (ev: MouseEvent | TouchEvent): { x: number; y: number } | null => {
+      const p = 'touches' in ev ? ev.touches[0] : (ev as MouseEvent);
+      return p ? { x: p.clientX, y: p.clientY } : null;
+    };
+    const first = pointerOf('touches' in e ? (e as React.TouchEvent) : (e as React.MouseEvent));
+    const startAngle = first ? Math.atan2(first.y - cy, first.x - cx) : 0;
+    const startRotation = rotation;
+    let moved = false;
+    const onMove = (ev: MouseEvent | TouchEvent) => {
+      const p = pointerOf(ev);
+      if (!p) return;
+      moved = true;
+      stampDragMovedRef.current = true;
+      const ang = Math.atan2(p.y - cy, p.x - cx);
+      // Screen atan2 grows CLOCKWISE (y-down). The preview stamps rotate with
+      // CSS rotate(-rotation), so the stamp follows the pointer when the
+      // rotation decreases by the pointer-angle delta.
+      const delta = ((ang - startAngle) * 180) / Math.PI;
+      const next = ((startRotation - delta + 180) % 360 + 360) % 360 - 180;
+      onRotationChange(Math.round(next));
+    };
+    const onUp = () => {
+      setIsDraggingStamp(false);
+      if (moved) clearResult();
+      setTimeout(() => { stampDragMovedRef.current = false; }, 0);
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+      document.removeEventListener('touchmove', onMove);
+      document.removeEventListener('touchend', onUp);
+      document.removeEventListener('touchcancel', onUp);
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+    document.addEventListener('touchmove', onMove, { passive: false });
+    document.addEventListener('touchend', onUp);
+    document.addEventListener('touchcancel', onUp);
+  }, [mosaic, wmMode, wmText, logo, rotation, onRotationChange, clearResult]);
+
+  // ─── On-frame controls: direct zoom in/out + direct rotate ───
+  // Small chips INSIDE the top-left of the red selection frame and a round
+  // drag-to-rotate handle at the bottom edge — every watermark adjustment is
+  // available right on the preview, with no sidebar trip (touch friendly).
+  // Chips stop propagation so tapping them never starts a frame drag or a
+  // click-to-jump. Size-adaptive: small frames (phones, short stamps) get a
+  // compact chip set so the controls never swallow the watermark.
+  const stopFrameBubbling = (e: React.SyntheticEvent) => { e.stopPropagation(); };
+  const stampFrameControls = (compact: boolean) => {
+    const chip = compact
+      ? 'inline-flex h-[18px] w-[18px] items-center justify-center rounded-full bg-red-600 text-white shadow-md transition-[background-color] hover:bg-red-700 active:scale-90'
+      : 'inline-flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-white shadow-md transition-[background-color,transform] hover:bg-red-700 active:scale-90';
+    const iconCls = compact ? 'h-2.5 w-2.5' : 'h-3.5 w-3.5';
+    const numCls = compact ? 'text-[10px] font-bold leading-none' : 'text-[13px] font-bold leading-none';
+    return (
+      <>
+        <div
+          className={'absolute z-10 flex items-center ' + (compact ? 'top-0.5 left-0.5 gap-0.5' : 'top-1 left-1 gap-1')}
+          onMouseDown={stopFrameBubbling}
+          onTouchStart={stopFrameBubbling}
+          onClick={stopFrameBubbling}
+        >
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); zoomStampSize(-2); }}
+            className={chip}
+            aria-label="Zoom watermark out"
+            title="Zoom watermark out"
+          >
+            <span aria-hidden="true" className={numCls}>−</span>
+          </button>
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); zoomStampSize(2); }}
+            className={chip}
+            aria-label="Zoom watermark in"
+            title="Zoom watermark in"
+          >
+            <span aria-hidden="true" className={numCls}>+</span>
+          </button>
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); onRotationChange(((rotation + 15 + 180) % 360 + 360) % 360 - 180); }}
+            className={chip}
+            aria-label="Rotate watermark 15 degrees clockwise — tap again to keep turning"
+            title="Rotate 15° clockwise — tap again to keep turning"
+          >
+            <RotateCw className={iconCls} />
+          </button>
+        </div>
+        <div
+          data-stamp-rotate
+          onMouseDown={handleRotateDragStart}
+          onTouchStart={handleRotateDragStart}
+          onClick={stopFrameBubbling}
+          role="button"
+          aria-label="Drag to rotate the watermark"
+          title="Drag to rotate"
+          className={'absolute left-1/2 inline-flex items-center justify-center rounded-full bg-red-600 text-white shadow-md cursor-grab active:cursor-grabbing hover:bg-red-700 transition-[background-color] ' + (compact ? 'bottom-0.5 -ml-[9px] h-[18px] w-[18px]' : 'bottom-1 -ml-3 h-6 w-6')}
+          style={{ touchAction: 'none' }}
+        >
+          <RotateCw className={iconCls} />
+        </div>
+      </>
+    );
+  };
 
   // Wheel zoom on the selection frame — zooms ONLY when the cursor hovers
   // the frame itself (checked via [data-stamp-frame]); elsewhere the page
@@ -1352,9 +1499,15 @@ export default function PdfWatermarkClient() {
     if (mosaic || (wmMode === 'text' ? !wmText.trim() : !logo)) return;
     if (!(e.target instanceof Element) || !e.target.closest('[data-stamp-frame]')) return;
     e.preventDefault();
+    // Shift + scroll over the frame turns the watermark in 5° steps — a
+    // direct rotate gesture that never leaves the preview.
+    if (e.shiftKey) {
+      const next = ((rotation + (e.deltaY < 0 ? 5 : -5) + 180) % 360 + 360) % 360 - 180;
+      onRotationChange(next);
+      return;
+    }
     zoomStampSize(e.deltaY < 0 ? 2 : -2);
   };
-  const onRotationChange = useCallback((v: number) => { setRotation(v); clearResult(); }, [clearResult]);
   const onMosaicChange = useCallback((v: boolean) => { setMosaic(v); clearResult(); }, [clearResult]);
   // Font + style change handlers (clear the stale result, same as every other option)
   const onFontChange = useCallback((v: string) => { setFontId(v); clearResult(); }, [clearResult]);
@@ -2116,6 +2269,33 @@ export default function PdfWatermarkClient() {
     destroyPdfjsDoc();
   }, [destroyPdfjsDoc]);
 
+  // ─── Desktop shortcuts (additive, shared engine) ────────────────────────────
+  // Registers ONLY what this tool genuinely supports — it had no keyboard
+  // shortcuts before. Escape closes the mobile settings drawer only while it
+  // is open. Ctrl/⌘+Wheel directly over the watermark frame keeps resizing
+  // the stamp (the tool's own non-passive listener preventDefaults first, so
+  // the engine never double-handles it); everywhere else Ctrl/⌘+Wheel zooms
+  // the preview.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'PDF Watermark',
+    disabled: !pdfFile,
+    handlers: {
+      onSave: handleApplyWatermark,
+      onZoomIn: () => setPreviewZoom((z) => Math.min(4, +(z + 0.25).toFixed(2))),
+      onZoomOut: () => setPreviewZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2))),
+      onZoomReset: () => setPreviewZoom(1),
+      onWheelZoom: (deltaY: number) => {
+        // Smooth exponential zoom (deltaY > 0 = out), clamped to the preview's 0.5x–4x range.
+        setPreviewZoom((z) => Math.min(4, Math.max(0.5, +(z * Math.exp(-deltaY * 0.0012)).toFixed(2))));
+      },
+      onNextPage: () => setPreviewPage((p) => Math.max(1, Math.min(numPages || 1, p + 1))),
+      onPrevPage: () => setPreviewPage((p) => Math.max(1, Math.min(numPages || 1, p - 1))),
+      onFirstPage: () => setPreviewPage(1),
+      onLastPage: () => setPreviewPage(numPages || 1),
+      onEscape: () => { if (settingsOpen) closeSettingsNow(); },
+    },
+  });
+
   return (
     <ContentPageShell>
       <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -2288,6 +2468,7 @@ export default function PdfWatermarkClient() {
                         Back
                       </button>
                     }
+                    headerExtras={shortcuts.button}
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     leftPane={
                       <div
@@ -2346,6 +2527,10 @@ export default function PdfWatermarkClient() {
                                 non-interactive. */}
                             {previewDims && previewScale > 0 && wmMode === 'image' && logo && (() => {
                               const anchors = computeImageStampAnchors();
+                              // Mirror the visual anchor for the drag grab-offset
+                              // (the drag starts from where the stamp IS, not
+                              // from where the pointer is).
+                              lastStampAnchorRef.current = anchors[0] ?? null;
                               // Straight selection frame around the ROTATED logo —
                               // exact rotated-AABB of the image rect (pivot = the
                               // bottom-left anchor, the page.drawImage convention)
@@ -2398,7 +2583,7 @@ export default function PdfWatermarkClient() {
                                         onMouseEnter={() => setStampFrameActive(true)}
                                         onClick={(e) => e.stopPropagation()}
                                         role="slider"
-                                        aria-label="Drag to move the watermark on the page — scroll or pinch to resize"
+                                        aria-label="Drag to move the watermark on the page — scroll or pinch to resize, chips to zoom, round handle to rotate"
                                         aria-valuemin={0}
                                         aria-valuemax={Math.round(viewWpt)}
                                         aria-valuenow={Math.round(customPos ? customPos.x : anchors[0].x / (previewScale || 1))}
@@ -2421,7 +2606,9 @@ export default function PdfWatermarkClient() {
                                           touchAction: 'none',
                                           zIndex: 6,
                                         }}
-                                      />
+                                      >
+                                        {stampFrameControls(f.width < 150 || f.height < 70)}
+                                      </div>
                                     );
                                   })()}
                                 </div>
@@ -2429,6 +2616,10 @@ export default function PdfWatermarkClient() {
                             })()}
                             {previewDims && previewScale > 0 && wmMode === 'text' && textWpx !== null && wmText.trim() && (() => {
                               const anchors = computeStampAnchors();
+                              // Mirror the visual anchor for the drag grab-offset
+                              // (the drag starts from where the stamp IS, not
+                              // from where the pointer is).
+                              lastStampAnchorRef.current = anchors[0] ?? null;
                               // Straight selection frame around the ROTATED text
                               // — rotated-AABB math around the baseline-left
                               // anchor: d = baseline direction, u = ascender
@@ -2477,7 +2668,7 @@ export default function PdfWatermarkClient() {
                                         onMouseEnter={() => setStampFrameActive(true)}
                                         onClick={(e) => e.stopPropagation()}
                                         role="slider"
-                                        aria-label="Drag to move the watermark on the page — scroll or pinch to resize"
+                                        aria-label="Drag to move the watermark on the page — scroll or pinch to resize, chips to zoom, round handle to rotate"
                                         aria-valuemin={0}
                                         aria-valuemax={Math.round(viewWpt)}
                                         aria-valuenow={Math.round(customPos ? customPos.x : anchors[0].x / (previewScale || 1))}
@@ -2500,7 +2691,9 @@ export default function PdfWatermarkClient() {
                                           touchAction: 'none',
                                           zIndex: 6,
                                         }}
-                                      />
+                                      >
+                                        {stampFrameControls(f.width < 150 || f.height < 70)}
+                                      </div>
                                     );
                                   })()}
                                 </div>
@@ -3372,6 +3565,7 @@ export default function PdfWatermarkClient() {
                         ? `${numPages} page${numPages === 1 ? '' : 's'} · ${formatBytes(pdfFile.size)}`
                         : 'Reading PDF…'}
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}
@@ -3516,7 +3710,7 @@ export default function PdfWatermarkClient() {
                     <strong>Pick a position.</strong> Tap a cell in the 3×3 grid, or simply drag the watermark in the live preview to place it anywhere on the page (clicking the page jumps it there). Turn on Mosaic to repeat the stamp across the whole page. Center is the classic draft stamp look. Top-right or Bottom-right are good for small brand marks. Top-center and Bottom-center work for headers and footers.
                   </li>
                   <li>
-                    <strong>Set opacity, rotation, and font size.</strong> Drag the opacity slider (10 to 100 percent). Drag the rotation slider (0 straight, 45 diagonal). Drag the font size slider (8 is small, 144 is large) — or grab the watermark in the live preview: drag it to move, scroll or pinch its frame to zoom it bigger or smaller, and click the page to jump it anywhere. Adjust until the preview looks right.
+                    <strong>Set opacity, rotation, and font size.</strong> Drag the opacity slider (10 to 100 percent). Drag the rotation slider (0 straight, 45 diagonal). Drag the font size slider (8 is small, 144 is large) — or work directly on the red frame in the live preview: drag it to move, tap the − / + chips to zoom it bigger or smaller, tap the arrow chip or grab the round bottom handle to rotate it right there, scroll or pinch its frame to resize, and click the page to jump it anywhere. Adjust until the preview looks right.
                   </li>
                   <li>
                     <strong>Click Watermark &amp; Download.</strong> The tool writes the text onto every page in your browser, saves the new PDF, and offers it for download. Open it in any PDF viewer to confirm the result.

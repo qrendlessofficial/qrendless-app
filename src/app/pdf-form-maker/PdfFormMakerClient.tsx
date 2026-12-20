@@ -16,6 +16,7 @@ import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { toast } from 'sonner';
 import { PdfSettingsPageNav, PdfSettingsZoom } from '@/components/shared/pdf-settings-controls';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 import { ClipboardList, Type, CheckSquare, ChevronDown, CircleDot, Loader2, Undo2, Trash2, X, Download, CheckCircle2, RotateCw, ArrowLeft, ArrowRight, Settings2, Shield, MousePointerClick, FileDown, FileText, Layers, Globe, Briefcase, ListOrdered, LucideIcon } from '@/components/shared/sprite-icons';
 import { loadPdfjs } from '@/lib/pdfjs';
 
@@ -878,6 +879,35 @@ export default function PdfFormMakerClient() {
   const navBtnCls =
     'inline-flex items-center gap-1 rounded-md border border-white/30 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20 disabled:opacity-40 disabled:pointer-events-none transition-colors';
 
+  // ─── Desktop keyboard shortcuts (additive shared engine) ───
+  // This tool registers no keyboard shortcuts of its own (no existing keydown
+  // handlers), so there is no double-binding risk and nothing to list via
+  // extraShortcuts. Undo (Ctrl/Cmd+Z) is free to wire; zoom steps match the
+  // sidebar control (min 0.5 / max 4, +/- 0.25); Ctrl/Cmd+Wheel zooms
+  // exponentially, clamped to the same min/max.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Prepare a Form',
+    handlers: {
+      onSave: () => { void handleBuild(); },
+      onUndo: undoLastField,
+      onZoomIn: () => setZoom((z) => Math.min(4, Math.round((z + 0.25) * 100) / 100)),
+      onZoomOut: () => setZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100)),
+      onZoomReset: () => setZoom(1),
+      onWheelZoom: (deltaY) =>
+        setZoom((z) => {
+          const next = z * Math.exp(-deltaY * 0.0015);
+          return Math.min(4, Math.max(0.5, Math.round(next * 100) / 100));
+        }),
+      onNextPage: () => goToPage(pageNum + 1),
+      onPrevPage: () => goToPage(pageNum - 1),
+      onFirstPage: () => goToPage(1),
+      onLastPage: () => goToPage(numPages),
+      onEscape: () => {
+        if (selectedId !== null) setSelectedId(null);
+      },
+    },
+  });
+
   return (
     <ContentPageShell>
       <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -983,6 +1013,7 @@ export default function PdfFormMakerClient() {
                   <PdfToolWorkspace
                     title="Prepare a Form"
                     icon={<ClipboardList className="h-5 w-5" />}
+                    headerExtras={shortcuts.button}
                     headerBadge={
                       <button
                         type="button"
@@ -1475,6 +1506,7 @@ export default function PdfFormMakerClient() {
                       </div>
                     }
                   />
+                  {shortcuts.modal}
                   {/* Mobile-only drawer controls — siblings of the workspace so the
                       fixed-position buttons are never caught by the drawer transform. */}
                   <div

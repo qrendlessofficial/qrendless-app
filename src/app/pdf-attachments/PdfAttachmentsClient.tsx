@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import { PdfSettingsPageNav, PdfSettingsSection } from '@/components/shared/pdf-settings-controls';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import PdfPagePreview from '@/components/shared/PdfPagePreview';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
@@ -839,6 +840,23 @@ export default function PdfAttachmentsClient() {
     setPageSizePt(null);
   }, [resetResult]);
 
+  // ─── Desktop keyboard shortcuts (additive shared engine) ───
+  // Ctrl/Cmd+S + Ctrl/Cmd+Enter run the Save PDF CTA; Ctrl/Cmd+O reuses the
+  // existing "Choose files to attach" picker trigger (attachInputRef click) —
+  // no new UI. PageUp/PageDown/Home/End drive the preview via goToPage.
+  // onFocusPageInput omitted: PdfSettingsPageNav does not forward a ref.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'PDF Attachments',
+    handlers: {
+      onSave: () => { void handleSave(); },
+      onOpen: () => attachInputRef.current?.click(),
+      onNextPage: () => goToPage(previewPage + 1),
+      onPrevPage: () => goToPage(previewPage - 1),
+      onFirstPage: () => goToPage(1),
+      onLastPage: () => goToPage(pageCount),
+    },
+  });
+
   const readableCount = attachments.filter((a) => a.bytes).length;
 
   return (
@@ -966,6 +984,7 @@ export default function PdfAttachmentsClient() {
                   <PdfToolWorkspace
                     title="PDF Attachments"
                     icon={<FolderOpen className="h-5 w-5" />}
+                    headerExtras={shortcuts.button}
                     infoText="Attachments ride inside the PDF — pages stay untouched."
                     headerBadge={
                       <button
@@ -1231,6 +1250,7 @@ export default function PdfAttachmentsClient() {
                       </div>
                     }
                   />
+                  {shortcuts.modal}
                 </div>
               </div>
             )}

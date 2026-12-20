@@ -16,6 +16,7 @@ import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import { FileImage, UploadCloud, Download, Settings2, Zap, Shield, Globe, ArrowRight, MousePointerClick, FileDown, Images, Eye, Smartphone, Boxes, RotateCw, CheckCircle2, ArrowLeft, Loader2 } from '@/components/shared/sprite-icons';
 import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -595,6 +596,19 @@ export default function PdfToJpgClient() {
     revokeThumbs();
   }, [destroyThumbDoc, revokeThumbs]);
 
+  // ─── Desktop shortcuts (shared engine) ───
+  // Ctrl+A reuses the tool's own selectAllPages (fills selectedPages with every
+  // page — empty set and full set both export all pages, the picker just shows
+  // the explicit selection); Ctrl+S runs the convert CTA. Nothing else applies
+  // to an image-export tool.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'PDF to JPG',
+    handlers: {
+      onSelectAll: () => { selectAllPages(); return true; },
+      onSave: handleConvert,
+    },
+  });
+
   // ─── Remove a single file from the bulk list ───
   const removeFile = useCallback((idx: number) => {
     setFiles((prev) => prev.filter((_, i) => i !== idx));
@@ -869,6 +883,7 @@ export default function PdfToJpgClient() {
                         Back
                       </button>
                     }
+                    headerExtras={shortcuts.button}
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
@@ -1119,6 +1134,7 @@ export default function PdfToJpgClient() {
                     actionDisabled={!pageCount}
                     actionHint={isProcessing && progressLabel ? progressLabel : `${pageCount} page${pageCount === 1 ? '' : 's'}`}
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}

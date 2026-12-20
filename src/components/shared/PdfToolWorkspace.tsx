@@ -78,6 +78,13 @@ export interface PdfToolWorkspaceProps {
   actionHint?: string;
   /** Optional badge node rendered in the sidebar header (e.g. "N files") */
   headerBadge?: ReactNode;
+  /**
+   * Optional extra node rendered in the sidebar header row next to the badge
+   * (e.g. the desktop "? Shortcuts" button). Purely additive — tools that do
+   * not pass it render exactly as before. Desktop-only content should hide
+   * itself below md (the shortcuts button is `hidden md:inline-flex`).
+   */
+  headerExtras?: ReactNode;
   /** Optional progress value (0-100). When set, a Progress bar renders above the button */
   progress?: number | null;
   /**
@@ -198,6 +205,7 @@ export function PdfToolWorkspace({
   mobileFab = true,
   actionHint,
   headerBadge,
+  headerExtras,
   progress,
   secondaryAction,
   className,
@@ -264,6 +272,7 @@ export function PdfToolWorkspace({
               {title}
             </h2>
             <div className="flex items-center gap-3 shrink-0">
+              {headerExtras ? <div className="flex items-center gap-2">{headerExtras}</div> : null}
               {headerBadge ? (
                 <div>{headerBadge}</div>
               ) : null}

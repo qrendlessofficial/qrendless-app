@@ -17,6 +17,7 @@ import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import { FileText, Download, Zap, Shield, Globe, ArrowRight, ArrowLeft, MousePointerClick, FileDown, Check, Lock, Key, Eye, EyeOff, AlertTriangle, Briefcase, Smartphone, CheckCircle2, RotateCw, ChevronLeft, ChevronRight, BookOpen, Copy, Layers, Pencil, Printer, Settings2, SlidersHorizontal } from '@/components/shared/sprite-icons';
 import type { PDFDocumentProxy, PDFDocumentLoadingTask } from 'pdfjs-dist';
 import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -455,6 +456,12 @@ export default function PdfProtectClient() {
     setIsProcessing(false);
   }, []);
 
+  // Shared desktop shortcuts: Ctrl+S / Ctrl+Enter fires the Protect CTA.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Protect PDF',
+    handlers: { onSave: handleProtect },
+  });
+
   return (
     <ContentPageShell>
       <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -628,6 +635,7 @@ export default function PdfProtectClient() {
                         Back
                       </button>
                     }
+                    headerExtras={shortcuts.button}
                     leftPane={
                     <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                       <div className="flex flex-col items-center justify-center flex-1 py-4">
@@ -778,6 +786,7 @@ export default function PdfProtectClient() {
                   isProcessing={isProcessing}
                   progress={isProcessing ? progress : null}
                   />
+                  {shortcuts.modal}
                   </div>
                 </div>
               )}

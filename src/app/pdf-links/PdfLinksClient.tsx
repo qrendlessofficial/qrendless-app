@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { PdfToolWorkspace, PdfPillSelect } from '@/components/shared/PdfToolWorkspace';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfPageThumbRail from '@/components/shared/PdfPageThumbRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
@@ -1466,6 +1467,26 @@ export default function PdfLinksClient() {
     textItemsRef.current = new Map();
   }, [resetResult, clearSelection]);
 
+  // ─── Desktop shortcuts (additive, shared engine) ────────────────────────────
+  // Registers ONLY what this tool genuinely supports. Delete / Backspace
+  // (delete the selected link) and Escape (deselect / cancel) are already
+  // handled by the tool's own guarded keydown listener — documented in
+  // extraShortcuts below, never re-registered here.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'PDF Link Editor',
+    disabled: !originalFile,
+    handlers: {
+      onSave: handleSave,
+      onZoomIn: () => setZoom((z) => Math.min(3, +(z + 0.25).toFixed(2))),
+      onZoomOut: () => setZoom((z) => Math.max(0.4, +(z - 0.25).toFixed(2))),
+      onZoomReset: () => setZoom(1),
+    },
+    extraShortcuts: [
+      { keys: 'Del', label: 'Delete selected link', group: 'Edit' },
+      { keys: 'Esc', label: 'Deselect / cancel link drawing', group: 'Edit' },
+    ],
+  });
+
   const currentPageLinks = links.filter((l) => l.page === currentPage);
   const linksOnPageCount = currentPageLinks.length;
 
@@ -1611,6 +1632,7 @@ export default function PdfLinksClient() {
                         Back
                       </button>
                     }
+                    headerExtras={shortcuts.button}
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     actionLabel="Save PDF"
                     onAction={handleSave}
@@ -2370,6 +2392,7 @@ export default function PdfLinksClient() {
                       </div>
                     }
                   />
+                  {shortcuts.modal}
                   {/* Mobile-only drawer controls — siblings of the workspace so the
                       fixed-position buttons are never caught by the drawer transform. */}
                   <div

@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
@@ -806,6 +807,36 @@ export default function PdfReaderClient() {
     if (printFrameRef.current) { try { printFrameRef.current.remove(); } catch { /* ignore */ } printFrameRef.current = null; }
   }, []);
 
+  // ─── Desktop shortcuts (additive, shared engine) ────────────────────────────
+  // Registers ONLY what this reader genuinely supports. Keys the reader's own
+  // keydown handler already owns (f fullscreen, Esc exit focus, arrows /
+  // PgUp / PgDn page turns, Space auto-scroll, + / = / - zoom) are NOT
+  // re-registered here — they are documented in extraShortcuts instead so the
+  // ? modal shows the complete picture without double-firing any key.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'PDF Reader',
+    disabled: !pdfFile,
+    handlers: {
+      onSave: handleDownload,
+      onPrint: handlePrint,
+      onZoomReset: handleFitWidth,
+      onWheelZoom: (deltaY: number) => {
+        // Smooth exponential zoom (deltaY > 0 = out), clamped to the reader's 0.5x–3x range.
+        setZoom((z) => Math.min(3, Math.max(0.5, +(z * Math.exp(-deltaY * 0.0012)).toFixed(4))));
+      },
+      onFirstPage: () => jumpToPage(1),
+      onLastPage: () => jumpToPage(numPages ?? 1),
+    },
+    extraShortcuts: [
+      { keys: '+ / =', label: 'Zoom in', group: 'View' },
+      { keys: '-', label: 'Zoom out', group: 'View' },
+      { keys: 'f', label: 'Fullscreen reading', group: 'View' },
+      { keys: 'Esc', label: 'Exit focus mode', group: 'View' },
+      { keys: 'Space', label: 'Play / pause auto-scroll', group: 'View' },
+      { keys: 'Arrows / PgUp / PgDn', label: 'Turn pages (single & book modes)', group: 'Pages' },
+    ],
+  });
+
   const pageLabel = mode === 'scroll'
     ? null
     : mode === 'single'
@@ -925,6 +956,7 @@ export default function PdfReaderClient() {
                         Back
                       </button>
                     }
+                    headerExtras={shortcuts.button}
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     fullBleed
                     mobileFab={false}
@@ -1319,9 +1351,10 @@ export default function PdfReaderClient() {
                       icon: <Download className="h-5 w-5" />,
                       onClick: handleDownload,
                       disabled: !numPages,
-                      title: 'Download the original PDF',
+                      title: 'Download the original PDF (Ctrl+S)',
                     }}
                   />
+                  {shortcuts.modal}
                   {error && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}

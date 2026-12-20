@@ -13,6 +13,7 @@ import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import PdfPagePreview from '@/components/shared/PdfPagePreview';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import { PdfSettingsPageNav } from '@/components/shared/pdf-settings-controls';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
@@ -71,7 +72,7 @@ const FAQ_ITEMS = [
   { q: 'Which languages are supported?', a: 'English, Spanish, French, German, Portuguese, and Italian. Pick the language that matches the printed text in your PDF for the best accuracy.' },
   { q: 'What happens to pages that already have text?', a: 'They are skipped and copied into the result unchanged. Digital PDFs already carry a text layer, so OCR would only waste time. With "Skip pages that already have text" on, only real scanned pages are processed.' },
   { q: 'How can I improve the accuracy?', a: 'Start with clean, straight scans at around 300 DPI. Straighten tilted pages, avoid shadows and blur, and pick the correct language. The results panel shows an average confidence score so you can spot weak pages.' },
-  { q: 'Why is internet needed the first time?', a: 'The OCR engine and the language file (about 10-15 MB) load from a public CDN on first use. After that your browser caches them, so later runs are faster and no re-download is needed.' },
+  { q: 'Why is internet needed the first time?', a: 'The OCR engine itself is served from this website, but the recognition language file (about 10-15 MB per language) is fetched from the official tesseract.js data CDN on first use. After that your browser caches it, so later runs are faster and no re-download is needed.' },
 ];
 
 // ─── Settings data ───────────────────────────────────────────────────────────
@@ -394,9 +395,21 @@ export default function PdfOcrClient() {
       workerLangRef.current = '';
     }
     const mod = (await import('tesseract.js')) as unknown as { createWorker: CreateWorkerFn };
+    // tesseract.js wraps workerPath/corePath in a blob worker whose base URL
+    // is blob:… — path-absolute strings ('/vendor/…') are INVALID there, so
+    // both must be ABSOLUTE same-origin URLs. Absolute keeps script-src
+    // locked to 'self' in production (no CDN scripts) and works in dev.
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://qrendless.pro';
     const worker = await mod.createWorker(langCode, 1, {
-      workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/worker.min.js',
-      corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@6/',
+      // CSP audit 2026-12: the OCR engine (worker + LSTM core) is SELF-HOSTED
+      // at /vendor/tesseract/ — copied verbatim from node_modules. The old
+      // cdn.jsdelivr.net workerPath/corePath were blocked by script-src
+      // (reproduced: blob-worker importScripts → NetworkError), so OCR died
+      // with a misleading "check your internet connection" message.
+      workerPath: `${origin}/vendor/tesseract/worker.min.js`,
+      corePath: `${origin}/vendor/tesseract/core/`,
+      // Language data (traineddata) is fetch-only from the official tesseract
+      // tessdata CDN — connect-src explicitly allows it (no scripts served).
       langPath: 'https://tessdata.projectnaptha.com/4.0.0',
       logger: (m) => {
         const s = m?.status ?? '';
@@ -926,6 +939,21 @@ export default function PdfOcrClient() {
     }
   }, [results]);
 
+  // ─── Desktop keyboard shortcuts (additive shared engine) ───
+  // Ctrl/Cmd+S + Ctrl/Cmd+Enter run the Recognize Text CTA; PageUp/PageDown/
+  // Home/End drive the preview page through the existing clamped handler.
+  // onFocusPageInput omitted: PdfSettingsPageNav does not forward a ref.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Recognize Text (OCR)',
+    handlers: {
+      onSave: () => { void runOcr(); },
+      onNextPage: () => handlePreviewPageChange(previewPage + 1),
+      onPrevPage: () => handlePreviewPageChange(previewPage - 1),
+      onFirstPage: () => handlePreviewPageChange(1),
+      onLastPage: () => handlePreviewPageChange(pageCount),
+    },
+  });
+
   const actionDisabled = isProcessing || !originalFile || pageCount <= 0 || !pagesValid;
 
   // ─── Render ────────────────────────────────────────────────────────────────
@@ -1198,6 +1226,7 @@ export default function PdfOcrClient() {
                   <PdfToolWorkspace
                     title="Recognize Text (OCR)"
                     icon={<ScanLine className="h-5 w-5" />}
+                    headerExtras={shortcuts.button}
                     headerBadge={
                       <button
                         type="button"
@@ -1449,6 +1478,7 @@ export default function PdfOcrClient() {
                       </div>
                     }
                   />
+                  {shortcuts.modal}
                 </div>
               </div>
             )}

@@ -19,6 +19,7 @@ import ReorderableGrid from '@/components/shared/ReorderableGrid';
 import { usePdfPageThumbs } from '@/lib/pdf-thumb-grid';
 import { MoveVertical, Download, Loader2, Settings2, Zap, Shield, ArrowRight, ArrowLeft, MousePointerClick, FileDown, FileText, Eye, Smartphone, Boxes, FileType, FlipHorizontal, GripVertical, RotateCcw, CheckCircle2, RotateCw,  } from '@/components/shared/sprite-icons';
 import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -412,6 +413,16 @@ export default function PdfPageReorderClient() {
   // Detect if order matches the original (1..N)
   const isOriginalOrder = numPages !== null && order.length === numPages && order.every((p, i) => p === i + 1);
 
+  // ─── Desktop shortcuts (shared engine) ───
+  // A drag-driven reorder tool has no selection/rotate/delete semantics —
+  // only the primary CTA is wired (Ctrl+S → Reorder Pages).
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Reorder Pages',
+    handlers: {
+      onSave: handleReorder,
+    },
+  });
+
   return (
     <ContentPageShell>
       <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -574,6 +585,7 @@ export default function PdfPageReorderClient() {
                           Back
                         </button>
                       }
+                      headerExtras={shortcuts.button}
                   leftPane={
                     <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                       {order.length === 0 ? (
@@ -760,6 +772,7 @@ export default function PdfPageReorderClient() {
                     </div>
                   }
                 />
+                  {shortcuts.modal}
                   {error && !resultBlobUrl && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}

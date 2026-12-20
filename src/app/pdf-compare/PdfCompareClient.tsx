@@ -16,6 +16,7 @@ import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { GitCompareArrows, Download, Shield, ArrowRight, ArrowLeft, MousePointerClick, FileDown, FileText, Smartphone, Briefcase, Search, FileCheck2, Plus, Minus, Equal, X, Scale, FileDiff, CheckCircle2, RotateCw,  } from '@/components/shared/sprite-icons';
 import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -948,6 +949,13 @@ export default function PdfCompareClient() {
     setIsReadingB(false);
   }, []);
 
+  // Shared desktop shortcuts: Ctrl+S / Ctrl+Enter fires the Compare CTA.
+  // (No onOpen — the B-file input has no reusable visible trigger to borrow.)
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Compare PDFs',
+    handlers: { onSave: handleCompare },
+  });
+
   const handleResetResult = useCallback(() => {
     if (reportBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(reportBlobUrlRef.current);
     reportBlobUrlRef.current = null;
@@ -1370,6 +1378,7 @@ export default function PdfCompareClient() {
                       </button>
                     }
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
+                    headerExtras={shortcuts.button}
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-3">
                         {/* Two file cards side by side */}
@@ -1544,6 +1553,7 @@ export default function PdfCompareClient() {
                     progress={isProcessing ? progress : null}
                     actionHint={isProcessing && progressLabel ? progressLabel : 'Compares text content only'}
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}

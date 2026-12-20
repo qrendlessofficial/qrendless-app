@@ -18,6 +18,7 @@ import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { Download, Loader2, Shield, Globe, Layers, ArrowRight, ArrowLeft, MousePointerClick, Settings2, FileDown, Boxes, RotateCw, RotateCcw, Trash2, GripVertical, Eye, Wand2, CheckCircle2, Copy, Plus, LayoutGrid, ArrowLeftRight, FileInput, FileText, X,  } from '@/components/shared/sprite-icons';
 import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -841,6 +842,46 @@ export default function PdfOrganizerClient() {
     link.click();
   }, [resultBlobUrl, originalFile]);
 
+  // ─── Desktop shortcuts (shared engine) ───
+  // "Marked" pages are the soft-deleted cards. Rotate/duplicate act on the
+  // marked set through the tool's own per-page handlers (clean no-op when
+  // nothing is marked); Delete commits the marked pages; Ctrl+S runs the
+  // organize CTA.
+  const rotateMarkedPages = useCallback(async (dir: 'cw' | 'ccw') => {
+    const marked = pages.filter((p) => p.deleted && !p.blank && !p.inserted && p.srcIndex >= 0);
+    for (const p of marked) {
+      if (dir === 'cw') await handleRotatePage(p.id);
+      else await handleRotatePageCounter(p.id);
+    }
+  }, [pages, handleRotatePage, handleRotatePageCounter]);
+
+  const duplicateMarkedPages = useCallback(async () => {
+    const marked = pages.filter((p) => p.deleted && !p.blank && !p.inserted && p.srcIndex >= 0);
+    for (const p of marked) {
+      await handleDuplicatePage(p.id);
+    }
+  }, [pages, handleDuplicatePage]);
+
+  const deleteMarkedPages = useCallback((): boolean => {
+    const marked = pages.filter((p) => p.deleted);
+    if (marked.length === 0) return false;
+    // Release the removed cards' blob thumbnails (same hygiene as handleReset).
+    marked.forEach((p) => { if (p.thumbUrl?.startsWith('blob:')) URL.revokeObjectURL(p.thumbUrl); });
+    setPages((prev) => prev.filter((p) => !p.deleted));
+    return true;
+  }, [pages]);
+
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'PDF Organizer',
+    handlers: {
+      onSave: handleOrganize,
+      onRotateCW: () => { void rotateMarkedPages('cw'); },
+      onRotateCCW: () => { void rotateMarkedPages('ccw'); },
+      onDuplicate: () => { void duplicateMarkedPages(); },
+      onDelete: deleteMarkedPages,
+    },
+  });
+
   return (
     <ContentPageShell>
       <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -1018,6 +1059,7 @@ export default function PdfOrganizerClient() {
                         Back
                       </button>
                     }
+                    headerExtras={shortcuts.button}
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
@@ -1399,6 +1441,7 @@ export default function PdfOrganizerClient() {
                     progress={isProcessing ? progress : null}
                     actionHint={isProcessing && progressLabel ? progressLabel : `${originalFile.name} · ${formatBytes(originalSize)} · ${keptOutputPages} page${keptOutputPages === 1 ? '' : 's'} kept`}
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}

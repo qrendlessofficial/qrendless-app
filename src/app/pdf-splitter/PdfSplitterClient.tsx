@@ -19,6 +19,7 @@ import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import { FileText, UploadCloud, Download, Zap, Shield, Globe, Layers, ArrowRight, ArrowLeft, MousePointerClick, Settings2, FileDown, Check, Scissors, Archive, Mail, Briefcase, BookOpen, FileStack, SplitSquareHorizontal, HardDrive, GitBranch, Columns2, RotateCw, Loader2 } from '@/components/shared/sprite-icons';
 import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -1411,6 +1412,18 @@ export default function PdfSplitterClient() {
     destroyThumbDoc();
   }, [destroyThumbDoc]);
 
+  // ─── Desktop shortcuts (shared engine) ───
+  // Ctrl+A reuses the tool's own "Select all" logic (selectAllPages — switches
+  // to Select-pages mode and selects every page); Ctrl+S runs the split CTA.
+  // Everything else (rotate/delete/zoom…) is not part of this tool.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'PDF Splitter',
+    handlers: {
+      onSelectAll: () => { selectAllPages(); return true; },
+      onSave: handleSplit,
+    },
+  });
+
   return (
     <ContentPageShell>
       <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -1606,6 +1619,7 @@ export default function PdfSplitterClient() {
                           Back
                         </button>
                       }
+                      headerExtras={shortcuts.button}
                   leftPane={
                     <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                       {files.length === 1 ? (
@@ -2313,6 +2327,7 @@ export default function PdfSplitterClient() {
                     </div>
                   }
                 />
+                  {shortcuts.modal}
                   </div>
                 </div>
               )}
