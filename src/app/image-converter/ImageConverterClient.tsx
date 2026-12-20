@@ -1,10 +1,10 @@
 'use client';
-import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
 import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
 import {
-  Download, Zap, Shield, ArrowRightLeft, Loader2, StopCircle, Trash2, Plus,
-  FileArchive, TriangleAlert, SlidersHorizontal, MousePointerClick, Layers, Info,
+  Download, Shield, ArrowRightLeft, Loader2, StopCircle, Trash2, Plus, Zap,
+  FileArchive, TriangleAlert, MousePointerClick, Layers, Info,
 } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
@@ -13,7 +13,7 @@ import { Progress } from '@/components/ui/progress';
 import {
   type ImgFormatId, IMG_FORMAT_BY_ID, ENCODABLE_FORMATS,
   decodeImageFile, decodeAnimation, encodeCanvas,
-  fitCanvasToMaxSide, formatBytes, outputFileName, downloadBlob, yieldToUI,
+  formatBytes, outputFileName, downloadBlob, yieldToUI,
   type DecodedAnimation, isWebpEncodeSupported,
 } from '@/lib/image-codec';
 import { imageSizeRejection } from '@/lib/image-size-guard';
@@ -35,25 +35,11 @@ type Item = {
   status: ItemStatus;
   thumbUrl: string;
   error?: string;
-  note?: string;
   resultBlob?: Blob;
+  resultUrl?: string;
   resultSize?: number;
-  resultDims?: { w: number; h: number };
   sourceFormat?: ImgFormatId;
 };
-
-const MAX_SIDE_OPTIONS = [
-  { value: 0, label: 'Off — keep original size' },
-  { value: 4096, label: '4096 px' },
-  { value: 2560, label: '2560 px' },
-  { value: 1920, label: '1920 px (Full HD)' },
-  { value: 1280, label: '1280 px' },
-  { value: 1024, label: '1024 px' },
-  { value: 800, label: '800 px' },
-  { value: 640, label: '640 px' },
-  { value: 512, label: '512 px' },
-  { value: 256, label: '256 px' },
-];
 
 /** Best-effort target format from a result Blob's MIME (for file naming). */
 function mimeToFormat(mime: string): ImgFormatId {
@@ -71,11 +57,19 @@ function mimeToFormat(mime: string): ImgFormatId {
   }
 }
 
+// Checkerboard background for transparency preview (same as Image Resizer)
+const CHECKERBOARD_STYLE: React.CSSProperties = {
+  backgroundImage:
+    'linear-gradient(45deg, rgba(0,0,0,0.06) 25%, transparent 25%), linear-gradient(-45deg, rgba(0,0,0,0.06) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgba(0,0,0,0.06) 75%), linear-gradient(-45deg, transparent 75%, rgba(0,0,0,0.06) 75%)',
+  backgroundSize: '16px 16px',
+  backgroundPosition: '0 0, 0 8px, 8px -8px, -8px 0',
+};
+
 export default function ImageConverterClient() {
   const [items, setItems] = useState<Item[]>([]);
+  const [activeId, setActiveId] = useState<number | null>(null);
   const [target, setTarget] = useState<ImgFormatId>('png');
   const [quality, setQuality] = useState(90);
-  const [maxSide, setMaxSide] = useState(0);
   const [whiteBg, setWhiteBg] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [progress, setProgress] = useState({ done: 0, total: 0, current: '' });
@@ -88,7 +82,16 @@ export default function ImageConverterClient() {
   const objectUrlsRef = useRef<Set<string>>(new Set());
   const processingRef = useRef(false);
   const itemsRef = useRef<Item[]>([]);
-  useEffect(() => { itemsRef.current = items; }, [items]);
+  const activeIdRef = useRef<number | null>(null);
+  // Settings generation — bumped every time conversion settings change, so
+  // encodes that finish stale are re-queued instead of shown.
+  const genRef = useRef(0);
+  // Fresh settings for the queue loop (stable runQueue reads these per item).
+  const settingsRef = useRef({ target, quality, whiteBg });
+  useLayoutEffect(() => { settingsRef.current = { target, quality, whiteBg }; });
+  // itemsRef syncs in a layout effect so the queue loop never reads a stale
+  // snapshot after its yieldToUI macrotask (prevents duplicate conversions).
+  useLayoutEffect(() => { itemsRef.current = items; });
 
   // Detect WebP encoder support once (Firefox cannot write WebP).
   useEffect(() => {
@@ -103,6 +106,8 @@ export default function ImageConverterClient() {
     URL.revokeObjectURL(url);
     objectUrlsRef.current.delete(url);
   };
+
+  const setActive = useCallback((id: number) => { activeIdRef.current = id; setActiveId(id); }, []);
 
   const addFiles = useCallback((incoming: File[]) => {
     const accepted: Item[] = [];
@@ -132,6 +137,10 @@ export default function ImageConverterClient() {
     }
     if (accepted.length === 0) return;
     setItems((prev) => [...prev, ...accepted]);
+    if (activeIdRef.current === null) {
+      const first = accepted.find((i) => i.status === 'queued');
+      if (first) { activeIdRef.current = first.id; setActiveId(first.id); }
+    }
     const firstReal = accepted.find((i) => i.status === 'queued');
     if (firstReal) setImageHandoff(firstReal.file);
   }, []);
@@ -158,11 +167,25 @@ export default function ImageConverterClient() {
     objectUrlsRef.current.clear();
   }, []);
 
+  // Keep the active selection valid (item removed / everything cleared).
+  useEffect(() => {
+    if (items.length === 0) {
+      if (activeId !== null) { activeIdRef.current = null; setActiveId(null); }
+      return;
+    }
+    if (activeId === null || !items.some((i) => i.id === activeId)) {
+      const first = items.find((i) => i.status !== 'failed') ?? items[0];
+      activeIdRef.current = first.id;
+      setActiveId(first.id);
+    }
+  }, [items, activeId]);
+
   const removeItem = useCallback((id: number) => {
     setItems((prev) => {
       const item = prev.find((i) => i.id === id);
       if (item) {
         releaseUrl(item.thumbUrl);
+        releaseUrl(item.resultUrl);
       }
       return prev.filter((i) => i.id !== id);
     });
@@ -173,6 +196,8 @@ export default function ImageConverterClient() {
     for (const url of objectUrlsRef.current) URL.revokeObjectURL(url);
     objectUrlsRef.current.clear();
     setItems([]);
+    activeIdRef.current = null;
+    setActiveId(null);
     setProcessing(false);
     setProgress({ done: 0, total: 0, current: '' });
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -192,6 +217,37 @@ export default function ImageConverterClient() {
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
   const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
 
+  // ── Live settings: any change re-converts the whole batch, active first ────
+  const settingsKey = `${target}|${quality}|${whiteBg}`;
+  const firstSettingsRun = useRef(true);
+  useEffect(() => {
+    if (firstSettingsRun.current) { firstSettingsRun.current = false; return; }
+    if (itemsRef.current.length === 0) return;
+    const t = window.setTimeout(() => {
+      genRef.current += 1;
+      const prev = itemsRef.current;
+      const next = prev.map((i) => {
+        if (i.status === 'done' || i.status === 'stopped') {
+          if (i.resultUrl) releaseUrl(i.resultUrl);
+          return {
+            ...i,
+            status: 'queued' as ItemStatus,
+            resultBlob: undefined,
+            resultUrl: undefined,
+            resultSize: undefined,
+          };
+        }
+        return i;
+      });
+      const aid = activeIdRef.current;
+      const ordered = aid !== null && next.some((i) => i.id === aid)
+        ? [...next.filter((i) => i.id === aid), ...next.filter((i) => i.id !== aid)]
+        : next;
+      setItems(ordered);
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [settingsKey]);
+
   // ── The conversion pipeline ────────────────────────────────────────────────
   const runQueue = useCallback(async () => {
     if (processingRef.current) return; // already running — queued items join it
@@ -207,49 +263,45 @@ export default function ImageConverterClient() {
         if (!next) break;
         const remaining = itemsRef.current.filter((i) => i.status === 'queued').length;
         setProgress({ done: Math.max(0, remaining - 1), total: remaining, current: next.file.name });
-        patch(next.id, { status: 'working', error: undefined, note: undefined });
+        patch(next.id, { status: 'working', error: undefined });
+        releaseUrl(next.resultUrl);
+        const itemGen = genRef.current;
+        const s = settingsRef.current;
         try {
           // 1) Decode any supported input format (magic-byte sniffed).
           const decoded = await decodeImageFile(next.file);
-          const notes: string[] = [];
-          if (decoded.tiffPages && decoded.tiffPages > 1) {
-            notes.push(`Multi-page TIFF — page 1 of ${decoded.tiffPages} converted.`);
-          }
-          // 2) Optional resize.
-          const canvas = fitCanvasToMaxSide(decoded.canvas, maxSide);
-          if (maxSide > 0 && (canvas.width !== decoded.width || canvas.height !== decoded.height)) {
-            notes.push(`Resized to ${canvas.width} × ${canvas.height} px.`);
-          }
-          // 3) Animated source → animated GIF target.
+          // 2) Animated source → animated GIF target.
           let animation: DecodedAnimation | null = null;
-          if (target === 'gif' && (decoded.format === 'gif' || decoded.format === 'webp')) {
-            const mime = IMG_FORMAT_BY_ID[decoded.format].mime;
-            animation = await decodeAnimation(next.file, mime);
-            if (animation && animation.frames.length > 1) {
-              notes.push(`Animation preserved (${animation.frames.length} frames).`);
-            }
-          } else if (decoded.format === 'gif' || decoded.format === 'webp') {
-            notes.push('Animated source — first frame converted. Pick GIF as the output to keep the animation.');
+          if (s.target === 'gif' && (decoded.format === 'gif' || decoded.format === 'webp')) {
+            animation = await decodeAnimation(next.file, IMG_FORMAT_BY_ID[decoded.format].mime);
           }
-          // 4) Encode to the target format.
-          const useQuality = target === 'jpeg' || target === 'webp' ? quality / 100 : undefined;
-          const blob = await encodeCanvas(canvas, target, {
+          // 3) Encode to the target format.
+          const useQuality = s.target === 'jpeg' || s.target === 'webp' ? s.quality / 100 : undefined;
+          const blob = await encodeCanvas(decoded.canvas, s.target, {
             quality: useQuality,
-            background: whiteBg ? '#ffffff' : undefined,
+            background: s.whiteBg ? '#ffffff' : undefined,
             animation,
           });
-          // 5) Store the result.
-          patch(next.id, {
-            status: 'done', resultBlob: blob,
-            resultSize: blob.size, resultDims: { w: canvas.width, h: canvas.height },
-            sourceFormat: decoded.format,
-            note: notes.length > 0 ? notes.join(' ') : undefined,
-          });
+          // 4) Store the result — unless settings changed mid-encode, in which
+          //    case re-queue so the item is re-converted with the new settings.
+          if (genRef.current !== itemGen) {
+            patch(next.id, { status: 'queued' });
+          } else {
+            const url = trackUrl(URL.createObjectURL(blob));
+            patch(next.id, {
+              status: 'done', resultBlob: blob, resultUrl: url,
+              resultSize: blob.size, sourceFormat: decoded.format,
+            });
+          }
         } catch (err) {
-          patch(next.id, {
-            status: 'failed',
-            error: err instanceof Error ? err.message : 'This file could not be converted.',
-          });
+          if (genRef.current === itemGen) {
+            patch(next.id, {
+              status: 'failed',
+              error: err instanceof Error ? err.message : 'This file could not be converted.',
+            });
+          } else {
+            patch(next.id, { status: 'queued' });
+          }
         }
         await yieldToUI();
       }
@@ -258,7 +310,7 @@ export default function ImageConverterClient() {
       setProcessing(false);
       setProgress({ done: 0, total: 0, current: '' });
     }
-  }, [target, quality, maxSide, whiteBg]);
+  }, []);
 
   // Auto-start processing whenever new queued items arrive.
   useEffect(() => {
@@ -270,8 +322,12 @@ export default function ImageConverterClient() {
     setItems((prev) => prev.map((i) => (i.status === 'queued' ? { ...i, status: 'stopped' as ItemStatus } : i)));
   }, []);
 
-  const retryItem = useCallback((id: number) => {
-    setItems((prev) => prev.map((i) => (i.id === id && (i.status === 'failed' || i.status === 'stopped') ? { ...i, status: 'queued', error: undefined } : i)));
+  const resumeStopped = useCallback(() => {
+    setItems((prev) => prev.map((i) => (i.status === 'stopped' ? { ...i, status: 'queued' as ItemStatus } : i)));
+  }, []);
+
+  const retryFailed = useCallback(() => {
+    setItems((prev) => prev.map((i) => (i.status === 'failed' && i.thumbUrl ? { ...i, status: 'queued' as ItemStatus, error: undefined } : i)));
   }, []);
 
   const downloadItem = useCallback(async (item: Item) => {
@@ -299,11 +355,11 @@ export default function ImageConverterClient() {
         zip.file(name, item.resultBlob);
       }
       const blob = await zip.generateAsync({ type: 'blob' });
-      await downloadBlob(blob, `converted-${target}-${Date.now()}.zip`);
+      await downloadBlob(blob, `converted-${settingsRef.current.target}-${Date.now()}.zip`);
     } finally {
       setZipBusy(false);
     }
-  }, [target]);
+  }, []);
 
   // ── Summary numbers ────────────────────────────────────────────────────────
   const summary = useMemo(() => {
@@ -322,111 +378,144 @@ export default function ImageConverterClient() {
   }, [items]);
 
   const hasItems = items.length > 0;
-  const queuedCount = items.filter((i) => i.status === 'queued' || i.status === 'stopped').length;
+  const stoppedCount = items.filter((i) => i.status === 'stopped').length;
+  const failedCount = items.filter((i) => i.status === 'failed' && i.thumbUrl).length;
+  const activeItem = items.find((i) => i.id === activeId) ?? null;
+  const previewSrc = activeItem
+    ? (activeItem.status === 'done' && activeItem.resultUrl ? activeItem.resultUrl : activeItem.thumbUrl)
+    : '';
   const targetDef = IMG_FORMAT_BY_ID[target];
 
+  // ── LEFT PANE: big live preview (Image Resizer pattern) ────────────────────
   const leftPane = (
-    <div className="w-full max-w-2xl flex flex-col gap-3 max-h-[74vh]">
-      {hasItems && (
-        <div className="rounded-xl bg-black/25 border border-white/15 px-4 py-3 backdrop-blur-sm">
-          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-center">
-            <div>
-              <div className="text-[10px] uppercase tracking-wider text-white/60 font-semibold">Files</div>
-              <div className="text-sm font-bold text-white">{summary.count}</div>
-            </div>
-            <div>
-              <div className="text-[10px] uppercase tracking-wider text-white/60 font-semibold">Converted</div>
-              <div className="text-sm font-bold text-white">{summary.doneCount}/{summary.count}</div>
-            </div>
-            <div>
-              <div className="text-[10px] uppercase tracking-wider text-white/60 font-semibold">Output</div>
-              <div className="text-sm font-bold text-white">{targetDef.label}</div>
-            </div>
-            <div>
-              <div className="text-[10px] uppercase tracking-wider text-white/60 font-semibold">Size</div>
-              <div className="text-sm font-bold text-white">
-                {summary.doneCount > 0
-                  ? `${formatBytes(summary.originalOfDone)} → ${formatBytes(summary.converted)}`
-                  : '—'}
-              </div>
-            </div>
+    <div className="w-full h-full max-w-3xl mx-auto flex flex-col gap-2.5 min-h-0">
+      <div className="flex-1 min-h-0 flex items-center justify-center">
+        {activeItem && previewSrc ? (
+          <div
+            className="relative max-w-full max-h-full rounded-lg overflow-hidden shadow-2xl ring-1 ring-black/10 flex items-center justify-center"
+            style={CHECKERBOARD_STYLE}
+          >
+            <img
+              src={previewSrc}
+              alt={activeItem.status === 'done'
+                ? `Converted preview of ${activeItem.file.name}`
+                : `Preview of ${activeItem.file.name}`}
+              className="block max-w-full max-h-full w-auto h-auto object-contain"
+            />
           </div>
-        </div>
-      )}
-      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-2 pr-1" style={{ scrollbarWidth: 'thin' }}>
-        {items.map((item) => (
-          <div key={item.id} className="rounded-xl bg-black/25 border border-white/15 px-3 py-2.5 flex items-center gap-3">
-            {item.thumbUrl ? (
-              <img src={item.thumbUrl} alt="" className="h-11 w-11 rounded-lg object-cover shrink-0 bg-black/30" loading="lazy" />
-            ) : (
-              <div className="h-11 w-11 rounded-lg shrink-0 bg-black/30 flex items-center justify-center">
-                <TriangleAlert className="h-4 w-4 text-white/60" />
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-white truncate" title={item.file.name}>{item.file.name}</p>
-              {item.status === 'working' && (
-                <p className="text-[10px] text-white/70 font-semibold flex items-center gap-1.5">
-                  <Loader2 className="h-3 w-3 animate-spin" /> Converting…
-                </p>
-              )}
-              {item.status === 'queued' && <p className="text-[10px] text-white/60">Queued · {formatBytes(item.file.size)}</p>}
-              {item.status === 'stopped' && <p className="text-[10px] text-amber-300">Stopped — tap Retry to convert</p>}
-              {item.status === 'failed' && (
-                <p className="text-[10px] text-red-300 leading-snug" role="alert">{item.error}</p>
-              )}
-              {item.status === 'done' && (
+        ) : activeItem ? (
+          <div className="flex items-center justify-center rounded-lg bg-black/25 border border-white/20 h-40 w-64">
+            <TriangleAlert className="h-8 w-8 text-white/70" aria-hidden="true" />
+          </div>
+        ) : (
+          <Loader2 className="h-8 w-8 animate-spin text-white/80" />
+        )}
+      </div>
+
+      {/* Size pill — the ONLY text under the preview: original → after */}
+      <div className="shrink-0 flex flex-col items-center gap-1.5 min-h-[30px]" aria-live="polite">
+        {activeItem && (
+          activeItem.status === 'failed' ? (
+            <span
+              role="alert"
+              className="max-w-full truncate rounded-full bg-red-500/25 border border-red-300/30 px-3 py-1 text-[11px] font-semibold text-red-100"
+            >
+              {activeItem.error}
+            </span>
+          ) : activeItem.status === 'stopped' ? (
+            <span className="rounded-full bg-amber-500/25 border border-amber-300/30 px-3 py-1 text-[11px] font-semibold text-amber-100">
+              Stopped — press Resume
+            </span>
+          ) : (
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] text-white/85">
+                <span className="opacity-70">Original</span>
+                <span className="font-bold tabular-nums">{formatBytes(activeItem.file.size)}</span>
+              </span>
+              {activeItem.status === 'done' && activeItem.resultSize != null && (
                 <>
-                  <p className="text-[10px] text-white/70">
-                    {item.sourceFormat ? IMG_FORMAT_BY_ID[item.sourceFormat].label : '?'} → {targetDef.label}
-                    {' · '}{formatBytes(item.resultSize ?? 0)}
-                    {item.resultDims ? ` · ${item.resultDims.w} × ${item.resultDims.h}` : ''}
-                  </p>
-                  {item.note && <p className="text-[10px] text-amber-200/90 leading-snug mt-0.5">{item.note}</p>}
+                  <span className="text-white/60 text-xs" aria-hidden="true">&rarr;</span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] text-white/85">
+                    <span className="opacity-70">{targetDef.label}</span>
+                    <span className="font-bold tabular-nums">{formatBytes(activeItem.resultSize)}</span>
+                  </span>
                 </>
               )}
+              {(activeItem.status === 'working' || activeItem.status === 'queued') && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] font-semibold text-white/85">
+                  {activeItem.status === 'working'
+                    ? <><Loader2 className="h-3 w-3 animate-spin" /> Converting&hellip;</>
+                    : 'Queued'}
+                </span>
+              )}
             </div>
-            <div className="shrink-0 flex items-center gap-1">
-              {item.status === 'done' && (
-                <button
-                  type="button"
-                  onClick={() => void downloadItem(item)}
-                  aria-label={`Download converted ${item.file.name}`}
-                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-white/15 text-white hover:bg-white/25 transition-colors"
-                >
-                  <Download className="h-4 w-4" />
-                </button>
-              )}
-              {(item.status === 'failed' || item.status === 'stopped') && (
-                <button
-                  type="button"
-                  onClick={() => retryItem(item.id)}
-                  aria-label={`Retry ${item.file.name}`}
-                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-white/15 text-white hover:bg-white/25 transition-colors"
-                >
-                  <Plus className="h-4 w-4" />
-                </button>
-              )}
+          )
+        )}
+      </div>
+
+      {/* Thumbnail strip — batch switcher (only with multiple files) */}
+      {items.length > 1 && (
+        <div
+          className="shrink-0 flex items-center gap-2 overflow-x-auto pb-1 px-0.5"
+          style={{ scrollbarWidth: 'thin' }}
+          role="listbox"
+          aria-label="Batch images"
+        >
+          {items.map((item) => (
+            <div key={item.id} className="relative shrink-0">
+              <button
+                type="button"
+                role="option"
+                aria-selected={item.id === activeId}
+                onClick={() => setActive(item.id)}
+                aria-label={`Preview ${item.file.name}`}
+                className={`h-14 w-14 rounded-lg overflow-hidden border-2 transition-all ${
+                  item.id === activeId
+                    ? 'border-white shadow-lg'
+                    : 'border-white/25 hover:border-white/60'
+                }`}
+              >
+                <img
+                  src={item.resultUrl ?? item.thumbUrl}
+                  alt=""
+                  className={`h-full w-full object-cover ${item.status === 'failed' ? 'opacity-40' : ''}`}
+                />
+                {item.status === 'done' && (
+                  <span className="absolute bottom-0.5 right-0.5 h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
+                )}
+                {item.status === 'failed' && (
+                  <span className="absolute bottom-0.5 right-0.5 h-2 w-2 rounded-full bg-red-400" aria-hidden="true" />
+                )}
+              </button>
               {!processing && (
                 <button
                   type="button"
                   onClick={() => removeItem(item.id)}
                   aria-label={`Remove ${item.file.name}`}
-                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-white/10 text-white/70 hover:bg-white/25 hover:text-white transition-colors"
+                  className="absolute -top-1.5 -right-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full border border-white/40 bg-slate-900/85 text-white hover:bg-red-600/90 transition-colors"
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Trash2 className="h-2.5 w-2.5" />
                 </button>
               )}
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            aria-label="Add more images"
+            className="h-14 w-14 shrink-0 rounded-lg border-2 border-dashed border-white/40 text-white/80 hover:border-white hover:text-white flex items-center justify-center transition-colors"
+          >
+            <Plus className="h-5 w-5" />
+          </button>
+        </div>
+      )}
     </div>
   );
 
+  // ── RIGHT PANE: settings — format first, then quality, then actions ────────
   const rightPane = (
     <>
-      {/* Target format — full grid */}
+      {/* 1 — Target format — full grid */}
       <div>
         <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Convert to</label>
         <div className="grid grid-cols-3 gap-2">
@@ -446,53 +535,41 @@ export default function ImageConverterClient() {
               >
                 <div className="text-xs font-bold leading-tight">{def.label}</div>
                 <div className={`text-[9px] leading-tight mt-0.5 ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
-                  {fmt === 'webp' && !webpOk ? 'no support' : def.lossy ? 'quality' : fmt === 'svg' ? 'raster box' : 'lossless'}
+                  {fmt === 'webp' && !webpOk ? 'no support' : def.lossy ? 'quality' : 'lossless'}
                 </div>
               </button>
             );
           })}
         </div>
-        <p className="text-[10px] text-muted-foreground leading-relaxed mt-1.5">{targetDef.note}</p>
-        <p className="text-[10px] text-muted-foreground leading-relaxed mt-1">
-          HEIC and JPEG XL cannot be written by any browser codec — every other format converts both ways, including AVIF output via the bundled WASM encoder.
-        </p>
       </div>
 
-      {/* Quality (lossy targets only) */}
+      {/* 2 — Quality (lossy targets only) */}
       {(target === 'jpeg' || target === 'webp') && (
         <div>
-          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-            <SlidersHorizontal className="h-3 w-3 mr-1 inline align-middle" />Quality
-          </label>
-          <div className="flex items-center justify-between mb-2"><span className="text-xs font-bold text-foreground">{quality}%</span><span className="text-[10px] text-muted-foreground">{quality >= 90 ? 'near-lossless' : quality >= 70 ? 'balanced' : 'small files'}</span></div>
-          <Slider value={[quality]} min={10} max={100} step={1} onValueChange={(v) => setQuality(v[0] ?? 90)} />
+          <div className="flex items-center justify-between mb-2">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Quality</label>
+            <span className="text-xs font-bold text-foreground tabular-nums">{quality}%</span>
+          </div>
+          <Slider
+            value={[quality]}
+            min={10}
+            max={100}
+            step={1}
+            onValueChange={(v) => setQuality(v[0] ?? 90)}
+            aria-label="Conversion quality"
+          />
         </div>
       )}
 
-      {/* Resize */}
-      <div>
-        <label htmlFor="conv-max-side" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Resize (longest side)</label>
-        <select
-          id="conv-max-side"
-          value={maxSide}
-          onChange={(e) => setMaxSide(parseInt(e.target.value, 10))}
-          className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm font-semibold text-foreground"
-        >
-          {MAX_SIDE_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>{o.label}</option>
-          ))}
-        </select>
-      </div>
-
-      {/* White background */}
+      {/* 3 — White background (formats without alpha only) */}
       {(target === 'jpeg' || target === 'bmp') && (
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs font-semibold text-foreground leading-snug">White background for transparent areas<br /><span className="text-[10px] font-normal text-muted-foreground">{target === 'jpeg' ? 'JPEG' : 'BMP'} has no transparency channel</span></span>
+          <span className="text-xs font-semibold text-foreground leading-snug">White background for transparency<span className="block text-[10px] font-normal text-muted-foreground">{target === 'jpeg' ? 'JPEG' : 'BMP'} has no transparency channel</span></span>
           <Switch checked={whiteBg} onCheckedChange={setWhiteBg} aria-label="White background for transparent areas" />
         </div>
       )}
 
-      {/* Actions */}
+      {/* 4 — Actions */}
       <div className="border-t border-border/40 pt-4 flex flex-col gap-2">
         {processing && (
           <div>
@@ -506,24 +583,31 @@ export default function ImageConverterClient() {
             <Progress value={progress.total > 0 ? (progress.done / progress.total) * 100 : 5} />
           </div>
         )}
-        {!processing && hasItems && (
-          <Button onClick={() => void runQueue()} disabled={queuedCount === 0} className="w-full h-11 font-semibold">
-            <Zap className="h-4 w-4 mr-2" /> {queuedCount > 0 ? `Convert ${queuedCount} to ${targetDef.label}` : `All converted to ${targetDef.label}`}
-          </Button>
-        )}
         {processing && (
           <Button onClick={stopProcessing} variant="destructive" className="w-full h-11 font-semibold">
             <StopCircle className="h-4 w-4 mr-2" /> Stop
           </Button>
         )}
-        {summary.doneCount > 1 && (
+        {!processing && stoppedCount > 0 && (
+          <Button onClick={resumeStopped} className="w-full h-11 font-semibold">
+            <Zap className="h-4 w-4 mr-2" /> Resume {stoppedCount} stopped
+          </Button>
+        )}
+        {!processing && failedCount > 0 && (
+          <Button onClick={retryFailed} variant="outline" className="w-full h-11 font-semibold">
+            <Plus className="h-4 w-4 mr-2" /> Retry {failedCount} failed
+          </Button>
+        )}
+        {!processing && activeItem?.status === 'done' && activeItem.resultBlob && (
+          <Button onClick={() => void downloadItem(activeItem)} className="w-full h-11 font-semibold">
+            <Download className="h-4 w-4 mr-2" /> Download {targetDef.label} image
+          </Button>
+        )}
+        {!processing && summary.doneCount > 1 && (
           <Button onClick={() => void downloadZip()} disabled={zipBusy} variant="outline" className="w-full h-11 font-semibold">
             <FileArchive className="h-4 w-4 mr-2" /> {zipBusy ? 'Building ZIP…' : `Download all ${summary.doneCount} as ZIP`}
           </Button>
         )}
-        <p className="text-[10px] text-muted-foreground leading-relaxed">
-          Conversions run entirely on this device — no upload, no account, no watermark.
-        </p>
       </div>
     </>
   );
@@ -545,21 +629,27 @@ export default function ImageConverterClient() {
       dropzoneFormats={DROPZONE_FORMATS}
       originalDims={null}
       originalSize={undefined}
-      fileName={hasItems ? `${items.length} image${items.length > 1 ? 's' : ''} · ${formatBytes(summary.original)} total` : undefined}
-      quickDownload={summary.doneCount > 1 ? { label: 'Download all as ZIP', onDownload: () => void downloadZip(), disabled: zipBusy } : undefined}
+      fileName={undefined}
+      quickDownload={
+        summary.doneCount > 1
+          ? { label: `Download all ${summary.doneCount} as ZIP`, onDownload: () => void downloadZip(), disabled: zipBusy }
+          : activeItem?.status === 'done' && activeItem.resultBlob
+            ? { label: `Download ${targetDef.label} image`, onDownload: () => void downloadItem(activeItem) }
+            : undefined
+      }
       leftPane={leftPane}
       rightPane={rightPane}
       seoTitle="Image Converter"
       seoDescription="Convert images online free between JPG, PNG, WebP, AVIF, GIF, BMP, TIFF, ICO, SVG and PDF. AVIF and HEIC input supported. Batch, ZIP, no upload, no signup."
       features={[
-        { icon: ArrowRightLeft, title: '9 Output Formats', desc: 'JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, SVG and PDF — pick one target and convert the whole batch in a single pass, quality-controlled where it applies.' },
+        { icon: ArrowRightLeft, title: '9 Output Formats', desc: 'JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, SVG and PDF — pick one target and convert the whole batch in a single pass, quality-controlled where it applies, with the converted preview updating live.' },
         { icon: Layers, title: 'Mixed Batches Welcome', desc: 'Drop JPGs, AVIFs, TIFFs and SVGs into the same queue. Every file is sniffed by magic bytes and routed through the right decoder automatically.' },
         { icon: Info, title: 'Animation Kept', desc: 'Animated GIF and WebP files stay animated when you convert GIF → GIF — every frame and its timing, rebuilt frame by frame.' },
         { icon: Shield, title: 'Zero Upload', desc: 'Conversion happens in this browser tab via Canvas, pure-JS encoders and a tiny worker-based TIFF codec. Your files never touch a server.' },
       ]}
       howItWorks={[
         { icon: MousePointerClick, title: 'Add your files', desc: 'Drag and drop, click to browse, or paste from clipboard. Mixed formats are fine — each file is identified by its real bytes.' },
-        { icon: ArrowRightLeft, title: 'Pick the output format', desc: 'Nine targets with honest capability notes. JPEG and WebP add a quality slider; GIF keeps animations; ICO auto-fits 256 px.' },
+        { icon: ArrowRightLeft, title: 'Pick the output format', desc: 'Nine targets with honest capability notes. JPEG and WebP add a quality slider; GIF keeps animations; ICO auto-fits 256 px. The converted preview updates live.' },
         { icon: Download, title: 'Download one or all', desc: 'Save each converted file with its clean new extension, or export the whole batch as one ZIP in a click.' },
       ]}
       useCases={[
@@ -572,11 +662,11 @@ export default function ImageConverterClient() {
         { q: 'Is the image converter free?', a: 'Yes. 100% free — no signup, no watermark, no daily limit, no file-count cap and no email required.' },
         { q: 'Which formats can it convert from?', a: 'JPEG/JFIF, PNG/APNG, WebP (animated included), GIF, BMP, TIFF (first page of multi-page files), AVIF, SVG, ICO, and HEIC/HEIF on Safari, iPhone and iPad, which decode HEIC natively. Formats are detected from magic bytes, so mislabeled files still work.' },
         { q: 'Which formats can it convert to?', a: 'AVIF, JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, SVG and PDF. AVIF is written by a bundled WebAssembly encoder (allowed by the site policy via wasm-unsafe-eval). HEIC and JPEG XL remain input-only — no browser engine can write them.' },
-        { q: 'Does converting keep GIF animations?', a: 'Yes — when the output is GIF, animated GIF and animated WebP sources are re-encoded frame by frame with their original timing. Converting an animation to a still format keeps the first frame and tells you so.' },
+        { q: 'Does converting keep GIF animations?', a: 'Yes — when the output is GIF, animated GIF and animated WebP sources are re-encoded frame by frame with their original timing. Converting an animation to a still format keeps the first frame.' },
         { q: 'Is my file uploaded to a server?', a: 'No. Decoding and encoding run in your browser tab. You can load the page, go offline, and every conversion still works.' },
         { q: 'How does SVG output work?', a: 'SVG is a vector container — a photo cannot become true vector shapes. The tool wraps your image as a high-quality PNG inside a standards-compliant SVG document, which is the same approach design tools use when exporting raster-in-SVG. It opens anywhere SVG is accepted.' },
         { q: 'Can I convert many images at once?', a: 'Yes. Drop mixed formats into one batch — files are processed sequentially with live progress so the page never freezes, and the whole result set exports as one ZIP.' },
-        { q: 'Will converting reduce quality?', a: 'PNG, GIF, BMP, TIFF, ICO and SVG targets are lossless or lossless-wrapped. JPEG and WebP apply your quality slider — 90% is visually identical for photos. Every pixel conversion happens at full source resolution unless you enable the resize option.' },
+        { q: 'Will converting reduce quality?', a: 'PNG, GIF, BMP, TIFF, ICO and SVG targets are lossless or lossless-wrapped, and every conversion runs at full source resolution. JPEG and WebP apply your quality slider — 90% is visually identical for photos, and the live preview shows the exact result before you download.' },
       ]}
       guideContent={(
         <>
@@ -597,11 +687,11 @@ export default function ImageConverterClient() {
           </p>
           <h3>Honest Capability Notes</h3>
           <p>
-            Two formats cannot be <em>written</em> in any current browser: HEIC and JPEG XL — no codec for them exists, so they appear on the input side only (Apple devices decode HEIC natively) and any affected file gets a clear note rather than a silent failure. AVIF used to be on that list too: the site&apos;s strict Content Security Policy once blocked WebAssembly entirely, which made every WASM codec impossible. A 2026 security audit fixed that the narrow way — the policy now carries <code>wasm-unsafe-eval</code>, which permits WebAssembly compilation only (JavaScript <code>eval()</code> stays forbidden, and no third-party script hosts were added). The payoff is real AVIF output: a bundled encoder writes genuine AVIF files entirely on your device. Every format that <em>is</em> physically encodable in a browser is offered on the output side.
+            Two formats cannot be <em>written</em> in any current browser: HEIC and JPEG XL — no codec for them exists, so they appear on the input side only (Apple devices decode HEIC natively). AVIF used to be on that list too: the site&apos;s strict Content Security Policy once blocked WebAssembly entirely, which made every WASM codec impossible. A 2026 security audit fixed that the narrow way — the policy now carries <code>wasm-unsafe-eval</code>, which permits WebAssembly compilation only (JavaScript <code>eval()</code> stays forbidden, and no third-party script hosts were added). The payoff is real AVIF output: a bundled encoder writes genuine AVIF files entirely on your device. Every format that <em>is</em> physically encodable in a browser is offered on the output side.
           </p>
           <h3>Batch Conversion Without the Freeze</h3>
           <p>
-            Converting a hundred files in one blocking loop is how tools lock up phones. Here the queue runs one file at a time, yielding to the interface between each: progress stays live, Stop always responds, and completed rows stream in as they finish. You can keep adding files while the queue drains — new arrivals simply join. When the batch is done, one click builds a ZIP of every converted file (JSZip, on-device) with clean, deduplicated file names.
+            Converting a hundred files in one blocking loop is how tools lock up phones. Here the queue runs one file at a time, yielding to the interface between each: progress stays live, Stop always responds, and completed images appear in the preview strip as they finish. You can keep adding files while the queue drains — new arrivals simply join. When the batch is done, one click builds a ZIP of every converted file (JSZip, on-device) with clean, deduplicated file names.
           </p>
           <h3>Privacy and the “No Upload” Guarantee</h3>
           <p>

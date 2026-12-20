@@ -1,19 +1,18 @@
 'use client';
-import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
 import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
 import {
-  Download, Zap, Shield, Gauge, Loader2, StopCircle, Trash2, Plus,
-  FileArchive, TriangleAlert, Info, SlidersHorizontal, MousePointerClick, Layers,
+  Download, Shield, Gauge, Loader2, StopCircle, Trash2, Plus, Zap,
+  FileArchive, TriangleAlert, Info, MousePointerClick, Layers,
 } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
-import { Switch } from '@/components/ui/switch';
 import { Progress } from '@/components/ui/progress';
 import {
   type ImgFormatId, IMG_FORMAT_BY_ID, ENCODABLE_FORMATS,
   decodeImageFile, decodeAnimation, encodeCanvas, smartCompressToTarget,
-  fitCanvasToMaxSide, formatBytes, outputFileName, downloadBlob, yieldToUI,
+  formatBytes, outputFileName, downloadBlob, yieldToUI,
   type DecodedAnimation, isWebpEncodeSupported,
 } from '@/lib/image-codec';
 import { imageSizeRejection } from '@/lib/image-size-guard';
@@ -35,47 +34,30 @@ type Item = {
   status: ItemStatus;
   thumbUrl: string;
   error?: string;
-  note?: string;
   resultBlob?: Blob;
   resultUrl?: string;
   resultSize?: number;
-  resultDims?: { w: number; h: number };
   downscaled?: boolean;
   targetMissed?: boolean;
 };
 
 type OutMode = 'original' | ImgFormatId;
 
-const MAX_SIDE_OPTIONS = [
-  { value: 0, label: 'Off — keep original size' },
-  { value: 4096, label: '4096 px' },
-  { value: 2560, label: '2560 px' },
-  { value: 1920, label: '1920 px (Full HD)' },
-  { value: 1280, label: '1280 px' },
-  { value: 1024, label: '1024 px' },
-  { value: 800, label: '800 px' },
-  { value: 640, label: '640 px' },
-  { value: 512, label: '512 px' },
-  { value: 256, label: '256 px' },
-];
-
-/** Where "Keep original format" re-encodes each source format. */
-function mapOriginalTarget(src: ImgFormatId, width: number, height: number): { target: ImgFormatId; note?: string } {
+/** Where "Keep original" re-encodes each source format (browser capability map). */
+function mapOriginalTarget(src: ImgFormatId, width: number, height: number): ImgFormatId {
   switch (src) {
-    case 'jpeg': return { target: 'jpeg' };
-    case 'webp': return { target: 'webp' };
-    case 'gif': return { target: 'gif' };
-    case 'bmp': return { target: 'bmp' };
-    case 'tiff': return { target: 'tiff' };
-    case 'png': return { target: 'png', note: 'PNG is lossless — savings come from stripped metadata and resizing. Pick JPEG or WebP for much smaller files.' };
-    case 'svg': return { target: 'png', note: 'SVG rasterized — compressed as PNG.' };
-    case 'ico':
-      if (Math.max(width, height) <= 256) return { target: 'ico' };
-      return { target: 'png', note: 'ICO only holds images up to 256 px — re-encoded as PNG.' };
-    case 'avif': return { target: 'avif', note: 'AVIF stays AVIF — re-encoded with the WASM encoder (slower on big photos).' };
-    case 'heic': return { target: 'jpeg', note: 'Browsers cannot write HEIC — compressed as JPEG.' };
-    case 'jxl': return { target: 'png', note: 'JPEG XL cannot be re-encoded — compressed as PNG.' };
-    default: return { target: 'jpeg' };
+    case 'jpeg': return 'jpeg';
+    case 'webp': return 'webp';
+    case 'gif': return 'gif';
+    case 'bmp': return 'bmp';
+    case 'tiff': return 'tiff';
+    case 'png': return 'png';
+    case 'svg': return 'png';
+    case 'ico': return Math.max(width, height) <= 256 ? 'ico' : 'png';
+    case 'avif': return 'avif';
+    case 'heic': return 'jpeg';
+    case 'jxl': return 'png';
+    default: return 'jpeg';
   }
 }
 
@@ -95,15 +77,21 @@ function mimeToFormat(mime: string): ImgFormatId {
   }
 }
 
+// Checkerboard background for transparency preview (same as Image Resizer)
+const CHECKERBOARD_STYLE: React.CSSProperties = {
+  backgroundImage:
+    'linear-gradient(45deg, rgba(0,0,0,0.06) 25%, transparent 25%), linear-gradient(-45deg, rgba(0,0,0,0.06) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgba(0,0,0,0.06) 75%), linear-gradient(-45deg, transparent 75%, rgba(0,0,0,0.06) 75%)',
+  backgroundSize: '16px 16px',
+  backgroundPosition: '0 0, 0 8px, 8px -8px, -8px 0',
+};
+
 export default function ImageCompressorClient() {
   const [items, setItems] = useState<Item[]>([]);
+  const [activeId, setActiveId] = useState<number | null>(null);
   const [outMode, setOutMode] = useState<OutMode>('original');
   const [quality, setQuality] = useState(80);
   const [targetMode, setTargetMode] = useState(false);
   const [targetKb, setTargetKb] = useState(200);
-  const [allowDownscale, setAllowDownscale] = useState(true);
-  const [maxSide, setMaxSide] = useState(0);
-  const [whiteBg, setWhiteBg] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [progress, setProgress] = useState({ done: 0, total: 0, current: '' });
   const [zipBusy, setZipBusy] = useState(false);
@@ -115,7 +103,18 @@ export default function ImageCompressorClient() {
   const objectUrlsRef = useRef<Set<string>>(new Set());
   const processingRef = useRef(false);
   const itemsRef = useRef<Item[]>([]);
-  useEffect(() => { itemsRef.current = items; }, [items]);
+  const activeIdRef = useRef<number | null>(null);
+  // Settings generation — bumped every time the user changes compression
+  // settings. Each encode captures the generation it started with; results
+  // that finish stale are re-queued instead of shown, so a live slider drag
+  // can never display an outdated encode.
+  const genRef = useRef(0);
+  // Fresh settings for the queue loop (stable runQueue reads these per item).
+  const settingsRef = useRef({ outMode, quality, targetMode, targetKb });
+  useLayoutEffect(() => { settingsRef.current = { outMode, quality, targetMode, targetKb }; });
+  // itemsRef syncs in a layout effect so the queue loop never reads a stale
+  // snapshot after its yieldToUI macrotask (prevents duplicate encodes).
+  useLayoutEffect(() => { itemsRef.current = items; });
 
   // Detect WebP encoder support once (Firefox cannot write WebP).
   useEffect(() => {
@@ -130,6 +129,8 @@ export default function ImageCompressorClient() {
     URL.revokeObjectURL(url);
     objectUrlsRef.current.delete(url);
   };
+
+  const setActive = useCallback((id: number) => { activeIdRef.current = id; setActiveId(id); }, []);
 
   const addFiles = useCallback((incoming: File[]) => {
     const accepted: Item[] = [];
@@ -159,6 +160,10 @@ export default function ImageCompressorClient() {
     }
     if (accepted.length === 0) return;
     setItems((prev) => [...prev, ...accepted]);
+    if (activeIdRef.current === null) {
+      const first = accepted.find((i) => i.status === 'queued');
+      if (first) { activeIdRef.current = first.id; setActiveId(first.id); }
+    }
     const firstReal = accepted.find((i) => i.status === 'queued');
     if (firstReal) setImageHandoff(firstReal.file);
   }, []);
@@ -185,6 +190,19 @@ export default function ImageCompressorClient() {
     objectUrlsRef.current.clear();
   }, []);
 
+  // Keep the active selection valid (item removed / everything cleared).
+  useEffect(() => {
+    if (items.length === 0) {
+      if (activeId !== null) { activeIdRef.current = null; setActiveId(null); }
+      return;
+    }
+    if (activeId === null || !items.some((i) => i.id === activeId)) {
+      const first = items.find((i) => i.status !== 'failed') ?? items[0];
+      activeIdRef.current = first.id;
+      setActiveId(first.id);
+    }
+  }, [items, activeId]);
+
   const removeItem = useCallback((id: number) => {
     setItems((prev) => {
       const item = prev.find((i) => i.id === id);
@@ -201,6 +219,8 @@ export default function ImageCompressorClient() {
     for (const url of objectUrlsRef.current) URL.revokeObjectURL(url);
     objectUrlsRef.current.clear();
     setItems([]);
+    activeIdRef.current = null;
+    setActiveId(null);
     setProcessing(false);
     setProgress({ done: 0, total: 0, current: '' });
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -220,6 +240,43 @@ export default function ImageCompressorClient() {
   const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
   const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => { e.preventDefault(); }, []);
 
+  // ── Live settings: any change re-processes the whole batch, active first ───
+  // 300 ms debounce groups slider drags into one encode burst. The queue loop
+  // reads settingsRef fresh per item, and the generation guard throws away
+  // encodes that started under older settings — the preview always shows the
+  // real output of the CURRENT settings.
+  const settingsKey = `${outMode}|${quality}|${targetMode}|${targetKb}`;
+  const firstSettingsRun = useRef(true);
+  useEffect(() => {
+    if (firstSettingsRun.current) { firstSettingsRun.current = false; return; }
+    if (itemsRef.current.length === 0) return;
+    const t = window.setTimeout(() => {
+      genRef.current += 1;
+      const prev = itemsRef.current;
+      const next = prev.map((i) => {
+        if (i.status === 'done' || i.status === 'stopped') {
+          if (i.resultUrl) releaseUrl(i.resultUrl);
+          return {
+            ...i,
+            status: 'queued' as ItemStatus,
+            resultBlob: undefined,
+            resultUrl: undefined,
+            resultSize: undefined,
+            downscaled: undefined,
+            targetMissed: undefined,
+          };
+        }
+        return i;
+      });
+      const aid = activeIdRef.current;
+      const ordered = aid !== null && next.some((i) => i.id === aid)
+        ? [...next.filter((i) => i.id === aid), ...next.filter((i) => i.id !== aid)]
+        : next;
+      setItems(ordered);
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [settingsKey]);
+
   // ── The processing pipeline ────────────────────────────────────────────────
   const runQueue = useCallback(async () => {
     if (processingRef.current) return; // already running — queued items join it
@@ -235,83 +292,69 @@ export default function ImageCompressorClient() {
         if (!next) break;
         const remaining = itemsRef.current.filter((i) => i.status === 'queued').length;
         setProgress({ done: Math.max(0, remaining - 1), total: remaining, current: next.file.name });
-        patch(next.id, { status: 'working', error: undefined, note: undefined });
+        patch(next.id, { status: 'working', error: undefined, downscaled: undefined, targetMissed: undefined });
         releaseUrl(next.resultUrl);
+        const itemGen = genRef.current;
+        const s = settingsRef.current;
         try {
           // 1) Decode any supported input format.
           const decoded = await decodeImageFile(next.file);
-          const notes: string[] = [];
-          if (decoded.tiffPages && decoded.tiffPages > 1) {
-            notes.push(`Multi-page TIFF — page 1 of ${decoded.tiffPages} used.`);
-          }
           // 2) Resolve the output format.
           let target: ImgFormatId;
-          if (outMode === 'original') {
-            const mapped = mapOriginalTarget(decoded.format, decoded.width, decoded.height);
-            target = mapped.target;
-            if (mapped.note) notes.push(mapped.note);
+          if (s.outMode === 'original') {
+            target = mapOriginalTarget(decoded.format, decoded.width, decoded.height);
           } else {
-            target = outMode;
+            target = s.outMode;
             if (!IMG_FORMAT_BY_ID[target]?.encodable) {
               throw new Error(`${IMG_FORMAT_BY_ID[target]?.label ?? target} cannot be written in the browser — pick JPEG, PNG, WebP, AVIF, GIF, BMP, TIFF, ICO, SVG or PDF.`);
             }
           }
-          // 3) Optional resize.
-          let canvas = fitCanvasToMaxSide(decoded.canvas, maxSide);
-          if (maxSide > 0 && (canvas.width !== decoded.width || canvas.height !== decoded.height)) {
-            notes.push(`Resized to ${canvas.width} × ${canvas.height} px.`);
-          }
-          // 4) Animated GIF/WebP source → animated GIF target.
+          // 3) Animated GIF/WebP source → animated GIF target.
           let animation: DecodedAnimation | null = null;
           if (target === 'gif' && (decoded.format === 'gif' || decoded.format === 'webp')) {
-            const mime = IMG_FORMAT_BY_ID[decoded.format].mime;
-            animation = await decodeAnimation(next.file, mime);
-            if (animation && animation.frames.length > 1) {
-              notes.push(`Animation preserved (${animation.frames.length} frames).`);
-            }
+            animation = await decodeAnimation(next.file, IMG_FORMAT_BY_ID[decoded.format].mime);
           }
-          // 5) Encode: smart target size or plain quality.
+          // 4) Encode: smart target size or plain quality.
           let blob: Blob;
-          let dims = { w: canvas.width, h: canvas.height };
           let downscaled = false;
           let targetMissed = false;
-          if (targetMode && targetKb > 0) {
+          if (s.targetMode && s.targetKb > 0) {
             if (animation && animation.frames.length > 1) {
-              notes.push('Target size is not applied to animated GIFs — encoded at the chosen quality.');
-              blob = await encodeCanvas(canvas, target, { quality: quality / 100, animation });
+              blob = await encodeCanvas(decoded.canvas, target, { quality: s.quality / 100, animation });
             } else {
-              const res = await smartCompressToTarget(canvas, target, targetKb * 1024, { allowDownscale });
+              const res = await smartCompressToTarget(decoded.canvas, target, s.targetKb * 1024, { allowDownscale: true });
               blob = res.blob;
-              canvas = res.canvas;
-              dims = { w: res.width, h: res.height };
               downscaled = res.downscaled;
               targetMissed = res.targetMissed;
-              if (res.downscaled) notes.push(`Downscaled to ${res.width} × ${res.height} px to reach the target.`);
-              if (res.targetMissed) notes.push('Target missed — closest achievable size kept.');
             }
           } else {
-            const useQuality = target === 'jpeg' || target === 'webp' || target === 'avif' ? quality / 100 : undefined;
-            blob = await encodeCanvas(canvas, target, {
+            const useQuality = target === 'jpeg' || target === 'webp' || target === 'avif' ? s.quality / 100 : undefined;
+            blob = await encodeCanvas(decoded.canvas, target, {
               quality: useQuality,
-              background: whiteBg ? '#ffffff' : undefined,
+              background: '#ffffff',
               animation,
             });
           }
-          if (blob.size >= next.file.size && !maxSide) {
-            notes.push('The re-encoded file is not smaller than the original (already well optimized, or a lossless format) — try WebP/JPEG or Target size mode.');
+          // 5) Store the result — unless settings changed mid-encode, in which
+          //    case re-queue so the item is re-encoded with the new settings.
+          if (genRef.current !== itemGen) {
+            patch(next.id, { status: 'queued' });
+          } else {
+            const url = trackUrl(URL.createObjectURL(blob));
+            patch(next.id, {
+              status: 'done', resultBlob: blob, resultUrl: url,
+              resultSize: blob.size, downscaled, targetMissed,
+            });
           }
-          // 6) Store the result.
-          const url = trackUrl(URL.createObjectURL(blob));
-          patch(next.id, {
-            status: 'done', resultBlob: blob, resultUrl: url,
-            resultSize: blob.size, resultDims: dims,
-            downscaled, targetMissed, note: notes.length > 0 ? notes.join(' ') : undefined,
-          });
         } catch (err) {
-          patch(next.id, {
-            status: 'failed',
-            error: err instanceof Error ? err.message : 'This file could not be processed.',
-          });
+          if (genRef.current === itemGen) {
+            patch(next.id, {
+              status: 'failed',
+              error: err instanceof Error ? err.message : 'This file could not be processed.',
+            });
+          } else {
+            patch(next.id, { status: 'queued' });
+          }
         }
         await yieldToUI();
       }
@@ -320,7 +363,7 @@ export default function ImageCompressorClient() {
       setProcessing(false);
       setProgress({ done: 0, total: 0, current: '' });
     }
-  }, [outMode, quality, targetMode, targetKb, allowDownscale, maxSide, whiteBg]);
+  }, []);
 
   // Auto-start processing whenever new queued items arrive.
   useEffect(() => {
@@ -332,8 +375,12 @@ export default function ImageCompressorClient() {
     setItems((prev) => prev.map((i) => (i.status === 'queued' ? { ...i, status: 'stopped' as ItemStatus } : i)));
   }, []);
 
-  const retryItem = useCallback((id: number) => {
-    setItems((prev) => prev.map((i) => (i.id === id && (i.status === 'failed' || i.status === 'stopped') ? { ...i, status: 'queued', error: undefined } : i)));
+  const resumeStopped = useCallback(() => {
+    setItems((prev) => prev.map((i) => (i.status === 'stopped' ? { ...i, status: 'queued' as ItemStatus } : i)));
+  }, []);
+
+  const retryFailed = useCallback(() => {
+    setItems((prev) => prev.map((i) => (i.status === 'failed' && i.thumbUrl ? { ...i, status: 'queued' as ItemStatus, error: undefined } : i)));
   }, []);
 
   const downloadItem = useCallback(async (item: Item) => {
@@ -378,118 +425,215 @@ export default function ImageCompressorClient() {
   }, [items]);
 
   const hasItems = items.length > 0;
-  const queuedCount = items.filter((i) => i.status === 'queued' || i.status === 'stopped').length;
+  const stoppedCount = items.filter((i) => i.status === 'stopped').length;
+  const failedCount = items.filter((i) => i.status === 'failed' && i.thumbUrl).length;
+  const activeItem = items.find((i) => i.id === activeId) ?? null;
+  const previewSrc = activeItem
+    ? (activeItem.status === 'done' && activeItem.resultUrl ? activeItem.resultUrl : activeItem.thumbUrl)
+    : '';
 
+  // ── LEFT PANE: big live preview (Image Resizer pattern) ────────────────────
   const leftPane = (
-    <div className="w-full max-w-2xl flex flex-col gap-3 max-h-[74vh]">
-      {hasItems && (
-        <div className="rounded-xl bg-black/25 border border-white/15 px-4 py-3 backdrop-blur-sm">
-          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-center">
-            <div>
-              <div className="text-[10px] uppercase tracking-wider text-white/60 font-semibold">Files</div>
-              <div className="text-sm font-bold text-white">{summary.count}</div>
-            </div>
-            <div>
-              <div className="text-[10px] uppercase tracking-wider text-white/60 font-semibold">Original</div>
-              <div className="text-sm font-bold text-white">{formatBytes(summary.original)}</div>
-            </div>
-            <div>
-              <div className="text-[10px] uppercase tracking-wider text-white/60 font-semibold">Compressed</div>
-              <div className="text-sm font-bold text-white">{summary.doneCount > 0 ? formatBytes(summary.compressed) : '—'}</div>
-            </div>
-            <div>
-              <div className="text-[10px] uppercase tracking-wider text-white/60 font-semibold">Saved</div>
-              <div className={`text-sm font-bold ${summary.saved > 0 ? 'text-emerald-300' : 'text-white'}`}>
-                {summary.doneCount > 0 ? `${formatBytes(Math.max(0, summary.saved))} (${Math.max(0, summary.pct)}%)` : '—'}
-              </div>
-            </div>
+    <div className="w-full h-full max-w-3xl mx-auto flex flex-col gap-2.5 min-h-0">
+      <div className="flex-1 min-h-0 flex items-center justify-center">
+        {activeItem && previewSrc ? (
+          <div
+            className="relative max-w-full max-h-full rounded-lg overflow-hidden shadow-2xl ring-1 ring-black/10 flex items-center justify-center"
+            style={CHECKERBOARD_STYLE}
+          >
+            <img
+              src={previewSrc}
+              alt={activeItem.status === 'done'
+                ? `Compressed preview of ${activeItem.file.name}`
+                : `Preview of ${activeItem.file.name}`}
+              className="block max-w-full max-h-full w-auto h-auto object-contain"
+            />
           </div>
-        </div>
-      )}
-      <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-2 pr-1" style={{ scrollbarWidth: 'thin' }}>
-        {items.map((item) => (
-          <div key={item.id} className="rounded-xl bg-black/25 border border-white/15 px-3 py-2.5 flex items-center gap-3">
-            {item.thumbUrl ? (
-              <img src={item.thumbUrl} alt="" className="h-11 w-11 rounded-lg object-cover shrink-0 bg-black/30" loading="lazy" />
-            ) : (
-              <div className="h-11 w-11 rounded-lg shrink-0 bg-black/30 flex items-center justify-center">
-                <TriangleAlert className="h-4 w-4 text-white/60" />
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold text-white truncate" title={item.file.name}>{item.file.name}</p>
-              {item.status === 'working' && (
-                <p className="text-[10px] text-white/70 font-semibold flex items-center gap-1.5">
-                  <Loader2 className="h-3 w-3 animate-spin" /> Processing…
-                </p>
-              )}
-              {item.status === 'queued' && <p className="text-[10px] text-white/60">Queued · {formatBytes(item.file.size)}</p>}
-              {item.status === 'stopped' && <p className="text-[10px] text-amber-300">Stopped — tap Retry to process</p>}
-              {item.status === 'failed' && (
-                <p className="text-[10px] text-red-300 leading-snug" role="alert">{item.error}</p>
-              )}
-              {item.status === 'done' && (
+        ) : activeItem ? (
+          <div className="flex items-center justify-center rounded-lg bg-black/25 border border-white/20 h-40 w-64">
+            <TriangleAlert className="h-8 w-8 text-white/70" aria-hidden="true" />
+          </div>
+        ) : (
+          <Loader2 className="h-8 w-8 animate-spin text-white/80" />
+        )}
+      </div>
+
+      {/* Size pill — the ONLY text under the preview: original → after */}
+      <div className="shrink-0 flex flex-col items-center gap-1.5 min-h-[30px]" aria-live="polite">
+        {activeItem && (
+          activeItem.status === 'failed' ? (
+            <span
+              role="alert"
+              className="max-w-full truncate rounded-full bg-red-500/25 border border-red-300/30 px-3 py-1 text-[11px] font-semibold text-red-100"
+            >
+              {activeItem.error}
+            </span>
+          ) : activeItem.status === 'stopped' ? (
+            <span className="rounded-full bg-amber-500/25 border border-amber-300/30 px-3 py-1 text-[11px] font-semibold text-amber-100">
+              Stopped — press Resume
+            </span>
+          ) : (
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] text-white/85">
+                <span className="opacity-70">Original</span>
+                <span className="font-bold tabular-nums">{formatBytes(activeItem.file.size)}</span>
+              </span>
+              {activeItem.status === 'done' && activeItem.resultSize != null && (
                 <>
-                  <p className="text-[10px] text-white/70">
-                    {formatBytes(item.file.size)} → <span className="font-bold text-white">{formatBytes(item.resultSize ?? 0)}</span>
-                    {item.resultDims ? ` · ${item.resultDims.w} × ${item.resultDims.h}` : ''}
-                  </p>
-                  {item.note && <p className="text-[10px] text-amber-200/90 leading-snug mt-0.5">{item.note}</p>}
+                  <span className="text-white/60 text-xs" aria-hidden="true">&rarr;</span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] text-white/85">
+                    <span className="opacity-70">Compressed</span>
+                    <span className="font-bold tabular-nums">{formatBytes(activeItem.resultSize)}</span>
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      activeItem.file.size - activeItem.resultSize > 0
+                        ? 'bg-emerald-500/25 text-emerald-200'
+                        : 'bg-amber-500/25 text-amber-100'
+                    }`}
+                  >
+                    {activeItem.file.size - activeItem.resultSize > 0
+                      ? `-${Math.round(((activeItem.file.size - activeItem.resultSize) / activeItem.file.size) * 100)}%`
+                      : `+${Math.round(((activeItem.resultSize - activeItem.file.size) / activeItem.file.size) * 100)}%`}
+                  </span>
                 </>
               )}
+              {(activeItem.status === 'working' || activeItem.status === 'queued') && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-[11px] font-semibold text-white/85">
+                  {activeItem.status === 'working'
+                    ? <><Loader2 className="h-3 w-3 animate-spin" /> Compressing&hellip;</>
+                    : 'Queued'}
+                </span>
+              )}
             </div>
-            {item.status === 'done' && item.resultSize != null && (
-              <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
-                item.file.size - item.resultSize > 0
-                  ? 'bg-emerald-500/20 text-emerald-300'
-                  : 'bg-amber-500/20 text-amber-200'
-              }`}>
-                {item.file.size - item.resultSize > 0
-                  ? `-${Math.round(((item.file.size - item.resultSize) / item.file.size) * 100)}%`
-                  : `+${Math.round(((item.resultSize - item.file.size) / item.file.size) * 100)}%`}
-              </span>
-            )}
-            <div className="shrink-0 flex items-center gap-1">
-              {item.status === 'done' && (
-                <button
-                  type="button"
-                  onClick={() => void downloadItem(item)}
-                  aria-label={`Download compressed ${item.file.name}`}
-                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-white/15 text-white hover:bg-white/25 transition-colors"
-                >
-                  <Download className="h-4 w-4" />
-                </button>
-              )}
-              {(item.status === 'failed' || item.status === 'stopped') && (
-                <button
-                  type="button"
-                  onClick={() => retryItem(item.id)}
-                  aria-label={`Retry ${item.file.name}`}
-                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-white/15 text-white hover:bg-white/25 transition-colors"
-                >
-                  <Plus className="h-4 w-4" />
-                </button>
-              )}
+          )
+        )}
+        {activeItem?.status === 'done' && activeItem.downscaled && (
+          <span className="text-[10px] text-amber-200/90">Downscaled to reach the target size</span>
+        )}
+        {activeItem?.status === 'done' && activeItem.targetMissed && (
+          <span className="text-[10px] text-amber-200/90">Target missed — closest achievable size kept</span>
+        )}
+      </div>
+
+      {/* Thumbnail strip — batch switcher (only with multiple files) */}
+      {items.length > 1 && (
+        <div
+          className="shrink-0 flex items-center gap-2 overflow-x-auto pb-1 px-0.5"
+          style={{ scrollbarWidth: 'thin' }}
+          role="listbox"
+          aria-label="Batch images"
+        >
+          {items.map((item) => (
+            <div key={item.id} className="relative shrink-0">
+              <button
+                type="button"
+                role="option"
+                aria-selected={item.id === activeId}
+                onClick={() => setActive(item.id)}
+                aria-label={`Preview ${item.file.name}`}
+                className={`h-14 w-14 rounded-lg overflow-hidden border-2 transition-all ${
+                  item.id === activeId
+                    ? 'border-white shadow-lg'
+                    : 'border-white/25 hover:border-white/60'
+                }`}
+              >
+                <img
+                  src={item.resultUrl ?? item.thumbUrl}
+                  alt=""
+                  className={`h-full w-full object-cover ${item.status === 'failed' ? 'opacity-40' : ''}`}
+                />
+                {item.status === 'done' && (
+                  <span className="absolute bottom-0.5 right-0.5 h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
+                )}
+                {item.status === 'failed' && (
+                  <span className="absolute bottom-0.5 right-0.5 h-2 w-2 rounded-full bg-red-400" aria-hidden="true" />
+                )}
+              </button>
               {!processing && (
                 <button
                   type="button"
                   onClick={() => removeItem(item.id)}
                   aria-label={`Remove ${item.file.name}`}
-                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg bg-white/10 text-white/70 hover:bg-white/25 hover:text-white transition-colors"
+                  className="absolute -top-1.5 -right-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full border border-white/40 bg-slate-900/85 text-white hover:bg-red-600/90 transition-colors"
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Trash2 className="h-2.5 w-2.5" />
                 </button>
               )}
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            aria-label="Add more images"
+            className="h-14 w-14 shrink-0 rounded-lg border-2 border-dashed border-white/40 text-white/80 hover:border-white hover:text-white flex items-center justify-center transition-colors"
+          >
+            <Plus className="h-5 w-5" />
+          </button>
+        </div>
+      )}
     </div>
   );
 
+  // ── RIGHT PANE: settings — mode → quality/target → format LAST ─────────────
   const rightPane = (
     <>
-      {/* Output format */}
+      {/* 1 — Compression mode */}
+      <div>
+        <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Compression mode</label>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => setTargetMode(false)}
+            aria-pressed={!targetMode}
+            className={`px-2.5 py-2.5 rounded-lg text-center text-xs font-bold transition-all border ${!targetMode ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
+          >
+            Quality
+          </button>
+          <button
+            type="button"
+            onClick={() => setTargetMode(true)}
+            aria-pressed={targetMode}
+            className={`px-2.5 py-2.5 rounded-lg text-center text-xs font-bold transition-all border ${targetMode ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
+          >
+            Target size
+          </button>
+        </div>
+      </div>
+
+      {/* 2 — Quality slider OR target KB input */}
+      {targetMode ? (
+        <div>
+          <label htmlFor="target-kb" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Target file size (KB)</label>
+          <input
+            id="target-kb"
+            type="number"
+            inputMode="numeric"
+            min={10}
+            max={20480}
+            value={targetKb}
+            onChange={(e) => setTargetKb(Math.max(10, Math.min(20480, parseInt(e.target.value || '0', 10) || 10)))}
+            className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm font-bold text-foreground"
+          />
+        </div>
+      ) : (
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Quality</label>
+            <span className="text-xs font-bold text-foreground tabular-nums">{quality}%</span>
+          </div>
+          <Slider
+            value={[quality]}
+            min={10}
+            max={100}
+            step={1}
+            onValueChange={(v) => setQuality(v[0] ?? 80)}
+            aria-label="Compression quality"
+          />
+        </div>
+      )}
+
+      {/* 3 — LAST: output format */}
       <div>
         <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output format</label>
         <div className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1.5 -mx-1 px-1 snap-x" style={{ scrollbarWidth: 'thin' }} role="listbox" aria-label="Output format">
@@ -523,99 +667,9 @@ export default function ImageCompressorClient() {
             );
           })}
         </div>
-        <p className="text-[10px] text-muted-foreground leading-relaxed mt-1">
-          {outMode === 'original'
-            ? 'Each file stays in its own format (HEIC/JXL sources fall back to JPEG/PNG because no browser codec can write them).'
-            : IMG_FORMAT_BY_ID[outMode as ImgFormatId]?.note}
-        </p>
-        <p className="text-[10px] text-muted-foreground leading-relaxed mt-1">
-          AVIF is written with a bundled WASM encoder. HEIC and JPEG XL still cannot be written by any browser — inputs of those formats still open fine.
-        </p>
       </div>
 
-      {/* Compression mode */}
-      <div>
-        <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Compression mode</label>
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => setTargetMode(false)}
-            aria-pressed={!targetMode}
-            className={`px-2.5 py-2 rounded-lg text-center transition-all border ${!targetMode ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
-          >
-            <span className="block text-xs font-bold leading-tight">Quality slider</span>
-            <span className={`block text-[9px] font-semibold leading-tight mt-0.5 ${!targetMode ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>YOU PICK THE LEVEL</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setTargetMode(true)}
-            aria-pressed={targetMode}
-            className={`px-2.5 py-2 rounded-lg text-center transition-all border ${targetMode ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
-          >
-            <span className="block text-xs font-bold leading-tight">Target size</span>
-            <span className={`block text-[9px] font-semibold leading-tight mt-0.5 ${targetMode ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>AUTO-FIT TO KB</span>
-          </button>
-        </div>
-      </div>
-
-      {targetMode ? (
-        <div>
-          <label htmlFor="target-kb" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Target file size</label>
-          <div className="flex items-center gap-2">
-            <input
-              id="target-kb"
-              type="number"
-              min={10}
-              max={20480}
-              value={targetKb}
-              onChange={(e) => setTargetKb(Math.max(10, Math.min(20480, parseInt(e.target.value || '0', 10) || 10)))}
-              className="h-10 w-28 rounded-lg border border-border bg-card px-3 text-sm font-bold text-foreground"
-            />
-            <span className="text-xs text-muted-foreground font-semibold">KB per image</span>
-          </div>
-          <div className="flex items-center justify-between mt-3">
-            <span className="text-xs font-semibold text-foreground">Allow downscale if target unreachable</span>
-            <Switch checked={allowDownscale} onCheckedChange={setAllowDownscale} aria-label="Allow downscale to reach target size" />
-          </div>
-          <p className="text-[10px] text-muted-foreground leading-relaxed mt-1.5">
-            The engine binary-searches the best quality (then the best size) to hit your number. Lossless formats (PNG/GIF/BMP/TIFF) shrink by resizing.
-          </p>
-        </div>
-      ) : (
-        <div>
-          <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-            <SlidersHorizontal className="h-3 w-3 mr-1 inline align-middle" />Quality
-          </label>
-          <div className="flex items-center justify-between mb-2"><span className="text-xs font-bold text-foreground">{quality}%</span><span className="text-[10px] text-muted-foreground">{quality >= 90 ? 'near-lossless' : quality >= 70 ? 'balanced' : 'small files'}</span></div>
-          <Slider value={[quality]} min={10} max={100} step={1} onValueChange={(v) => setQuality(v[0] ?? 80)} />
-          <p className="text-[10px] text-muted-foreground leading-relaxed mt-1.5">
-            Applies to JPEG and WebP. PNG, GIF, BMP and TIFF are lossless — they shrink via metadata removal and the resize option.
-          </p>
-        </div>
-      )}
-
-      {/* Resize */}
-      <div>
-        <label htmlFor="max-side" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Resize (longest side)</label>
-        <select
-          id="max-side"
-          value={maxSide}
-          onChange={(e) => setMaxSide(parseInt(e.target.value, 10))}
-          className="h-10 w-full rounded-lg border border-border bg-card px-3 text-sm font-semibold text-foreground"
-        >
-          {MAX_SIDE_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>{o.label}</option>
-          ))}
-        </select>
-      </div>
-
-      {/* White background */}
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-semibold text-foreground leading-snug">White background for transparent areas<br /><span className="text-[10px] font-normal text-muted-foreground">JPEG and BMP have no transparency</span></span>
-        <Switch checked={whiteBg} onCheckedChange={setWhiteBg} aria-label="White background for transparent areas" />
-      </div>
-
-      {/* Actions */}
+      {/* 4 — Actions */}
       <div className="border-t border-border/40 pt-4 flex flex-col gap-2">
         {processing && (
           <div>
@@ -629,24 +683,31 @@ export default function ImageCompressorClient() {
             <Progress value={progress.total > 0 ? (progress.done / progress.total) * 100 : 5} />
           </div>
         )}
-        {!processing && hasItems && (
-          <Button onClick={() => void runQueue()} disabled={queuedCount === 0} className="w-full h-11 font-semibold">
-            <Zap className="h-4 w-4 mr-2" /> {queuedCount > 0 ? `Compress ${queuedCount} image${queuedCount > 1 ? 's' : ''}` : 'All images compressed'}
-          </Button>
-        )}
         {processing && (
           <Button onClick={stopProcessing} variant="destructive" className="w-full h-11 font-semibold">
             <StopCircle className="h-4 w-4 mr-2" /> Stop
           </Button>
         )}
-        {summary.doneCount > 1 && (
+        {!processing && stoppedCount > 0 && (
+          <Button onClick={resumeStopped} className="w-full h-11 font-semibold">
+            <Zap className="h-4 w-4 mr-2" /> Resume {stoppedCount} stopped
+          </Button>
+        )}
+        {!processing && failedCount > 0 && (
+          <Button onClick={retryFailed} variant="outline" className="w-full h-11 font-semibold">
+            <Plus className="h-4 w-4 mr-2" /> Retry {failedCount} failed
+          </Button>
+        )}
+        {!processing && activeItem?.status === 'done' && activeItem.resultBlob && (
+          <Button onClick={() => void downloadItem(activeItem)} className="w-full h-11 font-semibold">
+            <Download className="h-4 w-4 mr-2" /> Download compressed image
+          </Button>
+        )}
+        {!processing && summary.doneCount > 1 && (
           <Button onClick={() => void downloadZip()} disabled={zipBusy} variant="outline" className="w-full h-11 font-semibold">
             <FileArchive className="h-4 w-4 mr-2" /> {zipBusy ? 'Building ZIP…' : `Download all ${summary.doneCount} as ZIP`}
           </Button>
         )}
-        <p className="text-[10px] text-muted-foreground leading-relaxed">
-          Files are decoded, compressed and re-encoded entirely on this device. Nothing is uploaded, nothing is stored.
-        </p>
       </div>
     </>
   );
@@ -668,22 +729,28 @@ export default function ImageCompressorClient() {
       dropzoneFormats={DROPZONE_FORMATS}
       originalDims={null}
       originalSize={undefined}
-      fileName={hasItems ? `${items.length} image${items.length > 1 ? 's' : ''} · ${formatBytes(summary.original)} total` : undefined}
-      quickDownload={summary.doneCount > 1 ? { label: 'Download all as ZIP', onDownload: () => void downloadZip(), disabled: zipBusy } : undefined}
+      fileName={undefined}
+      quickDownload={
+        summary.doneCount > 1
+          ? { label: `Download all ${summary.doneCount} as ZIP`, onDownload: () => void downloadZip(), disabled: zipBusy }
+          : activeItem?.status === 'done' && activeItem.resultBlob
+            ? { label: 'Download compressed image', onDownload: () => void downloadItem(activeItem) }
+            : undefined
+      }
       leftPane={leftPane}
       rightPane={rightPane}
       seoTitle="Image Compressor"
       seoDescription="Compress images online free to an exact KB target or quality level. JPG, PNG, WebP, GIF, BMP, TIFF, AVIF, SVG, ICO, HEIC. Batch, ZIP download, no upload."
       features={[
-        { icon: Gauge, title: 'Two Compression Modes', desc: 'Drag a quality slider for instant JPEG/WebP control, or flip to Target Size and the engine binary-searches quality (and size) until your exact KB budget is hit.' },
+        { icon: Gauge, title: 'Two Compression Modes', desc: 'Drag a quality slider and watch the compressed preview update live, or flip to Target Size and the engine binary-searches quality (and size) until your exact KB budget is hit.' },
         { icon: Layers, title: 'Unlimited Batch + ZIP', desc: 'Drop a whole folder — files are processed one at a time with live progress, then saved individually or as one ZIP. No file-count limit, no watermark, no signup.' },
         { icon: MousePointerClick, title: 'Every Input Format', desc: 'JPEG, PNG, APNG, WebP, GIF, BMP, TIFF (multi-page), AVIF, SVG, ICO, and HEIC on iPhone/iPad/Mac — formats sniffed by magic bytes, not by file extension.' },
         { icon: Shield, title: '100% On-Device', desc: 'Nothing is uploaded. Decoding, compression and encoding all run in this browser tab — the file never leaves your phone or computer.' },
       ]}
       howItWorks={[
         { icon: MousePointerClick, title: 'Add your images', desc: 'Drag and drop, click to browse, or paste from the clipboard. Add more files at any time — they join the same queue.' },
-        { icon: Gauge, title: 'Pick quality or a KB target', desc: 'Choose Keep Original to stay in each file’s own format, or convert while compressing. Optional: cap the longest side to shrink further.' },
-        { icon: Download, title: 'Download one or all', desc: 'Save files individually, or grab everything as a single ZIP. Every row shows before → after size and the exact percentage saved.' },
+        { icon: Gauge, title: 'Pick quality or a KB target', desc: 'The compressed preview updates live as you tune — real output sizes shown under the image, so you set the exact balance you want.' },
+        { icon: Download, title: 'Download one or all', desc: 'Save the image you are previewing, or grab the whole batch as a single ZIP. Every size shown is the real final file size.' },
       ]}
       useCases={[
         { icon: Gauge, name: 'Website speed budgets', desc: 'Squeeze hero images under a fixed KB number so pages pass Core Web Vitals — the Target Size mode does the tuning for you.' },
@@ -694,12 +761,12 @@ export default function ImageCompressorClient() {
       faqs={[
         { q: 'Is the image compressor free?', a: 'Yes. 100% free with no signup, no watermark, no daily limit and no file-count cap. One image or a thousand — same price: zero.' },
         { q: 'What image formats can I compress?', a: 'Input: JPEG/JFIF, PNG/APNG, WebP, GIF, BMP, TIFF (first page of multi-page files), AVIF, SVG, ICO and HEIC (on Safari/iPhone/iPad/Mac, which decodes HEIC natively). Output: AVIF, JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, SVG, PDF — or Keep Original to stay in each file’s own format.' },
-        { q: 'How does Target Size mode work?', a: 'The engine binary-searches the JPEG/WebP quality value — up to 7 probe encodes per file — for the highest quality that stays under your KB budget. If even the lowest quality is too big, it downscales proportionally and searches again. For lossless formats it searches for the largest size that fits.' },
-        { q: 'Why can’t I compress HEIC or JPEG XL output?', a: 'No browser engine can write HEIC, and no current browser decodes or writes JPEG XL — those two stay input-only, with a clear note on every affected row. AVIF output IS supported: a bundled WebAssembly encoder (compiled under the site’s CSP via wasm-unsafe-eval) writes real AVIF files. An AVIF photo can also compress perfectly well as WebP or JPEG.' },
+        { q: 'How does Target Size mode work?', a: 'The engine binary-searches the JPEG/WebP quality value — up to 7 probe encodes per file — for the highest quality that stays under your KB budget. If even the lowest quality is too big, it downscales proportionally and searches again. For lossless formats it searches for the largest size that fits. The preview tells you honestly when a downscale happened or a target was missed.' },
+        { q: 'Why can’t I compress HEIC or JPEG XL output?', a: 'No browser engine can write HEIC, and no current browser decodes or writes JPEG XL — those two stay input-only. AVIF output IS supported: a bundled WebAssembly encoder (compiled under the site’s CSP via wasm-unsafe-eval) writes real AVIF files. An AVIF photo can also compress perfectly well as WebP or JPEG.' },
         { q: 'Is my image uploaded to a server?', a: 'No. Compression runs in your browser with the Canvas API and pure-JavaScript encoders. There is no upload, no queue, no copy of your file anywhere.' },
-        { q: 'Why did my PNG get bigger instead of smaller?', a: 'PNG is lossless, so re-encoding only helps when the original had extra metadata or an inefficient encoder. The tool tells you per file when this happens — switch that file to WebP or JPEG, or enable Target Size, and it will shrink.' },
+        { q: 'Why did my PNG get bigger instead of smaller?', a: 'PNG is lossless, so re-encoding only helps when the original had extra metadata or an inefficient encoder. Switch the output format to WebP or JPEG, or enable Target Size, and the file will shrink.' },
         { q: 'How many images can I compress at once?', a: 'There is no limit. Files are processed sequentially so the page never freezes, and you can keep adding files while earlier ones are processing. Each file is capped at 50 MB to keep your browser tab safe.' },
-        { q: 'Does compressing reduce image quality?', a: 'JPEG and WebP at 80–90% are visually indistinguishable from the original for photos. PNG, GIF, BMP and TIFF re-encodes are lossless — pixels stay identical unless you enable the resize option.' },
+        { q: 'Does compressing reduce image quality?', a: 'JPEG and WebP at 80–90% are visually indistinguishable from the original for photos, and the live preview shows exactly what you get before you download. PNG, GIF, BMP and TIFF re-encodes are lossless — pixels stay identical unless Target Size downscales to reach your KB budget.' },
       ]}
       guideContent={(
         <>
@@ -708,29 +775,29 @@ export default function ImageCompressorClient() {
             An <strong>image compressor</strong> rewrites your picture files so they occupy fewer bytes while looking — as close as possible — exactly the same. Every JPEG, PNG and WebP file carries more than pixels: camera metadata, edit history, color profiles and, often, the encoder’s lazy default settings. A compressor strips what nobody sees and re-encodes what everybody does, usually cutting file sizes by 50–90% before a single visible pixel changes.
           </p>
           <p>
-            This page runs that entire pipeline inside your browser tab. The file you drop in is read with the Canvas API, decoded, optionally resized, re-encoded, and written straight back to your device. There is no upload button because there is no upload — which also means there is no waiting room, no queue position, no “free users get 720p” downgrade and no file limit.
+            This page runs that entire pipeline inside your browser tab. The file you drop in is read with the Canvas API, decoded, re-encoded, and written straight back to your device. There is no upload button because there is no upload — which also means there is no waiting room, no queue position, no “free users get 720p” downgrade and no file limit.
           </p>
           <h3>Quality Slider vs Target Size — Which Should You Use?</h3>
           <p>
-            The <strong>quality slider</strong> is the honest, predictable control. At 90% a JPEG photo is visually identical to the original; at 80% it is typically 40–60% smaller and still looks clean; at 50% text and sharp edges start to show artifacts. You move the slider, you know exactly what every file gets.
+            The <strong>quality slider</strong> is the honest, predictable control. At 90% a JPEG photo is visually identical to the original; at 80% it is typically 40–60% smaller and still looks clean; at 50% text and sharp edges start to show artifacts. You move the slider and the compressed preview updates live, with the real file size printed under the image — you see exactly what you will download before you download it.
           </p>
           <p>
-            The <strong>Target Size</strong> mode answers a different question: “make this fit”. Set 200 KB because your CMS demands it, set 100 KB because a portal rejects anything bigger, and the engine does the tuning for you. It binary-searches the quality scale — each probe re-encodes the image and checks the byte count — for the highest quality that sneaks under your number. If the floor of the quality scale is still too heavy, it downscales proportionally and searches again, so a 12-megapixel photo that cannot hit 100 KB at any quality becomes a 4-megapixel photo that can. The result row tells you honestly which happened.
+            The <strong>Target Size</strong> mode answers a different question: “make this fit”. Set 200 KB because your CMS demands it, set 100 KB because a portal rejects anything bigger, and the engine does the tuning for you. It binary-searches the quality scale — each probe re-encodes the image and checks the byte count — for the highest quality that sneaks under your number. If the floor of the quality scale is still too heavy, it downscales proportionally and searches again, so a 12-megapixel photo that cannot hit 100 KB at any quality becomes a 4-megapixel photo that can. The preview tells you honestly which happened.
           </p>
           <h3>Every Format In, Sensible Formats Out</h3>
           <p>
             Input is sniffed from the file’s magic bytes — the actual bytes at the start of the file — not from the file name, so a mislabeled <code>.jpg</code> that is really a PNG still opens correctly. The full input list: JPEG and JFIF variants, PNG and APNG, WebP (animated included), GIF, BMP, multi-page TIFF (first page), AVIF, SVG (rasterized at its declared size), ICO, and HEIC on Safari where Apple’s engine decodes iPhone photos natively.
           </p>
           <p>
-            Output stays sensible: <strong>Keep Original</strong> re-encodes each file in its own container, while AVIF, JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, SVG and PDF targets are one tap away. HEIC and JPEG XL cannot be <em>written</em> by any browser engine — no codec exists for them — so HEIC sources are compressed as JPEG, with a note on every affected row. AVIF output is real: a bundled WebAssembly encoder writes genuine AVIF files, compiled under the site&apos;s <code>wasm-unsafe-eval</code> policy. Nothing pretends otherwise.
+            Output stays sensible: <strong>Keep Original</strong> re-encodes each file in its own container, while AVIF, JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, SVG and PDF targets are one tap away. HEIC and JPEG XL cannot be <em>written</em> by any browser engine — no codec exists for them — so HEIC sources are compressed as JPEG. AVIF output is real: a bundled WebAssembly encoder writes genuine AVIF files, compiled under the site&apos;s <code>wasm-unsafe-eval</code> policy. Nothing pretends otherwise.
           </p>
           <h3>Built for Batches That Don’t Freeze the Page</h3>
           <p>
-            Compressing hundreds of files naively locks the browser tab. This tool processes the queue one file at a time, yielding to the interface between files: progress stays live, the Stop button always answers, and result rows keep streaming in as they finish. Files already compressed are kept — add more images at any point and they simply join the queue. When everything is done, the Download-All button bundles every result into one ZIP, deduplicated by file name, generated by JSZip on your device.
+            Compressing hundreds of files naively locks the browser tab. This tool processes the queue one file at a time, yielding to the interface between files: progress stays live, the Stop button always answers, and finished images appear in the preview strip as they complete. Files already compressed are kept — add more images at any point and they simply join the queue. When everything is done, the Download-All button bundles every result into one ZIP, deduplicated by file name, generated by JSZip on your device.
           </p>
-          <h3>When Should You Resize Instead of (or With) Compressing?</h3>
+          <h3>Resolution Drives Size — Target Size Handles It for You</h3>
           <p>
-            Resolution drives file size far more than quality does. A 4032 × 3024 phone photo at quality 80 is typically 1.5–2.5 MB; drop the longest side to 1920 px and the same quality lands near 300–500 KB. If the image is only ever displayed at 800 px wide — blog posts, product cards, avatars — storing 4032 px wastes bandwidth on pixels nobody renders. The Resize option caps the longest side before encoding, and Target Size mode combines both levers automatically. For design work and print, leave Resize Off and keep every pixel.
+            Resolution drives file size far more than quality does. A 4032 × 3024 phone photo at quality 80 is typically 1.5–2.5 MB; the same photo at 1920 px on the long side lands near 300–500 KB. If the image is only ever displayed at 800 px wide — blog posts, product cards, avatars — storing 4032 px wastes bandwidth on pixels nobody renders. Instead of asking you to resize by hand, Target Size mode combines both levers automatically: it searches quality first, then downscales only as much as the math requires. For design work and print, use the plain Quality slider and every pixel is preserved.
           </p>
           <h3>Privacy: Why “No Upload” Is the Whole Point</h3>
           <p>
