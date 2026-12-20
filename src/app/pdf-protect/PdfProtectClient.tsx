@@ -705,12 +705,6 @@ export default function PdfProtectClient() {
                             <ChevronRight className="h-4 w-4" />
                           </button>
                         </div>
-                        <div className="mt-2 w-full max-w-[320px] rounded-md border border-border/40 bg-background/60 px-4 py-2.5 text-center">
-                          <p className="text-sm font-medium text-foreground truncate" title={originalFile.name}>{originalFile.name}</p>
-                          <p className="text-[11px] text-muted-foreground mt-0.5">
-                            {formatBytes(originalSize)}{numPages != null ? ` · ${numPages} page${numPages === 1 ? '' : 's'}` : ''}
-                          </p>
-                        </div>
                       </div>
                     </div>
                   }

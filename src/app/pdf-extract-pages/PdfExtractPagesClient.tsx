@@ -1083,7 +1083,11 @@ export default function PdfExtractPagesClient() {
                     isProcessing={isProcessing}
                     progress={isProcessing ? progress : null}
                     actionDisabled={!pageCount || selectedCount === 0}
-                    actionHint={pageCount ? `${pageCount} page${pageCount === 1 ? '' : 's'} in source · ${formatBytes(originalSize)}` : 'Reading PDF…'}
+                    actionHint={!pageCount
+                      ? 'Reading PDF…'
+                      : selectedCount === 0
+                        ? `${pageCount} page${pageCount === 1 ? '' : 's'} loaded — tap page thumbnails to pick pages`
+                        : `${selectedCount} selected · ${pageCount} page${pageCount === 1 ? '' : 's'} in source · ${formatBytes(originalSize)}`}
                   />
                   {shortcuts.modal}
                   {error && !isProcessing && (

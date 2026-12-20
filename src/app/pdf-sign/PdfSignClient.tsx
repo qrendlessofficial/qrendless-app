@@ -3819,44 +3819,12 @@ export default function PdfSignClient() {
                           </div>
                         )}
 
-                        {/* ─── FINE-TUNE (collapsible) — opacity, position grid and
-                            rotation grouped into one accordion row so the sidebar
-                            stays compact and scannable ─── */}
-                        <details className="group/fine border-b border-border/70 py-2">
-                          <summary className="flex cursor-pointer select-none list-none items-center justify-between gap-2 py-2 [&::-webkit-details-marker]:hidden">
-                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Fine-tune placement</span>
-                            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-open/fine:rotate-180" />
-                          </summary>
-                          <div className="pt-1">
-                        <div className="border-b border-border/40 py-3">
-                          <div className="flex items-center justify-between mb-1.5">
-                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Opacity</span>
-                            <span className="text-xs font-bold text-primary tabular-nums">{inkOpacity}%</span>
-                          </div>
-                          <input
-                            id="sign-opacity"
-                            type="range"
-                            min={10}
-                            max={100}
-                            step={5}
-                            value={inkOpacity}
-                            onChange={(e) => setInkOpacity(parseInt(e.target.value, 10))}
-                            className="w-full h-2 cursor-pointer appearance-none bg-muted rounded-none accent-primary"
-                            aria-label="Ink opacity"
-                          />
-                          <div className="flex justify-between text-[9px] text-muted-foreground mt-1 tabular-nums">
-                            <span>10% (faint)</span>
-                            <span>55%</span>
-                            <span>100% (solid)</span>
-                          </div>
-                        </div>
-
-                        {/* ─── POSITION — 3×3 grid + Mosaic + free drag placement,
-                            same-to-same section with the watermark. Tap a zone
-                            to place the item there on the current page; click
-                            the page to place it anywhere; Mosaic repeats it
-                            across the whole page. ─── */}
-                        <div className="border-b border-border/40 py-3">
+                        {/* ─── POSITION — 3×3 grid + Mosaic + free drag placement
+                            (always visible — same-to-same section with the
+                            watermark). Tap a zone to place the item there on
+                            the current page; click the page to place it
+                            anywhere; Mosaic repeats it across the whole page. ─── */}
+                        <div className="border-b border-border/70 py-4">
                           <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2.5">Position</span>
                           <div className="flex items-center gap-4 sm:gap-5">
                             <div
@@ -3905,6 +3873,38 @@ export default function PdfSignClient() {
                           <p className="mt-3 text-[10px] leading-snug text-muted-foreground">
                             Everything you place is applied to all {numPages || ''} page{numPages === 1 ? '' : 's'} automatically — move it on any page and every page follows.
                           </p>
+                        </div>
+
+                        {/* ─── FINE-TUNE (collapsible) — opacity and
+                            rotation grouped into one accordion row so the
+                            sidebar stays compact and scannable ─── */}
+                        <details className="group/fine border-b border-border/70 py-2">
+                          <summary className="flex cursor-pointer select-none list-none items-center justify-between gap-2 py-2 [&::-webkit-details-marker]:hidden">
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Fine-tune placement</span>
+                            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform group-open/fine:rotate-180" />
+                          </summary>
+                          <div className="pt-1">
+                        <div className="border-b border-border/40 py-3">
+                          <div className="flex items-center justify-between mb-1.5">
+                            <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Opacity</span>
+                            <span className="text-xs font-bold text-primary tabular-nums">{inkOpacity}%</span>
+                          </div>
+                          <input
+                            id="sign-opacity"
+                            type="range"
+                            min={10}
+                            max={100}
+                            step={5}
+                            value={inkOpacity}
+                            onChange={(e) => setInkOpacity(parseInt(e.target.value, 10))}
+                            className="w-full h-2 cursor-pointer appearance-none bg-muted rounded-none accent-primary"
+                            aria-label="Ink opacity"
+                          />
+                          <div className="flex justify-between text-[9px] text-muted-foreground mt-1 tabular-nums">
+                            <span>10% (faint)</span>
+                            <span>55%</span>
+                            <span>100% (solid)</span>
+                          </div>
                         </div>
 
                         {/* ─── ROTATION — same-to-same slider + degree chips ─── */}
