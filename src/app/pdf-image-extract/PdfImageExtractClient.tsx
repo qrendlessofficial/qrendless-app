@@ -229,6 +229,8 @@ export default function PdfImageExtractClient() {
   const [pages, setPages] = useState('');
 
   const drawerWsRef = useRef<HTMLDivElement | null>(null);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultUrlRef = useRef<string | null>(null);
   // Cancellation token — bumped whenever a new run starts OR the user swaps
@@ -238,7 +240,15 @@ export default function PdfImageExtractClient() {
 
   const openSettingsNow = () => {
     if (drawerWsRef.current) drawerWsRef.current.classList.add('drawer-open');
+    if (backdropRef.current) backdropRef.current.style.display = 'block';
+    if (closeBtnRef.current) closeBtnRef.current.style.display = 'inline-flex';
     setSettingsOpen(true);
+  };
+  const closeSettingsNow = () => {
+    if (drawerWsRef.current) drawerWsRef.current.classList.remove('drawer-open');
+    if (backdropRef.current) backdropRef.current.style.display = 'none';
+    if (closeBtnRef.current) closeBtnRef.current.style.display = 'none';
+    setSettingsOpen(false);
   };
 
   const originalFile = files[0] ?? null;
@@ -811,7 +821,7 @@ export default function PdfImageExtractClient() {
                   <PdfToolWorkspace
                     title="Extract Images from PDF"
                     icon={<Images className="h-5 w-5" />}
-                    headerExtras={shortcuts.button}
+                    leftPaneExtras={shortcuts.button}
                     headerBadge={
                       <button
                         type="button"
@@ -1049,16 +1059,37 @@ export default function PdfImageExtractClient() {
                           )}
                         </PdfSettingsSection>
 
-                        <button
-                          type="button"
-                          onClick={openSettingsNow}
-                          className="lg:hidden fixed bottom-20 right-4 z-[180] inline-flex items-center gap-1.5 rounded-full bg-primary text-primary-foreground px-4 py-2.5 text-sm font-semibold shadow-lg"
-                        >
-                          <Settings2 className="h-4 w-4" /> Settings
-                        </button>
                       </div>
                     }
                   />
+                  {/* ── Mobile-only settings drawer controls (desktop lg+ uses inline sidebar) ── */}
+                  <div
+                    ref={backdropRef}
+                    className="pdf-drawer-backdrop lg:hidden fixed inset-0 top-[57px] z-[180] bg-black/45"
+                    style={{ display: settingsOpen ? 'block' : 'none' }}
+                    onClick={closeSettingsNow}
+                    aria-hidden="true"
+                  />
+                  <button
+                    ref={closeBtnRef}
+                    type="button"
+                    onClick={closeSettingsNow}
+                    className="lg:hidden fixed top-[68px] right-3 z-[200] inline-flex h-9 w-9 items-center justify-center rounded-full bg-card/95 dark:bg-slate-800/95 text-foreground dark:text-slate-200 shadow-lg border border-border dark:border-slate-700"
+                    style={{ display: settingsOpen ? 'inline-flex' : 'none' }}
+                    aria-label="Close settings panel"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openSettingsNow}
+                    aria-expanded={settingsOpen}
+                    aria-label="Open settings panel"
+                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg active:scale-95 transition-transform"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
+                    Settings
+                  </button>
                   {shortcuts.modal}
                 </div>
               </div>

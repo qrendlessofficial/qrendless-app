@@ -487,8 +487,11 @@ export default function BlankPdfClient() {
             ) : (
               <div className="max-w-2xl mx-auto px-4 sm:px-6 py-6 sm:py-10 w-full">
                 {/* Entry card — same-to-same flow with every other PDF tool:
-                    a clean centered start box instead of a direct dashboard. */}
-                <div className="rounded-xl border-2 border-dashed border-border bg-white dark:bg-card shadow-sm px-4 sm:px-8 py-6 sm:py-8">
+                    a clean centered start box instead of a direct dashboard.
+                    Desktop shortcuts toggle lives at the card's top-right
+                    (pdf-viewer model) — never inside the settings form. */}
+                <div className="relative rounded-xl border-2 border-dashed border-border bg-white dark:bg-card shadow-sm px-4 sm:px-8 py-6 sm:py-8">
+                  <div className="absolute right-3 top-3 z-20 hidden md:flex items-center gap-2">{shortcuts.button}</div>
                   {/* Live preview — true-aspect page shapes */}
                   {countValid ? (
                     <div className="space-y-3">
@@ -757,8 +760,6 @@ export default function BlankPdfClient() {
 
                     {/* CREATE */}
                     <div className="pt-1">
-                      {/* Desktop shortcuts toggle — near the primary action (no PdfToolWorkspace header here) */}
-                      <div className="flex justify-end">{shortcuts.button}</div>
                       <Button
                         onClick={handleCreate}
                         disabled={isProcessing || !countValid || !sizeValid}

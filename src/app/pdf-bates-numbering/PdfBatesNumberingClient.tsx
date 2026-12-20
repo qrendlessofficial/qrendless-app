@@ -404,14 +404,18 @@ export default function PdfBatesNumberingClient() {
                         will-change: transform !important; box-shadow: -10px 0 34px rgba(0, 0, 0, 0.28) !important;
                       }
                       .pdf-mobile-drawer.drawer-open aside { transform: translateX(0) !important; }
+                      .pdf-mobile-drawer.drawer-open .pdf-drawer-back { visibility: hidden !important; }
+                      .pdf-mobile-drawer aside > div:first-child { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
+                      .pdf-drawer-backdrop { animation: pdfBackdropIn 0.15s ease both; will-change: opacity; }
                     }
+                    @keyframes pdfBackdropIn { from { opacity: 0; } to { opacity: 1; } }
                   `}</style>
                   <PdfToolWorkspace
                     title="Add Bates Numbers"
                     icon={<Hash className="h-5 w-5" />}
                     infoText="Runs in your browser — nothing is uploaded."
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
-                    headerExtras={shortcuts.button}
+                    leftPaneExtras={shortcuts.button}
                     progress={isProcessing ? progress : null}
                     actionLabel="Add Bates Numbers"
                     onAction={handleStamp}

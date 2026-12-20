@@ -635,7 +635,7 @@ export default function PdfProtectClient() {
                         Back
                       </button>
                     }
-                    headerExtras={shortcuts.button}
+                    leftPaneExtras={shortcuts.button}
                     leftPane={
                     <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                       <div className="flex flex-col items-center justify-center flex-1 py-4">

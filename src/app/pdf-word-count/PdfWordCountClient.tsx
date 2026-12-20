@@ -530,7 +530,7 @@ export default function PdfWordCountClient() {
                   <PdfToolWorkspace
                     title="Count Words in PDF"
                     icon={<Hash className="h-5 w-5" />}
-                    headerExtras={shortcuts.button}
+                    leftPaneExtras={shortcuts.button}
                     infoText="Runs in your browser — the PDF is never uploaded."
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     progress={isProcessing ? progress : null}

@@ -1220,7 +1220,7 @@ export default function PdfCropClient() {
                   <PdfToolWorkspace
                     title="Crop PDF"
                     icon={<Crop className="h-5 w-5" />}
-                    headerExtras={shortcuts.button}
+                    leftPaneExtras={shortcuts.button}
                     headerBadge={
                       <button
                         type="button"

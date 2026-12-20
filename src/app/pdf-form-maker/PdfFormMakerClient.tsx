@@ -1013,7 +1013,7 @@ export default function PdfFormMakerClient() {
                   <PdfToolWorkspace
                     title="Prepare a Form"
                     icon={<ClipboardList className="h-5 w-5" />}
-                    headerExtras={shortcuts.button}
+                    leftPaneExtras={shortcuts.button}
                     headerBadge={
                       <button
                         type="button"

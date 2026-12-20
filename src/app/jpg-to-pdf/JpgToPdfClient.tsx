@@ -975,7 +975,7 @@ export default function JpgToPdfClient() {
                     isProcessing={isProcessing}
                     progress={isProcessing ? progress : null}
                     actionHint={isProcessing && progressLabel ? progressLabel : '100% browser-based · No upload to server'}
-                    headerExtras={shortcuts.button}
+                    leftPaneExtras={shortcuts.button}
                   />
                   {shortcuts.modal}
                   {error && !isProcessing && (

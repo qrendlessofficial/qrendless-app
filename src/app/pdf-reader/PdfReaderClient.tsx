@@ -956,7 +956,7 @@ export default function PdfReaderClient() {
                         Back
                       </button>
                     }
-                    headerExtras={shortcuts.button}
+                    leftPaneExtras={shortcuts.button}
                     className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     fullBleed
                     mobileFab={false}

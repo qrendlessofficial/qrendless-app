@@ -79,12 +79,19 @@ export interface PdfToolWorkspaceProps {
   /** Optional badge node rendered in the sidebar header (e.g. "N files") */
   headerBadge?: ReactNode;
   /**
-   * Optional extra node rendered in the sidebar header row next to the badge
-   * (e.g. the desktop "? Shortcuts" button). Purely additive — tools that do
-   * not pass it render exactly as before. Desktop-only content should hide
-   * itself below md (the shortcuts button is `hidden md:inline-flex`).
+   * Optional extra node rendered in the sidebar header row next to the badge.
+   * Purely additive — tools that do not pass it render exactly as before.
+   * Desktop-only content should hide itself below md.
    */
   headerExtras?: ReactNode;
+  /**
+   * Optional desktop-only node pinned to the TOP-RIGHT of the LEFT (document)
+   * pane — mirrors the pdf-viewer model, where the "? Shortcuts" button lives
+   * in the document toolbar, NEVER inside the settings section. Purely
+   * additive and layout-neutral (absolute, hidden below md): tools that do
+   * not pass it render exactly as before.
+   */
+  leftPaneExtras?: ReactNode;
   /** Optional progress value (0-100). When set, a Progress bar renders above the button */
   progress?: number | null;
   /**
@@ -206,6 +213,7 @@ export function PdfToolWorkspace({
   actionHint,
   headerBadge,
   headerExtras,
+  leftPaneExtras,
   progress,
   secondaryAction,
   className,
@@ -260,6 +268,15 @@ export function PdfToolWorkspace({
           </button>
         ) : null}
         <div className={'flex-1 flex flex-col ' + (fullBleed ? 'min-h-0' : 'justify-center')}>{leftPane}</div>
+
+        {/* Desktop-only extras pinned to the top-right of the document pane
+            (pdf-viewer model: shortcuts button lives HERE, not in the
+            settings sidebar). Absolute — zero layout shift, hidden < md. */}
+        {leftPaneExtras ? (
+          <div className="absolute right-3 top-3 z-20 hidden md:flex items-center gap-2">
+            {leftPaneExtras}
+          </div>
+        ) : null}
       </div>
 
       {/* ─── RIGHT: options sidebar + sticky action ─── */}

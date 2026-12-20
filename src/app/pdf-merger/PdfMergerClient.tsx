@@ -602,7 +602,7 @@ export default function PdfMergerClient() {
                           Back
                         </button>
                       }
-                      headerExtras={shortcuts.button}
+                      leftPaneExtras={shortcuts.button}
                   leftPane={
                     <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                       {items.length === 1 ? (
