@@ -18,6 +18,17 @@
 
 type PdfjsModule = typeof import('pdfjs-dist');
 
+/** Subset of pdf.js DocumentInitParameters this loader injects defaults into. */
+type DocumentInitParamsLike = {
+  url?: string;
+  wasmUrl?: string;
+  cMapUrl?: string;
+  cMapPacked?: boolean;
+  standardFontDataUrl?: string;
+  iccUrl?: string;
+  [key: string]: unknown;
+};
+
 let compatApplied = false;
 let modPromise: Promise<PdfjsModule> | null = null;
 
@@ -197,7 +208,36 @@ export function loadPdfjs(): Promise<PdfjsModule> {
       if (mod.GlobalWorkerOptions) {
         mod.GlobalWorkerOptions.workerSrc = MODERN_WORKER;
       }
-      return mod;
+      /* ── Self-hosted data assets (CSP audit 2026-12) ──────────────────────
+       * pdf.js 6.x loads four external data classes on demand, ALL of which
+       * were previously unconfigured. Real failures this caused (verified):
+       *   • wasmUrl   → JPEG2000 (JPX) images: "Ensure that the wasmUrl API
+       *                 parameter is provided" → broken/blank images in every
+       *                 PDF tool. Same class: JBIG2 fax-scan images, QCMS ICC.
+       *   • cMapUrl   → CJK PDFs rendered with wrong/missing glyphs.
+       *   • standardFontDataUrl → standard-14-font PDFs fell back to wrong
+       *                 metrics (text metrics/measurements drift).
+       * All four asset sets are now vendored to same-origin static paths
+       * (public/wasm, /cmaps, /standard_fonts, /iccs — copied from
+       * pdfjs-dist), so every getDocument() call site (~72) gets them with
+       * ZERO per-call-site changes: getDocument is wrapped once, centrally.
+       * An explicit value passed by a call site always wins (no override). */
+      const rawGetDocument = mod.getDocument.bind(mod);
+      const wrappedGetDocument = ((src?: DocumentInitParamsLike | string) => {
+        const params: DocumentInitParamsLike =
+          typeof src === 'string' ? { url: src } : { ...src };
+        if (!params.wasmUrl) params.wasmUrl = '/wasm/';
+        if (!params.cMapUrl) params.cMapUrl = '/cmaps/';
+        if (params.cMapPacked === undefined) params.cMapPacked = true;
+        if (!params.standardFontDataUrl) params.standardFontDataUrl = '/standard_fonts/';
+        if (!params.iccUrl) params.iccUrl = '/iccs/';
+        return rawGetDocument(params as Parameters<typeof rawGetDocument>[0]);
+      }) as typeof mod.getDocument;
+      // ESM module namespaces are frozen — `mod.getDocument = …` would throw.
+      // Return a shallow copy carrying the wrapped getDocument instead; all
+      // other exports (incl. the shared GlobalWorkerOptions object) keep
+      // their identity, so call sites see one consistent module.
+      return { ...mod, getDocument: wrappedGetDocument } as PdfjsModule;
     })();
     modPromise.catch(() => { modPromise = null; }); // allow retry after a failure
   }

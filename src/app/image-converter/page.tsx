@@ -89,7 +89,7 @@ const softwareSchema = {
   },
   publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
-    'Convert between 9 output formats: JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, SVG, PDF',
+    'Convert between 10 output formats: JPEG, PNG, WebP, AVIF, GIF, BMP, TIFF, ICO, SVG, PDF',
     'Input from JPEG, PNG/APNG, WebP, GIF, BMP, TIFF, AVIF, SVG, ICO and HEIC (Safari native decode)',
     'Magic-byte format sniffing — mislabeled files still convert correctly',
     'Animated GIF and animated WebP passthrough when converting to GIF',

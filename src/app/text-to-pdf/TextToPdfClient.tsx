@@ -16,6 +16,7 @@ import PdfPagePreview from '@/components/shared/PdfPagePreview';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import PdfEditEngine, { type PdfEditEngineBranding } from '@/components/shared/pdf-edit-engine';
+import { PDF_FONTS, getFontById, getStandardFontEnum, getFontsByCategory, FONT_FACE_CSS } from '@/lib/pdf-fonts';
 import { looksLikeUrl, normalizeUrl } from '@/lib/notepad-blocks';
 import {
   Type,
@@ -75,7 +76,7 @@ const HOW_IT_WORKS = [
 const FAQ_ITEMS = [
   { q: 'Is the text to PDF converter free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Convert one note or a hundred — same free price forever.' },
   { q: 'Can I format the text like in Word?', a: 'Yes. Select any text and make it bold, italic, or underlined, change its color, or highlight it with the marker colors. You can also apply a different font to a selection and insert images anywhere in the text. Everything you format is drawn into the PDF exactly as you see it.' },
-  { q: 'Which characters and languages work?', a: 'The built-in PDF fonts (Helvetica, Times Roman, Courier) cover English and most European languages (the WinAnsi set). Characters they cannot draw — emoji, Chinese, Arabic, and similar — are replaced with "?" so the PDF always builds cleanly.' },
+  { q: 'Which characters and languages work?', a: 'The standard PDF fonts (Helvetica, Times Roman, Courier — each with true bold and italic variants) cover English and most European languages (the WinAnsi set); characters they cannot draw are replaced with "?" so the PDF always builds cleanly. Premium fonts (Roboto, Inter, Poppins, Montserrat, Playfair Display, Dancing Script, Great Vibes, Pacifico, Sacramento, Satisfy, Lobster, Bebas Neue, Anton, Oswald) are embedded into the saved file like in PDF Edit, so your text looks right on every device.' },
   { q: 'Why does the layout look different from my text editor?', a: 'The PDF uses real fonts and real word wrap. Lines break where they fit on the page for your chosen font, size, margins, and line spacing — not where your editor broke them. That is what makes the text selectable and searchable in the PDF.' },
   { q: 'Is my text uploaded to a server?', a: 'No. Your text never leaves your device. The PDF is built inside your browser with pdf-lib. There is no upload, no server, and no copy saved anywhere. 100% private.' },
 ];
@@ -84,7 +85,11 @@ const FAQ_ITEMS = [
 
 type PageSize = 'a4' | 'letter' | 'legal' | 'a5';
 type Orientation = 'portrait' | 'landscape';
-type FontKey = 'helvetica' | 'times' | 'courier';
+// Font ids come from the SHARED catalog in @/lib/pdf-fonts — the exact same
+// 16-font list PDF Edit offers (A-to-Z same-to-same: Helvetica, Times,
+// Courier with true B/I variants plus the premium Google fonts embedded
+// into the saved PDF via fontkit).
+type FontKey = string;
 type MarginKey = 'narrow' | 'normal' | 'wide';
 type SpacingKey = 'one' | 'one15' | 'onehalf';
 
@@ -98,24 +103,31 @@ const PAGE_SIZES: Record<PageSize, { w: number; h: number; label: string }> = {
 const MARGIN_PT: Record<MarginKey, number> = { narrow: 36, normal: 54, wide: 72 };
 const SPACING: Record<SpacingKey, number> = { one: 1, one15: 1.15, onehalf: 1.5 };
 
-const FONT_META: Record<FontKey, { label: string; css: string }> = {
-  helvetica: { label: 'Helvetica', css: 'Arial, Helvetica, sans-serif' },
-  times: { label: 'Times', css: "'Times New Roman', Times, serif" },
-  courier: { label: 'Courier', css: "'Courier New', Courier, monospace" },
-};
-
 // Editor display factor: 1 pt of PDF text renders as 1.15 px in the editor.
 const EDITOR_PX_PER_PT = 1.15;
 
 const HIGHLIGHT_PRESETS = ['#fde047', '#facc15', '#86efac', '#7dd3fc', '#fda4af', '#d8b4fe'];
 const INK_COLOR = '#17171c';
 
-// Standard-font variants: [regular, bold, italic, boldItalic]
-const FONT_VARIANTS: Record<FontKey, [string, string, string, string]> = {
-  helvetica: ['Helvetica', 'HelveticaBold', 'HelveticaOblique', 'HelveticaBoldOblique'],
-  times: ['TimesRoman', 'TimesRomanBold', 'TimesRomanItalic', 'TimesRomanBoldItalic'],
-  courier: ['Courier', 'CourierBold', 'CourierOblique', 'CourierBoldItalic'],
-};
+// ─── Premium TTF cache (module level, shared across builds) ──────────────
+// Same-origin fetch of /fonts/<file>.ttf — identical pipeline to the Watermark
+// and Add Text tools. Cached per file so repeated Create clicks never refetch.
+const customTtfCache = new Map<string, ArrayBuffer>();
+async function fetchCustomTtf(file: string): Promise<ArrayBuffer> {
+  let buf = customTtfCache.get(file);
+  if (!buf) {
+    const res = await fetch(`/fonts/${file}`);
+    if (!res.ok) throw new Error(`Font ${file} failed to load — check your connection and retry.`);
+    buf = await res.arrayBuffer();
+    customTtfCache.set(file, buf);
+  }
+  return buf;
+}
+
+/** First CSS family token of a shared-catalog font (for execCommand fontName). */
+function fontPrimaryCss(id: string): string {
+  return getFontById(id).cssFamily.split(',')[0].replace(/['"]/g, '').trim();
+}
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -792,8 +804,10 @@ export default function TextToPdfClient() {
   }, [resetResult]);
 
   // ─── Engine: rich DOM → wrapped lines → drawn PDF ─────────────────────────
-  // Fonts come from the module-level FONT_VARIANTS table (3 families × 4 real
-  // bold/italic variants).
+  // Fonts come from the SHARED catalog (@/lib/pdf-fonts) — same-to-same with
+  // PDF Edit: standard fonts resolve through getStandardFontEnum (true bold /
+  // italic variants) and premium fonts are fetched from /fonts and embedded
+  // via @pdf-lib/fontkit with subsetting.
 
   const buildPdfBytes = useCallback(async (): Promise<{ bytes: Uint8Array; pages: number }> => {
     const el = editorRef.current;
@@ -812,21 +826,43 @@ export default function TextToPdfClient() {
     const doc = await PDFDocument.create();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pdf-lib font union type
     const fontCache = new Map<string, any>();
+    let fontkitRegistered = false;
     const getFont = async (family: FontKey, bold: boolean, ital: boolean) => {
       const key = `${family}|${bold ? 1 : 0}|${ital ? 1 : 0}`;
       let f = fontCache.get(key);
       if (f) return f;
-      const variant = FONT_VARIANTS[family][(bold ? 1 : 0) + (ital ? 2 : 0)];
-      f = await doc.embedFont(StandardFonts[variant as keyof typeof StandardFonts]);
+      const def = getFontById(family);
+      const stdEnum = getStandardFontEnum(def, bold, ital);
+      if (stdEnum) {
+        // Standard font with true bold/italic variant (pdf-lib built-in).
+        f = await doc.embedFont(StandardFonts[stdEnum as keyof typeof StandardFonts]);
+      } else if (def.ttfFile) {
+        // Premium font — embed the bundled TTF (subset keeps files small).
+        if (!fontkitRegistered) {
+          const fontkit = (await import('@pdf-lib/fontkit')).default;
+          doc.registerFontkit(fontkit);
+          fontkitRegistered = true;
+        }
+        const buf = await fetchCustomTtf(def.ttfFile);
+        f = await doc.embedFont(buf, { subset: true });
+      } else {
+        f = await doc.embedFont(StandardFonts.Helvetica);
+      }
       fontCache.set(key, f);
       return f;
     };
+    // Map a computed/execCommand CSS font-family back to a shared-catalog id.
+    // Primary-token match first, then generic class fallbacks.
     const cssToFamily = (css?: string): FontKey => {
       if (!css) return font;
       const s = css.toLowerCase();
-      if (s.includes('courier') || s.includes('mono')) return 'courier';
-      if (s.includes('times') || s.includes('georgia') || s.includes('garamond') || s.includes('serif')) return 'times';
-      return 'helvetica';
+      for (const def of PDF_FONTS) {
+        const primary = def.cssFamily.split(',')[0].replace(/['"]/g, '').trim().toLowerCase();
+        if (primary && s.includes(primary)) return def.id;
+      }
+      if (s.includes('mono')) return 'courier';
+      if (s.includes('serif')) return 'times';
+      return font;
     };
 
     // Clickable link annotation over a drawn run (never breaks the save).
@@ -895,6 +931,7 @@ export default function TextToPdfClient() {
     interface Part {
       text: string;
       family: FontKey;
+      fontSource: 'standard' | 'custom';
       bold: boolean;
       ital: boolean;
       size: number;
@@ -978,11 +1015,14 @@ export default function TextToPdfClient() {
         if (!run.text) continue;
         const family = cssToFamily(run.fontCss);
         const size = run.sizePx ? Math.max(6, Math.min(96, Math.round((run.sizePx / EDITOR_PX_PER_PT) * 10) / 10)) : fontSize;
-        const runStyle = { family, bold: run.bold, ital: run.italic, size, color: run.color ?? INK_COLOR, highlight: run.highlight, underline: run.underline, link: run.link };
+        const runStyle = { family, fontSource: getFontById(family).source, bold: run.bold, ital: run.italic, size, color: run.color ?? INK_COLOR, highlight: run.highlight, underline: run.underline, link: run.link };
         // Tokenize into words + whitespace, keeping styles attached.
         const tokens = run.text.split(/(\s+)/).filter((t) => t.length > 0);
         for (const token of tokens) {
-          const clean = sanitizeWinAnsi(token);
+          // Standard fonts only draw WinAnsi — replace everything else with
+          // "?" so pdf-lib never throws. Premium TTF fonts go through fontkit,
+          // which encodes the glyphs it has (same pipeline as PDF Edit).
+          const clean = runStyle.fontSource === 'standard' ? sanitizeWinAnsi(token) : token.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u200B-\u200F\u2028\u2029\uFEFF]/g, '');
           if (!clean) continue;
           const isSpace = /^\s+$/.test(clean);
           const f = await getFont(runStyle.family, runStyle.bold, runStyle.ital);
@@ -1153,7 +1193,7 @@ export default function TextToPdfClient() {
 
   // ─── The rich editor node (shared by landing card + workspace pane) ────────
   const editorStyle: React.CSSProperties = {
-    fontFamily: FONT_META[font].css,
+    fontFamily: getFontById(font).cssFamily,
     fontSize: `${fontSize * EDITOR_PX_PER_PT}px`,
     lineHeight: 1.2 * SPACING[spacingKey],
     color: INK_COLOR,
@@ -1244,16 +1284,20 @@ export default function TextToPdfClient() {
         onChange={(e) => {
           const v = e.target.value as FontKey;
           const sel = window.getSelection();
-          if (sel && !sel.isCollapsed) exec('fontName', FONT_META[v].css.split(',')[0].replace(/'/g, ''));
+          if (sel && !sel.isCollapsed) exec('fontName', fontPrimaryCss(v));
           setFont(v);
           resetResult();
         }}
         className="h-11 sm:h-8 w-28 sm:w-32 rounded-md border border-border bg-card px-1.5 text-xs font-semibold text-foreground shrink-0"
         aria-label="Font family"
-        title="Font family (applies to selected text, or the whole document)"
+        title="Font family (applies to selected text, or the whole document) — the same 16 fonts as PDF Edit"
       >
-        {(Object.keys(FONT_META) as FontKey[]).map((k) => (
-          <option key={k} value={k}>{FONT_META[k].label}</option>
+        {getFontsByCategory().map((group) => (
+          <optgroup key={group.label} label={group.label}>
+            {group.fonts.map((f) => (
+              <option key={f.id} value={f.id}>{f.name}</option>
+            ))}
+          </optgroup>
         ))}
       </select>
       <select
@@ -1483,6 +1527,9 @@ export default function TextToPdfClient() {
         .rich-editor li { display: list-item; }
         .rich-editor a { color: inherit; text-decoration: underline; cursor: pointer; }
       `}</style>
+      {/* Premium font faces for the editor + live preview — same-origin TTFs,
+          the exact same faces PDF Edit embeds into its saved files. */}
+      <style>{FONT_FACE_CSS}</style>
       <div className={hasInput ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
         {/* Hidden pickers — mounted ONCE at the root so the toolbar's image
             and .txt buttons work in EVERY view (the landing image button was

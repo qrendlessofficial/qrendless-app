@@ -4,20 +4,23 @@
  * Powers /image-compressor/ and /image-converter/ (and reusable by any other
  * image tool). Fully client-side: files never leave the device.
  *
- * ─── CSP-COMPATIBILITY (verified empirically against the production CSP) ───
+ * ─── CSP-COMPATIBILITY (updated by the CSP audit 2026-12) ──────────────────
  * The site ships a hardened CSP (public/_headers):
- *   • script-src has NO cdn.jsdelivr.net and NO 'unsafe-eval'/'wasm-unsafe-eval'
- *     → <script src=CDN>, import() from CDN, eval()/new Function() and ALL
- *       WebAssembly (jsquash AVIF/JXL, libheif/heic2any) are BLOCKED.
- *   • connect-src ALLOWS cdn.jsdelivr.net → fetch() of library source works.
+ *   • script-src now carries 'wasm-unsafe-eval' — WebAssembly compiles fine.
+ *     (Before the audit it was missing, which blocked every WASM codec —
+ *      verified and fixed. JS eval() stays forbidden: no 'unsafe-eval'.)
+ *   • connect-src allows cdn.jsdelivr.net → fetch() of library source works.
  *   • worker-src allows blob: → pure-JS code fetched as TEXT can be executed
  *     inside a Blob-URL Worker (verified: UTIF round-trips encode+decode).
- * Therefore the engine uses exactly three mechanisms, all CSP-safe:
+ * Therefore the engine uses exactly four mechanisms, all CSP-safe:
  *   1. Native browser decode/encode (Canvas / createImageBitmap / ImageDecoder)
  *   2. Pure-JS encoders bundled at build time (gifenc) or hand-rolled (BMP,
  *      ICO, SVG container)
  *   3. Pure-JS libraries fetched as text + executed in a Blob Worker (UTIF
  *      for TIFF decode/encode — the tesseract.js pattern)
+ *   4. Bundled WASM codecs compiled under 'wasm-unsafe-eval' (@jsquash/avif
+ *      for AVIF encode — the wasm binary ships same-origin via the bundler,
+ *      zero CDN script execution)
  *
  * ─── FORMAT MATRIX (honest capabilities) ───
  *   Input  (decode): JPEG/JFIF, PNG/APNG, GIF (static+animated), WebP
@@ -26,9 +29,10 @@
  *                    decodes it natively today → honest per-file error)
  *   Output (encode): JPEG, PNG, WebP (Chromium/Safari; detected at runtime),
  *                    GIF (static + animated passthrough), BMP, ICO, TIFF,
- *                    SVG (raster-embedded), PDF (jsPDF)
- *   NOT encodable in any browser without WASM (CSP-blocked): AVIF, JXL,
- *   HEIC → the UI shows these as decode-only with a clear reason.
+ *                    SVG (raster-embedded), PDF (jsPDF), AVIF (@jsquash/avif
+ *                    WASM encoder, quality 1-100)
+ *   NOT encodable by any browser codec today: HEIC, JXL → the UI shows these
+ *   as decode-only with a clear reason.
  */
 
 import { GIFEncoder, quantize, applyPalette } from 'gifenc';
@@ -69,8 +73,8 @@ export const IMG_FORMATS: ImgFormatDef[] = [
   { id: 'ico', label: 'ICO', ext: 'ico', mime: 'image/x-icon', encodable: true, alpha: true, note: 'Favicon/desktop icon. Max 256px.' },
   { id: 'svg', label: 'SVG', ext: 'svg', mime: 'image/svg+xml', encodable: true, alpha: true, note: 'Vector container around the raster image.' },
   { id: 'pdf', label: 'PDF', ext: 'pdf', mime: 'application/pdf', encodable: true, note: 'One single-page PDF per image.' },
-  { id: 'avif', label: 'AVIF', ext: 'avif', mime: 'image/avif', encodable: false, lossy: true, alpha: true, animatedIn: true, note: 'Decode only — browsers cannot encode AVIF without WebAssembly, which the site security policy blocks.' },
-  { id: 'heic', label: 'HEIC', ext: 'heic', mime: 'image/heic', encodable: false, alpha: true, note: 'Decode only — opens on iPhone/iPad/Mac (Safari). No browser engine can write HEIC.' },
+  { id: 'avif', label: 'AVIF', ext: 'avif', mime: 'image/avif', encodable: true, lossy: true, alpha: true, animatedIn: true, note: 'Smallest modern format. WASM encoder, keeps transparency. Slower on big photos.' },
+  { id: 'heic', label: 'HEIC', ext: 'heic', mime: 'image/heic', encodable: false, alpha: true, note: 'Decode only — opens on iPhone/iPad/Mac (Safari). No maintained browser engine can write HEIC.' },
   { id: 'jxl', label: 'JPEG XL', ext: 'jxl', mime: 'image/jxl', encodable: false, alpha: true, note: 'Decode only — no current browser decodes JPEG XL natively.' },
 ];
 
@@ -715,7 +719,7 @@ export async function encodeCanvas(
 ): Promise<Blob> {
   const def = IMG_FORMAT_BY_ID[target];
   if (!def || !def.encodable) {
-    throw new Error(`${def?.label ?? target} output is not available in the browser (the site security policy blocks WebAssembly codecs). Pick JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, SVG or PDF instead.`);
+    throw new Error(`${def?.label ?? target} output is not available in any browser codec today. Pick JPEG, PNG, WebP, AVIF, GIF, BMP, TIFF, ICO, SVG or PDF instead.`);
   }
   const quality = typeof opts.quality === 'number' ? Math.min(1, Math.max(0.01, opts.quality)) : 0.8;
   switch (target) {
@@ -759,6 +763,25 @@ export async function encodeCanvas(
       const utif = await getUtifWorker();
       const tiff = await utif.encode(data.data as unknown as Uint8Array, data.width, data.height);
       return new Blob([tiff], { type: 'image/tiff' });
+    }
+    case 'avif': {
+      // @jsquash/avif — WASM encoder compiled under the CSP's
+      // 'wasm-unsafe-eval' directive; the 3.4 MB wasm binary ships
+      // same-origin via the bundler (no CDN scripts, no eval).
+      if (typeof WebAssembly === 'undefined') {
+        throw new Error('This browser cannot run the AVIF encoder (WebAssembly unavailable). Pick JPEG, PNG or WebP instead.');
+      }
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      if (!ctx) throw new Error('Could not read the image pixels');
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const avif = await import('@jsquash/avif');
+      const avifQuality = Math.round(Math.min(100, Math.max(1, quality * 100)));
+      try {
+        const encoded = await avif.encode(data, { quality: avifQuality, speed: 6 });
+        return new Blob([encoded], { type: 'image/avif' });
+      } catch (err) {
+        throw new Error(`AVIF encoding failed on this browser (${err instanceof Error ? err.message : 'unknown error'}). Pick JPEG, PNG or WebP instead.`);
+      }
     }
     case 'ico':
       return icoEncode(canvas);
@@ -831,7 +854,7 @@ const SEARCH_ITERATIONS = 7;
 async function smartSearchLossy(
   canvas: HTMLCanvasElement,
   targetBytes: number,
-  mime: string,
+  probe: (quality: number) => Promise<Blob>,
   allowDownscale: boolean,
 ): Promise<SmartCompressResult> {
   let lo = 0.02;
@@ -840,7 +863,7 @@ async function smartSearchLossy(
   let bestQ = lo;
   for (let i = 0; i < SEARCH_ITERATIONS; i++) {
     const mid = (lo + hi) / 2;
-    const blob = await canvasToBlob(canvas, mime, mid);
+    const blob = await probe(mid);
     if (blob.size <= targetBytes) {
       bestBlob = blob;
       bestQ = mid;
@@ -855,7 +878,7 @@ async function smartSearchLossy(
   if (!bestBlob) {
     // Even minimum quality misses — capture the smallest-quality attempt.
     bestQ = 0.02;
-    bestBlob = await canvasToBlob(canvas, mime, 0.02);
+    bestBlob = await probe(0.02);
     if (allowDownscale && bestBlob.size > targetBytes && Math.max(canvas.width, canvas.height) > 320) {
       const gap = Math.sqrt(targetBytes / bestBlob.size);
       const scale = Math.min(0.9, Math.max(0.12, gap));
@@ -867,7 +890,7 @@ async function smartSearchLossy(
       bestQ = lo;
       for (let i = 0; i < SEARCH_ITERATIONS; i++) {
         const mid = (lo + hi) / 2;
-        const blob = await canvasToBlob(workCanvas, mime, mid);
+        const blob = await probe(mid);
         if (blob.size <= targetBytes) {
           bestBlob = blob;
           bestQ = mid;
@@ -879,7 +902,7 @@ async function smartSearchLossy(
       }
       if (!bestBlob) {
         bestQ = 0.02;
-        bestBlob = await canvasToBlob(workCanvas, mime, 0.02);
+        bestBlob = await probe(0.02);
       }
     }
   }
@@ -945,12 +968,28 @@ export async function smartCompressToTarget(
   opts: { allowDownscale?: boolean; animation?: DecodedAnimation | null } = {},
 ): Promise<SmartCompressResult> {
   if (target === 'jpeg') {
-    return smartSearchLossy(canvas, targetBytes, 'image/jpeg', opts.allowDownscale !== false);
+    return smartSearchLossy(canvas, targetBytes, (q) => canvasToBlob(canvas, 'image/jpeg', q), opts.allowDownscale !== false);
   }
   if (target === 'webp') {
     const supported = await isWebpEncodeSupported();
     if (!supported) throw new Error('This browser cannot write WebP files. Chrome, Edge and Safari 18+ can — or pick JPEG instead.');
-    return smartSearchLossy(canvas, targetBytes, 'image/webp', opts.allowDownscale !== false);
+    return smartSearchLossy(canvas, targetBytes, (q) => canvasToBlob(canvas, 'image/webp', q), opts.allowDownscale !== false);
+  }
+  if (target === 'avif') {
+    // AVIF target-size search — same binary search, probing the WASM encoder
+    // instead of canvas.toBlob (browsers cannot natively encode AVIF).
+    if (typeof WebAssembly === 'undefined') {
+      throw new Error('This browser cannot run the AVIF encoder (WebAssembly unavailable). Pick JPEG or WebP instead.');
+    }
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) throw new Error('Could not read the image pixels');
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const avif = await import('@jsquash/avif');
+    const probe = async (q: number): Promise<Blob> => {
+      const encoded = await avif.encode(pixels, { quality: Math.round(Math.min(100, Math.max(1, q * 100))), speed: 6 });
+      return new Blob([encoded], { type: 'image/avif' });
+    };
+    return smartSearchLossy(canvas, targetBytes, probe, opts.allowDownscale !== false);
   }
   return smartSearchScale(canvas, targetBytes, target);
 }

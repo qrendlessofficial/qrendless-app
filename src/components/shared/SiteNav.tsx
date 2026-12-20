@@ -431,8 +431,10 @@ export const CALCULATOR_TOOLS_NAV: ToolItem[] = [
 
 // ── Image tools ──
 export const IMAGE_TOOLS_NAV: ToolItem[] = [
-  { href: '/image-tools/', label: 'View All Image Tools', icon: LayoutGrid, title: 'Free Image Tools — 19 Browser-Based Tools' },
+  { href: '/image-tools/', label: 'View All Image Tools', icon: LayoutGrid, title: 'Free Image Tools — 21 Browser-Based Tools' },
   { href: '/image-resizer/', label: 'Resizer', icon: Maximize, title: 'Free Image Resizer' },
+  { href: '/image-compressor/', label: 'Compressor', icon: Gauge, title: 'Free Image Compressor — hit an exact KB target' },
+  { href: '/image-converter/', label: 'Converter', icon: ArrowRightLeft, title: 'Free Image Converter — all formats in and out' },
   { href: '/image-cropper/', label: 'Cropper', icon: Crop, title: 'Free Image Cropper' },
   { href: '/image-rotator/', label: 'Rotator', icon: RotateCw, title: 'Free Image Rotator' },
   { href: '/image-flipper/', label: 'Flipper', icon: FlipHorizontal, title: 'Free Image Flipper' },

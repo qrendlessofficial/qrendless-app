@@ -56,6 +56,12 @@ PIN_N=$(echo "$S2S_FULL" | grep -oc 'sha256-' || true)
 if [ "$PIN_N" = "1" ] && echo "$S2S_FULL" | grep -qF "$PIN"; then ok "exactly ONE sha256 pin == QR print-script constant"; else bad "sha256 pin check: count=$PIN_N (want 1, byte-equal print constant)"; fi
 if echo "$S2S_FULL" | grep -qE 'data:|blob:'; then bad "script-src carries data:/blob: — A+ cap regression"; else ok "script-src: no data:/blob:"; fi
 if has "'unsafe-eval'"; then bad "'unsafe-eval' present — should stay absent"; else ok "no unsafe-eval"; fi
+# WASM enablement (CSP audit 2026-12): 'wasm-unsafe-eval' gates ONLY WebAssembly
+# compilation — barcode engines (zbar/zxing), PDF OCR core, pdf.js JPX/JBIG2.
+if has "'wasm-unsafe-eval'"; then ok "'wasm-unsafe-eval' present (WASM engines enabled)"; else bad "'wasm-unsafe-eval' MISSING — barcode/OCR/pdf.js WASM features blocked"; fi
+if has "tessdata.projectnaptha.com"; then ok "tessdata.projectnaptha.com in connect-src (OCR language data)"; else bad "tessdata.projectnaptha.com MISSING from connect-src — OCR language download fails"; fi
+if curl -s -o /dev/null -w '%{http_code}' --max-time 25 "$BASE_URL/vendor/tesseract/worker.min.js" | grep -q "200"; then ok "self-hosted tesseract worker reachable"; else bad "GET /vendor/tesseract/worker.min.js not 200 — OCR engine self-host missing"; fi
+if curl -s -o /dev/null -w '%{http_code}' --max-time 25 "$BASE_URL/wasm/openjpeg.wasm" | grep -q "200"; then ok "pdf.js openjpeg.wasm reachable"; else bad "GET /wasm/openjpeg.wasm not 200 — pdf.js JPX decoder self-host missing"; fi
 if has "sandbox"; then bad "sandbox present — FORBIDDEN (breaks canvas/blob/storage)"; else ok "no sandbox directive"; fi
 
 # ── 3b. P1.1 JSONP bypass closure (script-src-scoped) ───────────────────────

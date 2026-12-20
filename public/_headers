@@ -32,6 +32,28 @@
   # (single value, avoids the duplication bug that occurred when both /* and
   # this rule set it). Cloudflare _headers joins all matching rules.
 
+# ─── Vendored runtime assets (pdf.js data + tesseract OCR engine) ──────────
+# Self-hosted copies from node_modules (CSP audit 2026-12):
+#   /wasm/             — pdf.js 6.x decoders (openjpeg, jbig2, qcms)
+#   /cmaps/            — pdf.js CJK character maps
+#   /standard_fonts/   — pdf.js standard-14 PDF fonts
+#   /iccs/             — pdf.js ICC color profiles
+#   /vendor/tesseract/ — OCR worker + LSTM cores (self-hosting keeps
+#                        script-src locked to 'self' — no CDN scripts)
+# These files are replaced wholesale on dependency upgrades, so a 30-day
+# cache with revalidation is safe (immutable would risk stale engines if a
+# same-name file is ever swapped without a path change).
+/wasm/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/cmaps/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/standard_fonts/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/iccs/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/vendor/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
 # ─── Service Worker (NEVER cache at the edge) ─────────────────────────────
 # CRITICAL: Cloudflare's edge cache must NEVER serve a stale sw.js.
 # If it does, the browser gets an outdated SW that can't install because
@@ -535,7 +557,26 @@
   # into a hidden same-origin blob: iframe and call print() on it. blob: must
   # be allowed in frame-src or the print dialog never opens. Same-origin
   # creation only — no other directive changes, security posture unchanged.
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'sha256-8G3CRgBcBzRJHkwuMk7MNapBQTTjVh0eWNhCMhe2F7I=' static.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com *.googleadservices.com *.doubleclick.net *.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; script-src-attr 'none'; style-src-elem 'self' 'unsafe-inline' fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: www.google.com *.googleadservices.com *.doubleclick.net *.googlesyndication.com images.openfoodfacts.org covers.openlibrary.org *.adtrafficquality.google *.google.co.in *.google.co.uk *.google.de *.google.fr *.google.co.jp *.google.com.br *.google.ru *.google.it *.google.es *.google.ca *.google.com.au *.google.com.mx *.google.pl; font-src 'self' data: fonts.gstatic.com; connect-src 'self' cdn.jsdelivr.net cloudflareinsights.com *.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com *.google-analytics.com analytics.google.com *.analytics.google.com fonts.googleapis.com fonts.gstatic.com *.googleadservices.com *.doubleclick.net *.googlesyndication.com www.google.com world.openfoodfacts.org openlibrary.org *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' blob: challenges.cloudflare.com *.doubleclick.net www.google.com *.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'; upgrade-insecure-requests
+  # ─── WASM ENABLEMENT (CSP audit 2026-12) ───────────────────────────────────
+  # script-src += 'wasm-unsafe-eval'. The old policy blocked ALL WebAssembly
+  # compilation, which silently broke real features (verified by reproduction
+  # in the user console):
+  #   • @undecaf/zbar-wasm + zxing-wasm decode engines (barcode scanner
+  #     rescue ladder — UPC-E/EAN-8/DataBar never ran)
+  #   • tesseract.js-core WASM (PDF OCR crashed with a misleading
+  #     "check your internet connection" error)
+  #   • pdf.js 6.x WASM modules (openjpeg JPEG2000, jbig2 fax scans, qcms
+  #     ICC color) — affected PDFs rendered broken/blank images
+  # 'wasm-unsafe-eval' is the narrowest possible fix: it gates ONLY WebAssembly
+  # compilation. It does NOT enable JS eval()/Function() ('unsafe-eval' stays
+  # FORBIDDEN), does not widen script hosts (script sources unchanged), and
+  # is the standard modern directive for WASM apps (CSP3 §script-src).
+  # connect-src += tessdata.projectnaptha.com — OCR language files are
+  # fetched (read-only, no scripts) from the official tesseract.js tessdata
+  # CDN. OCR engine code itself is now SELF-HOSTED at /vendor/tesseract/ so
+  # script-src stays 'self'-only for code. Fetch-only host = no widening of
+  # the executable surface.
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-8G3CRgBcBzRJHkwuMk7MNapBQTTjVh0eWNhCMhe2F7I=' static.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com *.googleadservices.com *.doubleclick.net *.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; script-src-attr 'none'; style-src-elem 'self' 'unsafe-inline' fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: www.google.com *.googleadservices.com *.doubleclick.net *.googlesyndication.com images.openfoodfacts.org covers.openlibrary.org *.adtrafficquality.google *.google.co.in *.google.co.uk *.google.de *.google.fr *.google.co.jp *.google.com.br *.google.ru *.google.it *.google.es *.google.ca *.google.com.au *.google.com.mx *.google.pl; font-src 'self' data: fonts.gstatic.com; connect-src 'self' cdn.jsdelivr.net tessdata.projectnaptha.com cloudflareinsights.com *.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com *.google-analytics.com analytics.google.com *.analytics.google.com fonts.googleapis.com fonts.gstatic.com *.googleadservices.com *.doubleclick.net *.googlesyndication.com www.google.com world.openfoodfacts.org openlibrary.org *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' blob: challenges.cloudflare.com *.doubleclick.net www.google.com *.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'; upgrade-insecure-requests
   # ─── P1.2: Trusted Types Report-Only header REMOVED (speed fix 2026-12-10) ─
   # The Report-Only TT header generated 12+ violation POSTs per page load to
   # /api/csp-report — extra bandwidth + a Pages-Function invocation for every

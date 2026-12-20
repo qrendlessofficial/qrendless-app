@@ -131,8 +131,8 @@ export function PrivacyPolicyContent() {
             <p className="text-xs mt-1">The human-verification widget loads from challenges.cloudflare.com when you open the contact form. Turnstile is cookieless; the verification token is checked server-side against Cloudflare&apos;s API (see Section 3).</p>
           </div>
           <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-xs">jsDelivr CDN + Tesseract data — /pdf-ocr/</p>
-            <p className="text-xs mt-1">The OCR engine (tesseract.js worker and core) is fetched from cdn.jsdelivr.net, and recognition language data is fetched from tessdata.projectnaptha.com. Your PDF pages are processed in your browser after these libraries load; the document content itself is never sent anywhere.</p>
+            <p className="text-foreground font-semibold text-xs">Tesseract language data — /pdf-ocr/</p>
+            <p className="text-xs mt-1">The OCR engine itself (tesseract.js worker and core) is served from this website&apos;s own files, so no third-party code runs. Recognition language data is fetched from tessdata.projectnaptha.com (the official tesseract.js data CDN) on first use and cached by your browser. Your PDF pages are processed in your browser after these files load; the document content itself is never sent anywhere.</p>
           </div>
           <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
             <p className="text-foreground font-semibold text-xs">jsDelivr CDN — /image-upscaler/</p>

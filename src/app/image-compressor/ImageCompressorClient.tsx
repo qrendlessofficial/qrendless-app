@@ -72,7 +72,7 @@ function mapOriginalTarget(src: ImgFormatId, width: number, height: number): { t
     case 'ico':
       if (Math.max(width, height) <= 256) return { target: 'ico' };
       return { target: 'png', note: 'ICO only holds images up to 256 px — re-encoded as PNG.' };
-    case 'avif': return { target: 'webp', note: 'Browsers cannot write AVIF — compressed as WebP (same modern format family).' };
+    case 'avif': return { target: 'avif', note: 'AVIF stays AVIF — re-encoded with the WASM encoder (slower on big photos).' };
     case 'heic': return { target: 'jpeg', note: 'Browsers cannot write HEIC — compressed as JPEG.' };
     case 'jxl': return { target: 'png', note: 'JPEG XL cannot be re-encoded — compressed as PNG.' };
     default: return { target: 'jpeg' };
@@ -253,7 +253,7 @@ export default function ImageCompressorClient() {
           } else {
             target = outMode;
             if (!IMG_FORMAT_BY_ID[target]?.encodable) {
-              throw new Error(`${IMG_FORMAT_BY_ID[target]?.label ?? target} cannot be written in the browser — pick JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, SVG or PDF.`);
+              throw new Error(`${IMG_FORMAT_BY_ID[target]?.label ?? target} cannot be written in the browser — pick JPEG, PNG, WebP, AVIF, GIF, BMP, TIFF, ICO, SVG or PDF.`);
             }
           }
           // 3) Optional resize.
@@ -290,7 +290,7 @@ export default function ImageCompressorClient() {
               if (res.targetMissed) notes.push('Target missed — closest achievable size kept.');
             }
           } else {
-            const useQuality = target === 'jpeg' || target === 'webp' ? quality / 100 : undefined;
+            const useQuality = target === 'jpeg' || target === 'webp' || target === 'avif' ? quality / 100 : undefined;
             blob = await encodeCanvas(canvas, target, {
               quality: useQuality,
               background: whiteBg ? '#ffffff' : undefined,
@@ -525,11 +525,11 @@ export default function ImageCompressorClient() {
         </div>
         <p className="text-[10px] text-muted-foreground leading-relaxed mt-1">
           {outMode === 'original'
-            ? 'Each file stays in its own format (AVIF/HEIC sources fall back to WebP/JPEG because browsers cannot write them).'
+            ? 'Each file stays in its own format (HEIC/JXL sources fall back to JPEG/PNG because no browser codec can write them).'
             : IMG_FORMAT_BY_ID[outMode as ImgFormatId]?.note}
         </p>
         <p className="text-[10px] text-muted-foreground leading-relaxed mt-1">
-          AVIF, HEIC and JPEG XL cannot be written by any browser without WebAssembly, which this site’s security policy blocks — inputs of those formats still open fine.
+          AVIF is written with a bundled WASM encoder. HEIC and JPEG XL still cannot be written by any browser — inputs of those formats still open fine.
         </p>
       </div>
 
@@ -693,9 +693,9 @@ export default function ImageCompressorClient() {
       ]}
       faqs={[
         { q: 'Is the image compressor free?', a: 'Yes. 100% free with no signup, no watermark, no daily limit and no file-count cap. One image or a thousand — same price: zero.' },
-        { q: 'What image formats can I compress?', a: 'Input: JPEG/JFIF, PNG/APNG, WebP, GIF, BMP, TIFF (first page of multi-page files), AVIF, SVG, ICO and HEIC (on Safari/iPhone/iPad/Mac, which decodes HEIC natively). Output: JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, SVG, PDF — or Keep Original to stay in each file’s own format.' },
+        { q: 'What image formats can I compress?', a: 'Input: JPEG/JFIF, PNG/APNG, WebP, GIF, BMP, TIFF (first page of multi-page files), AVIF, SVG, ICO and HEIC (on Safari/iPhone/iPad/Mac, which decodes HEIC natively). Output: AVIF, JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, SVG, PDF — or Keep Original to stay in each file’s own format.' },
         { q: 'How does Target Size mode work?', a: 'The engine binary-searches the JPEG/WebP quality value — up to 7 probe encodes per file — for the highest quality that stays under your KB budget. If even the lowest quality is too big, it downscales proportionally and searches again. For lossless formats it searches for the largest size that fits.' },
-        { q: 'Why can’t I compress AVIF, HEIC or JPEG XL output?', a: 'Writing those formats requires WebAssembly codecs, and this site’s strict Content Security Policy blocks WebAssembly to protect visitors. The tools can still READ AVIF and HEIC (browsers decode them natively) — so an AVIF photo compresses perfectly well as WebP or JPEG.' },
+        { q: 'Why can’t I compress HEIC or JPEG XL output?', a: 'No browser engine can write HEIC, and no current browser decodes or writes JPEG XL — those two stay input-only, with a clear note on every affected row. AVIF output IS supported: a bundled WebAssembly encoder (compiled under the site’s CSP via wasm-unsafe-eval) writes real AVIF files. An AVIF photo can also compress perfectly well as WebP or JPEG.' },
         { q: 'Is my image uploaded to a server?', a: 'No. Compression runs in your browser with the Canvas API and pure-JavaScript encoders. There is no upload, no queue, no copy of your file anywhere.' },
         { q: 'Why did my PNG get bigger instead of smaller?', a: 'PNG is lossless, so re-encoding only helps when the original had extra metadata or an inefficient encoder. The tool tells you per file when this happens — switch that file to WebP or JPEG, or enable Target Size, and it will shrink.' },
         { q: 'How many images can I compress at once?', a: 'There is no limit. Files are processed sequentially so the page never freezes, and you can keep adding files while earlier ones are processing. Each file is capped at 50 MB to keep your browser tab safe.' },
@@ -722,7 +722,7 @@ export default function ImageCompressorClient() {
             Input is sniffed from the file’s magic bytes — the actual bytes at the start of the file — not from the file name, so a mislabeled <code>.jpg</code> that is really a PNG still opens correctly. The full input list: JPEG and JFIF variants, PNG and APNG, WebP (animated included), GIF, BMP, multi-page TIFF (first page), AVIF, SVG (rasterized at its declared size), ICO, and HEIC on Safari where Apple’s engine decodes iPhone photos natively.
           </p>
           <p>
-            Output stays sensible: <strong>Keep Original</strong> re-encodes each file in its own container, while JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, SVG and PDF targets are one tap away. AVIF, HEIC and JPEG XL cannot be <em>written</em> by any browser engine without WebAssembly, which this site’s security policy deliberately blocks — so AVIF sources are compressed as WebP, HEIC sources as JPEG, with a note on every affected row. Nothing pretends otherwise.
+            Output stays sensible: <strong>Keep Original</strong> re-encodes each file in its own container, while AVIF, JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, SVG and PDF targets are one tap away. HEIC and JPEG XL cannot be <em>written</em> by any browser engine — no codec exists for them — so HEIC sources are compressed as JPEG, with a note on every affected row. AVIF output is real: a bundled WebAssembly encoder writes genuine AVIF files, compiled under the site&apos;s <code>wasm-unsafe-eval</code> policy. Nothing pretends otherwise.
           </p>
           <h3>Built for Batches That Don’t Freeze the Page</h3>
           <p>

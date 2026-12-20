@@ -34,12 +34,17 @@ fi
 
 # Forbidden tokens — Section 0.2 hard stops. The single sha256- PIN (print
 # script) is ALLOWED and asserted separately below; nonce-/sha384-/sha512-
-# stay forbidden.
+# stay forbidden. NOTE: 'unsafe-eval' is matched QUOTED ('unsafe-eval') so the
+# allowed, narrow 'wasm-unsafe-eval' token (WASM-compile-only enablement,
+# CSP audit 2026-12) does not false-positive — bare 'unsafe-eval' (which
+# would also enable JS eval()) remains forbidden.
 TOKFAIL=0
-for t in "strict-dynamic" "nonce-" "sha384-" "sha512-" "sandbox" "unsafe-eval" "report-uri"; do
+for t in "strict-dynamic" "nonce-" "sha384-" "sha512-" "sandbox" "'unsafe-eval'" "report-uri"; do
   if echo "$REPO_CSP" | grep -qF "$t"; then bad "FORBIDDEN token in _headers CSP: $t"; TOKFAIL=1; fi
 done
 [ "$TOKFAIL" = "0" ] && ok "no forbidden tokens (strict-dynamic / nonce- / sha384- / sha512- / sandbox / unsafe-eval / report-uri)"
+if echo "$REPO_CSP" | grep -qF "'wasm-unsafe-eval'"; then ok "'wasm-unsafe-eval' present (WASM engines: zbar/zxing/OCR/pdf.js)"; else bad "'wasm-unsafe-eval' MISSING from script-src — WASM features (barcode engines, OCR, pdf.js JPX/JBIG2) break"; fi
+if echo "$REPO_CSP" | grep -qF "tessdata.projectnaptha.com"; then ok "tessdata.projectnaptha.com in connect-src (OCR language data)"; else bad "tessdata.projectnaptha.com MISSING from connect-src — PDF OCR language download fails"; fi
 if echo "$REPO_CSP" | grep -qF "style-src-attr 'none'"; then bad "style-src-attr 'none' present (184 React attrs would break)"; else ok "style-src-attr is not 'none'"; fi
 # Stage 2 (A+): unsafe-inline is FORBIDDEN in script-src (pages ship
 # externalized), REQUIRED in style-src-elem/style-src-attr.

@@ -107,17 +107,24 @@ export default function CategoryHubClient({ kind }: { kind: HubKind }) {
           <div className="absolute bottom-0 -left-32 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl opacity-40 pointer-events-none" aria-hidden="true" />
 
           <div className="relative px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-10 sm:py-16 lg:py-20">
-            <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
+            <div className="max-w-7xl mx-auto grid lg:grid-cols-2 gap-8 lg:gap-12 items-center min-w-0">
 
               {/* LEFT: hook + CTAs + trust badges */}
-              <div className="text-center lg:text-left max-w-xl mx-auto lg:mx-0">
+              <div className="text-center lg:text-left max-w-xl mx-auto lg:mx-0 min-w-0">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-[10px] sm:text-xs font-semibold uppercase tracking-wider mb-4 sm:mb-5">
                   <BadgeIcon className="h-3.5 w-3.5" />
                   {hub.hero.badge}
                 </div>
                 <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold tracking-[-0.03em] text-foreground leading-[1.05] mb-4 sm:mb-5">
                   {hub.hero.hookPre}{' '}
-                  <span className="relative inline-block">
+                  {/* The gradient phrase must stay breakable on narrow screens:
+                      a plain inline-block is one unbreakable 393px min-content
+                      box and the H1 clips off-screen at 375px. Percentage
+                      max-width is ignored during min-content sizing, so the
+                      cap uses an absolute viewport unit instead — it only
+                      binds below ~600px and lets the phrase wrap internally
+                      (the underline SVG stretches to the wrapped width). */}
+                  <span className="relative inline-block max-w-[calc(100vw-2rem)]">
                     <span className="relative z-10 bg-gradient-to-r from-primary-gradient-from to-primary-gradient-to bg-clip-text text-transparent">
                       {hub.hero.hookGradient}
                     </span>
@@ -193,7 +200,10 @@ export default function CategoryHubClient({ kind }: { kind: HubKind }) {
               </div>
 
               {/* RIGHT: clean product mockup (no AI illustration) */}
-              <div className="relative mx-auto max-w-md lg:max-w-lg w-full">
+              {/* min-w-0: without it the mockup's fixed-width chrome forces the
+                  grid's implicit track wider than the 375px viewport and the
+                  whole hero (H1 included) clips off-screen on mobile. */}
+              <div className="relative mx-auto max-w-md lg:max-w-lg w-full min-w-0">
                 <div className="absolute inset-0 bg-gradient-to-br from-primary-gradient-from/25 to-primary-gradient-to/25 rounded-3xl blur-2xl scale-105 opacity-60" aria-hidden="true" />
                 <div className="relative">
                   <MockVisual kind={hub.kind} />

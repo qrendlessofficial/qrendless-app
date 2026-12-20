@@ -146,6 +146,8 @@ const TOOL_FINDER_INDEX: { name: string; path: string; keywords: string }[] = [
   { name: 'Barcode Scanner', path: '/barcode-scanner/', keywords: 'scan barcode camera read' },
   { name: 'Bulk Barcode Generator', path: '/bulk-barcode/', keywords: 'bulk barcode batch csv' },
   { name: 'Image Resizer', path: '/image-resizer/', keywords: 'resize image scale dimensions pixels' },
+  { name: 'Image Compressor', path: '/image-compressor/', keywords: 'compress image kb size jpeg png webp optimize' },
+  { name: 'Image Converter', path: '/image-converter/', keywords: 'convert image format jpg png webp tiff avif heic' },
   { name: 'Bulk Image Resizer', path: '/bulk-image-resizer/', keywords: 'bulk resize many images batch' },
   { name: 'Image Cropper', path: '/image-cropper/', keywords: 'crop image cut trim' },
   { name: 'Image Rotator', path: '/image-rotator/', keywords: 'rotate image flip turn' },

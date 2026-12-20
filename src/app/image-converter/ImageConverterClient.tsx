@@ -454,7 +454,7 @@ export default function ImageConverterClient() {
         </div>
         <p className="text-[10px] text-muted-foreground leading-relaxed mt-1.5">{targetDef.note}</p>
         <p className="text-[10px] text-muted-foreground leading-relaxed mt-1">
-          AVIF, HEIC and JPEG XL cannot be written by browsers without WebAssembly (blocked by this site’s security policy) — every other format converts both ways.
+          HEIC and JPEG XL cannot be written by any browser codec — every other format converts both ways, including AVIF output via the bundled WASM encoder.
         </p>
       </div>
 
@@ -550,7 +550,7 @@ export default function ImageConverterClient() {
       leftPane={leftPane}
       rightPane={rightPane}
       seoTitle="Image Converter"
-      seoDescription="Convert images online free between JPG, PNG, WebP, GIF, BMP, TIFF, ICO, SVG and PDF. AVIF and HEIC input supported. Batch, ZIP, no upload, no signup."
+      seoDescription="Convert images online free between JPG, PNG, WebP, AVIF, GIF, BMP, TIFF, ICO, SVG and PDF. AVIF and HEIC input supported. Batch, ZIP, no upload, no signup."
       features={[
         { icon: ArrowRightLeft, title: '9 Output Formats', desc: 'JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, SVG and PDF — pick one target and convert the whole batch in a single pass, quality-controlled where it applies.' },
         { icon: Layers, title: 'Mixed Batches Welcome', desc: 'Drop JPGs, AVIFs, TIFFs and SVGs into the same queue. Every file is sniffed by magic bytes and routed through the right decoder automatically.' },
@@ -571,7 +571,7 @@ export default function ImageConverterClient() {
       faqs={[
         { q: 'Is the image converter free?', a: 'Yes. 100% free — no signup, no watermark, no daily limit, no file-count cap and no email required.' },
         { q: 'Which formats can it convert from?', a: 'JPEG/JFIF, PNG/APNG, WebP (animated included), GIF, BMP, TIFF (first page of multi-page files), AVIF, SVG, ICO, and HEIC/HEIF on Safari, iPhone and iPad, which decode HEIC natively. Formats are detected from magic bytes, so mislabeled files still work.' },
-        { q: 'Which formats can it convert to?', a: 'JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, SVG and PDF. AVIF, HEIC and JPEG XL output is impossible in browsers without WebAssembly, which this site’s security policy blocks — the formats remain fully supported on the input side.' },
+        { q: 'Which formats can it convert to?', a: 'AVIF, JPEG, PNG, WebP, GIF, BMP, TIFF, ICO, SVG and PDF. AVIF is written by a bundled WebAssembly encoder (allowed by the site policy via wasm-unsafe-eval). HEIC and JPEG XL remain input-only — no browser engine can write them.' },
         { q: 'Does converting keep GIF animations?', a: 'Yes — when the output is GIF, animated GIF and animated WebP sources are re-encoded frame by frame with their original timing. Converting an animation to a still format keeps the first frame and tells you so.' },
         { q: 'Is my file uploaded to a server?', a: 'No. Decoding and encoding run in your browser tab. You can load the page, go offline, and every conversion still works.' },
         { q: 'How does SVG output work?', a: 'SVG is a vector container — a photo cannot become true vector shapes. The tool wraps your image as a high-quality PNG inside a standards-compliant SVG document, which is the same approach design tools use when exporting raster-in-SVG. It opens anywhere SVG is accepted.' },
@@ -597,7 +597,7 @@ export default function ImageConverterClient() {
           </p>
           <h3>Honest Capability Notes</h3>
           <p>
-            Three formats cannot be <em>written</em> in any current browser: AVIF, HEIC and JPEG XL. All three require WebAssembly codec builds, and this site ships a strict Content Security Policy that blocks WebAssembly execution as a hardening measure — a deliberate trade that keeps arbitrary code off the page. The converter is upfront about this: those formats appear on the input side (browsers decode AVIF natively, and Apple devices decode HEIC natively), and any affected file gets a clear note rather than a silent failure. Every format that <em>is</em> physically encodable in a browser is offered on the output side.
+            Two formats cannot be <em>written</em> in any current browser: HEIC and JPEG XL — no codec for them exists, so they appear on the input side only (Apple devices decode HEIC natively) and any affected file gets a clear note rather than a silent failure. AVIF used to be on that list too: the site&apos;s strict Content Security Policy once blocked WebAssembly entirely, which made every WASM codec impossible. A 2026 security audit fixed that the narrow way — the policy now carries <code>wasm-unsafe-eval</code>, which permits WebAssembly compilation only (JavaScript <code>eval()</code> stays forbidden, and no third-party script hosts were added). The payoff is real AVIF output: a bundled encoder writes genuine AVIF files entirely on your device. Every format that <em>is</em> physically encodable in a browser is offered on the output side.
           </p>
           <h3>Batch Conversion Without the Freeze</h3>
           <p>

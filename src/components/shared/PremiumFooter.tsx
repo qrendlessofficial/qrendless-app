@@ -1247,6 +1247,24 @@ export default function PremiumFooter() {
                 </li>
                 <li>
                   <Link prefetch={false}
+                    href="/image-compressor/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
+                  >
+                    <Gauge className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Compressor
+                  </Link>
+                </li>
+                <li>
+                  <Link prefetch={false}
+                    href="/image-converter/"
+                    className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
+                  >
+                    <ArrowRightLeft className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary transition-colors shrink-0" />
+                    Image Converter
+                  </Link>
+                </li>
+                <li>
+                  <Link prefetch={false}
                     href="/image-cropper/"
                     className="group flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-foreground hover:text-foreground transition-colors min-h-[44px] sm:min-h-[28px] no-underline"
                   >

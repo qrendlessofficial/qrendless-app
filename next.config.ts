@@ -1,6 +1,57 @@
 import type { NextConfig } from "next";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const isDev = process.env.NODE_ENV === "development";
+
+// ─── Dev-only CSP mirror (CSP audit 2026) ───────────────────────────────────
+// Production CSP is emitted by Cloudflare Pages from public/_headers (the
+// single source of truth — docs/csp-policy.txt must stay byte-identical).
+// The Next.js dev server never reads _headers, which made it impossible to
+// reproduce user-facing CSP violations locally. This reads the enforcing CSP
+// line straight out of public/_headers so dev serves the EXACT production
+// policy — console violations seen in dev are the ones production users see.
+//
+// Static export (output:'export') ignores Next.js headers(), so this block
+// has zero production effect; Cloudflare _headers remains the only emitter.
+function readEnforcingCsp(): string {
+  try {
+    const raw = readFileSync(join(process.cwd(), "public", "_headers"), "utf8");
+    const line = raw
+      .split("\n")
+      .map((l) => l.trim())
+      .find((l) => l.startsWith("Content-Security-Policy:"));
+    if (!line) return "";
+    return line.slice("Content-Security-Policy:".length).trim();
+  } catch {
+    return "";
+  }
+}
+
+function devCspHeaders() {
+  const csp = readEnforcingCsp();
+  if (!csp || !isDev) return [];
+  // Dev-server-only relaxations (NEVER applied to production):
+  //   1. 'unsafe-inline' in script-src + pin removal — the production build
+  //      externalizes all inline scripts (scripts/externalize-inline-scripts.js)
+  //      and pins the one remaining script via sha256. The DEV runtime injects
+  //      un-hashed inline bootstrap scripts (e.g. self.__next_r) which the
+  //      strict prod policy blocks — hydration would never run. NOTE: adding
+  //      'unsafe-inline' alone is NOT enough — per CSP spec, any sha256-/nonce
+  //      source in the list disables 'unsafe-inline', so the dev mirror also
+  //      drops the pin. Inline-script execution is NOT part of this audit (the
+  //      production surface is byte-identical with or without this carve-out).
+  const relaxed = csp.replace(
+    /script-src ([^;]+)/,
+    "script-src 'unsafe-inline' $1",
+  )
+    .replace(/'sha256-[^']+' /g, "")
+    .replace(
+    /connect-src ([^;]+)/,
+    "connect-src $1 ws: wss:",
+  );
+  return [{ source: "/:path*", headers: [{ key: "Content-Security-Policy", value: relaxed }] }];
+}
 
 const nextConfig: NextConfig = {
   // ── Output Mode ────────────────────────────────────────────────────────────
@@ -37,6 +88,16 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+
+  // ─── Dev-only CSP mirror ───────────────────────────────────────────────────
+  // Serves the exact production CSP (read live from public/_headers) so local
+  // console testing reproduces production CSP violations. Production static
+  // export ignores headers(); Cloudflare _headers stays the only emitter.
+  ...(isDev
+    ? {
+        headers: async () => devCspHeaders(),
+      }
+    : {}),
 
   // ─── Browser Source Maps (Lighthouse valid-source-maps fix, v50) ─────────
   // See the experimental block below: DISABLED 2026-12-10 — the ~460 .map
