@@ -54,6 +54,18 @@ export interface NotepadBlock {
   covers: NotepadCover[];
   /** 'original' = born from PDF text (keeps its covers when emptied). */
   origin: 'original' | 'new';
+  /** Frozen baseline height (pt) captured once when the block was
+   *  established — the derived layout solver's "original text extent".
+   *  Imported paragraphs use their original line count × leading, so a
+   *  substitute font wrapping onto extra lines pushes neighbours instead
+   *  of overlapping them. Absent → the solver falls back to the measured
+   *  height at first solve. */
+  baselineHpt?: number;
+  /** TRUE for invisible, non-clickable cover holders: boxes that own
+   *  whiteout covers only (left behind when a block with covers moves to
+   *  another page by a Page Break). Never rendered, never editable, never
+   *  pushing anything in the layout solve. */
+  coverHolder?: boolean;
 }
 
 /** One styled run of a block's content (concatenation = the full text). */

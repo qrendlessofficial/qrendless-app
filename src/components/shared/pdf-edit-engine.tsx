@@ -43,15 +43,16 @@ import { extractPdfTextItems, groupItemsIntoLines } from '@/lib/pdf-text-items';
 import { loadPdfjs } from '@/lib/pdfjs';
 import {
   collectBlockSegments, segmentsToPlainText, plainTextToHtml,
-  mergeLinesIntoParagraphs, settleBlocks, wrapSegmentsToVisualLines,
+  mergeLinesIntoParagraphs, wrapSegmentsToVisualLines,
   sanitizeWinAnsi, cssColorToHex, hexToRgb,
   toggleBulletListLines, LIST_MARKER_RE, BULLET_STYLES,
   looksLikeUrl, normalizeUrl,
   type NotepadBlock, type BlockSeg, type BulletStyleId,
 } from '@/lib/notepad-blocks';
 import {
-  computeBlockOffsets,
-  type StageImageObj, type BlockGeom, type BlockOffset,
+  defaultImageRect, readJpegExifOrientation, solveDerivedLayout,
+  type SolverBlock, type SolverObstacle, type SolverOffset,
+  type StageImageObj, type BlockGeom,
 } from '@/lib/doc-stage';
 import { drawStageImageOnPage, type EmbedCacheEntry } from '@/lib/stage-image-export';
 import StageImageLayer from '@/components/shared/StageImageLayer';
@@ -366,11 +367,20 @@ async function normalizeImageFile(file: File): Promise<{ dataUrl: string; w: num
       el.src = rawUrl;
     });
     if (!img) return null;
+    // Fix 3 (images) — detect the JPEG EXIF orientation. A phone photo with
+    // a rotation flag LOOKS right on screen (the browser applies the flag)
+    // but its original bytes embed rotated in the saved PDF — anything
+    // EXIF-rotated must go through the canvas re-encode below.
+    let exifOrientation = 0;
+    try {
+      const head = new Uint8Array(await file.slice(0, 256 * 1024).arrayBuffer());
+      exifOrientation = readJpegExifOrientation(head);
+    } catch { /* unreadable header → treat as unrotated */ }
     const MAX_EDGE = 1600;
     const scale = Math.min(1, MAX_EDGE / Math.max(img.naturalWidth || 800, img.naturalHeight || 600));
     const w = Math.max(1, Math.round((img.naturalWidth || 800) * scale));
     const h = Math.max(1, Math.round((img.naturalHeight || 600) * scale));
-    const keepOriginal = scale === 1 && (file.type === 'image/png' || file.type === 'image/jpeg');
+    const keepOriginal = scale === 1 && exifOrientation <= 1 && (file.type === 'image/png' || file.type === 'image/jpeg');
     if (keepOriginal) {
       const dataUrl = await new Promise<string>((resolve) => {
         const fr = new FileReader();
@@ -407,15 +417,66 @@ async function normalizeImageFile(file: File): Promise<{ dataUrl: string; w: num
 
 // ─── Image-reflow export helpers (image section only) ──────────────────────
 
-// Rough rendered-height estimate (pt) for blocks whose DOM was never mounted
-// — used only by the image-reflow band test during export. Pages the user
-// visited use exact measured heights from blockRtRef instead.
-function estimateBlockHpt(b: NotepadBlock): number {
-  const text = b.html.replace(/<[^>]+>/g, ' ');
-  const hardLines = text.split('\n');
-  const cpl = Math.max(4, Math.floor(b.width / (b.fontSize * 0.5)));
-  const lines = hardLines.reduce((m, ln) => m + Math.max(1, Math.ceil(ln.length / cpl)), 0);
-  return Math.max(b.fontSize * b.lineFactor, lines * b.fontSize * b.lineFactor);
+// Only these URL schemes may become clickable link annotations (Fix 10):
+// everything else (javascript:, data:, file:, ...) is skipped on save.
+const SAFE_LINK_SCHEME_RE = /^(https?:\/\/|mailto:|tel:)/i;
+
+/**
+ * Delete the first `count` characters of text inside `root` (document
+ * order). Used by the cross-paragraph delete: the selected tail's length
+ * is captured BEFORE the DOM changes, then cut afterwards — a live Range
+ * moves out of removed nodes, so the selected tail of the last paragraph
+ * used to survive the delete (Fix 3).
+ */
+function removeLeadingChars(root: HTMLElement, count: number): void {
+  if (count <= 0) return;
+  let remaining = count;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const touched: Text[] = [];
+  let node = walker.nextNode();
+  while (node && remaining > 0) {
+    const tn = node as Text;
+    touched.push(tn);
+    const len = tn.data.length;
+    if (len <= remaining) { remaining -= len; tn.data = ''; }
+    else { tn.deleteData(0, remaining); remaining = 0; }
+    node = walker.nextNode();
+  }
+  for (const tn of touched) {
+    if (!tn.data && tn.parentNode) tn.parentNode.removeChild(tn);
+  }
+  root.normalize();
+}
+
+/**
+ * Apply a block's full display style to its element: natural geometry +
+ * the layout solve's additive offset (dx/dy/dw) + paragraph indent. The
+ * stored (natural) record is never touched — offsets COMPOSE on top.
+ * Module-level: shared by the mount effect and the frame-throttled solve.
+ */
+function styleBlockElement(el: HTMLDivElement, b: NotepadBlock, off: SolverOffset | undefined, ppt: number): void {
+  const fd = getFontById(b.fontId);
+  const css = getPreviewFontCss(fd, b.bold, b.italic);
+  const ox = off?.dx ?? 0;
+  const oy = off?.dy ?? 0;
+  const ow = off?.dw ?? 0;
+  // The clean baseline geometry is always exposed on the element
+  // (baseTop / baseLeft / baseWidth); layout offsets compose ON TOP of it.
+  el.dataset.baseLeft = String(b.x);
+  el.dataset.baseTop = String(b.y);
+  el.dataset.baseWidth = String(b.width);
+  const indent = b.indentPt ?? 0;
+  el.style.left = `${(b.x + ox + indent) * ppt}px`;
+  el.style.top = `${(b.y + oy) * ppt}px`;
+  el.style.width = `${Math.max(24, b.width + ow - indent) * ppt}px`;
+  el.style.fontSize = `${b.fontSize * ppt}px`;
+  el.style.lineHeight = String(b.lineFactor);
+  el.style.fontFamily = css.fontFamily;
+  el.style.fontWeight = String(css.fontWeight);
+  el.style.fontStyle = css.fontStyle;
+  el.style.textAlign = b.align;
+  el.style.color = b.color;
+  el.style.textDecoration = (b.underline || b.link) ? 'underline' : 'none';
 }
 
 // ─── Notepad caret helpers (module level — pure DOM) ─────────────────────────
@@ -544,6 +605,15 @@ export interface PdfEditEngineBranding {
 }
 
 /**
+ * The ONLY allowed API addition: an optional branding option that sets the
+ * default text-wrap mode for newly inserted pictures. "smart" (default)
+ * wraps the text beside the picture when enough width stays free, or moves
+ * it below; "push" always moves text below; "float" never moves text.
+ * Stamp/signature-style tools can pass "float".
+ */
+export type PdfEditDefaultImageLayout = 'smart' | 'push' | 'float';
+
+/**
  * An image handed to the engine as a STARTING PowerPoint-style object
  * (Image-to-PDF seeds each uploaded image onto its page). Geometry is
  * stored as fractions of the page width/height — the exact same unit the
@@ -567,6 +637,8 @@ export interface PdfEditSeedImage {
 
 export interface PdfEditEngineProps {
   branding: PdfEditEngineBranding;
+  /** Optional branding option: default image text-wrap mode (default "smart"). */
+  defaultImageLayout?: PdfEditDefaultImageLayout;
   /**
    * Landing content rendered under the tool section. Called with `true` while
    * a PDF is loaded (tools may then return null or keep their always-on
@@ -606,7 +678,7 @@ export interface PdfEditEngineProps {
  * page thumbnails, settings sidebar and the pdf-lib save pipeline.
  * Only branding and landing marketing differ per tool.
  */
-export default function PdfEditEngine({ branding, belowContent, initialFile, initialImages, onExited }: PdfEditEngineProps) {
+export default function PdfEditEngine({ branding, belowContent, initialFile, initialImages, onExited, defaultImageLayout = 'smart' }: PdfEditEngineProps) {
   const {
     toolTitle,
     heroIcon,
@@ -655,6 +727,11 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   const [activeTool, setActiveTool] = useState<EditTool>('select');
   const activeToolRef = useRef<EditTool>('select');
   activeToolRef.current = activeTool;
+  // Ref mirrors for listeners whose closures must not re-bind per render.
+  const currentPageRef = useRef<number>(1);
+  currentPageRef.current = currentPage;
+  const pdfFileRef = useRef<File | null>(null);
+  pdfFileRef.current = pdfFile;
   const [textStyle, setTextStyle] = useState<TextStyleState>({ fontId: 'helvetica', size: 14, bold: false, italic: false, underline: false, color: '#111111', align: 'left' });
   const [style, setStyle] = useState<{ color: string; strokeW: number; opacity: number }>({ color: '#dc2626', strokeW: 2, opacity: 0.35 });
   // Which notepad block the user last focused (ribbon formatting target).
@@ -690,7 +767,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   // offset computed from the image rects. Natural block positions stay
   // untouched — offsets compose at render/export time and reset to zero the
   // moment an image moves away or is deleted.
-  const reflowOffsetsRef = useRef<Map<string, BlockOffset>>(new Map());
+  const reflowOffsetsRef = useRef<Map<string, SolverOffset>>(new Map());
   const [reflowTick, setReflowTick] = useState(0);
   const pendingImageClickRef = useRef<{ x: number; y: number } | null>(null);
   // Insert + menu state: user-inserted blank pages (Page Break), ribbon
@@ -712,6 +789,9 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   const loadingTaskRef = useRef<any>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const renderTaskRef = useRef<any>(null);
+  // Load generation counter — a second PDF open while one is loading makes
+  // the stale load discard itself (Fix 8: no two loads racing).
+  const loadSeqRef = useRef<number>(0);
   const baseWHRef = useRef<{ w: number; h: number }>({ w: 612, h: 792 });
   const pageWHCacheRef = useRef<Map<number, { w: number; h: number }>>(new Map());
   const textItemsCacheRef = useRef<Map<number, NonNullable<Awaited<ReturnType<typeof extractPdfTextItems>>> | null>>(new Map());
@@ -733,14 +813,17 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   const blocksRef = useRef<Record<number, NotepadBlock[]>>({});
   const blockElsRef = useRef<Map<string, HTMLDivElement>>(new Map());
   const liveHtmlRef = useRef<Map<string, string>>(new Map());
-  const blockRtRef = useRef<Map<string, { h: number; ppt: number }>>(new Map());
-  const blockRoRef = useRef<Map<string, ResizeObserver>>(new Map());
-  // Fix 1 (image reflow) — deterministic flow-solve bookkeeping: h0 = the
-  // block height (pt) at the moment its natural y was established; the flow
-  // constraint uses it to preserve the original paragraph pitch when images
-  // wrap text.
-  const blockFlowH0Ref = useRef<Map<string, number>>(new Map());
-  const blockNatYRef = useRef<Map<string, number>>(new Map());
+  // Derived layout runtime: heights come from an OFF-SCREEN measuring
+  // element with the same fonts and CSS as the real blocks, at the
+  // requested width — NEVER from the live elements (their width may
+  // already be changed by image wrapping, which would feed the solver back
+  // into itself and drift). Results are cached; the cache is invalidated
+  // when web fonts finish loading (Fix: late font metrics no longer make
+  // blocks "grow" and push neighbours for no reason).
+  const measureLayerRef = useRef<HTMLDivElement | null>(null);
+  const measureCacheRef = useRef<Map<string, number>>(new Map());
+  const pageHeightCacheRef = useRef<Map<string, number>>(new Map());
+  const resolveRafRef = useRef<number | null>(null);
   const everTextRef = useRef<Set<string>>(new Set());
   const pendingFocusRef = useRef<string | null>(null);
   const pendingInsertRef = useRef<string | null>(null);
@@ -775,6 +858,12 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     return () => {
       if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
       if (loadingTaskRef.current) { try { loadingTaskRef.current.destroy(); } catch { /* ignore */ } }
+      // Derived-layout cleanup (Fix 13): release the pending re-solve frame,
+      // the flush timer and the off-screen measuring element on unmount.
+      if (resolveRafRef.current != null) { cancelAnimationFrame(resolveRafRef.current); resolveRafRef.current = null; }
+      if (flushTimerRef.current) { clearTimeout(flushTimerRef.current); flushTimerRef.current = null; }
+      measureLayerRef.current?.remove();
+      measureLayerRef.current = null;
     };
   }, []);
 
@@ -790,6 +879,119 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     }
     return null;
   }, []);
+
+  // ─── Derived layout: off-screen measurement + one pure solve ──────────────
+  // Store only natural block positions (x, y, width); every on-screen offset
+  // is computed by ONE pure deterministic function (solveDerivedLayout) from
+  // natural geometry + measured heights + obstacle rects. Same inputs always
+  // give the same outputs; nothing ever mutates a stored position.
+
+  const ensureMeasureLayer = useCallback((): HTMLDivElement => {
+    let host = measureLayerRef.current;
+    if (host && host.isConnected) return host;
+    host = document.createElement('div');
+    host.setAttribute('aria-hidden', 'true');
+    host.style.cssText = 'position:fixed;left:-10000px;top:0;visibility:hidden;pointer-events:none;z-index:-1;';
+    document.body.appendChild(host);
+    measureLayerRef.current = host;
+    return host;
+  }, []);
+
+  const measureBlockHeightPt = useCallback((b: NotepadBlock, widthPt: number): number => {
+    const ppt = pxPerPtRef.current || 1;
+    const html = liveHtmlRef.current.get(b.id) ?? b.html;
+    let hash = 5381;
+    for (let i = 0; i < html.length; i++) hash = ((hash << 5) + hash + html.charCodeAt(i)) | 0;
+    const key = `${hash}|${html.length}|${Math.round(widthPt * 10)}|${b.fontId}|${b.fontSize}|${b.lineFactor}|${b.bold ? 1 : 0}|${b.italic ? 1 : 0}`;
+    const cached = measureCacheRef.current.get(key);
+    if (cached != null) return cached;
+    const host = ensureMeasureLayer();
+    const el = document.createElement('div');
+    const fd = getFontById(b.fontId);
+    const css = getPreviewFontCss(fd, b.bold, b.italic);
+    el.style.cssText = [
+      'position:absolute', 'left:0', 'top:0',
+      `width:${Math.max(24, widthPt) * ppt}px`,
+      `font-size:${b.fontSize * ppt}px`,
+      `line-height:${b.lineFactor}`,
+      `font-family:${css.fontFamily}`,
+      `font-weight:${css.fontWeight}`,
+      `font-style:${css.fontStyle}`,
+      'margin:0', 'padding:0', 'border:none',
+      'white-space:pre-wrap', 'word-break:break-word', 'overflow-wrap:break-word',
+    ].join(';');
+    el.innerHTML = html;
+    host.appendChild(el);
+    const hPt = Math.max(1, el.offsetHeight / ppt);
+    el.remove();
+    if (measureCacheRef.current.size > 800) measureCacheRef.current.clear();
+    measureCacheRef.current.set(key, hPt);
+    return hPt;
+  }, [ensureMeasureLayer]);
+
+  // Height at the block's NATURAL width (indent shrinks the wrap width) —
+  // measuring at an image-narrowed width would feed the solver's own output
+  // back into its inputs (the old drift bug class).
+  const measuredBlockHpt = useCallback((b: NotepadBlock): number => (
+    measureBlockHeightPt(b, Math.max(24, b.width - (b.indentPt ?? 0)))
+  ), [measureBlockHeightPt]);
+
+  // The one place display offsets are computed. Runs on every change and at
+  // export — on the current page and on ANY page when saving — always with
+  // the same measurement, so preview and saved PDF agree 1:1.
+  const resolveNow = useCallback(() => {
+    const page = currentPageRef.current;
+    const pageBlocks = blocksRef.current[page] ?? [];
+    const { w: Wpt, h: Hpt } = baseWHRef.current;
+    const obstacles: SolverObstacle[] = [];
+    for (const o of objectsRef.current[page] ?? []) {
+      if (o.type === 'image' && o.imageSrc) {
+        obstacles.push({ x: o.x * Wpt, y: o.y * Hpt, w: (o.w ?? 0) * Wpt, h: (o.h ?? 0) * Hpt, rotation: o.rotation ?? 0, mode: o.layout ?? 'smart' });
+      } else if (o.type === 'table' || o.type === 'note') {
+        obstacles.push({ x: o.x * Wpt, y: o.y * Hpt, w: (o.w ?? 0) * Wpt, h: (o.h ?? 0) * Hpt, mode: 'push' });
+      } else if (o.type === 'line' && o.x2 != null && o.y2 != null) {
+        obstacles.push({
+          x: Math.min(o.x, o.x2) * Wpt,
+          y: Math.min(o.y, o.y2) * Hpt,
+          w: Math.abs(o.x2 - o.x) * Wpt,
+          h: Math.max(1, Math.abs(o.y2 - o.y) * Hpt),
+          mode: 'push',
+        });
+      }
+    }
+    const solverBlocks: SolverBlock[] = [];
+    for (const b of pageBlocks) {
+      if (b.coverHolder) continue; // invisible, non-clickable, never in the solve
+      const h = measuredBlockHpt(b);
+      pageHeightCacheRef.current.set(b.id, h);
+      solverBlocks.push({
+        id: b.id,
+        x: b.x,
+        y: b.y,
+        w: b.width,
+        h,
+        h0: Math.max(1, b.baselineHpt ?? h),
+        canPush: b.origin === 'original',
+      });
+    }
+    reflowOffsetsRef.current = solveDerivedLayout(solverBlocks, obstacles);
+    const ppt = pxPerPtRef.current || 1;
+    for (const b of pageBlocks) {
+      const el = blockElsRef.current.get(b.id);
+      if (el) styleBlockElement(el, b, reflowOffsetsRef.current.get(b.id), ppt);
+    }
+  }, [measuredBlockHpt]);
+
+  // Frame-throttled: typing, paste and structural edits trigger exactly ONE
+  // re-solve per frame, and it only restyles positions — it never touches
+  // content, caret or selection.
+  const scheduleResolve = useCallback(() => {
+    if (resolveRafRef.current != null) return;
+    resolveRafRef.current = requestAnimationFrame(() => {
+      resolveRafRef.current = null;
+      resolveNow();
+    });
+  }, [resolveNow]);
 
   // ─── History helpers (objects + blocks + inserted pages snapshot together) ───
   // Prompt B — snapshots stay structural: image data URLs are replaced by a
@@ -818,6 +1020,16 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   }, []);
 
   const pushHistory = useCallback(() => {
+    // Fix 4 — a snapshot must include text that was typed but not yet
+    // flushed: sync the live DOM content into the records BEFORE stringify,
+    // so clicking Bold or moving an image mid-typing can never lose the
+    // new text on undo.
+    for (const arr of Object.values(blocksRef.current)) {
+      for (const b of arr) {
+        const live = liveHtmlRef.current.get(b.id);
+        if (live != null && live !== b.html) b.html = live;
+      }
+    }
     const snap = poolStringify({
       o: objectsRef.current,
       b: blocksRef.current,
@@ -911,6 +1123,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     for (const [k, arr] of Object.entries(blocksRef.current)) {
       const filtered = arr.filter((b) => {
         if (b.origin !== 'new') return true;
+        if (b.coverHolder) return true; // invisible cover holders are never GC'd
         if (everTextRef.current.has(b.id)) return true;
         // A block the user is currently typing into (or was just handed the
         // caret) is never GC'd — the flush timer often fires mid-typing.
@@ -922,11 +1135,9 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       if (filtered.length !== arr.length) changed = true;
       for (const gone of arr) {
         if (!filtered.includes(gone)) {
-          blockRoRef.current.get(gone.id)?.disconnect();
-          blockRoRef.current.delete(gone.id);
           blockElsRef.current.get(gone.id)?.remove();
           blockElsRef.current.delete(gone.id);
-          blockRtRef.current.delete(gone.id);
+          pageHeightCacheRef.current.delete(gone.id);
           liveHtmlRef.current.delete(gone.id);
           if (focusedBlockRef.current === gone.id) { focusedBlockRef.current = null; setFocusedBlockId(null); }
         }
@@ -945,8 +1156,12 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
 
   // Fix 2 — Backspace at the very start of a block merges it into the
   // previous block on the page: content moves to the previous block's end
-  // (inline styles preserved), the caret lands exactly at the junction, the
-  // emptied block is removed and every block below pulls smoothly upward.
+  // (inline styles preserved), the caret lands exactly at the junction and
+  // the emptied block is removed. Derived layout: NO manual shifting — the
+  // survivor takes over the removed block's whiteout covers AND its
+  // footprint (baseline), and one frame-throttled re-solve restyles
+  // positions deterministically (Fix: the emptied original block used to
+  // throw its covers away, resurrecting the deleted text in the saved PDF).
   const mergeBlockBackspace = useCallback((el: HTMLDivElement, id: string): boolean => {
     const sel = window.getSelection();
     if (!sel || sel.rangeCount === 0) return false;
@@ -977,18 +1192,9 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     const lastDiv = prevEl.lastElementChild;
     if (lastDiv && (lastDiv.tagName === 'DIV' || lastDiv.tagName === 'P')) host = lastDiv;
 
-    // Source: the current block's first line.
+    const inserted: Node[] = [];
     const firstLineEl = el.firstElementChild;
     const firstLine = firstLineEl && (firstLineEl.tagName === 'DIV' || firstLineEl.tagName === 'P') ? firstLineEl : null;
-    // Net-shift bookkeeping: measure BOTH blocks before the DOM move so the
-    // exact combined height change can be applied to the blocks below and the
-    // ResizeObserver baselines can be pre-seeded (the RO must observe a ZERO
-    // delta after the merge, or its cascade would stack a second, duplicate
-    // push on top of this one — the classic source of mystery gaps).
-    const mergePpt = pxPerPtRef.current || 1;
-    const prevHBefore = prevEl.offsetHeight;
-    const bHBefore = el.offsetHeight;
-    const inserted: Node[] = [];
     if (firstLine) {
       while (firstLine.firstChild) {
         const n = firstLine.firstChild;
@@ -1029,70 +1235,38 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     })();
 
     if (!curHasContent) {
-      // Remove the emptied block and reclaim its exact footprint: every block
-      // below pulls smoothly upward by the removed height (Word deletes the
-      // paragraph's line box), then the previous block's ResizeObserver
-      // cascade re-applies whatever the merged text actually grew — zero
-      // drift, natural inter-paragraph spacing preserved.
-      const pptNow = mergePpt;
-      const prevHAfter = prevEl.offsetHeight;
-      // Net shift = change in combined extent of the two blocks:
-      // (prevAfter + 0) − (prevBefore + mergedBefore). Adjacent stacking makes
-      // this exactly "merged bottom moved by the net growth". Keeps the
-      // original inter-paragraph spacing EXACTLY — no drift, no double push,
-      // no gap for Backspace to chase.
-      const shiftPt = (prevHAfter - (prevHBefore + bHBefore)) / pptNow;
-      blockRoRef.current.get(id)?.disconnect();
-      blockRoRef.current.delete(id);
+      // The emptied block disappears: covers + footprint transfer to the
+      // survivor, so blocks below keep their exact positions and the erased
+      // original glyphs stay covered on save. No stored-y pushes anywhere.
+      const survivor = findBlockById(prevId);
+      if (survivor) {
+        survivor.covers = [...survivor.covers, ...b.covers];
+        survivor.baselineHpt = Math.max(1, (survivor.baselineHpt ?? 0) + (b.baselineHpt ?? 0));
+      }
       el.remove();
       blockElsRef.current.delete(id);
-      blockRtRef.current.delete(id);
       liveHtmlRef.current.delete(id);
+      pageHeightCacheRef.current.delete(id);
       const remaining = (blocksRef.current[b.page] ?? []).filter((x) => x.id !== id);
-      const below = remaining.filter((x) => x.y > b.y).sort((p, q) => p.y - q.y);
-      if (below.length > 0 && Math.abs(shiftPt) > 0.01) {
-        for (const ob of below) {
-          ob.y += shiftPt;
-          const oel = blockElsRef.current.get(ob.id);
-          if (oel) oel.style.top = `${(ob.y + (reflowOffsetsRef.current.get(ob.id)?.dy ?? 0)) * pptNow}px`;
-        }
-      }
-      // Pre-seed the survivor's RO baseline: the merge growth is already
-      // reflected in the shift above, so the RO cascade must see zero delta.
-      blockRtRef.current.set(prevId, { h: prevHAfter, ppt: pptNow });
-      blockFlowH0Ref.current.set(prevId, prevHAfter / pptNow);
       blocksRef.current = { ...blocksRef.current, [b.page]: remaining };
     } else {
-      const pptNow = mergePpt;
-      const prevHAfter = prevEl.offsetHeight;
-      const bHAfter = el.offsetHeight;
-      const shiftPt = ((prevHAfter + bHAfter) - (prevHBefore + bHBefore)) / pptNow;
-      if (Math.abs(shiftPt) > 0.01) {
-        for (const ob of blocksRef.current[b.page] ?? []) {
-          if (ob.id === id || ob.id === prevId || ob.y <= b.y + 0.01) continue;
-          ob.y += shiftPt;
-          const oel = blockElsRef.current.get(ob.id);
-          if (oel) oel.style.top = `${(ob.y + (reflowOffsetsRef.current.get(ob.id)?.dy ?? 0)) * pptNow}px`;
-        }
-      }
-      // Pre-seed BOTH RO baselines so the cascades observe zero delta.
-      blockRtRef.current.set(prevId, { h: prevHAfter, ppt: pptNow });
-      blockRtRef.current.set(id, { h: bHAfter, ppt: pptNow });
-      blockFlowH0Ref.current.set(prevId, prevHAfter / pptNow);
+      // Partial merge: both blocks remain — baselines are unchanged and the
+      // survivor's measured growth pushes lower blocks through the solve.
       liveHtmlRef.current.set(id, el.innerHTML);
       if ((el.textContent ?? '').trim()) everTextRef.current.add(id);
     }
     setBlocksByPage({ ...blocksRef.current });
+    scheduleResolve();
     scheduleFlush(60);
     return true;
-  }, [findBlockById, scheduleFlush]);
+  }, [findBlockById, scheduleFlush, scheduleResolve]);
 
 
   // Fix 2 (mirror) — Forward Delete at the very END of a block merges the
   // NEXT block into this one (Word behavior). Without this interception the
   // native structural delete in the single editing host can consume whole
-  // paragraph elements and lose their text — the reported "Backspace/Delete
-  // breaks the text" bug class.
+  // paragraph elements and lose their text. Derived layout: covers AND the
+  // footprint (baseline) transfer, one re-solve restyles — no stored-y pushes.
   const mergeNextIntoBlock = useCallback((el: HTMLDivElement, id: string): boolean => {
     const sel = window.getSelection();
     if (!sel || sel.rangeCount === 0) return false;
@@ -1117,9 +1291,6 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     const nextEl = blockElsRef.current.get(nextId);
     if (!nextEl || nextEl === el) return false;
 
-    const mergePpt = pxPerPtRef.current || 1;
-    const elHBefore = el.offsetHeight;
-    const nextHBefore = nextEl.offsetHeight;
     const nextBlock = findBlockById(nextId);
     const nextBlockPage = nextBlock?.page ?? b.page;
 
@@ -1160,44 +1331,32 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     liveHtmlRef.current.set(id, el.innerHTML);
     if ((el.textContent ?? '').trim()) everTextRef.current.add(id);
 
-    // The next block is fully absorbed → drop its record and transfer its
-    // whiteout covers (the erased glyphs must stay covered on save).
-    const elHAfter = el.offsetHeight;
-    const shiftPt = (elHAfter - (elHBefore + nextHBefore)) / mergePpt;
-    blockRoRef.current.get(nextId)?.disconnect();
-    blockRoRef.current.delete(nextId);
+    // The next block is fully absorbed → drop its record; its whiteout
+    // covers AND its footprint (baseline) transfer to this block (the
+    // erased original glyphs must stay covered on save).
+    const target = findBlockById(id);
+    if (target && nextBlock) {
+      target.covers = [...target.covers, ...nextBlock.covers];
+      target.baselineHpt = Math.max(1, (target.baselineHpt ?? 0) + (nextBlock.baselineHpt ?? 0));
+    }
     nextEl.remove();
     blockElsRef.current.delete(nextId);
-    blockRtRef.current.delete(nextId);
     liveHtmlRef.current.delete(nextId);
-    blockFlowH0Ref.current.delete(nextId);
-    blockNatYRef.current.delete(nextId);
-    if (nextBlock) {
-      const target = findBlockById(id);
-      if (target) target.covers = [...target.covers, ...nextBlock.covers];
-    }
+    pageHeightCacheRef.current.delete(nextId);
     const remaining = (blocksRef.current[nextBlockPage] ?? []).filter((x) => x.id !== nextId);
-    const below = remaining.filter((x) => x.y > b.y).sort((p, q) => p.y - q.y);
-    if (below.length > 0 && Math.abs(shiftPt) > 0.01) {
-      for (const ob of below) {
-        ob.y += shiftPt;
-        const oel = blockElsRef.current.get(ob.id);
-        if (oel) oel.style.top = `${(ob.y + (reflowOffsetsRef.current.get(ob.id)?.dy ?? 0)) * mergePpt}px`;
-      }
-    }
-    // Pre-seed the RO baseline (growth already applied via the net shift).
-    blockRtRef.current.set(id, { h: elHAfter, ppt: mergePpt });
-    blockFlowH0Ref.current.set(id, elHAfter / mergePpt);
     blocksRef.current = { ...blocksRef.current, [nextBlockPage]: remaining };
     setBlocksByPage({ ...blocksRef.current });
+    scheduleResolve();
     scheduleFlush(60);
     return true;
-  }, [findBlockById, scheduleFlush]);
+  }, [findBlockById, scheduleFlush, scheduleResolve]);
 
-  // Fix 3 companion — Delete/Backspace with a NON-COLLAPSED selection that
+    // Fix 3 companion — Delete/Backspace with a NON-COLLAPSED selection that
   // spans multiple paragraphs. Word behavior: the selected text is removed
   // and the remaining fragments merge into the FIRST touched paragraph.
-  // Left to the native engine this can consume whole block elements.
+  // Fix 3 (data loss) — ALL selection boundaries are captured BEFORE the
+  // DOM changes: a live Range moves out of removed nodes, which used to
+  // leave the selected tail of the last paragraph undeleted.
   const deleteCrossBlockSelection = useCallback((): boolean => {
     const sel = window.getSelection();
     const layer = blocksLayerRef.current;
@@ -1213,64 +1372,80 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     const lo = Math.min(si, ei);
     const hi = Math.max(si, ei);
 
-    const pptNow = pxPerPtRef.current || 1;
+    // 1 · Capture everything while the DOM is still intact.
+    const startNode = range.startContainer;
+    const startOff = range.startOffset;
+    const endNode = range.endContainer;
+    const endOff = range.endOffset;
+    const ltr = si === lo; // selection runs with the block order
+    const tailNode = ltr ? endNode : startNode;
+    const tailOff = ltr ? endOff : startOff;
+
     const survivor = allBlocks[lo];
     const survivorId = survivor.dataset.blockId ?? '';
     const survivorRecord = findBlockById(survivorId);
     if (!survivorRecord) return false;
+    const lastBlk = allBlocks[hi];
+    const lastId = lastBlk?.dataset.blockId ?? '';
+    const lastRec = lastId ? findBlockById(lastId) : null;
 
-    // 1. Trim the selected portion from the first touched block.
+    // How much of the last block's leading text must go (the selected
+    // tail) — a plain character count captured before any DOM change.
+    let tailCutChars = 0;
+    if (lastBlk && lastId && lastId !== survivorId) {
+      try {
+        const pre = document.createRange();
+        pre.setStart(lastBlk, 0);
+        pre.setEnd(tailNode, tailOff);
+        tailCutChars = pre.toString().length;
+      } catch { tailCutChars = 0; }
+    }
+
+    // 2 · Trim the selected portion from the first touched block.
     try {
       const headDel = document.createRange();
-      if (si === lo) headDel.setStart(range.startContainer, range.startOffset);
-      else headDel.setStart(range.endContainer, range.endOffset);
+      if (ltr) headDel.setStart(startNode, startOff);
+      else headDel.setStart(endNode, endOff);
       headDel.setEnd(survivor, survivor.childNodes.length);
       headDel.deleteContents();
     } catch { /* ignore */ }
-    // 2. Remove middle blocks entirely (their covers move to the survivor).
+
+    // 3 · Remove middle blocks entirely (covers + footprint → survivor).
     for (let i = lo + 1; i <= hi; i++) {
       const blk = allBlocks[i];
       const blkId = blk?.dataset.blockId ?? '';
       const rec = blkId ? findBlockById(blkId) : null;
-      if (rec && blkId !== survivorId) survivorRecord.covers = [...survivorRecord.covers, ...rec.covers];
+      if (rec && blkId !== survivorId) {
+        survivorRecord.covers = [...survivorRecord.covers, ...rec.covers];
+        survivorRecord.baselineHpt = Math.max(1, (survivorRecord.baselineHpt ?? 0) + (rec.baselineHpt ?? 0));
+      }
       if (blkId) {
-        blockRoRef.current.get(blkId)?.disconnect();
-        blockRoRef.current.delete(blkId);
         blockElsRef.current.delete(blkId);
-        blockRtRef.current.delete(blkId);
         liveHtmlRef.current.delete(blkId);
-        blockFlowH0Ref.current.delete(blkId);
-        blockNatYRef.current.delete(blkId);
+        pageHeightCacheRef.current.delete(blkId);
         if (focusedBlockRef.current === blkId) focusedBlockRef.current = survivorId;
       }
       blk?.remove();
     }
-    // 3. Pull the last touched block's remaining text into the survivor.
-    const lastBlk = allBlocks[hi];
-    const lastId = lastBlk?.dataset.blockId ?? '';
-    const lastRec = lastId ? findBlockById(lastId) : null;
+
+    // 4 · Cut the captured tail OUT OF THE LAST BLOCK ITSELF (a plain char
+    // count applied before any move — immune to detached live ranges), then
+    // pull its remaining text into the survivor. Cutting inside the host
+    // afterwards would eat the survivor's own retained head instead.
     if (lastBlk && lastId && lastId !== survivorId) {
-      if (lastRec) survivorRecord.covers = [...survivorRecord.covers, ...lastRec.covers];
+      if (lastRec) {
+        survivorRecord.covers = [...survivorRecord.covers, ...lastRec.covers];
+        survivorRecord.baselineHpt = Math.max(1, (survivorRecord.baselineHpt ?? 0) + (lastRec.baselineHpt ?? 0));
+      }
+      if (tailCutChars > 0) removeLeadingChars(lastBlk, tailCutChars);
       let host: HTMLElement = survivor;
       const lastDiv = survivor.lastElementChild;
       if (lastDiv && (lastDiv.tagName === 'DIV' || lastDiv.tagName === 'P')) host = lastDiv;
-      const keepRange = document.createRange();
-      const endInLast = si === lo ? range.endContainer : range.startContainer;
-      const endOff = si === lo ? range.endOffset : range.startOffset;
-      try {
-        keepRange.setStart(lastBlk, 0);
-        keepRange.setEnd(endInLast, endOff);
-        keepRange.deleteContents();
-      } catch { /* keep everything */ }
       while (lastBlk.firstChild) host.appendChild(lastBlk.firstChild);
-      blockRoRef.current.get(lastId)?.disconnect();
-      blockRoRef.current.delete(lastId);
-      lastBlk.remove();
       blockElsRef.current.delete(lastId);
-      blockRtRef.current.delete(lastId);
       liveHtmlRef.current.delete(lastId);
-      blockFlowH0Ref.current.delete(lastId);
-      blockNatYRef.current.delete(lastId);
+      pageHeightCacheRef.current.delete(lastId);
+      lastBlk.remove();
     }
     survivor.normalize();
     // Records: drop every touched block except the survivor from the page.
@@ -1294,61 +1469,53 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     setFocusedBlockId(survivorId);
     liveHtmlRef.current.set(survivorId, survivor.innerHTML);
     if ((survivor.textContent ?? '').trim()) everTextRef.current.add(survivorId);
-    // RO pre-seed (height shrink is deliberate — no cascade double-push).
-    const hAfter = survivor.offsetHeight;
-    blockRtRef.current.set(survivorId, { h: hAfter, ppt: pptNow });
-    blockFlowH0Ref.current.set(survivorId, hAfter / pptNow);
     setBlocksByPage({ ...blocksRef.current });
+    scheduleResolve();
     scheduleFlush(60);
     return true;
-  }, [findBlockById, scheduleFlush]);
+  }, [findBlockById, scheduleFlush, scheduleResolve]);
 
-  // Fix 3 (single editing host) — when a native cross-paragraph delete fuses
+    // Fix 3 (single editing host) — when a native cross-paragraph delete fuses
   // two block elements, the browser removes the second element from the DOM.
   // Its record must be reconciled: whiteout covers move to the surviving
   // neighbor (the erased original glyphs must stay covered on save) and the
   // record is dropped so no ghost block is resurrected on the next render.
+  // Fix 1 (data loss) — restricted to the MOUNTED page: blocks of every
+  // other page are intentionally not in the DOM, and treating them as
+  // "merged" used to DELETE every record there (typing on page 2 erased
+  // the edits on page 1).
   const reconcileMergedBlocks = useCallback(() => {
     const layer = blocksLayerRef.current;
     if (!layer) return;
+    const page = currentPageRef.current;
+    const arr = blocksRef.current[page];
+    if (!arr || arr.length === 0) return;
     const domIds = new Set(
       Array.from(layer.querySelectorAll('[data-notepad-block]'))
         .map((el) => (el as HTMLElement).dataset.blockId ?? ''),
     );
-    let changed = false;
-    const next: Record<number, NotepadBlock[]> = {};
-    for (const [k, arr] of Object.entries(blocksRef.current)) {
-      const page = Number(k);
-      const missing = arr.filter((b) => !domIds.has(b.id));
-      if (missing.length === 0) { next[page] = arr; continue; }
-      changed = true;
-      const survivors = arr.filter((b) => domIds.has(b.id));
-      for (const gone of missing) {
-        const idx = arr.indexOf(gone);
-        let target: NotepadBlock | null = null;
-        for (let i = idx - 1; i >= 0 && !target; i--) if (survivors.includes(arr[i])) target = arr[i];
-        for (let i = idx + 1; i < arr.length && !target; i++) if (survivors.includes(arr[i])) target = arr[i];
-        if (target) {
-          target.covers = [...target.covers, ...gone.covers];
-        }
-        blockRoRef.current.get(gone.id)?.disconnect();
-        blockRoRef.current.delete(gone.id);
-        blockElsRef.current.delete(gone.id);
-        blockRtRef.current.delete(gone.id);
-        liveHtmlRef.current.delete(gone.id);
-        blockFlowH0Ref.current.delete(gone.id);
-        blockNatYRef.current.delete(gone.id);
-        if (focusedBlockRef.current === gone.id) focusedBlockRef.current = null;
+    const missing = arr.filter((b) => !domIds.has(b.id) && !b.coverHolder);
+    if (missing.length === 0) return;
+    const survivors = arr.filter((b) => !missing.includes(b));
+    for (const gone of missing) {
+      const idx = arr.indexOf(gone);
+      let target: NotepadBlock | null = null;
+      for (let i = idx - 1; i >= 0 && !target; i--) if (survivors.includes(arr[i])) target = arr[i];
+      for (let i = idx + 1; i < arr.length && !target; i++) if (survivors.includes(arr[i])) target = arr[i];
+      if (target) {
+        target.covers = [...target.covers, ...gone.covers];
+        target.baselineHpt = Math.max(1, (target.baselineHpt ?? 0) + (gone.baselineHpt ?? 0));
       }
-      next[page] = survivors;
+      blockElsRef.current.delete(gone.id);
+      liveHtmlRef.current.delete(gone.id);
+      pageHeightCacheRef.current.delete(gone.id);
+      if (focusedBlockRef.current === gone.id) focusedBlockRef.current = null;
     }
-    if (changed) {
-      blocksRef.current = next;
-      setBlocksByPage({ ...blocksRef.current });
-    }
+    blocksRef.current = { ...blocksRef.current, [page]: survivors };
+    setBlocksByPage({ ...blocksRef.current });
   }, []);
 
-  const setBlockProps = useCallback((id: string, patch: Partial<NotepadBlock>, record = true) => {
+    const setBlockProps = useCallback((id: string, patch: Partial<NotepadBlock>, record = true) => {
     for (const k of Object.keys(blocksRef.current)) {
       const p = Number(k);
       if ((blocksRef.current[p] ?? []).some((b) => b.id === id)) {
@@ -1372,6 +1539,13 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     setError(null);
     setSaveWarnings(null);
     setIsReading(true);
+    // Fix 8 — generation guard: opening a second PDF while one is loading
+    // makes the stale load discard itself instead of wiring the wrong doc.
+    loadSeqRef.current += 1;
+    const seq = loadSeqRef.current;
+    // Fix 8 — destroy the PREVIOUS loading task before starting a new one.
+    if (loadingTaskRef.current) { try { loadingTaskRef.current.destroy(); } catch { /* ignore */ } loadingTaskRef.current = null; }
+    pdfDocRef.current = null;
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
     setResultBlobUrl(null);
     setResultSize(0);
@@ -1384,11 +1558,13 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     imgPoolKeysRef.current.clear();
     blocksRef.current = {};
     setBlocksByPage({});
-    for (const [, ro] of blockRoRef.current) ro.disconnect();
-    blockRoRef.current.clear();
+    // Fix 8 — remove the old paragraph DOM: clearing the id map alone left
+    // the previous document's text floating over the new document.
+    for (const [, el] of blockElsRef.current) el.remove();
     blockElsRef.current.clear();
     liveHtmlRef.current.clear();
-    blockRtRef.current.clear();
+    pageHeightCacheRef.current.clear();
+    measureCacheRef.current.clear();
     everTextRef.current.clear();
     builtPagesRef.current.clear();
     insertedPagesRef.current.clear();
@@ -1417,6 +1593,11 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       const loadingTask = pdfjsLib.getDocument({ data: bytes.slice(), disableRange: true, disableStream: true });
       loadingTaskRef.current = loadingTask;
       const pdf = await loadingTask.promise;
+      if (seq !== loadSeqRef.current) {
+        // A newer load superseded this one — discard silently.
+        try { await loadingTask.destroy(); } catch { /* ignore */ }
+        return;
+      }
       pdfDocRef.current = pdf;
       const p1 = await pdf.getPage(1);
       const vp = p1.getViewport({ scale: 1 });
@@ -1427,16 +1608,22 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       setIsReading(false);
       pushHistory();
     } catch (err) {
+      if (seq !== loadSeqRef.current) return;
       // eslint-disable-next-line no-console -- intentional developer log: surfaces the real cause for unreadable files
       console.error('loadPdf failed:', err);
-      setError(`Could not read that PDF. ${err instanceof Error ? err.message : ''}`);
+      // Fix 8 — a password-protected file gets a specific, actionable error.
+      if ((err as { name?: string } | null)?.name === 'PasswordException') {
+        setError('This PDF is password-protected. Remove the password in your PDF reader first, then try again.');
+      } else {
+        setError(`Could not read that PDF. ${err instanceof Error ? err.message : ''}`);
+      }
       setPdfFile(null);
       setNumPages(null);
       setIsReading(false);
     }
   }, [pushHistory, setDraftSynced]);
 
-  const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) loadPdf(file);
     e.target.value = '';
@@ -1482,15 +1669,16 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         imageSrc: im.src,
         rotation: 0,
         opacity: 1,
-        // Same PowerPoint-style default as placeImage — text added later
-        // flows around/under the seeded image exactly like in Edit PDF.
-        layout: 'push',
+        // Same PowerPoint-style default as placeImage — the branding
+        // option decides how text added later flows around the seeded
+        // image (default "smart").
+        layout: defaultImageLayout,
       };
       next[im.page] = [...(next[im.page] ?? []), obj];
     }
     objectsRef.current = next;
     setObjectsByPage(next);
-  }, [initialImages, numPages]);
+  }, [initialImages, numPages, defaultImageLayout]);
 
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -1509,53 +1697,43 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     setDragOver(false);
   }, []);
 
-  useEffect(() => {
-    const handlePaste = (e: ClipboardEvent) => {
-      const items = e.clipboardData?.items;
-      if (!items) return;
-      for (let i = 0; i < items.length; i++) {
-        if (items[i].type === 'application/pdf') {
-          const file = items[i].getAsFile();
-          if (file) { loadPdf(file); e.preventDefault(); break; }
-        }
-      }
-    };
-    window.addEventListener('paste', handlePaste);
-    return () => window.removeEventListener('paste', handlePaste);
-  }, [loadPdf]);
-
   // ─── Page dimensions (handles mixed page sizes + user-inserted blanks) ───
-  const ensurePageDims = useCallback(async (pageNo: number): Promise<{ w: number; h: number }> => {
-    const cached = pageWHCacheRef.current.get(pageNo);
-    if (cached) return cached;
-    const pdf = pdfDocRef.current;
-    if (!pdf) return baseWHRef.current;
-    // User-inserted blank pages (Page Break) do not exist in the pdf.js
-    // document yet — they inherit the previous page's dimensions.
-    if (pageNo > pdf.numPages) return baseWHRef.current;
-    const page = await pdf.getPage(Math.min(Math.max(1, pageNo), pdf.numPages));
-    const vp = page.getViewport({ scale: 1 });
-    const dims = { w: vp.width, h: vp.height };
-    pageWHCacheRef.current.set(pageNo, dims);
-    try { await page.cleanup(); } catch { /* ignore */ }
-    return dims;
+  // Fix 6 — display page → PDF page mapping: a user-inserted blank page has
+  // NO pdf.js page, and every real page after a mid-document break shifts.
+  // Caches are keyed by PDF page, so later breaks can never poison them.
+  const isBlankDisplayPage = useCallback((d: number): boolean => insertedPagesRef.current.has(d), []);
+
+  const pdfPageOfDisplay = useCallback((d: number): number => {
+    let pdfPage = d;
+    for (const ins of insertedPagesRef.current) {
+      if (ins <= d) pdfPage -= 1;
+    }
+    return Math.max(1, pdfPage);
   }, []);
 
-  // When the page changes, adopt its size before the render effect runs.
-  useEffect(() => {
-    if (!pdfFile) return;
-    let cancelled = false;
-    void (async () => {
-      const dims = await ensurePageDims(currentPage);
-      if (cancelled) return;
-      baseWHRef.current = dims;
-      setPdfReadyTick((t) => t + 1); // retrigger render for the new dims
-    })();
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- pdfFile gate only
-  }, [currentPage]);
+  const ensurePageDims = useCallback(async (pageNo: number): Promise<{ w: number; h: number }> => {
+    const pdf = pdfDocRef.current;
+    if (!pdf) return baseWHRef.current;
+    // User-inserted blank pages inherit the PREVIOUS displayed page's size.
+    if (isBlankDisplayPage(pageNo)) {
+      let base = pageNo - 1;
+      while (base > 1 && isBlankDisplayPage(base)) base -= 1;
+      if (base >= 1 && !isBlankDisplayPage(base)) return ensurePageDims(base);
+      return baseWHRef.current;
+    }
+    const key = pdfPageOfDisplay(pageNo);
+    const cached = pageWHCacheRef.current.get(key);
+    if (cached) return cached;
+    if (key > pdf.numPages) return baseWHRef.current;
+    const page = await pdf.getPage(Math.min(Math.max(1, key), pdf.numPages));
+    const vp = page.getViewport({ scale: 1 });
+    const dims = { w: vp.width, h: vp.height };
+    pageWHCacheRef.current.set(key, dims);
+    try { await page.cleanup(); } catch { /* ignore */ }
+    return dims;
+  }, [isBlankDisplayPage, pdfPageOfDisplay]);
 
-  // ─── Fit-scale computation ───
+    // ─── Fit-scale computation ───
   useEffect(() => {
     if (!pdfFile) return;
     const el = canvasWrapRef.current;
@@ -1574,7 +1752,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     const ro = new ResizeObserver(compute);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [pdfFile, pdfReadyTick]);
+  }, [pdfFile, pdfReadyTick, resultBlobUrl]);
 
   const pxPerPt = fitScale * zoom;
 
@@ -1678,7 +1856,11 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       renderTaskRef.current = null;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       try {
-        const { w: Wpt, h: Hpt } = baseWHRef.current;
+        // Fix 7 — resolve the page size INSIDE the render step: on
+        // mixed-size PDFs the render used to start before the page-size
+        // effect resolved and imported text with the previous page's size.
+        const { w: Wpt, h: Hpt } = await ensurePageDims(currentPage);
+        baseWHRef.current = { w: Wpt, h: Hpt };
         // Backing-store clamp: never exceed ~5000px on the long edge.
         const maxBacking = 5000;
         const renderScale = Math.min(pxPerPt * dpr, maxBacking / Math.max(Wpt, Hpt));
@@ -1688,7 +1870,9 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         canvas.height = backingH;
         canvas.style.width = `${Math.round(Wpt * pxPerPt)}px`;
         canvas.style.height = `${Math.round(Hpt * pxPerPt)}px`;
-        const ctx = canvas.getContext('2d');
+        // read-frequently: cover-color and visibility probes read pixels
+        // hundreds of times per render — keep the CPU path fast (Fix 12).
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
         if (!ctx) return;
         // Fix 5 — the page canvas itself paints the chosen background color
         // immediately (cover sampling then matches automatically).
@@ -1697,9 +1881,11 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         ctx.fillRect(0, 0, backingW, backingH);
         // User-inserted blank page (Page Break): paint a clean page and
         // skip pdf.js rendering/text extraction — the notepad layer effect
-        // places any blocks the user added below the break.
-        if (currentPage > pdf.numPages) return;
-        const page = await pdf.getPage(currentPage);
+        // places any blocks the user added below the break. Real pages are
+        // resolved through the display→PDF mapping, so a break in the
+        // middle shows the RIGHT pdf.js page (Fix 6).
+        if (isBlankDisplayPage(currentPage)) return;
+        const page = await pdf.getPage(pdfPageOfDisplay(currentPage));
         if (cancelled) return;
         const vp = page.getViewport({ scale: renderScale });
         // pdf.js paints its own white page background over the fill — the
@@ -1710,14 +1896,16 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         await task.promise;
         renderTaskRef.current = null;
         if (cancelled) return;
-        // Extract positioned text items for the notepad layer (cached per page).
-        if (!textItemsCacheRef.current.has(currentPage)) {
+        // Extract positioned text items for the notepad layer. The cache
+        // is keyed by PDF page (display numbers go stale after a break).
+        const pdfCacheKey = pdfPageOfDisplay(currentPage);
+        if (!textItemsCacheRef.current.has(pdfCacheKey)) {
           const items = await extractPdfTextItems(page, Wpt, Hpt);
-          if (!cancelled) textItemsCacheRef.current.set(currentPage, items);
+          if (!cancelled) textItemsCacheRef.current.set(pdfCacheKey, items);
         }
         try { await page.cleanup(); } catch { /* ignore */ }
         if (cancelled) return;
-        const items = textItemsCacheRef.current.get(currentPage);
+        const items = textItemsCacheRef.current.get(pdfCacheKey);
         // Only items whose text the standard/embedded fonts can represent AND
         // whose glyphs are actually visible on the canvas become editable
         // blocks — text hidden under whiteout covers or invisible OCR layers
@@ -1748,6 +1936,15 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
               underline: false,
               lineFactor: p.lineFactor,
               html: plainTextToHtml(p.text),
+              // Frozen baseline = the ORIGINAL text extent (original line
+              // count × leading). If a substitute font wraps the paragraph
+              // onto extra lines, the baseline still matches the original
+              // document, so the block pushes its neighbours instead of
+              // overlapping them.
+              baselineHpt: Math.max(
+                1,
+                new Set(p.items.map((it) => it.baselineTopF)).size * p.fontSize * p.lineFactor,
+              ),
               covers: p.items.map((it) => ({
                 x: Math.max(0, it.leftPt - 1),
                 y: Math.max(0, it.topF * Hpt - 1),
@@ -1808,7 +2005,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       try { renderTaskRef.current?.cancel(); } catch { /* ignore */ }
       renderTaskRef.current = null;
     };
-  }, [pdfFile, currentPage, pxPerPt, pdfReadyTick, sampleCoverColor, isItemInvisible, pageBgByPage, pushHistory]);
+  }, [pdfFile, currentPage, pxPerPt, pdfReadyTick, sampleCoverColor, isItemInvisible, pageBgByPage, pushHistory, ensurePageDims, isBlankDisplayPage, pdfPageOfDisplay, resultBlobUrl]);
 
   // ─── Coordinate helpers ───
   const clientToPt = useCallback((clientX: number, clientY: number) => {
@@ -1847,9 +2044,22 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     return [...out];
   }, [currentPage]);
 
+  // Fix 7 (images) — when a picture, table or sticky note is selected, the
+  // text layer must not keep focus: Delete/Backspace would edit TEXT
+  // instead of deleting the picture, and the ribbon kept restyling the old
+  // paragraph. Blur the layer, clear its selection and the focused block.
+  const clearTextFocusForObjects = useCallback(() => {
+    const layer = blocksLayerRef.current;
+    if (layer && document.activeElement === layer) layer.blur();
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && layer && layer.contains(sel.anchorNode)) sel.removeAllRanges();
+    if (focusedBlockRef.current) { focusedBlockRef.current = null; setFocusedBlockId(null); }
+  }, []);
+
   const setSelection = useCallback((ids: string[]) => {
     setSelectedIds(expandSelection(ids));
-  }, [expandSelection]);
+    if (ids.length > 0) clearTextFocusForObjects();
+  }, [expandSelection, clearTextFocusForObjects]);
 
   const bumpReflow = useCallback(() => setReflowTick((t) => t + 1), []);
 
@@ -1860,10 +2070,12 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       const cur = new Set(selectedIds);
       const removing = expanded.every((x) => cur.has(x));
       setSelectedIds(removing ? [...cur].filter((x) => !expanded.includes(x)) : [...new Set([...cur, ...expanded])]);
+      clearTextFocusForObjects();
       return;
     }
     setSelectedIds(selectedIds.includes(id) ? selectedIds : expandSelection([id]));
-  }, [expandSelection, selectedIds]);
+    clearTextFocusForObjects();
+  }, [expandSelection, selectedIds, clearTextFocusForObjects]);
 
   const handleStageImagesChange = useCallback((next: StageImageObj[], commit: boolean) => {
     const { w: Wpt, h: Hpt } = baseWHRef.current;
@@ -1975,6 +2187,10 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       html: '',
       covers: [],
       origin: 'new',
+      // Frozen baseline: one line at the block's own metrics. User text
+      // boxes are pushed by others but NEVER push anything (the solver's
+      // canPush = false via origin 'new').
+      baselineHpt: Math.max(1, size * 1.25),
     };
     blocksRef.current = { ...blocksRef.current, [currentPage]: [...(blocksRef.current[currentPage] ?? []), b] };
     setBlocksByPage({ ...blocksRef.current });
@@ -1990,6 +2206,12 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     const inBlock = !!(tEl && typeof tEl.closest === 'function' && tEl.closest('[data-notepad-block]'));
     const nativeTextTool = activeTool === 'select' || activeTool === 'text';
     if (inBlock && nativeTextTool) return; // Notepad behavior: native caret placement
+    // Fix 5 (images) — presses on pictures, tables and sticky notes belong
+    // to their marked layers: the page handler must never steal pointer
+    // capture, clear the selection or drop a stray text block under them.
+    const inStageObj = !!(tEl && typeof tEl.closest === 'function'
+      && tEl.closest('[data-stage-image],[data-table-obj],[data-note-obj]'));
+    if (inStageObj) return;
     if (!nativeTextTool) e.preventDefault(); // box tools never steal the caret
     // Capture must never abort the tool action: on some browsers/edge cases
     // (pointer already released, Safari touch quirks, synthetic events)
@@ -2190,35 +2412,113 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   }, [commitDrag]);
 
   // ─── Image placement (file picker + drop onto page) ───
+  // Fix 2 (images) — center of the VISIBLE part of the page (zoom and
+  // scroll aware): the default landing spot for the picker, paste and
+  // one-click inserts, so a picture never lands off-screen.
+  const visiblePageCenterFraction = useCallback((): { x: number; y: number } => {
+    const wrap = canvasWrapRef.current;
+    const overlay = overlayRef.current;
+    if (!wrap || !overlay) return { x: 0.5, y: 0.4 };
+    const wr = wrap.getBoundingClientRect();
+    const or = overlay.getBoundingClientRect();
+    if (or.width <= 0 || or.height <= 0) return { x: 0.5, y: 0.4 };
+    const vx0 = Math.max(or.left, wr.left);
+    const vx1 = Math.min(or.right, wr.right);
+    const vy0 = Math.max(or.top, wr.top);
+    const vy1 = Math.min(or.bottom, wr.bottom);
+    if (vx1 <= vx0 || vy1 <= vy0) return { x: 0.5, y: 0.4 };
+    const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+    return {
+      x: clamp01(((vx0 + vx1) / 2 - or.left) / or.width),
+      y: clamp01(((vy0 + vy1) / 2 - or.top) / or.height),
+    };
+  }, []);
+
   const placeImage = useCallback((dataUrl: string, w: number, h: number, atFrac: { x: number; y: number }) => {
     const { w: W, h: H } = baseWHRef.current;
-    // Fit within 40% of the page width, keep aspect
-    const maxW = 0.4 * W;
-    const scale = Math.min(1, maxW / w);
-    const drawWpt = w * scale;
-    const drawHpt = h * scale;
+    // Fix 1 (images) — the default rect fits within 40% of the page width
+    // AND 50% of its height, never smaller than ~28 pt, and is clamped
+    // FULLY inside the page (a tall phone photo can no longer run off it).
+    const rect = defaultImageRect(w, h, W, H, atFrac.x * W, atFrac.y * H);
     const obj: EditObj = {
       id: makeObjId(), type: 'image', page: currentPage,
-      x: Math.max(0, atFrac.x - drawWpt / W / 2),
-      y: Math.max(0, atFrac.y - drawHpt / H / 2),
-      w: drawWpt / W, h: drawHpt / H,
+      x: rect.x / W,
+      y: rect.y / H,
+      w: rect.w / W, h: rect.h / H,
       color: '#111111', imageSrc: dataUrl,
       rotation: 0, opacity: 1,
-      // Fix (no2) — new images default to PUSH-BELOW reflow (PowerPoint-style
-      // placement): text automatically flows to the space under/around the
-      // image the moment it lands, with no overlap and no dead gaps — the
-      // preview and the saved PDF reflow identically. Users who want a pure
-      // floating stamp opt in per image via the pill (Float); the reflow
-      // engine honors every choice exactly as before.
-      layout: 'push',
+      // Fix 9 (images) — the default reflow mode comes from the tool's
+      // branding option (default "smart"): text wraps beside the picture
+      // when enough width stays free, otherwise it moves below it. Stamp
+      // and signature tools can opt into "float".
+      layout: defaultImageLayout,
     };
     updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), obj] }));
     setSelection([obj.id]);
     setActiveTool('select');
     setError(null);
-  }, [currentPage, updateObjects, setSelection]);
+  }, [currentPage, updateObjects, setSelection, defaultImageLayout]);
 
-  const handleImageChosen = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+  useEffect(() => {
+    const isTextSurface = (t: EventTarget | null): boolean => {
+      const el = t as HTMLElement | null;
+      return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable === true);
+    };
+    const handlePaste = (e: ClipboardEvent) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type === 'application/pdf') {
+          const file = items[i].getAsFile();
+          if (file) { loadPdf(file); e.preventDefault(); break; }
+        }
+      }
+      // Fix 4 (images) — pasting an image places it on the page. NEVER
+      // hijacks text pastes: text-entry surfaces are skipped, and a
+      // clipboard that also carries text/html is treated as a text copy,
+      // not a picture.
+      if (!pdfFileRef.current || isTextSurface(e.target)) return;
+      const types = Array.from(items, (it) => it.type);
+      if (types.includes('text/plain') || types.includes('text/html')) return;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.startsWith('image/')) {
+          const file = items[i].getAsFile();
+          if (file) {
+            e.preventDefault();
+            void (async () => {
+              const norm = await normalizeImageFile(file);
+              if (!norm) { setError('Could not read that image file.'); return; }
+              placeImage(norm.dataUrl, norm.w, norm.h, visiblePageCenterFraction());
+            })();
+          }
+          break;
+        }
+      }
+    };
+    window.addEventListener('paste', handlePaste);
+    return () => window.removeEventListener('paste', handlePaste);
+  }, [loadPdf, placeImage, visiblePageCenterFraction]);
+
+  // Web fonts finish loading AFTER the first solve: their real metrics
+  // change text heights, so the measurement cache is invalidated and the
+  // page re-solved once fonts settle. A timeout fallback guarantees a hung
+  // font can never freeze layout updates.
+  useEffect(() => {
+    if (!pdfFile) return;
+    let cancelled = false;
+    let done = false;
+    const finish = () => {
+      if (cancelled || done) return;
+      done = true;
+      measureCacheRef.current.clear();
+      scheduleResolve();
+    };
+    const timer = setTimeout(finish, 3000);
+    document.fonts?.ready.then(finish).catch(() => finish());
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [pdfFile, scheduleResolve]);
+
+    const handleImageChosen = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
@@ -2229,11 +2529,13 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     void (async () => {
       const norm = await normalizeImageFile(file);
       if (!norm) { setError('Could not read that image file.'); return; }
-      const at = pendingImageClickRef.current ?? { x: 0.5, y: 0.5 };
+      // Fix 2 (images) — no click point recorded → the center of the
+      // VISIBLE part of the page (zoom/scroll aware), never a fixed spot.
+      const at = pendingImageClickRef.current ?? visiblePageCenterFraction();
       pendingImageClickRef.current = null;
       placeImage(norm.dataUrl, norm.w, norm.h, at);
     })();
-  }, [placeImage]);
+  }, [placeImage, visiblePageCenterFraction]);
 
   const handleCanvasFileDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -2264,7 +2566,8 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   // ─── Notepad block DOM layer ──────────────────────────────────────────────
   // The blocks are created and styled imperatively (never via React children)
   // so typing, caret position and selection are NEVER disturbed by re-renders.
-  // React only decides WHICH blocks exist and what their box/font style is.
+  // React only decides WHICH blocks exist and what their box/font style is;
+  // every displayed POSITION comes from the one derived-layout solve.
   useEffect(() => {
     const layer = blocksLayerRef.current;
     if (!layer || !pdfFile) return;
@@ -2272,114 +2575,18 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     const pageBlocks = blocksRef.current[currentPage] ?? [];
     const live = new Set<string>();
 
-        // Fix 3 (architecture) — ONE editing host. The blocks LAYER is the single
-    // contenteditable root and every paragraph block is a positioned child of
-    // it. Chromium clamps any Selection object to a single editing host, so
-    // with per-block contenteditables a drag could never leave the first
-    // paragraph (both setBaseAndExtent and addRange get clamped). With one
-    // host, native drag / Shift+click / double-click selection crosses
-    // paragraphs exactly like Word — and highlight/format apply to the whole
-    // live range. Per-block listeners were folded into layer-level listeners
-    // (events bubble) in the dedicated effect below.
-const createBlockObserver = (el: HTMLDivElement, id: string) => {
-      const ro = new ResizeObserver(() => {
-        // Fix 4 — auto-reflow: when this block's height changes, shift every
-        // lower block on the same page by the same delta (up or down).
-        const meta = blockRtRef.current.get(id);
-        const cur = blockElsRef.current.get(id);
-        if (!meta || !cur) return;
-        const pptNow = pxPerPtRef.current;
-        const newH = cur.offsetHeight;
-        if (meta.ppt !== pptNow) { blockRtRef.current.set(id, { h: newH, ppt: pptNow }); return; }
-        const dy = (newH - meta.h) / pptNow;
-        blockRtRef.current.set(id, { h: newH, ppt: pptNow });
-        const bNow = findBlockById(id);
-        if (!bNow) return;
-        // Fix (permanent) — ANY image on the page (float included) switches the
-        // block stack to the deterministic additive solver: natural y is never
-        // mutated on image pages, so float/smart layout flips and image moves
-        // can never compose offsets on top of drifted baselines.
-        const pageHasAnyImage = (objectsRef.current[bNow.page] ?? [])
-          .some((o) => o.type === 'image');
-        if (pageHasAnyImage) {
-          setReflowTick((t) => t + 1);
-          return;
-        }
-        // Image-free page: keep the historical cascade AND the flow-solve
-        // bookkeeping in sync (h0 always tracks the natural bottom).
-        if (newH > 0) blockFlowH0Ref.current.set(id, newH / pptNow);
-        // 0.35pt guard — still filters sub-pixel RO jitter, but no longer
-        // swallows small-but-real growth (a 1–3 pt font-size increase used
-        // to leave lower blocks unpushed → structure broke).
-        if (Math.abs(dy) < 0.35) return;
-        for (const ob of blocksRef.current[bNow.page] ?? []) {
-          if (ob.id === id || ob.y <= bNow.y + 0.01) continue;
-          ob.y += dy;
-          const oel = blockElsRef.current.get(ob.id);
-          if (oel) oel.style.top = `${(ob.y + (reflowOffsetsRef.current.get(ob.id)?.dy ?? 0)) * pptNow}px`;
-        }
-      });
-      blockRoRef.current.set(id, ro);
-      ro.observe(el);
-    };
-
-    const applyBlockStyle = (el: HTMLDivElement, b: NotepadBlock, off?: BlockOffset) => {
-      const fd = getFontById(b.fontId);
-      const css = getPreviewFontCss(fd, b.bold, b.italic);
-      const ox = off?.dx ?? 0;
-      const oy = off?.dy ?? 0;
-      const ow = off?.dw ?? 0;
-      // Fix 1 — the clean baseline geometry is always exposed on the element
-      // (baseTop / baseLeft / baseWidth); image offsets compose ON TOP of it
-      // and every reframe recomputes deterministically from the baseline.
-      el.dataset.baseLeft = String(b.x);
-      el.dataset.baseTop = String(b.y);
-      el.dataset.baseWidth = String(b.width);
-      const indent = b.indentPt ?? 0;
-      el.style.left = `${(b.x + ox + indent) * ppt}px`;
-      el.style.top = `${(b.y + oy) * ppt}px`;
-      el.style.width = `${Math.max(24, b.width + ow - indent) * ppt}px`;
-      el.style.fontSize = `${b.fontSize * ppt}px`;
-      el.style.lineHeight = String(b.lineFactor);
-      el.style.fontFamily = css.fontFamily;
-      el.style.fontWeight = String(css.fontWeight);
-      el.style.fontStyle = css.fontStyle;
-      el.style.textAlign = b.align;
-      el.style.color = b.color;
-      el.style.textDecoration = (b.underline || b.link) ? 'underline' : 'none';
-    };
-
-    // Image reflow (image section only): additive offsets from the current
-    // image rects so text slides around/below images. Blocks' natural geometry
-    // is never mutated — moving/deleting an image recomputes to zero.
-    const WptNow = baseWHRef.current.w;
-    const stageImgs = (objectsRef.current[currentPage] ?? [])
-      .filter((o) => o.type === 'image' && o.imageSrc)
-      .map((o) => ({
-        id: o.id,
-        page: currentPage,
-        x: o.x * WptNow,
-        y: o.y * baseWHRef.current.h,
-        w: (o.w ?? 0) * WptNow,
-        h: (o.h ?? 0) * baseWHRef.current.h,
-        rotation: o.rotation ?? 0,
-        opacity: o.opacity ?? 1,
-        src: o.imageSrc as string,
-        layout: o.layout ?? 'smart' as const,
-      }));
-    const reflowGeoms = pageBlocks.map((b) => {
-      const meta = blockRtRef.current.get(b.id);
-      const hpt = meta && meta.ppt > 0 ? meta.h / meta.ppt : b.fontSize * b.lineFactor;
-      return { id: b.id, x: b.x, y: b.y, w: b.width, h: hpt };
-    });
-    const pageHasAnyImage = stageImgs.length > 0;
-    reflowOffsetsRef.current = stageImgs.length
-      ? computeBlockOffsets(stageImgs, reflowGeoms, WptNow, 36, baseWHRef.current.h, 36, blockFlowH0Ref.current)
-      : new Map();
-
     for (const b of pageBlocks) {
+      // Invisible cover holders (page-break leftovers) own whiteout covers
+      // but never render and never receive presses (Fix 6).
+      if (b.coverHolder && !b.html) continue;
       live.add(b.id);
       let el = blockElsRef.current.get(b.id);
+      if (el && !el.isConnected) {
+        // Workspace remount (Save result card → Keep editing): React
+        // detached the old DOM but this map still points at it — treat the
+        // stale element as new so it is re-created on the live layer.
+        el = undefined;
+      }
       if (!el) {
         el = document.createElement('div');
         el.className = 'notepad-block';
@@ -2393,77 +2600,43 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
         el.setAttribute('aria-label', 'Editable paragraph');
         const html = liveHtmlRef.current.get(b.id) ?? b.html;
         el.innerHTML = html;
-        liveHtmlRef.current.set(b.id, html);
-        // Style FIRST, then measure and observe: the ResizeObserver baseline
-        // must be the FINAL font size — measuring before applyBlockStyle
-        // records the default-font height and the first RO notification then
-        // reads the styled height as a "shrink", dragging every lower block
-        // upward through the reflow logic.
-        applyBlockStyle(el, b, reflowOffsetsRef.current.get(b.id));
+        // Fix 5 — store the browser's NORMALIZED html immediately. Blocks
+        // were created with raw html but compared against the browser's
+        // normalized markup, so the DOM was reset whenever this effect
+        // re-ran (a Bold click lost the caret and the selection).
+        liveHtmlRef.current.set(b.id, el.innerHTML);
+        // Style FIRST (the first paint must already carry the final font).
+        styleBlockElement(el, b, reflowOffsetsRef.current.get(b.id), ppt);
         layer.appendChild(el);
         blockElsRef.current.set(b.id, el);
-        blockRtRef.current.set(b.id, { h: el.offsetHeight, ppt });
-        createBlockObserver(el, b.id);
       } else {
         // Resync content only when the DOM diverges from the live record
         // (undo/redo or page switch) — never while the user is typing.
         const want = liveHtmlRef.current.get(b.id) ?? b.html;
         if (el.innerHTML !== want) {
           el.innerHTML = want;
-          applyBlockStyle(el, b, reflowOffsetsRef.current.get(b.id));
-          blockRtRef.current.set(b.id, { h: el.offsetHeight, ppt });
-        }
-        const meta = blockRtRef.current.get(b.id);
-        if (meta && meta.ppt !== ppt) {
-          applyBlockStyle(el, b, reflowOffsetsRef.current.get(b.id));
-          blockRtRef.current.set(b.id, { h: el.offsetHeight, ppt });
+          liveHtmlRef.current.set(b.id, el.innerHTML);
         }
       }
-      applyBlockStyle(el, b, reflowOffsetsRef.current.get(b.id));
-      // Fix 1 — flow-solve bookkeeping. h0 (the height at which the block's
-      // natural y was established) feeds the pitch used by the flow
-      // constraint, so typing growth pushes lower blocks by exactly the
-      // growth while an image wraps the page — and the push vanishes the
-      // moment heights revert (nothing ever mutates the baseline records).
-      // h0 reseeds only on truly image-free pages (legacy cascade
-      // territory); on any page with an image h0 stays frozen at
-      // establishment so the flow pitch never drifts.
-      {
-        const meta = blockRtRef.current.get(b.id);
-        const curHpt = meta && meta.ppt > 0 ? meta.h / meta.ppt : b.fontSize * b.lineFactor;
-        const yReestablished = blockNatYRef.current.get(b.id) !== b.y;
-        if (yReestablished) blockNatYRef.current.set(b.id, b.y);
-        if (yReestablished || !pageHasAnyImage) {
-          blockFlowH0Ref.current.set(b.id, Math.max(1, curHpt));
-        }
-      }
+      styleBlockElement(el, b, reflowOffsetsRef.current.get(b.id), ppt);
     }
     // Remove elements of blocks that no longer exist (undo / page switch).
+    // Live html is intentionally KEPT — a page switch must never discard
+    // text that has not been flushed yet.
     for (const [id, el] of [...blockElsRef.current]) {
       if (!live.has(id)) {
-        blockRoRef.current.get(id)?.disconnect();
-        blockRoRef.current.delete(id);
         el.remove();
         blockElsRef.current.delete(id);
-        blockRtRef.current.delete(id);
       }
     }
-    // Settle overlaps (a paragraph wrapping taller than its original lines
-    // pushes everything below it down) and focus freshly created blocks.
-    // Fix 1 — on pages with any image (float included) the flow solve
-    // already owns the vertical layout; mutating y here would compound
-    // image offsets with settle pushes and recreate the drift gaps. The
-    // flow constraint covers the same overlap cases deterministically
-    // (pitch → flush stacking).
+    // ONE deterministic solve for the whole page (same function the export
+    // uses): measured heights + natural geometry + obstacle rects →
+    // additive offsets. Replaces the resize-observer cascade AND the
+    // per-frame overlap settle — neither mutated stored positions anymore,
+    // so nothing can drift.
+    resolveNow();
+    // Focus freshly created blocks (and drop pending Insert text into them).
     requestAnimationFrame(() => {
-      const cur = blocksRef.current[currentPage] ?? [];
-      if (!pageHasAnyImage) {
-        settleBlocks(cur, (b) => (blockElsRef.current.get(b.id)?.offsetHeight ?? 0) / ppt);
-      }
-      for (const b of cur) {
-        const el = blockElsRef.current.get(b.id);
-        if (el) el.style.top = `${(b.y + (reflowOffsetsRef.current.get(b.id)?.dy ?? 0)) * ppt}px`;
-      }
       const pf = pendingFocusRef.current;
       if (pf) {
         pendingFocusRef.current = null;
@@ -2485,7 +2658,7 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
         }
       }
     });
-  }, [blocksByPage, currentPage, pxPerPt, pdfFile, scheduleFlush, findBlockById, mergeBlockBackspace, objectsByPage, reflowTick]);
+  }, [blocksByPage, currentPage, pxPerPt, pdfFile, scheduleFlush, resolveNow, objectsByPage, reflowTick, resultBlobUrl]);
 
   // ─── Notepad formatting: highlight (inline <mark>), bullets, links ────────
 
@@ -2765,29 +2938,25 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
     const { w: W, h: H } = baseWHRef.current;
     const bid = focusedBlockRef.current;
     const b = bid ? findBlockById(bid) : null;
-    const rt = b ? blockRtRef.current.get(b.id) : null;
-    const hPt = b ? (rt && rt.ppt > 0 ? rt.h / rt.ppt : b.fontSize * b.lineFactor) : 0;
+    const hPt = b ? measuredBlockHpt(b) : 0;
     const yPt = b ? Math.min(H - 24, b.y + hPt + 8) : H * 0.45;
-    // Reflow: blocks below the divider slide down cleanly (content-level
-    // insertion, recorded in history like any other edit).
-    for (const ob of blocksRef.current[currentPage] ?? []) {
-      if (ob.y > yPt - 1) ob.y += 16;
-    }
+    // NO stored-y pushes: the divider is a push obstacle in the derived
+    // layout solve, so blocks below it slide down deterministically (and
+    // undo restores their exact stored positions).
     const hr: EditObj = {
       id: makeObjId(), type: 'line', page: currentPage,
       x: 36 / W, y: yPt / H, x2: (W - 36) / W, y2: yPt / H,
       color: '#94a3b8', strokeW: 1,
     };
     updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), hr] }));
-    setBlocksByPage({ ...blocksRef.current });
     setSelection([hr.id]);
     setOpenMenu(null);
-  }, [currentPage, findBlockById, setSelection, updateObjects]);
+  }, [currentPage, findBlockById, setSelection, updateObjects, measuredBlockHpt]);
 
   const insertPageBreak = useCallback(() => {
     flushBlocks();
-    const { w: W, h: H } = baseWHRef.current;
-    const cur = currentPage;
+    const { h: H } = baseWHRef.current;
+    const cur = currentPageRef.current;
     const nextPage = cur + 1;
     const bid = focusedBlockRef.current;
     const focused = bid ? findBlockById(bid) : null;
@@ -2798,8 +2967,7 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
     let breakY: number;
     if (focused) {
       const el = blockElsRef.current.get(focused.id);
-      const rt = blockRtRef.current.get(focused.id);
-      const hPt = rt && rt.ppt > 0 ? rt.h / rt.ppt : focused.fontSize * focused.lineFactor;
+      const hPt = measuredBlockHpt(focused);
       breakY = focused.y + hPt;
       if (el) {
         const sel = window.getSelection();
@@ -2828,24 +2996,53 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
       breakY = H / 2;
     }
 
-    // Shift every page key after the current one by +1 (blocks + objects).
-    const shiftRec = <T,>(rec: Record<number, T>): Record<number, T> => {
-      const out: Record<number, T> = {};
+    // Fix 6 — shift EVERY page-keyed structure on a break: the records
+    // (blocks and objects WITH their page fields), the inserted-page marks
+    // and the per-page background colors. Later breaks shift earlier marks.
+    const shiftRec = <T extends { page: number }>(rec: Record<number, T[]>): Record<number, T[]> => {
+      const out: Record<number, T[]> = {};
       for (const [k, v] of Object.entries(rec)) {
         const n = Number(k);
-        out[n > cur ? n + 1 : n] = v;
+        out[n > cur ? n + 1 : n] = n > cur ? v.map((item) => ({ ...item, page: item.page + 1 })) : v;
       }
       return out;
     };
     blocksRef.current = shiftRec(blocksRef.current);
     objectsRef.current = shiftRec(objectsRef.current);
+    const shiftedInserted = new Set<number>();
+    for (const p of insertedPagesRef.current) shiftedInserted.add(p > cur ? p + 1 : p);
+    insertedPagesRef.current = shiftedInserted;
+    setInsertedPageCount(shiftedInserted.size);
+    const shiftedBg: Record<number, string> = {};
+    for (const [k, v] of Object.entries(pageBgRef.current)) {
+      const n = Number(k);
+      shiftedBg[n > cur ? n + 1 : n] = v;
+    }
+    pageBgRef.current = shiftedBg;
+    setPageBgByPage({ ...pageBgRef.current });
 
-    // Move blocks below the break onto the new page (y relative to the top).
+    // Move blocks below the break onto the new page (y relative to the
+    // top). A block that carries whiteout covers leaves an INVISIBLE,
+    // NON-CLICKABLE cover holder behind on the old page, so the original
+    // glyphs stay erased there — moving the covers with the block used to
+    // resurrect the original text on the old page AND duplicate it in the
+    // saved PDF (Fix 6).
     const kept: NotepadBlock[] = [];
     const moved: NotepadBlock[] = [];
     for (const b of blocksRef.current[cur] ?? []) {
-      if (b.y >= breakY - 0.5) moved.push({ ...b, page: nextPage, y: Math.max(8, b.y - breakY + 36) });
-      else kept.push(b);
+      if (b.y >= breakY - 0.5) {
+        moved.push({ ...b, page: nextPage, y: Math.max(8, b.y - breakY + 36) });
+        if (!b.coverHolder && b.covers.length > 0) {
+          kept.push({
+            id: makeObjId(), page: cur, x: b.x, y: b.y, width: b.width,
+            fontSize: b.fontSize, fontId: b.fontId, color: b.color,
+            align: 'left', bold: false, italic: false, underline: false,
+            lineFactor: b.lineFactor, html: '', covers: b.covers,
+            origin: 'new', coverHolder: true, baselineHpt: 0,
+          });
+          b.covers = [];
+        }
+      } else kept.push(b);
     }
     if (splitHtml && focused) {
       moved.unshift({ ...focused, id: makeObjId(), page: nextPage, y: 36, html: splitHtml, covers: [], origin: 'new' });
@@ -2877,21 +3074,17 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
     setOpenMenu(null);
     pushHistory();
     setCurrentPage(nextPage);
-    void W;
-  }, [currentPage, findBlockById, flushBlocks, pushHistory]);
+  }, [findBlockById, flushBlocks, pushHistory, measuredBlockHpt]);
 
-  const insertTable = useCallback((rows: number, cols: number) => {
+    const insertTable = useCallback((rows: number, cols: number) => {
     const { w: W, h: H } = baseWHRef.current;
     const bid = focusedBlockRef.current;
     const b = bid ? findBlockById(bid) : null;
-    const rt = b ? blockRtRef.current.get(b.id) : null;
-    const hPt = b ? (rt && rt.ppt > 0 ? rt.h / rt.ppt : b.fontSize * b.lineFactor) : 0;
+    const hPt = b ? measuredBlockHpt(b) : 0;
     const yPt = b ? Math.min(H - rows * 26 - 12, b.y + hPt + 10) : H * 0.35;
     const rowHpt = rows * 26;
-    // Auto-reflow: blocks below the table slide down cleanly on insert.
-    for (const ob of blocksRef.current[currentPage] ?? []) {
-      if (ob.y > yPt - 1) ob.y += rowHpt + 8;
-    }
+    // NO stored-y pushes — the table pushes text through the derived
+    // layout solve (deterministic, undo-exact).
     const obj: EditObj = {
       id: makeObjId(), type: 'table', page: currentPage,
       x: 36 / W, y: yPt / H,
@@ -2902,17 +3095,15 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
       cellFontSize: 10,
     };
     updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), obj] }));
-    setBlocksByPage({ ...blocksRef.current });
     setSelection([obj.id]);
     setOpenMenu(null);
-  }, [currentPage, findBlockById, setSelection, updateObjects]);
+  }, [currentPage, findBlockById, setSelection, updateObjects, measuredBlockHpt]);
 
   const insertStickyNote = useCallback(() => {
     const { w: W, h: H } = baseWHRef.current;
     const bid = focusedBlockRef.current;
     const b = bid ? findBlockById(bid) : null;
-    const rt = b ? blockRtRef.current.get(b.id) : null;
-    const hPt = b ? (rt && rt.ppt > 0 ? rt.h / rt.ppt : b.fontSize * b.lineFactor) : 0;
+    const hPt = b ? measuredBlockHpt(b) : 0;
     const yPt = b ? Math.min(H - 130, b.y + hPt + 12) : 48;
     const obj: EditObj = {
       id: makeObjId(), type: 'note', page: currentPage,
@@ -2923,7 +3114,7 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
     updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), obj] }));
     setSelection([obj.id]);
     setOpenMenu(null);
-  }, [currentPage, findBlockById, setSelection, updateObjects]);
+  }, [currentPage, findBlockById, setSelection, updateObjects, measuredBlockHpt]);
 
   const insertDate = useCallback(() => {
     const stamp = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -2942,10 +3133,12 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
 
   const insertImageOneClick = useCallback(() => {
     // Fix 3 — one click = the OS file picker / mobile gallery immediately.
-    pendingImageClickRef.current = { x: 0.5, y: 0.4 };
+    // Fix 2 (images) — the picture lands at the center of the VISIBLE part
+    // of the page, even when the user is zoomed or scrolled.
+    pendingImageClickRef.current = visiblePageCenterFraction();
     setOpenMenu(null);
     imageInputRef.current?.click();
-  }, []);
+  }, [visiblePageCenterFraction]);
 
   // Patch any object (tables / notes typing + gestures; images use their own
   // StageImageLayer path — untouched).
@@ -3008,6 +3201,9 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
       // elements — reconcile records + covers before syncing live HTML.
       reconcileMergedBlocks();
       syncAllLive();
+      // One frame-throttled re-solve restyles positions; it never touches
+      // content, caret or selection.
+      scheduleResolve();
       scheduleFlush(700);
     };
     const onPaste = (ev: ClipboardEvent) => {
@@ -3126,7 +3322,7 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
       layer.removeEventListener('blur', onBlur);
       document.removeEventListener('selectionchange', onSelectionChange);
     };
-  }, [pdfFile, scheduleFlush, mergeBlockBackspace, mergeNextIntoBlock, deleteCrossBlockSelection, reconcileMergedBlocks]);
+  }, [pdfFile, scheduleFlush, scheduleResolve, mergeBlockBackspace, mergeNextIntoBlock, deleteCrossBlockSelection, reconcileMergedBlocks, resultBlobUrl]);
 
   // ─── Fix 1 (bug no6) — whole-paragraph select + drag as one unit ──────────
   // Word/PowerPoint paragraph behavior layered on the single editing host:
@@ -3186,6 +3382,8 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
     let move: {
       id: string; el: HTMLDivElement;
       startX: number; startY: number; origX: number; origY: number;
+      // Page clamp (pt): the block stays fully inside the page (Fix 9).
+      minXPt: number; maxXPt: number; minYPt: number; maxYPt: number;
       ppt: number; moved: boolean; prevCursor: string;
     } | null = null;
 
@@ -3208,8 +3406,10 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
       const dyPx = ev.clientY - move.startY;
       if (!move.moved && Math.hypot(dxPx, dyPx) < 3) return;
       move.moved = true;
-      move.el.style.left = `${(move.origX + dxPx / move.ppt) * move.ppt}px`;
-      move.el.style.top = `${(move.origY + dyPx / move.ppt) * move.ppt}px`;
+      const nx = Math.min(Math.max(move.origX + dxPx / move.ppt, move.minXPt), move.maxXPt);
+      const ny = Math.min(Math.max(move.origY + dyPx / move.ppt, move.minYPt), move.maxYPt);
+      move.el.style.left = `${nx * move.ppt}px`;
+      move.el.style.top = `${ny * move.ppt}px`;
     };
     const onUp = (ev: PointerEvent) => {
       const m = move;
@@ -3235,7 +3435,10 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
       // the saved PDF matches the screen 1:1.
       const dxPt = (ev.clientX - m.startX) / m.ppt;
       const dyPt = (ev.clientY - m.startY) / m.ppt;
-      setBlockProps(m.id, { x: m.origX + dxPt, y: m.origY + dyPt });
+      // Keep the moved block fully inside the page.
+      const nx = Math.min(Math.max(m.origX + dxPt, m.minXPt), m.maxXPt);
+      const ny = Math.min(Math.max(m.origY + dyPt, m.minYPt), m.maxYPt);
+      setBlockProps(m.id, { x: nx, y: ny });
     };
     const onCancel = () => {
       const m = move;
@@ -3296,10 +3499,21 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
         layer.focus({ preventScroll: true });
         focusedBlockRef.current = id;
         setFocusedBlockId(id);
+        // Fix 9 — start from the DISPLAYED position (natural + layout
+        // offset): starting from the stored one made the block jump by its
+        // offset the moment the drag began.
+        const off = reflowOffsetsRef.current.get(id);
+        const { w: Wpt, h: Hpt } = baseWHRef.current;
+        const hPt = pageHeightCacheRef.current.get(id) ?? b.fontSize * b.lineFactor;
         move = {
           id, el,
           startX: ev.clientX, startY: ev.clientY,
-          origX: b.x, origY: b.y,
+          origX: b.x + (off?.dx ?? 0),
+          origY: b.y + (off?.dy ?? 0),
+          minXPt: 0,
+          maxXPt: Math.max(0, Wpt - Math.min(b.width, Wpt)),
+          minYPt: 0,
+          maxYPt: Math.max(0, Hpt - hPt),
           ppt: pxPerPtRef.current || 1,
           moved: false,
           prevCursor: el.style.cursor,
@@ -3319,7 +3533,7 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
       detach();
       move = null;
     };
-  }, [pdfFile, setBlockProps, findBlockById]);
+  }, [pdfFile, setBlockProps, findBlockById, resultBlobUrl]);
 
   // ─── Ribbon menu keyboard shortcuts ───────────────────────────────────────
   // All combos work INSIDE contenteditable blocks (this listener intentionally
@@ -3546,6 +3760,9 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
   const handleSave = useCallback(async () => {
     if (!pdfFile || !numPages) return;
     flushBlocks();
+    // Export parity — web fonts finish loading asynchronously; measuring
+    // before they land would wrap text differently than the preview.
+    try { await document.fonts.ready; } catch { /* ignore */ }
     const allBlocks = blocksRef.current;
     const allObjects = objectsRef.current;
     const blockCount = Object.values(allBlocks).reduce((m, arr) => m + arr.length, 0);
@@ -3577,12 +3794,20 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
       const inserted = [...insertedPagesRef.current].sort((a, b) => a - b);
       if (inserted.length > 0) {
         for (const disp of inserted) {
+          // Fix 6 — the blank page takes its size from the page displayed
+          // BEFORE it, resolved against the CURRENT document list (with two
+          // breaks, a stale list pointed the second blank at the wrong
+          // page's size).
+          pages = doc.getPages();
           const srcPage = pages[Math.max(0, Math.min(pages.length - 1, disp - 2))];
           const s = srcPage?.getSize() ?? { width: 612, height: 792 };
           doc.insertPage(disp - 1, [s.width, s.height]);
         }
         pages = doc.getPages();
       }
+      // Bottom-overflow report (export parity): blocks pushed below the
+      // page bottom warn on save instead of silently clipping.
+      const overflowPages = new Set<number>();
       // Embed cache for stage images: one entry per data URL per save.
       const embedCache = new Map<string, EmbedCacheEntry>();
       setProgressLabel('Drawing edits...');
@@ -3648,6 +3873,9 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
         url: string,
       ) => {
         try {
+          // Fix 10 — only http, https, mailto and tel may become link
+          // annotations; anything else is skipped.
+          if (!SAFE_LINK_SCHEME_RE.test(url)) return;
           const [x1, y1, x2, y2] = rect;
           const annot = doc.context.obj({
             Type: 'Annot',
@@ -3671,7 +3899,7 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
         b: NotepadBlock,
         pageWpt: number,
         pageHpt: number,
-        off: BlockOffset,
+        off: SolverOffset,
       ) => {
         const html = liveHtmlRef.current.get(b.id) ?? b.html;
         const root = document.createElement('div');
@@ -3695,8 +3923,14 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const fontMap = new Map<string, any>();
         const fontKey = (bold: boolean, italic: boolean, uni: boolean) => `${bold ? 1 : 0}|${italic ? 1 : 0}|${uni ? 1 : 0}`;
+        // Save/export parity — block-level Bold/Italic are CSS on the whole
+        // block: the segment collector reads a detached element and cannot
+        // see them, so they must be applied to EVERY run here (measure and
+        // draw alike) or the preview shows them and the saved PDF loses them.
+        const effBold = (v?: boolean) => !!v || b.bold;
+        const effItalic = (v?: boolean) => !!v || b.italic;
         const needed = new Set<string>();
-        for (const s of segs) needed.add(fontKey(!!s.bold, !!s.italic, needsUni(s.text)));
+        for (const s of segs) needed.add(fontKey(effBold(s.bold), effItalic(s.italic), needsUni(s.text)));
         // Pre-embed the Unicode fallback when ANY run needs it (lazy — saves
         // without exotic characters never fetch or embed the fallback font).
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pdf-lib PDFFont is loosely typed across versions
@@ -3729,7 +3963,7 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
           return { f, t };
         };
         const measure = (text: string, st: { bold?: boolean; italic?: boolean; sub?: boolean; sup?: boolean }): number => {
-          const { f, t } = resolveRunFont(text, !!st.bold, !!st.italic);
+          const { f, t } = resolveRunFont(text, effBold(st.bold), effItalic(st.italic));
           let w: number;
           if (!f) w = t.length * size * 0.5;
           else {
@@ -3774,7 +4008,7 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
                 opacity: 1,
               });
             }
-            const resolved = resolveRunFont(run.text, !!run.style.bold, !!run.style.italic);
+            const resolved = resolveRunFont(run.text, effBold(run.style.bold), effItalic(run.style.italic));
             const f = resolved.f;
             const text = resolved.t;
             if (text) {
@@ -3801,7 +4035,9 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
                 opacity: 1,
               });
             }
-            if (run.underline) {
+            // Block-level underline — and the link underline the preview
+            // shows via CSS text-decoration — must be drawn too.
+            if (run.underline || b.underline || b.link) {
               page.drawRectangle({
                 x,
                 y: runBaseY - runSize * 0.18,
@@ -3853,33 +4089,41 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
           const bgc = hexToRgb(pageBg);
           page.drawRectangle({ x: 0, y: 0, width, height, color: rgb(bgc.r / 255, bgc.g / 255, bgc.b / 255), opacity: 1 });
         }
-        // Image reflow offsets (image section only): exact measured heights
-        // for visited pages, estimate for the rest — the natural block
-        // geometry is never mutated, offsets compose at draw time.
-        const pImgs = objs
-          .filter((o) => o.type === 'image' && o.imageSrc)
-          .map((o) => ({
-            id: o.id,
-            page: p,
-            x: o.x * width,
-            y: o.y * height,
-            w: (o.w ?? 0) * width,
-            h: (o.h ?? 0) * height,
-            rotation: o.rotation ?? 0,
-            opacity: o.opacity ?? 1,
-            src: o.imageSrc as string,
-            layout: o.layout ?? 'smart' as const,
-          }));
-        const pGeoms = blocks.map((b) => {
-          const meta = blockRtRef.current.get(b.id);
-          const hpt = meta && meta.ppt > 0 ? meta.h / meta.ppt : estimateBlockHpt(b);
-          return { id: b.id, x: b.x, y: b.y, w: b.width, h: hpt };
+        // Export uses the SAME pure solver and the SAME off-screen
+        // measurement as the preview — one code path for every page (no
+        // image/no-image solver split, so adding/deleting/undoing an image
+        // can never switch layouts and reset baselines). Obstacles include
+        // tables, notes and horizontal rules so pushed text matches the
+        // preview exactly.
+        const pObs: SolverObstacle[] = [];
+        for (const o of objs) {
+          if (o.type === 'image' && o.imageSrc) {
+            pObs.push({
+              x: o.x * width, y: o.y * height,
+              w: (o.w ?? 0) * width, h: (o.h ?? 0) * height,
+              rotation: o.rotation ?? 0, mode: o.layout ?? 'smart',
+            });
+          } else if (o.type === 'table' || o.type === 'note') {
+            pObs.push({ x: o.x * width, y: o.y * height, w: (o.w ?? 0) * width, h: (o.h ?? 0) * height, mode: 'push' });
+          } else if (o.type === 'line' && o.x2 != null && o.y2 != null) {
+            pObs.push({
+              x: Math.min(o.x, o.x2) * width,
+              y: Math.min(o.y, o.y2) * height,
+              w: Math.abs(o.x2 - o.x) * width,
+              h: Math.max(1, Math.abs(o.y2 - o.y) * height),
+              mode: 'push',
+            });
+          }
+        }
+        const pBlocks: SolverBlock[] = blocks.map((b) => {
+          const h = measureBlockHeightPt(b, Math.max(24, b.width - (b.indentPt ?? 0)));
+          return { id: b.id, x: b.x, y: b.y, w: b.width, h, h0: Math.max(1, b.baselineHpt ?? h), canPush: b.origin === 'original' && !b.coverHolder };
         });
-        // Fix — export uses the SAME flowBase map as the editor so the saved PDF
-        // matches the on-screen preview exactly after image moves.
-        const offs: Map<string, BlockOffset> = pImgs.length
-          ? computeBlockOffsets(pImgs, pGeoms, width, 36, height, 36, blockFlowH0Ref.current)
-          : new Map();
+        const offs: Map<string, SolverOffset> = solveDerivedLayout(pBlocks, pObs);
+        for (const pb of pBlocks) {
+          const off = offs.get(pb.id);
+          if (pb.y + (off?.dy ?? 0) + pb.h > height - 4) overflowPages.add(p);
+        }
         // 1) Covers: hide the original glyphs the blocks replaced. On pages
         // with a custom background the covers use THAT color so the redrawn
         // text never sits in a white box (Fix 5).
@@ -4051,6 +4295,10 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
       }
       setProgressLabel('Saving PDF...');
       setProgress(85);
+      if (overflowPages.size > 0) {
+        const list = [...overflowPages].sort((a, b) => a - b).join(', ');
+        warnings.push(`Some text no longer fits on page ${list} and would be clipped at the bottom. Make room or move the text up.`);
+      }
       const outBytes = await doc.save();
       const blob = new Blob([outBytes], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
@@ -4059,13 +4307,14 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
       setResultSize(blob.size);
       setProgress(100);
       setProgressLabel('Done!');
-      setSaveWarnings(warnings.length ? warnings[0] : null);
+      // Fix 11 — every warning is shown, not just the first.
+      setSaveWarnings(warnings.length ? warnings.join(' ') : null);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong while saving. Please try again.');
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, numPages, flushBlocks]);
+  }, [pdfFile, numPages, flushBlocks, measureBlockHeightPt]);
 
   const handleDownload = useCallback(() => {
     if (!resultBlobUrl || !pdfFile) return;
@@ -4081,6 +4330,8 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
     if (loadingTaskRef.current) { try { loadingTaskRef.current.destroy(); } catch { /* ignore */ } loadingTaskRef.current = null; }
     pdfDocRef.current = null;
     renderTaskRef.current = null;
+    loadSeqRef.current += 1; // invalidate any in-flight load
+    if (resolveRafRef.current != null) { cancelAnimationFrame(resolveRafRef.current); resolveRafRef.current = null; }
     // Prompt B — release the canvas backing store and every pooled buffer so
     // a fresh upload starts with a flat memory baseline.
     if (canvasRef.current) { canvasRef.current.width = 0; canvasRef.current.height = 0; }
@@ -4105,11 +4356,11 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
     setPageBgByPage({});
     blocksRef.current = {};
     setBlocksByPage({});
-    for (const [, ro] of blockRoRef.current) ro.disconnect();
-    blockRoRef.current.clear();
+    for (const [, el] of blockElsRef.current) el.remove();
     blockElsRef.current.clear();
     liveHtmlRef.current.clear();
-    blockRtRef.current.clear();
+    pageHeightCacheRef.current.clear();
+    measureCacheRef.current.clear();
     everTextRef.current.clear();
     builtPagesRef.current.clear();
     insertedPagesRef.current.clear();
@@ -4158,9 +4409,16 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
         layout: o.layout ?? 'smart',
       }))
   ), [pageObjs, currentPage, BASE_W, BASE_H]);
+  // Fix 8 (images) — the picture layer snaps against REAL block heights
+  // (measured off-screen and cached by the layout solve), not zeros.
   const pageBlockGeoms = useMemo<BlockGeom[]>(() => (
-    pageBlocks.map((b) => ({ id: b.id, x: b.x, y: b.y, w: b.width, h: 0 }))
-  ), [pageBlocks]);
+    pageBlocks.map((b) => ({
+      id: b.id, x: b.x, y: b.y, w: b.width,
+      h: pageHeightCacheRef.current.get(b.id)
+        ?? Math.max(1, b.baselineHpt ?? b.fontSize * b.lineFactor),
+    }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- pageHeightCacheRef is a cache; identity follows reflowTick
+  ), [pageBlocks, reflowTick]);
 
   // ─── SVG preview rendering for one object ───
   const renderObjSvg = useCallback((o: EditObj, _isDraft: boolean) => {
@@ -4245,6 +4503,41 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
   const hasTextTarget = !!focusedBlock;
   // Display page count = pdf.js pages + user-inserted blanks (Page Break).
   const displayNumPages = (numPages ?? 0) + insertedPageCount;
+
+  // Thumbnail rail document: the same display→PDF page mapping the editor
+  // uses (Fix 6). A blank page paints as a clean white thumbnail; every
+  // real page reads through the mapping, so a mid-document break shows the
+  // right pdf.js page in the rail too.
+  const thumbRailDoc = useMemo(() => {
+    const pdf = pdfDocRef.current;
+    if (!pdf || insertedPageCount === 0) return pdfDocRef.current;
+    const inserted = insertedPagesRef.current;
+    const mapPage = (d: number) => {
+      let pdfPage = d;
+      for (const ins of inserted) if (ins <= d) pdfPage -= 1;
+      return Math.max(1, pdfPage);
+    };
+    return {
+      numPages: displayNumPages,
+      getPage: async (d: number) => {
+        if (!inserted.has(d)) return pdf.getPage(mapPage(d));
+        const dims = pageWHCacheRef.current.get(d) ?? baseWHRef.current;
+        const w = dims.w;
+        const h = dims.h;
+        return {
+          cleanup: async () => undefined,
+          getViewport: ({ scale }: { scale: number }) => ({ width: w * scale, height: h * scale }),
+          render: (opts: { canvasContext: CanvasRenderingContext2D; viewport: { width: number; height: number } }) => {
+            const cctx = opts.canvasContext;
+            cctx.fillStyle = '#ffffff';
+            cctx.fillRect(0, 0, opts.viewport.width, opts.viewport.height);
+            return { promise: Promise.resolve(), cancel: () => undefined };
+          },
+        };
+      },
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refs are read intentionally; identity follows the doc + page count
+  }, [pdfReadyTick, numPages, insertedPageCount, displayNumPages]);
 
   // ─── Desktop shortcut engine (opt-in handlers only) ───
   // The engine's own window listener below keeps undo/redo, Delete,
@@ -4350,6 +4643,9 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
           white-space: pre-wrap;
           word-break: break-word;
           overflow-wrap: break-word;
+          /* Fix 12 — geometric text rendering keeps wrapping stable across
+             zoom levels (glyph advances stop being snapped per device zoom). */
+          text-rendering: geometricprecision;
           cursor: text;
           z-index: 5;
           touch-action: auto;
@@ -5245,7 +5541,7 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
                               queue with a capped cache, so even 1000-page files
                               scroll smoothly (single-page docs: hidden). */}
                           <PdfPageThumbRail
-                            pdfDoc={pdfDocRef.current}
+                            pdfDoc={thumbRailDoc}
                             numPages={displayNumPages}
                             pageNum={currentPage}
                             onSelect={(n) => { flushBlocks(); setCurrentPage(n); setSelectedIds([]); }}

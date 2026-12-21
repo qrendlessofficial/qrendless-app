@@ -59,8 +59,10 @@ export interface BlockOffset {
 export const REFLOW_GAP_PT = 12;
 /** Clearance between a side-wrapped image edge and wrapped text. */
 export const SIDE_GAP_PT = 10;
-/** Default inserted-image width cap as a fraction of the page column. */
-export const IMAGE_MAX_WIDTH_FRAC = 0.45;
+/** Fraction of the page width a newly inserted image may span (spec: 40%). */
+export const IMAGE_MAX_WIDTH_FRAC = 0.4;
+/** Fraction of the page height a newly inserted image may span (spec: 50%). */
+export const IMAGE_MAX_HEIGHT_FRAC = 0.5;
 /** Fraction of the text column width above which an image pushes text below. */
 export const WIDE_IMAGE_FRAC = 0.55;
 /** Minimum side text width before "wrap beside" degrades to "push below".
@@ -515,8 +517,15 @@ export async function normalizeImageToPdfSafe(
 
 export interface ObjId { id: string }
 
-/** Default placement rect for a newly inserted image: capped at 45% of the
- *  page width (aspect preserved), centered at the drop point. */
+/** Minimum edge (pt) a newly inserted image keeps — a tiny icon must still
+ *  be grabbable (spec: "minimum about 28 pt"). */
+export const MIN_IMAGE_EDGE_PT = 28;
+
+/** Default placement rect for a newly inserted image: fits within 40% of the
+ *  page width AND 50% of the page height (aspect preserved), never smaller
+ *  than ~28 pt, and clamped FULLY inside the page so a tall photo can never
+ *  run off the bottom. The box is centered on the requested point (the
+ *  visible-page center or the pointer/drop position). */
 export function defaultImageRect(
   natW: number,
   natH: number,
@@ -525,16 +534,293 @@ export function defaultImageRect(
   atX?: number,
   atY?: number,
 ): { x: number; y: number; w: number; h: number } {
-  const maxW = pageWpt * IMAGE_MAX_WIDTH_FRAC;
-  const scale = Math.min(1, maxW / Math.max(1, natW), (pageHpt * 0.8) / Math.max(1, natH));
-  const w = Math.max(24, natW * scale);
-  const h = Math.max(24, natH * scale);
-  const cx = atX ?? pageWpt / 2;
-  const cy = atY ?? pageHpt / 3;
+  const W = Math.max(1, pageWpt);
+  const H = Math.max(1, pageHpt);
+  const nw = Math.max(1, natW || 1);
+  const nh = Math.max(1, natH || 1);
+  let scale = Math.min((W * IMAGE_MAX_WIDTH_FRAC) / nw, (H * IMAGE_MAX_HEIGHT_FRAC) / nh);
+  // A tiny icon still lands at a usable size — but never beyond the page.
+  scale = Math.max(scale, MIN_IMAGE_EDGE_PT / Math.max(nw, nh));
+  scale = Math.min(scale, W / nw, H / nh);
+  const w = Math.max(1, nw * scale);
+  const h = Math.max(1, nh * scale);
+  const cx = atX ?? W / 2;
+  const cy = atY ?? H / 3;
   return {
-    x: Math.min(Math.max(4, cx - w / 2), pageWpt - w - 4),
-    y: Math.min(Math.max(4, cy - h / 2), pageHpt - h - 4),
+    x: Math.min(Math.max(0, cx - w / 2), Math.max(0, W - w)),
+    y: Math.min(Math.max(0, cy - h / 2), Math.max(0, H - h)),
     w,
     h,
   };
+}
+
+// ─── JPEG EXIF orientation (pure byte parse) ─────────────────────────────────
+
+/**
+ * Read the EXIF orientation flag (1..8) from JPEG bytes, or 0 when absent.
+ * A phone photo with a rotation flag renders upright in the browser (the
+ * image decoder applies the flag) but pdf-lib embeds the RAW bytes — the
+ * saved PDF would show it rotated. Anything > 1 must be re-encoded through
+ * the canvas (which applies the orientation) before saving.
+ */
+export function readJpegExifOrientation(bytes: Uint8Array): number {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return 0; // not JPEG
+  let i = 2;
+  while (i + 4 <= bytes.length) {
+    if (bytes[i] !== 0xff) return 0;
+    const marker = bytes[i + 1];
+    if (marker === 0xd8 || (marker >= 0xd0 && marker <= 0xd7) || marker === 0x01) { i += 2; continue; }
+    if (marker === 0xda) return 0; // start of scan — EXIF never comes later
+    const segLen = (bytes[i + 2] << 8) | bytes[i + 3];
+    if (segLen < 2) return 0;
+    if (marker === 0xe1) {
+      const segStart = i + 4;
+      if (
+        segStart + 6 <= bytes.length
+        && bytes[segStart] === 0x45 // 'E'
+        && bytes[segStart + 1] === 0x78 // 'x'
+        && bytes[segStart + 2] === 0x69 // 'i'
+        && bytes[segStart + 3] === 0x66 // 'f'
+        && bytes[segStart + 4] === 0x00
+        && bytes[segStart + 5] === 0x00
+      ) {
+        return parseTiffOrientation(bytes, segStart + 6, Math.min(i + 2 + segLen, bytes.length));
+      }
+    }
+    i += 2 + segLen;
+  }
+  return 0;
+}
+
+function parseTiffOrientation(b: Uint8Array, start: number, end: number): number {
+  if (start + 8 > end) return 0;
+  const little = b[start] === 0x49 && b[start + 1] === 0x49; // 'II'
+  const big = b[start] === 0x4d && b[start + 1] === 0x4d; // 'MM'
+  if (!little && !big) return 0;
+  const u16 = (o: number) => (little ? b[o] | (b[o + 1] << 8) : (b[o] << 8) | b[o + 1]);
+  const u32 = (o: number) => (little
+    ? ((b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0)
+    : (((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3]) >>> 0));
+  if (u16(start + 2) !== 42) return 0; // TIFF magic
+  const ifd0 = u32(start + 4);
+  const ifdOff = start + ifd0;
+  if (ifdOff + 2 > end) return 0;
+  const count = u16(ifdOff);
+  for (let k = 0; k < count; k++) {
+    const e = ifdOff + 2 + k * 12;
+    if (e + 12 > end) break;
+    if (u16(e) === 0x0112) {
+      const v = u16(e + 8);
+      return v >= 1 && v <= 8 ? v : 0;
+    }
+  }
+  return 0;
+}
+
+// ─── Derived layout solver (v3 — pure, deterministic, additive) ───────────────
+
+export interface SolverBlock {
+  id: string;
+  /** Natural left edge (pt, top-left origin). NEVER a pushed position. */
+  x: number;
+  /** Natural top edge (pt). */
+  y: number;
+  /** Natural wrapping width (pt). */
+  w: number;
+  /** Current measured height at natural width (pt). */
+  h: number;
+  /** Frozen baseline height (pt), captured once when the block was first
+   *  established. Growth = h − h0; nothing else ever moves a block. */
+  h0: number;
+  /** FALSE → this block is pushed by others but never pushes anything
+   *  (user-added text boxes, invisible cover holders). Default true. */
+  canPush?: boolean;
+}
+
+export interface SolverObstacle {
+  /** Left edge of the UNROTATED box (pt). */
+  x: number;
+  /** Top edge of the UNROTATED box (pt). */
+  y: number;
+  /** Unrotated width (pt). */
+  w: number;
+  /** Unrotated height (pt). */
+  h: number;
+  /** Degrees clockwise about the box center — the solver uses the rotated
+   *  bounding box (same convention as the on-screen CSS transform). */
+  rotation?: number;
+  /** float → never moves text. push → overlapped text moves below.
+   *  smart → wraps text beside while enough reading width stays free. */
+  mode: ImageLayoutMode;
+}
+
+export interface SolverOffset {
+  dx: number;
+  dy: number;
+  dw: number;
+}
+
+/** Fraction of a block's width that must stay free for a "smart" side wrap. */
+export const SMART_WRAP_MIN_FRAC = 0.45;
+/** Absolute floor (pt) of that free width (spec: "minimum 110 pt"). */
+export const SMART_WRAP_MIN_PT = 110;
+
+/** Axis-aligned bounding box of a box rotated by `deg` about its center. */
+function rotatedBBox(w: number, h: number, deg: number): { w: number; h: number } {
+  if (!deg) return { w, h };
+  const rad = (deg * Math.PI) / 180;
+  const c = Math.abs(Math.cos(rad));
+  const s = Math.abs(Math.sin(rad));
+  return { w: w * c + h * s, h: w * s + h * c };
+}
+
+/**
+ * THE one layout function. Store only natural block positions (x, y, width);
+ * this computes every on-screen offset (dx, dy, dw) additively, so moving,
+ * deleting, undoing or re-flowing anything returns EXACTLY to the stored
+ * layout with zero drift.
+ *
+ * Guarantees:
+ *  · Deterministic: same inputs → same outputs; running it twice changes
+ *    nothing (the output feeds nothing back into the inputs).
+ *  · Flow rule: when a block grows (measured height > frozen baseline h0),
+ *    only blocks below it in the same column (horizontal span overlap) are
+ *    pushed down by exactly that growth. Side-by-side blocks never push
+ *    each other, and two columns growing together are counted once — the
+ *    full-width block below them takes the MAX of the two pushes.
+ *  · Shrinking never pulls anything up: growth = max(0, h − h0) by
+ *    construction (flowMin only ever raises effTop).
+ *  · Non-pushing blocks (canPush = false) are moved by others but never
+ *    move anyone.
+ *  · Obstacles: "float" is ignored entirely; "push" moves overlapped text
+ *    below the obstacle; "smart" wraps the text beside it only when at
+ *    least 45% of the block's width (minimum 110 pt) stays free, otherwise
+ *    it degrades to a clean push-below. Rotated obstacles use their
+ *    bounding box. Pushed or narrowed blocks feed the flow rule for the
+ *    blocks beneath them.
+ *  · No new overlaps: a pushed block is floored below every pushed
+ *    predecessor it naturally stacks over, so a random layout can never
+ *    create an overlap between blocks that did not overlap originally.
+ */
+export function solveDerivedLayout(
+  blocks: SolverBlock[],
+  obstacles: SolverObstacle[],
+): Map<string, SolverOffset> {
+  const offsets = new Map<string, SolverOffset>();
+  for (const b of blocks) offsets.set(b.id, { dx: 0, dy: 0, dw: 0 });
+  if (blocks.length === 0) return offsets;
+
+  const obs = obstacles
+    .filter((o) => o.mode !== 'float' && o.w > 0 && o.h > 0)
+    .map((o) => {
+      const bb = rotatedBBox(o.w, o.h, o.rotation ?? 0);
+      const cx = o.x + o.w / 2;
+      const cy = o.y + o.h / 2;
+      return { x: cx - bb.w / 2, y: cy - bb.h / 2, w: bb.w, h: bb.h, mode: o.mode };
+    })
+    .sort((a, b) => a.y - b.y || a.x - b.x);
+
+  const sorted = [...blocks].sort((a, b) => a.y - b.y || a.x - b.x);
+  // Effective rects of already-placed blocks, in natural-y order. Drives the
+  // flow rule (growth pushes) and the no-overlap floor.
+  const placed: { x: number; w: number; y: number; h0: number; effTop: number; h: number; canPush: boolean }[] = [];
+
+  for (const b of sorted) {
+    const h = Math.max(1, b.h);
+    const h0 = Math.max(1, b.h0 || h);
+    let effLeft = b.x;
+    let effTop = b.y;
+    let effW = Math.max(1, b.w);
+
+    // ── 1 · Flow rule: growth of same-column predecessors pushes down. ──
+    for (const p of placed) {
+      if (!p.canPush) continue; // user boxes / cover holders never push
+      if (p.y + p.h0 > b.y + 0.5) continue; // not a natural stack predecessor
+      if (p.x >= effLeft + effW || p.x + p.w <= effLeft) continue; // another column
+      // pitch = the ORIGINAL gap between the two blocks. With the
+      // predecessor reverted (effTop = p.y, h = h0) the constraint reduces
+      // to exactly b.y → an unpushed chain reproduces natural positions
+      // bit-for-bit, and growing then reverting returns exact zeros.
+      const pitch = Math.max(0, b.y - (p.y + p.h0));
+      const flowMin = p.effTop + p.h + pitch;
+      if (flowMin > effTop) effTop = flowMin;
+    }
+
+    // ── 2 · Obstacle interaction (walk top-down). ──
+    for (const o of obs) {
+      if (effTop >= o.y + o.h + REFLOW_GAP_PT) continue; // clears below
+      if (effTop + h <= o.y) continue; // entirely above
+      if (effLeft + effW <= o.x || effLeft >= o.x + o.w) continue; // no horizontal overlap
+
+      if (o.mode === 'push') {
+        effTop = Math.max(effTop, o.y + o.h + REFLOW_GAP_PT);
+        effLeft = b.x;
+        effW = Math.max(1, b.w);
+        continue;
+      }
+
+      // smart — wrap beside while a readable column remains.
+      const imgCenter = o.x + o.w / 2;
+      const blockCenter = effLeft + effW / 2;
+      const minFree = Math.max(SMART_WRAP_MIN_FRAC * b.w, SMART_WRAP_MIN_PT);
+      if (imgCenter <= blockCenter) {
+        const newLeft = o.x + o.w + SIDE_GAP_PT;
+        const shift = newLeft - effLeft;
+        if (shift > 0) {
+          const freeW = effW - shift;
+          if (freeW >= minFree) {
+            effLeft = newLeft;
+            effW = freeW;
+          } else {
+            effTop = Math.max(effTop, o.y + o.h + REFLOW_GAP_PT);
+            effLeft = b.x;
+            effW = Math.max(1, b.w);
+          }
+        }
+      } else {
+        const newRight = o.x - SIDE_GAP_PT;
+        const shrink = effLeft + effW - newRight;
+        if (shrink > 0) {
+          const freeW = effW - shrink;
+          if (freeW >= minFree) {
+            effW = freeW;
+          } else {
+            effTop = Math.max(effTop, o.y + o.h + REFLOW_GAP_PT);
+            effLeft = b.x;
+            effW = Math.max(1, b.w);
+          }
+        }
+      }
+    }
+
+    // ── 3 · No-overlap floor vs pushed predecessors (repeat until stable —
+    // flooring below one body can expose another). EVERY pushed body is
+    // collision-repaired here — including a user text box that an image
+    // shoved — while the FLOW rule above still respects canPush, so typing
+    // inside a user box (growth in place, effTop == y → not "pushed")
+    // never moves anything. ──
+    for (;;) {
+      let floored = false;
+      for (const p of placed) {
+        if (p.effTop <= p.y + 0.01) continue; // only PUSHED predecessors
+        if (p.effTop >= effTop + h) continue; // p starts at/below this body's end
+        if (p.effTop + p.h <= effTop) continue; // p ends at/above this top
+        if (p.x >= effLeft + effW || p.x + p.w <= effLeft) continue; // spans never meet
+        effTop = p.effTop + p.h;
+        // Fully clear of every obstacle → a side-wrap shift no longer
+        // applies (the block resumes the full column below them).
+        if ((effLeft !== b.x || effW !== Math.max(1, b.w))
+          && obs.every((o) => effTop >= o.y + o.h + REFLOW_GAP_PT)) {
+          effLeft = b.x;
+          effW = Math.max(1, b.w);
+        }
+        floored = true;
+      }
+      if (!floored) break;
+    }
+
+    offsets.set(b.id, { dx: effLeft - b.x, dy: effTop - b.y, dw: effW - b.w });
+    placed.push({ x: effLeft, w: effW, y: b.y, h0, effTop, h, canPush: b.canPush !== false });
+  }
+  return offsets;
 }
