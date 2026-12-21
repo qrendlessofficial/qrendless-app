@@ -1993,13 +1993,21 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
           .filter((it) => !isItemInvisible(it)));
         // Build the notepad blocks once per page, BEFORE painting covers
         // (cover colors are sampled from the freshly rendered pixels).
-        // The import only fills a page with NO blocks yet: after a Page
-        // Break or an undo the (possibly edited) blocks are authoritative —
-        // re-importing the original text over them would silently wipe the
-        // user's edits.
+        // Import rules for an unmarked page:
+        //  · no blocks yet            → import (normal first visit)
+        //  · blocks already MANAGE the original text (imported before a
+        //    Page Break, restored by undo — origin 'original' or carrying
+        //    covers)              → skip: re-importing would duplicate text
+        //  · blocks are purely user content (e.g. a reflow continuation that
+        //    landed on a never-visited page) → MERGE: the original text is
+        //    imported AND the user blocks survive. Skipping here used to
+        //    erase the page's original text from the canvas with nothing
+        //    replacing it.
         if (!builtPagesRef.current.has(currentPage)) {
           builtPagesRef.current.add(currentPage);
-          if (assignable.length > 0 && (blocksRef.current[currentPage]?.length ?? 0) === 0) {
+          const existingBlocks = blocksRef.current[currentPage] ?? [];
+          const managesOriginal = existingBlocks.some((b) => b.origin === 'original' || b.covers.length > 0);
+          if (assignable.length > 0 && !managesOriginal) {
             const lines = groupItemsIntoLines(assignable);
             const paras = mergeLinesIntoParagraphs(lines, Wpt, Hpt);
             const blocks: NotepadBlock[] = paras.map((p) => ({
@@ -2035,7 +2043,10 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
               })),
               origin: 'original' as const,
             }));
-            blocksRef.current = { ...blocksRef.current, [currentPage]: blocks };
+            // MERGE — user blocks already on this page (e.g. a reflow
+            // continuation that arrived before this first visit) survive
+            // alongside the freshly imported original text.
+            blocksRef.current = { ...blocksRef.current, [currentPage]: [...existingBlocks, ...blocks] };
             for (const b of blocks) liveHtmlRef.current.set(b.id, b.html);
             setBlocksByPage({ ...blocksRef.current });
             // Fix 4 (bug no6) — record the freshly imported text layer as its
@@ -3210,8 +3221,12 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     const segs = collectBlockSegmentsFromHtml(html);
     // Browser measure — the SAME fonts and CSS the preview renders with,
     // so the split point matches what the user sees exactly (the export
-    // re-wraps with its own parity measurement afterwards).
-    const ppt = pxPerPtRef.current || 1;
+    // re-wraps with its own parity measurement afterwards). The probe span
+    // renders at 8× scale: at fit-to-view zooms the raw font would be a few
+    // px wide and offsetWidth rounding would under-measure every token,
+    // packing too many characters into the predicted head (the head kept
+    // overflowing after the split).
+    const K = 8;
     const host = ensureMeasureLayer();
     const fd = getFontById(b.fontId);
     const mCache = new Map<string, number>();
@@ -3221,7 +3236,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       if (hit != null) return hit;
       const span = document.createElement('span');
       const fcss = getPreviewFontCss(fd, !!style.bold, !!style.italic);
-      const fs = (style.sub || style.sup ? b.fontSize * 0.75 : b.fontSize) * ppt;
+      const fs = (style.sub || style.sup ? b.fontSize * 0.75 : b.fontSize) * K;
       span.style.cssText = [
         'position:absolute', 'left:0', 'top:0', 'visibility:hidden',
         'display:inline-block', 'white-space:pre', 'letter-spacing:normal',
@@ -3233,12 +3248,30 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       ].join(';');
       span.textContent = text;
       host.appendChild(span);
-      const w = Math.max(1, span.offsetWidth / ppt);
+      const w = Math.max(0.1, span.offsetWidth / K);
       span.remove();
       mCache.set(k, w);
       return w;
     };
-    const split = splitBlockSegmentsAtLines(segs, b.fontSize, b.lineFactor, usable, measure, wrapWidth);
+    // Split, then VERIFY the head with the engine's canonical measure (the
+    // same off-screen div the banner and the solver use). If the predicted
+    // head still measures over the budget, shrink the line budget and retry
+    // — the two measurements can disagree by a couple of wrapped lines, and
+    // the banner must NEVER show a block the splitter claimed to fix.
+    let effUsable = usable;
+    let split: ReturnType<typeof splitBlockSegmentsAtLines> = null;
+    for (let attempt = 0; attempt < 8; attempt++) {
+      split = splitBlockSegmentsAtLines(segs, b.fontSize, b.lineFactor, effUsable, measure, wrapWidth);
+      if (!split) break;
+      // Throwaway id: measureBlockHeightPt prefers the LIVE html map, and
+      // the real block's live html is still the pre-split content here.
+      const probe: NotepadBlock = { ...b, id: `probe:${b.id}`, html: split.headHtml };
+      const headH = measureBlockHeightPt(probe, wrapWidth);
+      if (headH <= usable + 0.5) break;
+      // Head over budget → cut at least one more wrapped line per attempt.
+      effUsable = effUsable - Math.max(1, Math.ceil((headH - usable) / (b.fontSize * Math.max(1, b.lineFactor)))) * b.fontSize * Math.max(1, b.lineFactor);
+      if (effUsable < b.fontSize * Math.max(1, b.lineFactor)) { split = null; break; }
+    }
     if (!split) return 0; // already fits / nothing splittable — banner stays truthful
 
     const storyId = b.storyId ?? makeObjId();
@@ -3276,7 +3309,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     pushHistory();
     scheduleResolve();
     return 1;
-  }, [findBlockById, ensureMeasureLayer, numPages, insertedPageCount, appendBlankPageAfter, setBlockProps, pushHistory, scheduleResolve]);
+  }, [findBlockById, ensureMeasureLayer, measureBlockHeightPt, numPages, insertedPageCount, appendBlankPageAfter, setBlockProps, pushHistory, scheduleResolve]);
 
   // One split per pass, re-solving in between: every pass the solver re-runs
   // on the CURRENT records, so chains of continuations each get their own
