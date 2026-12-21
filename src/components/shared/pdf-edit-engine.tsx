@@ -1138,6 +1138,13 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     // undo/redo the page may need its original text back on the canvas, so
     // force a re-render of the current page.
     setPdfReadyTick((t) => t + 1);
+    // Built-page marks are NOT part of snapshots: after undo/redo a page may
+    // hold a mark from a timeline that no longer exists (e.g. a Page Break
+    // that was undone), which would block the lazy text import forever.
+    // Clear them — every page re-evaluates on its next visit, and the import
+    // merge guard prevents duplicate text on pages whose restored blocks
+    // already manage the original content.
+    builtPagesRef.current.clear();
     // Fix (verified bug 2) — the restored records can have completely
     // different geometry than what was on screen: re-run the derived-layout
     // solve, or every block keeps the STALE offsets computed for the
