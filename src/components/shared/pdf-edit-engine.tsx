@@ -47,7 +47,7 @@ import {
   sanitizeWinAnsi, cssColorToHex, hexToRgb,
   toggleBulletListLines, LIST_MARKER_RE, BULLET_STYLES,
   looksLikeUrl, normalizeUrl,
-  type NotepadBlock, type BlockSeg, type BulletStyleId,
+  type NotepadBlock, type BlockSeg, type BulletStyleId, type SegStyleKey,
 } from '@/lib/notepad-blocks';
 import {
   defaultImageRect, readJpegExifOrientation, solveDerivedLayout,
@@ -61,6 +61,11 @@ import StageImageLayer from '@/components/shared/StageImageLayer';
 import TableNoteLayer from '@/components/shared/TableNoteLayer';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
+
+// Kill switch (verified bugs 6 + 10) — the edit-time overflow banner and the
+// "Reflow automatically" splitter. FALSE restores the exact old behavior:
+// no banner, no edit-time overflow tracking (the export-time warning stays).
+const ENABLE_OVERFLOW_REFLOW = true;
 
 // (Tool-specific marketing data lives in each tool client — pdf-edit-engine
 //  renders only the interactive editing experience plus the `belowContent` slot.)
@@ -780,6 +785,11 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   // untouched — offsets compose at render/export time and reset to zero the
   // moment an image moves away or is deleted.
   const reflowOffsetsRef = useRef<Map<string, SolverOffset>>(new Map());
+  // Edit-time overflow tracking (verified bugs 6 + 10): blocks whose pushed
+  // position extends past the page bottom — the SAME rule the export uses
+  // (`top + dy + h > pageH - 4`), so the banner never lies about the save.
+  const overflowedRef = useRef<Set<string>>(new Set());
+  const [overflowBlocks, setOverflowBlocks] = useState<Set<string>>(new Set());
   const [reflowTick, setReflowTick] = useState(0);
   const pendingImageClickRef = useRef<{ x: number; y: number } | null>(null);
   // Insert + menu state: user-inserted blank pages (Page Break), ribbon
@@ -993,6 +1003,22 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       });
     }
     reflowOffsetsRef.current = solveDerivedLayout(solverBlocks, obstacles);
+    // Edit-time overflow detection (verified bugs 6 + 10) — the SAME rule the
+    // export applies (`top + dy + h > pageH - 4`), so the banner shows exactly
+    // what would clip on save. Membership-compared before setState so a rAF
+    // resolve can never cause a render per frame.
+    if (ENABLE_OVERFLOW_REFLOW) {
+      const overflowed = new Set<string>();
+      for (const sb of solverBlocks) {
+        const off = reflowOffsetsRef.current.get(sb.id);
+        if (sb.y + (off?.dy ?? 0) + sb.h > Hpt - 4) overflowed.add(sb.id);
+      }
+      const prev = overflowedRef.current;
+      const changed = prev.size !== overflowed.size
+        || [...overflowed].some((id) => !prev.has(id));
+      overflowedRef.current = overflowed;
+      if (changed) setOverflowBlocks(overflowed);
+    }
     const ppt = pxPerPtRef.current || 1;
     for (const b of pageBlocks) {
       const el = blockElsRef.current.get(b.id);
@@ -3096,6 +3122,135 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     pushHistory();
     setCurrentPage(nextPage);
   }, [findBlockById, flushBlocks, pushHistory, measuredBlockHpt]);
+
+  // ─── Overflow auto-reflow (verified bugs 6 + 10) ─────────────────────────
+  // A pasted 5,000-character paragraph is ONE block: it cannot fit a page,
+  // the solver can only flag it, and the export used to clip it silently.
+  // The banner offers "Reflow automatically": the over-tall block is split
+  // at a visual-line boundary (same inline styling, zero characters lost)
+  // into a head that fits plus a continuation block on the next page, and
+  // the loop repeats until every block fits. All page-keyed records shift
+  // through the same tested helpers the Page Break uses.
+
+  // Append a blank display page AFTER `pageNo` (everything after it shifts
+  // down one page — identical to a Page Break, minus the content move).
+  const appendBlankPageAfter = useCallback((pageNo: number) => {
+    blocksRef.current = shiftPageRecords(blocksRef.current, pageNo);
+    objectsRef.current = shiftPageRecords(objectsRef.current, pageNo);
+    insertedPagesRef.current = shiftPageSet(insertedPagesRef.current, pageNo);
+    setInsertedPageCount(insertedPagesRef.current.size);
+    pageBgRef.current = shiftPageStringRecord(pageBgRef.current, pageNo);
+    setPageBgByPage({ ...pageBgRef.current });
+    const shiftedBuilt = new Set<number>();
+    for (const p of builtPagesRef.current) shiftedBuilt.add(p > pageNo ? p + 1 : p);
+    builtPagesRef.current = shiftedBuilt;
+  }, []);
+
+  const splitOverflowingBlock = useCallback((blockId: string): number => {
+    const b = findBlockById(blockId);
+    if (!b || b.coverHolder) return 0;
+    const { h: Hpt } = baseWHRef.current;
+    const dy = reflowOffsetsRef.current.get(blockId)?.dy ?? 0;
+    // Space from the block's PUSHED top edge down to the export overflow
+    // line — the same `pageH - 4` rule the banner detection uses. At least
+    // one line always stays in the head so a page never ends up empty.
+    const lineH = b.fontSize * Math.max(1, b.lineFactor);
+    const usable = Math.max(lineH, (Hpt - 4) - (b.y + dy));
+    const wrapWidth = Math.max(24, b.width - (b.indentPt ?? 0));
+    const html = liveHtmlRef.current.get(blockId) ?? b.html;
+    const segs = collectBlockSegmentsFromHtml(html);
+    // Browser measure — the SAME fonts and CSS the preview renders with,
+    // so the split point matches what the user sees exactly (the export
+    // re-wraps with its own parity measurement afterwards).
+    const ppt = pxPerPtRef.current || 1;
+    const host = ensureMeasureLayer();
+    const fd = getFontById(b.fontId);
+    const mCache = new Map<string, number>();
+    const measure = (text: string, style: SegStyleKey): number => {
+      const k = `${text}|${style.bold ? 1 : 0}|${style.italic ? 1 : 0}|${style.sub ? 1 : 0}|${style.sup ? 1 : 0}`;
+      const hit = mCache.get(k);
+      if (hit != null) return hit;
+      const span = document.createElement('span');
+      const fcss = getPreviewFontCss(fd, !!style.bold, !!style.italic);
+      const fs = (style.sub || style.sup ? b.fontSize * 0.75 : b.fontSize) * ppt;
+      span.style.cssText = [
+        'position:absolute', 'left:0', 'top:0', 'visibility:hidden',
+        'display:inline-block', 'white-space:pre', 'letter-spacing:normal',
+        `font-size:${fs}px`,
+        `font-family:${fcss.fontFamily}`,
+        `font-weight:${fcss.fontWeight}`,
+        `font-style:${fcss.fontStyle}`,
+        'margin:0', 'padding:0', 'border:none',
+      ].join(';');
+      span.textContent = text;
+      host.appendChild(span);
+      const w = Math.max(1, span.offsetWidth / ppt);
+      span.remove();
+      mCache.set(k, w);
+      return w;
+    };
+    const split = splitBlockSegmentsAtLines(segs, b.fontSize, b.lineFactor, usable, measure, wrapWidth);
+    if (!split) return 0; // already fits / nothing splittable — banner stays truthful
+
+    const storyId = b.storyId ?? makeObjId();
+    // Head keeps the covers: they hide the ORIGINAL glyphs at their fixed
+    // page positions, which is exactly where they must stay.
+    setBlockProps(blockId, {
+      html: split.headHtml,
+      storyId,
+      storyOrder: b.storyOrder ?? 0,
+    }, false);
+    liveHtmlRef.current.set(blockId, split.headHtml);
+
+    const nextPage = b.page + 1;
+    const total = Math.max(1, (numPages ?? 0) + insertedPageCount);
+    if (nextPage > total) appendBlankPageAfter(b.page);
+
+    const cont: NotepadBlock = {
+      ...b,
+      id: makeObjId(),
+      page: nextPage,
+      y: 36,
+      html: split.tailHtml,
+      covers: [],
+      origin: 'new',
+      baselineHpt: 1,
+      storyId,
+      storyOrder: (b.storyOrder ?? 0) + 1,
+    };
+    blocksRef.current = {
+      ...blocksRef.current,
+      [nextPage]: [...(blocksRef.current[nextPage] ?? []), cont],
+    };
+    liveHtmlRef.current.set(cont.id, cont.html);
+    setBlocksByPage({ ...blocksRef.current });
+    pushHistory();
+    scheduleResolve();
+    return 1;
+  }, [findBlockById, ensureMeasureLayer, numPages, insertedPageCount, appendBlankPageAfter, setBlockProps, pushHistory, scheduleResolve]);
+
+  // One split per pass, re-solving in between: every pass the solver re-runs
+  // on the CURRENT records, so chains of continuations each get their own
+  // truthful overflow verdict. Guarded — a pathological block can never spin.
+  const reflowAllOverflowed = useCallback(() => {
+    let guard = 0;
+    while (guard < 40) {
+      guard += 1;
+      resolveNow();
+      const ids = [...overflowedRef.current];
+      if (ids.length === 0) break;
+      let any = false;
+      for (const id of ids) {
+        if (splitOverflowingBlock(id) > 0) { any = true; break; }
+      }
+      if (!any) break;
+    }
+    // Restore the truthful state: whatever still cannot fit re-raises the
+    // banner (the export warning remains the final safety net).
+    overflowedRef.current = new Set();
+    setOverflowBlocks(new Set());
+    resolveNow();
+  }, [resolveNow, splitOverflowingBlock]);
 
     const insertTable = useCallback((rows: number, cols: number) => {
     const { w: W, h: H } = baseWHRef.current;
@@ -5288,6 +5443,36 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                           </div>
                         )}
 
+                        {/* Edit-time overflow banner (verified bugs 6 + 10):
+                            same rule as the export — these blocks WILL clip
+                            on save. Offers a one-click lossless reflow. */}
+                        {ENABLE_OVERFLOW_REFLOW && overflowBlocks.size > 0 && (
+                          <div
+                            role="alert"
+                            className="mx-4 mb-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/60 dark:text-red-200"
+                          >
+                            <span>
+                              <strong>{overflowBlocks.size}</strong>{' '}
+                              {overflowBlocks.size === 1 ? 'block exceeds' : 'blocks exceed'} the page boundary and would clip on save.
+                            </span>
+                            <button
+                              type="button"
+                              className="rounded-md border border-red-400 bg-red-600 px-2 py-1 text-xs font-semibold text-white hover:bg-red-700"
+                              onClick={reflowAllOverflowed}
+                            >
+                              Reflow automatically
+                            </button>
+                            <button
+                              type="button"
+                              className="rounded-md border border-red-400 bg-white px-2 py-1 text-xs text-red-800 hover:bg-red-100 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/40"
+                              onClick={() => {
+                                setOverflowBlocks(new Set());
+                              }}
+                            >
+                              Dismiss
+                            </button>
+                          </div>
+                        )}
                         {/* ── CANVAS + THUMB RAIL ── */}
                         <div className="flex-1 min-h-0 flex">
                           <div
