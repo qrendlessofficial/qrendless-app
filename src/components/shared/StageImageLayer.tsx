@@ -268,19 +268,23 @@ export default function StageImageLayer({
                 {rotatingId === img.id && (
                   <div
                     className="absolute rounded-full text-white"
-                    style={{ left: '50%', top: -56, transform: 'translateX(-50%)', fontSize: 11, padding: '1px 8px', zIndex: 30, pointerEvents: 'none', background: ACCENT }}
+                    style={{ left: '50%', top: -50, transform: 'translateX(-50%)', fontSize: 11, padding: '1px 8px', zIndex: 30, pointerEvents: 'none', background: ACCENT }}
                   >
                     {Math.round(img.rotation)}°
                   </div>
                 )}
 
-                {/* minimal floating pill — layout modes + duplicate + delete */}
+                {/* minimal floating pill — layout modes + duplicate + delete.
+                    Sits ABOVE the rotation stem (top:-84) so the rotate grab
+                    handle at top:-34 stays fully exposed — the old -46 position
+                    geometrically covered the handle with the pill (both centered
+                    at left:50%) and made rotation impossible to grab. */}
                 <div
                   role="toolbar"
                   aria-label="Image options"
                   className="absolute left-1/2 flex items-center gap-0.5 rounded-full border border-slate-200 bg-white px-1.5 py-1"
                   style={{
-                    top: -46, transform: 'translateX(-50%)',
+                    top: -84, transform: 'translateX(-50%)',
                     boxShadow: '0 4px 14px rgba(15,23,42,0.14)', zIndex: 35,
                     touchAction: 'none',
                   }}

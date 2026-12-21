@@ -543,6 +543,28 @@ export interface PdfEditEngineBranding {
   imageAccept: string;
 }
 
+/**
+ * An image handed to the engine as a STARTING PowerPoint-style object
+ * (Image-to-PDF seeds each uploaded image onto its page). Geometry is
+ * stored as fractions of the page width/height — the exact same unit the
+ * editor uses for every placed object, so seeded images are immediately
+ * selectable, draggable, resizable and rotatable like Edit PDF images.
+ */
+export interface PdfEditSeedImage {
+  /** 1-based page number the image sits on. */
+  page: number;
+  /** Image data URL (png or jpeg — the same formats placeImage accepts). */
+  src: string;
+  /** Fraction of page width for the left edge. */
+  x: number;
+  /** Fraction of page height for the top edge. */
+  y: number;
+  /** Fraction of page width for the box width. */
+  w: number;
+  /** Fraction of page height for the box height. */
+  h: number;
+}
+
 export interface PdfEditEngineProps {
   branding: PdfEditEngineBranding;
   /**
@@ -558,6 +580,13 @@ export interface PdfEditEngineProps {
    * value — the file is loaded exactly like an uploaded one.
    */
   initialFile?: File | null;
+  /**
+   * Optional images seeded as editable PowerPoint-style objects after the
+   * initial file finishes loading (Image-to-PDF: one image per page, placed
+   * exactly where the tool computed it). Seeded once per unique payload —
+   * after seeding they behave like every other image object in the editor.
+   */
+  initialImages?: PdfEditSeedImage[] | null;
   /**
    * Called when the user resets the engine (result card "start fresh") —
    * tools that handed off a pre-built file can return to their own landing
@@ -577,7 +606,7 @@ export interface PdfEditEngineProps {
  * page thumbnails, settings sidebar and the pdf-lib save pipeline.
  * Only branding and landing marketing differ per tool.
  */
-export default function PdfEditEngine({ branding, belowContent, initialFile, onExited }: PdfEditEngineProps) {
+export default function PdfEditEngine({ branding, belowContent, initialFile, initialImages, onExited }: PdfEditEngineProps) {
   const {
     toolTitle,
     heroIcon,
@@ -1348,6 +1377,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, onE
     setResultSize(0);
     setObjectsByPage({});
     objectsRef.current = {};
+    seedImagesKeyRef.current = '';
     pageBgRef.current = {};
     setPageBgByPage({});
     imgPoolRef.current.clear();
@@ -1422,6 +1452,45 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, onE
     initialFileKeyRef.current = initialFile;
     void loadPdf(initialFile);
   }, [initialFile, loadPdf]);
+
+  // ─── Seeded image objects (Image-to-PDF) ────────────────────────────────
+  // One-shot: after the initial file finishes loading (numPages known), the
+  // parent's images become REAL editor image objects — selectable, draggable,
+  // resizable and rotatable exactly like images placed inside Edit PDF. The
+  // seed runs once per unique payload and never re-applies while the user
+  // edits, so moving/resizing/deleting a seeded image is always respected.
+  const seedImagesKeyRef = useRef<string>('');
+  useEffect(() => {
+    if (!initialImages || initialImages.length === 0 || !numPages) return;
+    const key = `${numPages}|${initialImages
+      .map((im) => `${im.page}:${im.x.toFixed(4)},${im.y.toFixed(4)},${im.w.toFixed(4)},${im.h.toFixed(4)}:${im.src.length}`)
+      .join('|')}`;
+    if (seedImagesKeyRef.current === key) return;
+    seedImagesKeyRef.current = key;
+    const next = { ...objectsRef.current };
+    for (const im of initialImages) {
+      if (!Number.isFinite(im.page) || im.page < 1 || im.page > numPages) continue;
+      const obj: EditObj = {
+        id: makeObjId(),
+        type: 'image',
+        page: im.page,
+        x: Math.min(1, Math.max(0, im.x)),
+        y: Math.min(1, Math.max(0, im.y)),
+        w: Math.max(0.01, Math.min(1, im.w)),
+        h: Math.max(0.01, Math.min(1, im.h)),
+        color: '#111111',
+        imageSrc: im.src,
+        rotation: 0,
+        opacity: 1,
+        // Same PowerPoint-style default as placeImage — text added later
+        // flows around/under the seeded image exactly like in Edit PDF.
+        layout: 'push',
+      };
+      next[im.page] = [...(next[im.page] ?? []), obj];
+    }
+    objectsRef.current = next;
+    setObjectsByPage(next);
+  }, [initialImages, numPages]);
 
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -4020,6 +4089,7 @@ const createBlockObserver = (el: HTMLDivElement, id: string) => {
     // Tools that handed off a pre-built file (Text-to-PDF) return to their
     // own landing instead of the engine dropzone.
     initialFileKeyRef.current = null;
+    seedImagesKeyRef.current = '';
     onExited?.();
     setPdfFile(null);
     setNumPages(null);

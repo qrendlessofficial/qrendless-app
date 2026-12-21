@@ -1,4 +1,15 @@
 'use client';
+/**
+ * Image to PDF — client page.
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Landing: pick images, reorder pages, pick page size / orientation / margin /
+ * quality. Primary action builds the pages with pdf-lib and hands the document
+ * to the SHARED PdfEditEngine (same to same with Edit PDF): every image opens
+ * as a REAL PowerPoint-style editor object — click to select, drag to move,
+ * corner-drag to resize big/small, rotate handle to tilt — plus the full
+ * ribbon (text, highlight, pen, whiteout, undo…). Save PDF writes the images
+ * into the pages with the engine's pdf-lib pipeline and offers the download.
+ */
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { Reorder } from 'framer-motion';
 import { toast } from 'sonner';
@@ -7,9 +18,13 @@ import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
+import PdfEditEngine, {
+  type PdfEditEngineBranding,
+  type PdfEditSeedImage,
+} from '@/components/shared/pdf-edit-engine';
 import {
   Download, Zap, Shield, Star, Globe, FileImage,
-  X, Images, Plus, Loader2,
+  X, Images, Plus, Loader2, MousePointerClick,
 } from '@/components/shared/sprite-icons';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -55,6 +70,11 @@ export default function ImageToPdfClient() {
   const [quality, setQuality] = useState<number>(85);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Same-to-same editor hand-off: when set, the built document opens in the
+  // shared PdfEditEngine (identical experience to /pdf-edit) with each image
+  // seeded as a PowerPoint-style editable object on its page.
+  const [engineFile, setEngineFile] = useState<File | null>(null);
+  const [seedImages, setSeedImages] = useState<PdfEditSeedImage[] | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Always-mounted input for "Add more" button (post-upload, the shell's
@@ -72,38 +92,45 @@ export default function ImageToPdfClient() {
   }, []);
 
   // ─── Image loading ─────────────────────────────────────────────────────────
-  const loadFile = useCallback((file: File) => {
+  // Resolves when the image is appended — callers await it SEQUENTIALLY so the
+  // page order always matches the picker/drop order (parallel img.onload races
+  // previously appended thumbnails in completion order, which shuffled pages).
+  const loadFile = useCallback((file: File): Promise<void> => {
     if (!file.type.startsWith('image/')) {
       const msg = `${file.name} was skipped — it is not an image file.`;
       setError(msg);
       // Toast so the message is visible even when NO image loaded yet (the
       // inline error box only renders inside the workspace view).
       toast.error(msg);
-      return;
+      return Promise.resolve();
     }
     if (file.size > MAX_FILE_SIZE) {
       const msg = `${file.name} was skipped — it is larger than 50 MB.`;
       setError(msg);
       toast.error(msg);
-      return;
+      return Promise.resolve();
     }
     setImageHandoff(file);
     const url = URL.createObjectURL(file);
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-    const img = new Image();
-    img.onload = () => {
-      setImages((prev) => [
-        ...prev,
-        { id, file, url, dims: { width: img.naturalWidth, height: img.naturalHeight } },
-      ]);
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      const msg = `${file.name} could not be read — corrupt or unsupported file.`;
-      setError(msg);
-      toast.error(msg);
-    };
-    img.src = url;
+    return new Promise<void>((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        setImages((prev) => [
+          ...prev,
+          { id, file, url, dims: { width: img.naturalWidth, height: img.naturalHeight } },
+        ]);
+        resolve();
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        const msg = `${file.name} could not be read — corrupt or unsupported file.`;
+        setError(msg);
+        toast.error(msg);
+        resolve();
+      };
+      img.src = url;
+    });
   }, []);
   // Dashboard carry-over: adopt an image the user brought from another image
   // tool (arrived via the sidebar rail — imgDash flag set) into the PDF list.
@@ -114,7 +141,10 @@ export default function ImageToPdfClient() {
       setError(null);
       const files = e.target.files;
       if (!files) return;
-      Array.from(files).forEach(loadFile);
+      // Sequential await — the thumbnail/page order follows the picker order.
+      void (async () => {
+        for (const f of Array.from(files)) await loadFile(f);
+      })();
       // Reset value so picking the same file again still fires onChange.
       if (e.target) e.target.value = '';
     },
@@ -127,7 +157,9 @@ export default function ImageToPdfClient() {
       setError(null);
       const files = e.dataTransfer?.files;
       if (!files) return;
-      Array.from(files).forEach(loadFile);
+      void (async () => {
+        for (const f of Array.from(files)) await loadFile(f);
+      })();
     },
     [loadFile],
   );
@@ -191,59 +223,54 @@ export default function ImageToPdfClient() {
     });
   };
 
-  // ─── PDF generation ─────────────────────────────────────────────────────────
-  const handleDownload = useCallback(async () => {
+  // ─── PDF build + editor hand-off ──────────────────────────────────────────
+  // Builds white pages with pdf-lib (Fit = image-sized page, A4/Letter =
+  // fixed page with margins) and seeds every image as a PowerPoint-style
+  // EDITABLE object on its page — the exact same object system Edit PDF
+  // uses, so the full editor opens with the images already placed and the
+  // user can drag / resize / rotate them before saving.
+  const handleCreate = useCallback(async () => {
     if (images.length === 0 || isProcessing) return;
     setIsProcessing(true);
     setError(null);
     try {
-      const { jsPDF } = await import('jspdf');
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      let pdf: any = null;
+      const { PDFDocument, rgb } = await import('pdf-lib');
+      const doc = await PDFDocument.create();
+      const seeds: PdfEditSeedImage[] = [];
       const m = MARGIN_PT[margin];
 
       for (let i = 0; i < images.length; i++) {
         const item = images[i];
         const { dataUrl, w: imgW, h: imgH } = await processDataUrl(item);
 
-        // Determine page dimensions for this image
+        // Determine page dimensions for this image (PDF points)
         let pageW: number;
         let pageH: number;
         if (pageSize === 'fit') {
-          pageW = imgW;
-          pageH = imgH;
+          // px → pt at 96 dpi — the same physical page the old jsPDF 'px'
+          // unit produced (1 px = 0.75 pt), so Fit pages keep their size.
+          pageW = Math.max(1, imgW * 0.75);
+          pageH = Math.max(1, imgH * 0.75);
         } else if (pageSize === 'a4') {
-          if (orientation === 'landscape') { pageW = A4_PORTRAIT.h; pageH = A4_PORTRAIT.w; }
-          else { pageW = A4_PORTRAIT.w; pageH = A4_PORTRAIT.h; }
+          pageW = orientation === 'landscape' ? A4_PORTRAIT.h : A4_PORTRAIT.w;
+          pageH = orientation === 'landscape' ? A4_PORTRAIT.w : A4_PORTRAIT.h;
         } else {
           // letter
-          if (orientation === 'landscape') { pageW = LETTER_PORTRAIT.h; pageH = LETTER_PORTRAIT.w; }
-          else { pageW = LETTER_PORTRAIT.w; pageH = LETTER_PORTRAIT.h; }
+          pageW = orientation === 'landscape' ? LETTER_PORTRAIT.h : LETTER_PORTRAIT.w;
+          pageH = orientation === 'landscape' ? LETTER_PORTRAIT.w : LETTER_PORTRAIT.h;
         }
 
-        const orient: Orientation = pageW >= pageH ? 'landscape' : 'portrait';
-
-        if (i === 0) {
-          pdf = new jsPDF({
-            orientation: orient,
-            unit: pageSize === 'fit' ? 'px' : 'pt',
-            format: [pageW, pageH],
-          });
-        } else {
-          pdf.addPage([pageW, pageH], orient);
-        }
-
+        const page = doc.addPage([pageW, pageH]);
         // White background (covers full page; transparency safe)
-        pdf.setFillColor(255, 255, 255);
-        pdf.rect(0, 0, pageW, pageH, 'F');
+        page.drawRectangle({ x: 0, y: 0, width: pageW, height: pageH, color: rgb(1, 1, 1) });
 
         // Compute letterbox/contain placement
         let x: number; let y: number; let w: number; let h: number;
         if (pageSize === 'fit') {
-          x = 0; y = 0; w = imgW; h = imgH;
+          x = 0; y = 0; w = pageW; h = pageH;
         } else {
-          const availW = Math.max(0, pageW - 2 * m);
-          const availH = Math.max(0, pageH - 2 * m);
+          const availW = Math.max(1, pageW - 2 * m);
+          const availH = Math.max(1, pageH - 2 * m);
           const imgAspect = imgW / imgH;
           const availAspect = availW / availH;
           if (imgAspect > availAspect) {
@@ -258,21 +285,62 @@ export default function ImageToPdfClient() {
           y = m + (availH - h) / 2;
         }
 
-        pdf.addImage(dataUrl, 'JPEG', x, y, w, h, undefined, 'FAST');
+        // Seed geometry as page fractions — the editor's own unit.
+        seeds.push({
+          page: i + 1,
+          src: dataUrl,
+          x: x / pageW,
+          y: y / pageH,
+          w: w / pageW,
+          h: h / pageH,
+        });
       }
 
-      const filename =
+      const pdfBytes = await doc.save();
+      const baseName =
         images.length > 1
-          ? 'images.pdf'
-          : `${images[0].file.name.replace(/\.[^.]+$/, '') || 'image'}.pdf`;
-      pdf.save(filename);
+          ? 'images'
+          : images[0].file.name.replace(/\.[^.]+$/, '') || 'image';
+      const f = new File([pdfBytes as unknown as BlobPart], `${baseName}.pdf`, { type: 'application/pdf' });
+      setSeedImages(seeds);
+      setEngineFile(f);
     } catch (err) {
-      console.error('PDF generation failed:', err);
-      setError('Failed to generate PDF. Try fewer or smaller images.');
+      // eslint-disable-next-line no-console -- intentional developer log: surfaces the real build failure cause
+      console.error('PDF build failed:', err);
+      setError('Failed to build the PDF. Try fewer or smaller images.');
     } finally {
       setIsProcessing(false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- processDataUrl reads the quality state captured below
   }, [images, pageSize, orientation, margin, quality, isProcessing]);
+
+  // Same-to-same editor branding (Image to PDF) — the built document opens
+  // in the exact same editing experience as Edit PDF, with every image
+  // already placed on its page as a movable / resizable / rotatable object.
+  const engineBranding: PdfEditEngineBranding = {
+    toolTitle: 'Image to PDF',
+    heroIcon: <FileImage className="h-5 w-5 sm:h-6 sm:w-6" />,
+    heroTagline: 'Your images are now PDF pages — drag, resize, and rotate them like in PowerPoint, add text, highlights, or more images, then save. 100% browser-based.',
+    dropzoneAriaLabel: 'Upload a PDF: click, drag and drop, or paste from clipboard',
+    dropzoneButtonLabel: 'Select PDF files',
+    actionLabel: 'Save PDF',
+    navRailHref: '/image-to-pdf/',
+    resultFileSuffix: 'converted',
+    resultReadyTitle: 'Your PDF is ready!',
+    resetLabel: 'Convert more images',
+    imageAccept: 'image/png,image/jpeg,image/webp,image/gif,image/bmp,image/svg+xml,.png,.jpg,.jpeg,.webp,.gif,.bmp,.svg',
+  };
+
+  if (engineFile) {
+    return (
+      <PdfEditEngine
+        branding={engineBranding}
+        initialFile={engineFile}
+        initialImages={seedImages}
+        onExited={() => { setEngineFile(null); setSeedImages(null); }}
+      />
+    );
+  }
 
   // ─── Shell info props ──────────────────────────────────────────────────────
   const totalSize = images.reduce((sum, i) => sum + i.file.size, 0);
@@ -305,13 +373,13 @@ export default function ImageToPdfClient() {
       fileName={fileName}
       quickDownload={{
         label: isProcessing
-          ? 'Generating PDF…'
-          : `Download PDF${images.length > 1 ? ` (${images.length} pages)` : ''}`,
-        onDownload: handleDownload,
+          ? 'Building PDF…'
+          : `Create PDF${images.length > 1 ? ` (${images.length} pages)` : ''}`,
+        onDownload: handleCreate,
         disabled: !hasImage || isProcessing,
       }}
       seoTitle="Image to PDF"
-      seoDescription="Convert any image to PDF. Multi-image (each image = one page), A4/Letter/Fit page size, margins, JPEG quality. 100% browser-based, free, no signup."
+      seoDescription="Convert any image to PDF. Multi-image (each image = one page), A4/Letter/Fit page size, margins, JPEG quality, plus the same PowerPoint-style image editor as Edit PDF — drag, resize, rotate before saving. 100% browser-based, free, no signup."
       leftPane={
         hasImage ? (
           <div className="relative">
@@ -515,7 +583,7 @@ export default function ImageToPdfClient() {
           {/* Download */}
           <div className="border-t border-border/40 pt-4">
             <Button
-              onClick={handleDownload}
+              onClick={handleCreate}
               disabled={!hasImage || isProcessing}
               className="w-full h-11 font-semibold"
             >
@@ -525,10 +593,13 @@ export default function ImageToPdfClient() {
                 <Download className="h-4 w-4 mr-2" />
               )}
               {isProcessing
-                ? 'Generating PDF…'
-                : `Download PDF${images.length > 1 ? ` (${images.length} pages)` : ''}`}
+                ? 'Building PDF…'
+                : `Create PDF${images.length > 1 ? ` (${images.length} pages)` : ''}`}
             </Button>
             <p className="mt-2 text-[10px] text-muted-foreground text-center">
+              Opens the same editor as Edit PDF — drag, resize, and rotate images like in PowerPoint, then Save PDF.
+            </p>
+            <p className="mt-1 text-[10px] text-muted-foreground text-center">
               Total size: {formatBytes(totalSize)}
             </p>
           </div>
@@ -541,9 +612,14 @@ export default function ImageToPdfClient() {
           desc: 'Drop one or many images — each becomes its own page in the PDF, in the order shown. Drag thumbnails to reorder, remove (×) any you do not want, or use "Add more" to append.'
         },
         {
+          icon: MousePointerClick,
+          title: 'Edit Like PowerPoint',
+          desc: 'Create PDF opens the same editor as Edit PDF: click an image to select it, drag to move it, corner-drag to make it bigger or smaller, and rotate it — the exact same PowerPoint-style image controls.'
+        },
+        {
           icon: Shield,
           title: '100% Private',
-          desc: 'Your images never leave your device. All PDF generation runs in your browser using jsPDF — no upload, no signup, no watermark.',
+          desc: 'Your images never leave your device. All PDF generation runs in your browser with pdf-lib and pdf.js — no upload, no signup, no watermark.',
         },
         {
           icon: Star,
@@ -559,11 +635,11 @@ export default function ImageToPdfClient() {
       faqs={[
         {
           q: 'Is the Image to PDF converter free?',
-          a: 'Yes. 100% free, no signup, no watermark, no daily limit. Convert as many images as you want.',
+          a: 'Yes. 100% free, no signup, no watermark, no daily limit. Convert as many images as you want — including the built-in PowerPoint-style editor, free too.',
         },
         {
           q: 'Can I convert multiple images into one PDF?',
-          a: 'Yes. Drop or select multiple images and each one becomes a page in the output PDF, in the order shown. Drag any thumbnail up or down the grid to reorder pages, use the × button to remove an image, and "Add more" to append additional images after the initial selection.'
+          a: 'Yes. Drop or select multiple images and each one becomes a page in the output PDF, in the order shown. Drag any thumbnail up or down the grid to reorder pages, use the × button to remove an image, and "Add more" to append additional images after the initial selection. Then click Create PDF and the full editor opens with every image already placed on its page.'
         },
         {
           q: 'What do the page size options mean?',
@@ -572,6 +648,10 @@ export default function ImageToPdfClient() {
         {
           q: 'What does the margin setting do?',
           a: 'For A4 and Letter, the margin insets the image from each edge of the page. None = 0pt, Small = 10pt, Medium = 24pt, Large = 48pt. The image is centered on the page and its aspect ratio is preserved (letterboxed, never stretched). Margins are ignored for Fit, since the page equals the image.',
+        },
+        {
+          q: 'Can I adjust the images after converting?',
+          a: 'Yes. Create PDF opens the exact same editor as the Edit PDF tool: every image is a real object you can click to select, drag to move, resize from its corners (bigger or smaller), and rotate. You can also add text, highlights, drawings, or extra images on any page, with full undo — then click Save PDF to write everything into the final file.',
         },
         {
           q: 'What does JPEG quality control?',
@@ -591,7 +671,7 @@ export default function ImageToPdfClient() {
           Think of it as a stapler for images. You give it a pile of photos, scans, or screenshots,
           tell it the page size and orientation, and it staples them together in the order you
           picked. Nothing is uploaded. Nothing is sent to a server. Every page is generated inside
-          your browser with the open-source jsPDF library.
+          your browser with the open-source pdf-lib and pdf.js libraries.
         </p>
 
         <h3>Why Use Our Free Image to PDF Converter?</h3>
@@ -614,7 +694,7 @@ export default function ImageToPdfClient() {
           </li>
           <li>
             <strong>100% browser-based.</strong> No software to install. No sign-up. No image is
-            ever uploaded to a server. Every page is generated inside your browser with jsPDF —
+            ever uploaded to a server. Every page is generated inside your browser with pdf-lib —
             perfect for contracts, IDs, and other sensitive documents.
           </li>
           <li>
@@ -625,18 +705,19 @@ export default function ImageToPdfClient() {
 
         <h3>How Image to PDF Conversion Works: A Simple Explanation</h3>
         <p>
-          Behind the screen, the tool uses two built-in browser features: the <strong>HTML5
-          Canvas API</strong> and the open-source <strong>jsPDF</strong> JavaScript library. When
-          you click Download, the tool does four things for every image:
+          Behind the screen, the tool uses three built-in browser features: the <strong>HTML5
+          Canvas API</strong> and the open-source <strong>pdf-lib</strong> and <strong>pdf.js</strong>
+          JavaScript libraries. When you click Create PDF, the tool does four things for every image:
         </p>
         <p>
           First, it loads the image into memory and reads its dimensions. Second, it scales the
           image down to 2048 px on its longest side (capped) to keep the PDF small and prevent
           mobile crashes. Third, it draws the image onto a canvas with a white background — so
           transparent PNGs render on white instead of going black inside the PDF — and exports
-          the canvas as a JPEG at your chosen quality. Fourth, jsPDF creates a page of the
+          the canvas as a JPEG at your chosen quality. Fourth, pdf-lib creates a page of the
           selected size (Fit, A4, or Letter), letterboxes the image inside the margin area while
-          preserving its aspect ratio, and embeds the JPEG onto the page.
+          preserving its aspect ratio, and opens the document in the same editor as Edit PDF with
+          every image placed on its page as a movable, resizable, rotatable object.
         </p>
         <p>
           All of this happens inside your browser. The original images never leave your device.
@@ -669,8 +750,11 @@ export default function ImageToPdfClient() {
             default; lower it to 70% for smaller files or raise it to 100% for archival scans.
           </li>
           <li>
-            <strong>Click Download PDF.</strong> Watch the spinner (Generating PDF…) and the
-            download starts as soon as the file is ready. The filename is
+            <strong>Click Create PDF.</strong> Watch the spinner (Building PDF…) — the full
+            editor then opens with every image already placed on its page, exactly like Edit PDF:
+            drag an image to move it, corner-drag to resize it bigger or smaller, use the rotate
+            handle to tilt it, and add text, highlights, drawings, or extra images anywhere. Click
+            Save PDF when everything looks right and download the finished file. The filename is
             <code>images.pdf</code> for multi-image, or the original filename with a
             <code>.pdf</code> extension for a single image.
           </li>
@@ -682,19 +766,19 @@ export default function ImageToPdfClient() {
           <li>
             <strong>Scanned receipts for an expense claim.</strong> An employee photographs 12
             receipts with their phone. They drop all 12 JPGs into the tool, pick Letter portrait
-            with small margins, and click Download. The result is one 12-page PDF that attaches
+            with small margins, and click Create PDF. The result is one 12-page PDF that attaches
             cleanly to the expense claim.
           </li>
           <li>
             <strong>Contract package for a client.</strong> A freelancer needs to send a signed
             contract, an ID scan, and a W-9 form. Each is a separate photo. They drop all three
-            into the tool, choose A4 portrait with medium margins, and click Download — one
+            into the tool, choose A4 portrait with medium margins, and click Create PDF — one
             3-page PDF instead of three separate image files.
           </li>
           <li>
             <strong>Storybook pages for a self-published author.</strong> A children&apos;s book
             illustrator has 24 full-page illustrations as PNGs. They drop all 24 in, pick Fit
-            page size so each page matches its image, set quality to 95%, and click Download.
+            page size so each page matches its image, set quality to 95%, and click Create PDF.
             The result is a 24-page PDF ready to upload to KDP or send to a printer.
           </li>
         </ul>
@@ -742,7 +826,7 @@ export default function ImageToPdfClient() {
             <dt><strong>A4</strong></dt>
             <dd>The standard paper size outside the US — 210×297 mm or 595×842 pt. Used in
             Europe, Asia, Africa, and most of the world. Our tool computes A4 pages in points
-            (1 pt = 1/72 inch) for accurate jsPDF output.</dd>
+            (1 pt = 1/72 inch) for accurate pdf-lib output.</dd>
           </div>
           <div>
             <dt><strong>Letter</strong></dt>
@@ -762,10 +846,11 @@ export default function ImageToPdfClient() {
             ratio is preserved (letterboxed, never stretched). Margins are ignored for Fit.</dd>
           </div>
           <div>
-            <dt><strong>jsPDF</strong></dt>
+            <dt><strong>pdf-lib</strong></dt>
             <dd>An open-source JavaScript library that writes PDF files in the browser. We use it
-            to create each page, embed the JPEG-encoded image, and trigger the download — all
-            without sending your images to any server.</dd>
+            to create each page and, together with pdf.js, to power the built-in editor where
+            every image can be moved, resized, and rotated like in PowerPoint — all without
+            sending your images to any server.</dd>
           </div>
         </dl>
 
@@ -816,7 +901,7 @@ export default function ImageToPdfClient() {
           <li>
             <strong>Forgetting to reorder.</strong> The thumbnail grid order is the page order
             in the PDF. If you drop images in the wrong sequence, the resulting PDF reads out of
-            order. Always check the thumbnails before clicking Download.
+            order. Always check the thumbnails before clicking Create PDF.
           </li>
           <li>
             <strong>Leaving transparent PNGs on default.</strong> Transparent regions of PNGs
@@ -836,20 +921,21 @@ export default function ImageToPdfClient() {
         <p>
           A <strong>cloud converter</strong> like Smallpdf or iLovePDF offers image-to-PDF as one
           feature, but every image is uploaded to a third-party server, free tiers are limited,
-          and queues are common during peak hours. Our tool runs jsPDF locally in your browser —
-          instant, private, and free with no daily limit. Use cloud converters when you need
-          advanced features like OCR, form filling, or PDF editing; use our tool when you want
+          and queues are common during peak hours. Our tool runs pdf-lib locally in your browser —
+          instant, private, and free with no daily limit, and it even includes the same
+          PowerPoint-style image editor as Edit PDF. Use cloud converters when you need
+          advanced features like OCR or form filling; use our tool when you want
           a fast, private way to staple images into one PDF.
         </p>
 
         <h3>Ready to Convert Your Images to PDF?</h3>
         <p>
-          You now know what an image to PDF converter is, how jsPDF works inside your browser,
+          You now know what an image to PDF converter is, how pdf-lib works inside your browser,
           who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the
           tool above, drop your images onto the upload zone, pick a page size, set the margin
-          and quality, and click Download PDF. In a few seconds you will have a single PDF file
-          with every image as its own page. It is free, private, and runs fully inside your
-          browser.
+          and quality, and click Create PDF. The full editor opens with every image already
+          placed on its page — drag, resize, and rotate them like in PowerPoint, then Save PDF.
+          It is free, private, and runs fully inside your browser.
         </p>
       </>}
       demoImage={
