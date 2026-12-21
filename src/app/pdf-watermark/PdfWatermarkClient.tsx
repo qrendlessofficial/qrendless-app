@@ -8,6 +8,7 @@ import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
@@ -124,6 +125,7 @@ type WmSnapshot = {
   behindPage: boolean;
   fitToPage: boolean;
   symbolsStripped: boolean;
+  activePresetId: string | null;
   pageScope: 'all' | 'custom';
   wmRanges: WmRange[];
 };
@@ -396,13 +398,23 @@ async function embedLogoImage(pdfDoc: PDFDocument, logo: LogoData): Promise<PDFI
 }
 
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
-  const m = hex.replace('#', '').match(/.{2}/g);
+  let h = hex.replace('#', '').trim();
+  // Expand 3-digit (and 4-digit #RGBA) shorthands — "#f00" used to parse as
+  // one 2-digit pair and fall through to black. Non-hex pairs parse to NaN,
+  // so every channel is NaN-guarded to 0 instead of poisoning rgb().
+  if (h.length === 3 || h.length === 4) {
+    h = Array.from(h)
+      .map((c) => c + c)
+      .join('')
+      .slice(0, 6);
+  }
+  const m = h.match(/.{2}/g);
   if (!m || m.length < 3) return { r: 0, g: 0, b: 0 };
-  return {
-    r: parseInt(m[0], 16) / 255,
-    g: parseInt(m[1], 16) / 255,
-    b: parseInt(m[2], 16) / 255,
+  const chan = (s: string) => {
+    const n = parseInt(s, 16);
+    return (Number.isNaN(n) ? 0 : Math.max(0, Math.min(255, n))) / 255;
   };
+  return { r: chan(m[0]), g: chan(m[1]), b: chan(m[2]) };
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -626,6 +638,19 @@ export default function PdfWatermarkClient() {
 
   const fontDef: FontDef = getFontById(fontId);
 
+  // Live "will strip" notice — the standard-font engine removes characters the
+  // WinAnsi charset can't encode; warn BEFORE export (the old flow only showed
+  // the warning after the download, when the preview had been showing the
+  // full text all along). Premium TTF fonts accept the full Latin set → never
+  // strips. Line splits are exempt (\n is the line separator, not a glyph).
+  const stripNotice = (() => {
+    if (wmMode !== 'text' || !wmText.trim()) return false;
+    const stdEnum = getStandardFontEnum(fontDef, bold, italic);
+    const isStdPath = !!stdEnum || !(fontDef.source === 'custom' && fontDef.ttfFile);
+    if (!isStdPath) return false;
+    return wmText.split('\n').some((l) => sanitizeWinAnsi(l) !== l);
+  })();
+
   // Auto-close the mobile settings drawer whenever the workspace leaves the file state
   useEffect(() => {
     if (!pdfFile || resultBlobUrl) setSettingsOpen(false);
@@ -663,9 +688,12 @@ export default function PdfWatermarkClient() {
       return t.promise;
     });
     pdfjsDocEntryRef.current = entry;
-    // A failed load clears its own cache entry (the next call retries).
+    // A failed load clears its own cache entry (the next call retries) and
+    // destroys the loading task — the task holds the pdf.js worker document,
+    // so skipping destroy() used to retain worker memory after a bad file.
     entry.docPromise.catch(() => {
       if (pdfjsDocEntryRef.current === entry) pdfjsDocEntryRef.current = null;
+      try { entry.task?.destroy(); } catch { /* task not created yet */ }
     });
     // Destroy the previous file's document (frees the pdf.js worker memory).
     if (cached && cached.key !== file && cached.task) {
@@ -760,6 +788,12 @@ export default function PdfWatermarkClient() {
     return Math.max(6, Math.min(300, (Math.hypot(viewWpt, viewHpt) * 0.5) / Math.max(0.01, widest1pt)));
   })();
   const effFontSize = fitToPage && fitFontSizePt !== null ? fitFontSizePt : fontSize;
+  // Live mirror for the corner-resize gesture: with Fit to page ON the VISUAL
+  // size is effFontSize, not the raw slider value — resizing must scale from
+  // what the user actually sees (the old code started from the raw value and
+  // the stamp visibly shrank/jumped on the first drag step).
+  const effFontSizeRef = useRef<number>(fontSize);
+  effFontSizeRef.current = effFontSize;
   const effPreviewFontPx = effFontSize * previewScale;
   const effTextWpx = textWpx !== null && fontSize > 0 ? textWpx * (effFontSize / fontSize) : null;
   const previewLsPx = letterSpacing * previewScale;
@@ -789,8 +823,14 @@ export default function PdfWatermarkClient() {
   // becomes a top-left pixel position (text lifts its baseline onto it).
   // Generic in the stamp's unrotated pt size (Wpt × Hpt) so text and logo
   // share ONE proven implementation — the two modes cannot drift apart.
-  const computeAnchorsFor = useCallback((Wpt: number, Hpt: number): Array<{ x: number; y: number }> => {
+  const computeAnchorsFor = useCallback((Wpt: number, Hpt: number, opts?: { dropPt?: number; ascPt?: number }): Array<{ x: number; y: number }> => {
     if (!previewDims || previewScale <= 0 || Wpt <= 0 || Hpt <= 0) return [];
+    // Multi-line support: the block hangs BELOW line 0's baseline by dropPt
+    // (extra line boxes + descender), and its visible top sits ascPt above the
+    // baseline. Defaults (dropPt 0, ascPt = Hpt) reduce EXACTLY to the
+    // historical single-line formulas — logos and one-line stamps are unchanged.
+    const dropPt = opts?.dropPt ?? 0;
+    const ascPt = opts?.ascPt ?? Hpt;
     const dispH = viewHpt * previewScale;
     const marginPt = Math.max(8, Hpt * 0.3);
     const rad = (rotation * Math.PI) / 180;
@@ -840,25 +880,32 @@ export default function PdfWatermarkClient() {
     let vx = 0;
     let vy = 0;
     switch (position) {
-      case 'top-left': vx = marginPt; vy = viewHpt - marginPt - Hpt; break;
-      case 'top-center': vx = (viewWpt - rotW) / 2; vy = viewHpt - marginPt - Hpt; break;
-      case 'top-right': vx = viewWpt - marginPt - rotW; vy = viewHpt - marginPt - Hpt; break;
-      case 'right-center': vx = viewWpt - marginPt - rotW; vy = (viewHpt - rotH) / 2; break;
-      case 'bottom-right': vx = viewWpt - marginPt - rotW; vy = marginPt; break;
-      case 'bottom-center': vx = (viewWpt - rotW) / 2; vy = marginPt; break;
-      case 'bottom-left': vx = marginPt; vy = marginPt; break;
-      case 'left-center': vx = marginPt; vy = (viewHpt - rotH) / 2; break;
+      case 'top-left': vx = marginPt; vy = viewHpt - marginPt - ascPt; break;
+      case 'top-center': vx = (viewWpt - rotW) / 2; vy = viewHpt - marginPt - ascPt; break;
+      case 'top-right': vx = viewWpt - marginPt - rotW; vy = viewHpt - marginPt - ascPt; break;
+      case 'right-center': vx = viewWpt - marginPt - rotW; vy = (viewHpt - rotH) / 2 + dropPt; break;
+      case 'bottom-right': vx = viewWpt - marginPt - rotW; vy = marginPt + dropPt; break;
+      case 'bottom-center': vx = (viewWpt - rotW) / 2; vy = marginPt + dropPt; break;
+      case 'bottom-left': vx = marginPt; vy = marginPt + dropPt; break;
+      case 'left-center': vx = marginPt; vy = (viewHpt - rotH) / 2 + dropPt; break;
       case 'center':
-      default: vx = (viewWpt - rotW) / 2; vy = (viewHpt - rotH) / 2; break;
+      default: vx = (viewWpt - rotW) / 2; vy = (viewHpt - rotH) / 2 + dropPt; break;
     }
     return [toDisp(vx, vy)];
   }, [previewDims, previewScale, viewWpt, viewHpt, rotation, mosaic, customPos, position]);
 
   // Text stamps anchor at baseline-left with the measured pixel width
-  // (scaled to the effective font size when Fit to page is on).
+  // (scaled to the effective font size when Fit to page is on). Multi-line
+  // text mirrors the engine's block model: extra line boxes hang below
+  // line 0's baseline, and the zone math reserves the full block height.
   const computeStampAnchors = (): Array<{ x: number; y: number }> => {
     if (!previewDims || !effTextWpx || previewScale <= 0 || effPreviewFontPx <= 0) return [];
-    return computeAnchorsFor(effTextWpx / previewScale, effFontSize);
+    const lc = Math.max(1, wmText.split('\n').length);
+    const lineHpt = effFontSize * 1.2;
+    const Hpt = lc > 1 ? effFontSize * 1.05 + (lc - 1) * lineHpt : effFontSize;
+    const dropPt = lc > 1 ? (lc - 1) * lineHpt : 0;
+    const ascPt = lc > 1 ? effFontSize * 0.85 : effFontSize;
+    return computeAnchorsFor(effTextWpx / previewScale, Hpt, { dropPt, ascPt });
   };
 
   // Logo stamps anchor at the unrotated logo's bottom-left corner (the
@@ -1017,6 +1064,9 @@ export default function PdfWatermarkClient() {
   const wmPastRef = useRef<WmSnapshot[]>([]);
   const wmFutureRef = useRef<WmSnapshot[]>([]);
   const [wmHistLen, setWmHistLen] = useState<{ past: number; future: number }>({ past: 0, future: 0 });
+  // Bumped by every snapshot restore so the commit effect below re-runs even
+  // when the restored key is identical to the current one (see applyWmSnapshot).
+  const [wmRestoreNonce, setWmRestoreNonce] = useState<number>(0);
   const wmUndoRestoringRef = useRef(false);
   const wmLastKeyRef = useRef<string | null>(null);
   const wmLastSnapRef = useRef<WmSnapshot | null>(null);
@@ -1039,7 +1089,8 @@ export default function PdfWatermarkClient() {
     wmText, fontSize, color, opacity, position, customPos, rotation, mosaic,
     fontId, bold, italic, underline, bgEnabled, bgColor, bgPadding,
     borderEnabled, borderColor, borderWidth, letterSpacing, wmMode, logo,
-    logoWidth, behindPage, fitToPage, symbolsStripped, pageScope, wmRanges,
+    logoWidth, behindPage, fitToPage, symbolsStripped, activePresetId,
+    pageScope, wmRanges,
   });
   wmCurrentSnapRef.current = buildWmSnapshot();
 
@@ -1071,7 +1122,7 @@ export default function PdfWatermarkClient() {
       wmLastSnapRef.current = wmCurrentSnapRef.current;
     }, 350);
     return () => clearTimeout(t);
-  }, [wmSnapKey]);
+  }, [wmSnapKey, wmRestoreNonce]);
 
   // Apply a snapshot through the regular setters (never the wrapper
   // handlers — those push their own clearResult + preset divergence logic).
@@ -1102,8 +1153,14 @@ export default function PdfWatermarkClient() {
     setBehindPage(s.behindPage);
     setFitToPage(s.fitToPage);
     setSymbolsStripped(s.symbolsStripped);
+    setActivePresetId(s.activePresetId);
     setPageScope(s.pageScope);
     setWmRanges(s.wmRanges);
+    // Bump a nonce so the history-commit effect re-runs EVEN WHEN the restored
+    // state is identical to the current one (same wmSnapKey). Without it the
+    // one-shot wmUndoRestoringRef stayed true forever and silently swallowed
+    // the user's NEXT edit from the undo history.
+    setWmRestoreNonce((v) => v + 1);
     clearResult();
   }, [clearResult]);
 
@@ -1450,7 +1507,12 @@ export default function PdfWatermarkClient() {
     };
     const first = pointerOf('touches' in e ? (e as React.TouchEvent) : (e as React.MouseEvent));
     const startDist = Math.max(4, first ? Math.hypot(first.x - anchor.x, first.y - anchor.y) : 4);
-    const size0 = wmMode === 'image' ? logoWidthRef.current : fontSizeRef.current;
+    // Base size = what the user SEES right now: with Fit to page ON the text
+    // renders at effFontSize, not the raw slider value — scaling from the raw
+    // value made the stamp jump/shrink on the first drag step.
+    const size0 = wmMode === 'image'
+      ? logoWidthRef.current
+      : (fitToPage ? Math.max(8, effFontSizeRef.current) : fontSizeRef.current);
     let moved = false;
     const onMove = (ev: MouseEvent | TouchEvent) => {
       const p = pointerOf(ev);
@@ -1538,6 +1600,7 @@ export default function PdfWatermarkClient() {
           <div
             data-stamp-rotate
             role="slider"
+            tabIndex={0}
             aria-label="Drag to rotate the watermark — up is straight, a full circle turns it all the way around"
             aria-valuemin={-180}
             aria-valuemax={180}
@@ -1545,6 +1608,21 @@ export default function PdfWatermarkClient() {
             title="Drag to rotate"
             onMouseDown={handleRotateDragStart}
             onTouchStart={handleRotateDragStart}
+            onKeyDown={(e) => {
+              // Keyboard parity for the slider role: arrows turn in 5° steps
+              // (same granularity as Shift+scroll and the sidebar slider).
+              if (mosaic) return;
+              const norm = (v: number) => (((v + 180) % 360) + 360) % 360 - 180;
+              let next: number | null = null;
+              if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = rotation - 5;
+              else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = rotation + 5;
+              else if (e.key === 'Home') next = -180;
+              else if (e.key === 'End') next = 180;
+              if (next === null) return;
+              e.preventDefault();
+              e.stopPropagation();
+              onRotationChange(norm(next));
+            }}
             onClick={stopFrameBubbling}
             className={'inline-flex items-center justify-center rounded-full border-[1.5px] border-red-600 bg-white shadow-md cursor-grab active:cursor-grabbing ' + (compact ? 'h-3.5 w-3.5' : 'h-4 w-4')}
             style={{ touchAction: 'none', pointerEvents: 'auto' }}
@@ -1685,6 +1763,21 @@ export default function PdfWatermarkClient() {
       const bytes = await pdfFile.arrayBuffer();
       const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
       if (pdfDoc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+
+      // ─── Page targeting — validated BEFORE any expensive work (font fetch /
+      // embed used to run first, so an empty scope wasted seconds before the
+      // error). An empty scope can't happen through the UI (the action button
+      // is disabled until a chip exists), but we still guard.
+      const pages = pdfDoc.getPages();
+      const scope = pageScope === 'custom' ? buildWmScope(wmRanges, pages.length) : null;
+      if (scope && scope.size === 0) {
+        setError('Add a page range first.');
+        setIsProcessing(false);
+        setProgress(0);
+        setProgressLabel('');
+        return;
+      }
+
       pdfDoc.registerFontkit(fontkit);
 
       // ─── Embed the chosen font ───
@@ -1723,16 +1816,25 @@ export default function PdfWatermarkClient() {
       // characters up front so the action never crashes, and tell the user
       // when something was removed. Premium TTF fonts accept the full Latin
       // set, so no stripping is needed there.
-      const rawText = wmText.slice(0, 200); // hard cap to keep file small
-      const text = isStandardFont ? sanitizeWinAnsi(rawText) : rawText;
-      if (text.length === 0) {
+      // Hard cap to keep the file small — code-point safe (Array.from never
+      // cuts a surrogate pair in half, which could poison font encoding).
+      const rawText = Array.from(wmText).slice(0, 200).join('');
+      // ─── Multi-line: split FIRST, sanitize per line ───
+      // \n is not in the WinAnsi charset: the old sanitize stripped it and
+      // glued the lines together on standard fonts, while premium fonts drew
+      // the raw \n as a tofu glyph (or dropped it in the tracked path). The
+      // preview already renders real line breaks (white-space: pre), so the
+      // engine now draws one line per row and matches it 1:1.
+      const rawLines = rawText.split('\n');
+      const lines = isStandardFont ? rawLines.map((l) => sanitizeWinAnsi(l)) : rawLines;
+      if (lines.every((l) => l.length === 0)) {
         setError('Text unsupported by this font — use letters, numbers, or punctuation.');
         setIsProcessing(false);
         setProgress(0);
         setProgressLabel('');
         return;
       }
-      setSymbolsStripped(text !== rawText);
+      setSymbolsStripped(lines.some((l, i) => l !== rawLines[i]));
       // Convert opacity 0-100 to 0-1
       const op = Math.max(0, Math.min(1, opacity / 100));
       const { r, g, b } = hexToRgb(color);
@@ -1755,8 +1857,17 @@ export default function PdfWatermarkClient() {
       // the text spans about half the page diagonal, clamped 6-300 pt. The
       // width at 1 pt is measured once here; each page divides its own
       // diagonal by it (same formula as PdfCraft's add_watermark).
+      // Fit-to-page size for the WIDTH MEASURE: the widest LINE's width at
+      // 1 pt, tracking included — the preview's fit size is derived from its
+      // live measured (tracked) width, so the engine must measure the same
+      // way or Fit to page exported a different size than the preview showed.
       let widest1 = 0.01;
-      try { widest1 = Math.max(0.01, fontObj.widthOfTextAtSize(text, 1)); } catch { widest1 = Math.max(0.01, text.length * 0.5); }
+      for (const l of lines) {
+        if (!l) continue;
+        try { widest1 = Math.max(widest1, measureTextTracked(l, fontObj, 1, letterSpacing)); }
+        catch { widest1 = Math.max(widest1, l.length * 0.5); }
+      }
+      widest1 = Math.max(0.01, widest1);
       const fitSizeFor = (vw: number, vh: number) => Math.max(6, Math.min(300, (Math.hypot(vw, vh) * 0.5) / widest1));
       let boldStrokeW = Math.max(0.35, fontSize * 0.03);
       // Visual bbox extras: the stroke extends past the glyph outline by ~⅔
@@ -1764,11 +1875,20 @@ export default function PdfWatermarkClient() {
       // tan(12°). Both keep zone centering + bg/border boxes hugging the text.
       let boldExtraW = synthBold ? boldStrokeW * 0.66 : 0;
       let italicExtraW = synthItalic ? fontSize * 0.85 * Math.tan((12 * Math.PI) / 180) : 0;
-      // Measure text width for positioning (includes letter spacing when set)
-      let baseTextWidth = measureTextTracked(text, fontObj, fontSize, letterSpacing);
+      // Measure text width for positioning (WIDEST line; includes letter
+      // spacing when set). Multi-line geometry mirrors the preview's CSS line
+      // boxes (line-height 1.2): every line is drawn from its own baseline
+      // step below line 0, and for a single line every value below reduces
+      // EXACTLY to the previous code path — zero change for one-line stamps.
+      const lineCount = lines.length;
+      let baseTextWidth = 0;
+      for (const l of lines) {
+        if (!l) continue;
+        baseTextWidth = Math.max(baseTextWidth, measureTextTracked(l, fontObj, fontSize, letterSpacing));
+      }
       let textWidth = baseTextWidth + boldExtraW + italicExtraW;
-      let textHeight = fontSize;
-      let margin = Math.max(8, fontSize * 0.3); // breath around the text
+      let textHeight = lineCount > 1 ? fontSize * 1.05 + (lineCount - 1) * fontSize * 1.2 : fontSize;
+      let margin = Math.max(8, textHeight * 0.3); // breath around the text block
 
       // Colors for the optional background box + border
       const bgRgb = hexToRgb(bgColor);
@@ -1804,20 +1924,8 @@ export default function PdfWatermarkClient() {
         }
       };
 
-      const pages = pdfDoc.getPages();
-      // Page targeting — null scope = stamp every page (previous behavior);
-      // a Set scope stamps only the pages covered by the custom range chips
-      // (re-clamped against the REAL loaded page count — stale state can
-      // never mismatch). An empty scope can't happen: the action button is
-      // disabled until at least one chip exists, but we still guard.
-      const scope = pageScope === 'custom' ? buildWmScope(wmRanges, pages.length) : null;
-      if (scope && scope.size === 0) {
-        setError('Add a page range first.');
-        setIsProcessing(false);
-        setProgress(0);
-        setProgressLabel('');
-        return;
-      }
+      setProgressLabel('Drawing watermark...');
+      setProgress(50);
       for (let i = 0; i < pages.length; i++) {
         if (scope && !scope.has(i + 1)) continue; // outside range — page stays clean
         const page = pages[i];
@@ -1832,31 +1940,42 @@ export default function PdfWatermarkClient() {
         boldStrokeW = Math.max(0.35, sizeNow * 0.03);
         boldExtraW = synthBold ? boldStrokeW * 0.66 : 0;
         italicExtraW = synthItalic ? sizeNow * 0.85 * Math.tan((12 * Math.PI) / 180) : 0;
-        baseTextWidth = measureTextTracked(text, fontObj, sizeNow, letterSpacing);
+        // Widest line drives the horizontal footprint; the block height
+        // (extra line boxes at line-height 1.2) drives the vertical one.
+        const lineWidths: number[] = [];
+        baseTextWidth = 0;
+        for (const l of lines) {
+          const lw = l ? measureTextTracked(l, fontObj, sizeNow, letterSpacing) : 0;
+          lineWidths.push(lw);
+          if (lw > baseTextWidth) baseTextWidth = lw;
+        }
         textWidth = baseTextWidth + boldExtraW + italicExtraW;
-        textHeight = sizeNow;
-        margin = Math.max(8, sizeNow * 0.3);
+        textHeight = lineCount > 1 ? sizeNow * 1.05 + (lineCount - 1) * sizeNow * 1.2 : sizeNow;
+        margin = Math.max(8, textHeight * 0.3);
         rotW = textWidth * cos + textHeight * sin;
         rotH = textWidth * sin + textHeight * cos;
+        const lineH = sizeNow * 1.2; // one preview line box (line-height 1.2)
 
         // Draws one complete stamp (background box + text + underline) with
         // its rotated bounding box anchored at a VIEW-space (vx, vy). Shared
         // by the single-position mode and every Mosaic tile so both paths
         // always render identically.
         const drawStampAt = (vx: number, vy: number) => {
-          const anchorP = viewToPage(vx, vy, rot, W, H);
-
           // ─── 1. Background rectangle + Border (BEFORE text so text appears on top) ───
           // The rect hugs the unrotated text box around the same anchor the
-          // text is drawn from, and inherits the same draw rotation.
+          // text is drawn from, and inherits the same draw rotation. Extra
+          // lines hang BELOW line 0's baseline, so the box extends downward
+          // by (lineCount − 1) · lineH — for a single line that term is 0 and
+          // the rect is byte-identical to the historical one.
           if (bgEnabled || borderEnabled) {
             const pad = Math.max(0, bgPadding);
             const ascenderH = sizeNow * 0.85;
             const descenderH = sizeNow * 0.20;
+            const blockDrop = (lineCount - 1) * lineH;
             const rectVX = vx - pad;
-            const rectVY = vy - descenderH - pad;
+            const rectVY = vy - descenderH - blockDrop - pad;
             const rectW = textWidth + pad * 2;
-            const rectH = ascenderH + descenderH + pad * 2;
+            const rectH = ascenderH + descenderH + blockDrop + pad * 2;
             const rc = viewToPage(rectVX, rectVY, rot, W, H);
             page.drawRectangle({
               x: rc.x,
@@ -1872,10 +1991,21 @@ export default function PdfWatermarkClient() {
             });
           }
 
-          // ─── 2. Watermark text ───
-          // Appended to the END of the page's content stream — the stamp sits
-          // ON TOP of existing page content. Letter spacing is drawn per
-          // character (pdf-lib has no Tc/charSpacing support).
+          // ─── 2. Watermark text — one draw per LINE ───
+          // Line i's baseline sits i · lineH below line 0's. The offset
+          // (0, −i·lineH) is rotated by the user rotation in VIEW space (the
+          // same space the anchor lives in) and mapped into page space like
+          // every other anchor — so multi-line blocks rotate as one rigid
+          // block, exactly like the preview's CSS line boxes. Line 0 keeps
+          // the historical anchor and operator stream untouched.
+          const viewRad = (rotation * Math.PI) / 180;
+          const lineAnchorPage = (li: number) => {
+            const laView = {
+              x: vx + Math.sin(viewRad) * li * lineH,
+              y: vy - Math.cos(viewRad) * li * lineH,
+            };
+            return viewToPage(laView.x, laView.y, rot, W, H);
+          };
           if (synthBold) {
             // Premium font + Bold → fill+stroke text (Tr 2) via raw operators.
             // One ExtGState carries both fill (ca) and stroke (CA) alpha so
@@ -1890,7 +2020,7 @@ export default function PdfWatermarkClient() {
             const gsKey = pageExt.maybeEmbedGraphicsState?.({ opacity: op, borderOpacity: op });
             const rotRad = ((rotation + rot) * Math.PI) / 180;
             const skewRad = (skewDeg * Math.PI) / 180;
-            const pushChunk = (chunk: string, cx: number, cy: number) => {
+            const pushChunkAt = (chunk: string, baseP: { x: number; y: number }, dx: number, dy: number, cursor: number) => {
               page.pushOperators(
                 pushGraphicsState(),
                 ...(gsKey ? [setGraphicsState(gsKey)] : []),
@@ -1900,66 +2030,80 @@ export default function PdfWatermarkClient() {
                 setLineWidth(boldStrokeW),
                 setTextRenderingMode(TextRenderingMode.FillAndOutline),
                 setFontAndSize(fontKey, sizeNow),
-                rotateAndSkewTextRadiansAndTranslate(rotRad, skewRad, 0, anchorP.x + cx, anchorP.y + cy),
+                rotateAndSkewTextRadiansAndTranslate(rotRad, skewRad, 0, baseP.x + dx * cursor, baseP.y + dy * cursor),
                 showText(fontObj.encodeText(chunk)),
                 endText(),
                 popGraphicsState(),
               );
             };
-            if (letterSpacing === 0) {
-              pushChunk(text, 0, 0);
-            } else {
-              // Tracked bold: step each glyph along the rotated baseline and
-              // stroke+fill it individually (same math as drawTextTracked).
-              const dx = Math.cos(rotRad);
-              const dy = Math.sin(rotRad);
-              let cursor = 0;
-              for (const ch of Array.from(text)) {
-                pushChunk(ch, dx * cursor, dy * cursor);
-                let w = 0;
-                try { w = fontObj.widthOfTextAtSize(ch, sizeNow); } catch { w = ch.length * sizeNow * 0.55; }
-                cursor += w + letterSpacing;
+            const dxB = Math.cos(rotRad);
+            const dyB = Math.sin(rotRad);
+            for (let li = 0; li < lineCount; li++) {
+              const lineText = lines[li];
+              if (!lineText) continue; // blank row — nothing to draw
+              const laP = lineAnchorPage(li);
+              if (letterSpacing === 0) {
+                pushChunkAt(lineText, laP, 0, 0, 0);
+              } else {
+                // Tracked bold: step each glyph along the rotated baseline and
+                // stroke+fill it individually (same math as drawTextTracked).
+                let cursor = 0;
+                for (const ch of Array.from(lineText)) {
+                  pushChunkAt(ch, laP, dxB, dyB, cursor);
+                  let w = 0;
+                  try { w = fontObj.widthOfTextAtSize(ch, sizeNow); } catch { w = ch.length * sizeNow * 0.55; }
+                  cursor += w + letterSpacing;
+                }
               }
             }
           } else {
             // Standard font (real B/I variant) or premium font without bold.
             // Synthetic italic rides in via xSkew on every drawText call.
-            drawTextTracked(
-              (t, o) => page.drawText(t, {
-                ...(o as unknown as Parameters<typeof page.drawText>[1]),
-                ...(skewDeg ? { xSkew: degrees(skewDeg) } : {}),
-              }),
-              fontObj,
-              text,
-              {
-                x: anchorP.x,
-                y: anchorP.y,
-                size: sizeNow,
-                rotateDeg: rotation + rot,
-                degreesFn: degrees,
-                color: textColor,
-                opacity: op,
-                spacing: letterSpacing,
-              },
-            );
+            for (let li = 0; li < lineCount; li++) {
+              const lineText = lines[li];
+              if (!lineText) continue; // blank row — nothing to draw
+              const laP = lineAnchorPage(li);
+              drawTextTracked(
+                (t, o) => page.drawText(t, {
+                  ...(o as unknown as Parameters<typeof page.drawText>[1]),
+                  ...(skewDeg ? { xSkew: degrees(skewDeg) } : {}),
+                }),
+                fontObj,
+                lineText,
+                {
+                  x: laP.x,
+                  y: laP.y,
+                  size: sizeNow,
+                  rotateDeg: rotation + rot,
+                  degreesFn: degrees,
+                  color: textColor,
+                  opacity: op,
+                  spacing: letterSpacing,
+                },
+              );
+            }
           }
 
           // ─── 3. Underline (AFTER text so it appears on top of bg + below glyphs visually) ───
-          // Drawn as a thin line below the baseline (baseline-advance length,
-          // excluding slant/stroke bbox extras). Both endpoints are converted
-          // through the same view→page mapping so rotated pages underline
-          // correctly.
+          // One underline PER LINE, each drawn as a thin line below that
+          // line's baseline (baseline-advance length, excluding slant/stroke
+          // bbox extras). Both endpoints are converted through the same
+          // view→page mapping so rotated pages underline correctly.
           if (underline) {
             const lineThickness = Math.max(0.5, sizeNow / 18);
-            const sp = viewToPage(vx, vy - sizeNow * 0.18, rot, W, H);
-            const ep = viewToPage(vx + baseTextWidth, vy - sizeNow * 0.18, rot, W, H);
-            page.drawLine({
-              start: { x: sp.x, y: sp.y },
-              end: { x: ep.x, y: ep.y },
-              thickness: lineThickness,
-              color: textColor,
-              opacity: op,
-            });
+            for (let li = 0; li < lineCount; li++) {
+              if (!lines[li]) continue;
+              const ly = vy - li * lineH - sizeNow * 0.18;
+              const sp = viewToPage(vx, ly, rot, W, H);
+              const ep = viewToPage(vx + lineWidths[li], ly, rot, W, H);
+              page.drawLine({
+                start: { x: sp.x, y: sp.y },
+                end: { x: ep.x, y: ep.y },
+                thickness: lineThickness,
+                color: textColor,
+                opacity: op,
+              });
+            }
           }
         };
 
@@ -1997,6 +2141,9 @@ export default function PdfWatermarkClient() {
           }
         } else {
           // Single stamp — rotated bounding box centered in the chosen zone (VIEW space).
+          // Multi-line blocks hang BELOW line 0's baseline, so every zone
+          // offsets the baseline down by drop (0 for a single line → the
+          // historical anchor formula, byte-identical).
           let vx: number;
           let vy: number;
           if (customPos) {
@@ -2007,43 +2154,44 @@ export default function PdfWatermarkClient() {
             vx = Math.max(0, Math.min(viewW, customPos.x));
             vy = Math.max(0, Math.min(viewH, customPos.y));
           } else {
+            const drop = (lineCount - 1) * lineH;
             switch (position) {
             case 'top-left':
               vx = margin;
-              vy = viewH - margin - textHeight;
+              vy = lineCount > 1 ? viewH - margin - sizeNow * 0.85 : viewH - margin - textHeight;
               break;
             case 'top-center':
               vx = (viewW - rotW) / 2;
-              vy = viewH - margin - textHeight;
+              vy = lineCount > 1 ? viewH - margin - sizeNow * 0.85 : viewH - margin - textHeight;
               break;
             case 'top-right':
               vx = viewW - margin - rotW;
-              vy = viewH - margin - textHeight;
+              vy = lineCount > 1 ? viewH - margin - sizeNow * 0.85 : viewH - margin - textHeight;
               break;
             case 'right-center':
               vx = viewW - margin - rotW;
-              vy = (viewH - rotH) / 2;
+              vy = (viewH - rotH) / 2 + drop;
               break;
             case 'bottom-right':
               vx = viewW - margin - rotW;
-              vy = margin;
+              vy = margin + drop;
               break;
             case 'bottom-center':
               vx = (viewW - rotW) / 2;
-              vy = margin;
+              vy = margin + drop;
               break;
             case 'bottom-left':
               vx = margin;
-              vy = margin;
+              vy = margin + drop;
               break;
             case 'left-center':
               vx = margin;
-              vy = (viewH - rotH) / 2;
+              vy = (viewH - rotH) / 2 + drop;
               break;
             case 'center':
             default:
               vx = (viewW - rotW) / 2;
-              vy = (viewH - rotH) / 2;
+              vy = (viewH - rotH) / 2 + drop;
               break;
             }
           }
@@ -2121,6 +2269,20 @@ export default function PdfWatermarkClient() {
       const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
       if (pdfDoc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
 
+      // ─── Page targeting — validated BEFORE embedding (an empty scope used
+      // to wait for the full image embed first and waste time before the
+      // error). Same rule as the text stamp path above (custom range chips,
+      // re-clamped against the REAL loaded page count).
+      const pages = pdfDoc.getPages();
+      const scope = pageScope === 'custom' ? buildWmScope(wmRanges, pages.length) : null;
+      if (scope && scope.size === 0) {
+        setError('Add a page range first.');
+        setIsProcessing(false);
+        setProgress(0);
+        setProgressLabel('');
+        return;
+      }
+
       setProgressLabel('Embedding logo...');
       setProgress(40);
       const imgObj = await embedLogoImage(pdfDoc, logo);
@@ -2148,17 +2310,6 @@ export default function PdfWatermarkClient() {
 
       setProgressLabel('Drawing logo...');
       setProgress(50);
-      const pages = pdfDoc.getPages();
-      // Page targeting — same rule as the text stamp path above (custom
-      // range chips, re-clamped against the REAL loaded page count).
-      const scope = pageScope === 'custom' ? buildWmScope(wmRanges, pages.length) : null;
-      if (scope && scope.size === 0) {
-        setError('Add a page range first.');
-        setIsProcessing(false);
-        setProgress(0);
-        setProgressLabel('');
-        return;
-      }
       for (let i = 0; i < pages.length; i++) {
         if (scope && !scope.has(i + 1)) continue; // outside range — page stays clean
         const page = pages[i];
@@ -2593,8 +2744,12 @@ export default function PdfWatermarkClient() {
                                 its background/border) rotates inside it. The
                                 frame is the drag handle: grab it to move,
                                 scroll or pinch it to resize. Mosaic tiles stay
-                                non-interactive. */}
-                            {previewDims && previewScale > 0 && wmMode === 'image' && logo && (() => {
+                                non-interactive. In custom-range mode the
+                                overlay is hidden on pages OUTSIDE the ranges —
+                                the preview must never show a stamp the export
+                                will not draw (the "clean page" hint lied
+                                before). */}
+                            {previewDims && previewScale > 0 && wmMode === 'image' && logo && (pageScope !== 'custom' || previewPageStamped) && (() => {
                               const anchors = computeImageStampAnchors();
                               // Mirror the visual anchor for the drag grab-offset
                               // (the drag starts from where the stamp IS, not
@@ -2683,7 +2838,7 @@ export default function PdfWatermarkClient() {
                                 </div>
                               );
                             })()}
-                            {previewDims && previewScale > 0 && wmMode === 'text' && textWpx !== null && wmText.trim() && (() => {
+                            {previewDims && previewScale > 0 && wmMode === 'text' && textWpx !== null && wmText.trim() && (pageScope !== 'custom' || previewPageStamped) && (() => {
                               const anchors = computeStampAnchors();
                               // Mirror the visual anchor for the drag grab-offset
                               // (the drag starts from where the stamp IS, not
@@ -2701,14 +2856,20 @@ export default function PdfWatermarkClient() {
                                 // Use the EFFECTIVE (fit-to-page) sizes so the
                                 // frame hugs the text the engine actually draws
                                 // in every mode — slider sizes only when fit is off.
+                                // Multi-line: the CSS block is lc line boxes of
+                                // 1.2em, and its center sits (0.5·lc − 0.78) line
+                                // boxes from line 0's baseline — for a single line
+                                // that is exactly the historical −0.28·H offset.
+                                const lc = Math.max(1, wmText.split('\n').length);
+                                const lineHpx = (effPreviewFontPx || previewFontPx) * 1.2;
                                 const w = (effTextWpx ?? textWpx);
-                                const H = (effPreviewFontPx || previewFontPx) * 1.2;
+                                const H = lc * lineHpx;
                                 const extra = (bgEnabled ? Math.max(0, bgPadding) * previewScale : 0) + (borderEnabled ? Math.max(0.5, borderWidth) * previewScale : 0);
                                 const pad = 3 + extra;
                                 const halfW = (w * Math.abs(cosP) + H * Math.abs(sinP)) / 2 + pad;
                                 const halfH = (w * Math.abs(sinP) + H * Math.abs(cosP)) / 2 + pad;
-                                const cx = a.x + (w / 2) * cosP + 0.28 * H * sinP;
-                                const cy = a.y + (w / 2) * sinP - 0.28 * H * cosP;
+                                const cx = a.x + (w / 2) * cosP - ((0.5 * lc) - 0.78) * lineHpx * sinP;
+                                const cy = a.y + (w / 2) * sinP + ((0.5 * lc) - 0.78) * lineHpx * cosP;
                                 const width = halfW * 2;
                                 const height = halfH * 2;
                                 // Clamp to the page box so the drag frame never
@@ -2868,16 +3029,27 @@ export default function PdfWatermarkClient() {
                             shows right under the type picker) */}
                         <div className="border-b border-border/70 py-4">
                           <label htmlFor="wm-text" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Watermark text</label>
-                          <Input
+                          {/* Multi-line watermark text: a real textarea so
+                              Enter / pasted line breaks actually reach the
+                              engine (a single-line <input> strips \n on paste,
+                              which made the preview's multi-line rendering
+                              unreachable). The engine draws one line per row
+                              and the preview mirrors it via white-space: pre. */}
+                          <Textarea
                             id="wm-text"
-                            type="text"
                             value={wmText}
                             onChange={(e) => onTextChange(e.target.value)}
                             placeholder="DRAFT, CONFIDENTIAL, your name, © 2024 ..."
                             maxLength={200}
-                            autoComplete="off"
-                            className="text-base h-12"
+                            rows={2}
+                            spellCheck={false}
+                            className="text-base min-h-[3.25rem] resize-none py-2 leading-relaxed"
                           />
+                          {stripNotice && (
+                            <p className="mt-1.5 text-[10px] text-amber-600 dark:text-amber-400 leading-snug" role="status">
+                              Some characters can&apos;t be drawn with {fontDef.name} — they will be removed when the PDF is stamped. Switch to a premium font to keep them.
+                            </p>
+                          )}
                         </div>
                         </>)}
 
