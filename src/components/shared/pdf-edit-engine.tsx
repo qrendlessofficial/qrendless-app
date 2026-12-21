@@ -62,6 +62,11 @@ import TableNoteLayer from '@/components/shared/TableNoteLayer';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
+// Kill switch (verified bug 9) — highlights/whiteouts anchored to the text
+// block they cover follow that block's reflow offsets. FALSE restores the
+// exact old behavior (objects never carry an anchor, displayDy stays unset).
+const ENABLE_TEXT_ANCHORING = true;
+
 // Kill switch (verified bugs 6 + 10) — the edit-time overflow banner and the
 // "Reflow automatically" splitter. FALSE restores the exact old behavior:
 // no banner, no edit-time overflow tracking (the export-time warning stays).
@@ -112,6 +117,11 @@ interface EditObj {
   cellFontSize?: number;
   // Sticky-note fields (type 'note' — Insert + menu)
   collapsed?: boolean;
+  // Text anchor (verified bug 9, highlights/whiteouts only): when the box
+  // was drawn over a text block, it follows that block's reflow offsets.
+  // displayDy is DERIVED state (recomputed by resolveNow, pt units).
+  anchorBlockId?: string;
+  displayDy?: number;
 }
 
 interface TextStyleState {
@@ -1023,6 +1033,24 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     for (const b of pageBlocks) {
       const el = blockElsRef.current.get(b.id);
       if (el) styleBlockElement(el, b, reflowOffsetsRef.current.get(b.id), ppt);
+    }
+    // Verified bug 9 — propagate the anchored blocks' reflow dy to their
+    // highlights/whiteouts (preview AND export read displayDy). Immutable
+    // update, only when a value actually changed.
+    if (ENABLE_TEXT_ANCHORING) {
+      const objs = objectsRef.current[page] ?? [];
+      let dirty = false;
+      const next = objs.map((o) => {
+        if (!o.anchorBlockId) return o;
+        const dy = reflowOffsetsRef.current.get(o.anchorBlockId)?.dy ?? 0;
+        if ((o.displayDy ?? 0) === dy) return o;
+        dirty = true;
+        return { ...o, displayDy: dy };
+      });
+      if (dirty) {
+        objectsRef.current = { ...objectsRef.current, [page]: next };
+        setObjectsByPage({ ...objectsRef.current });
+      }
     }
   }, [measuredBlockHpt]);
 
@@ -2178,7 +2206,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       }
       return { x: minX * W, y: minY * H, w: (maxX - minX) * W, h: (maxY - minY) * H };
     }
-    return { x: o.x * W, y: o.y * H, w: (o.w ?? 0) * W, h: (o.h ?? 0) * H };
+    return { x: o.x * W, y: o.y * H + (o.displayDy ?? 0), w: (o.w ?? 0) * W, h: (o.h ?? 0) * H };
   }, []);
 
   // ─── Hit testing (pt space, topmost last-drawn first) ───
@@ -2210,7 +2238,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       } else {
         const ow = (o.w ?? 0) * w;
         const oh = (o.h ?? 0) * h;
-        const ox = o.x * w, oy = o.y * h;
+        const ox = o.x * w, oy = o.y * h + (o.displayDy ?? 0);
         if (px >= ox - tol && px <= ox + ow + tol && py >= oy - tol && py <= oy + oh + tol) return o;
       }
     }
@@ -2452,6 +2480,27 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         return;
       }
       const committed: EditObj = { ...d, id: makeObjId() };
+      // Verified bug 9 — anchor a highlight/whiteout drawn over a text block
+      // to that block: when the text reflows (image push, block growth) the
+      // box follows the same dy. Requires ≥20% of the box to overlap the
+      // block, so a box over graphics/empty space never anchors by accident.
+      if (ENABLE_TEXT_ANCHORING && (d.type === 'highlight' || d.type === 'whiteout')) {
+        const { w: Wpt, h: Hpt } = baseWHRef.current;
+        const bx = (d.x ?? 0) * Wpt, by = (d.y ?? 0) * Hpt;
+        const bw = (d.w ?? 0) * Wpt, bh = (d.h ?? 0) * Hpt;
+        let best: NotepadBlock | null = null;
+        let bestArea = 0;
+        for (const bl of blocksRef.current[currentPage] ?? []) {
+          if (bl.coverHolder) continue;
+          const bhh = pageHeightCacheRef.current.get(bl.id)
+            ?? Math.max(1, bl.baselineHpt ?? bl.fontSize * bl.lineFactor);
+          const ix = Math.min(bx + bw, bl.x + bl.width) - Math.max(bx, bl.x);
+          const iy = Math.min(by + bh, bl.y + bhh) - Math.max(by, bl.y);
+          const area = ix > 0 && iy > 0 ? ix * iy : 0;
+          if (area > bestArea) { bestArea = area; best = bl; }
+        }
+        if (best && bestArea > 0.2 * bw * bh) committed.anchorBlockId = best.id;
+      }
       updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), committed] }));
       setSelection([committed.id]);
     } else if (st.kind === 'move' || st.kind === 'resize') {
@@ -4258,6 +4307,9 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         if (blocks.length === 0 && objs.length === 0 && !pageBg) continue;
         const page = pages[p - 1];
         const { width, height } = page.getSize();
+        // Anchored highlights/whiteouts follow their block's reflow dy
+        // (verified bug 9) — top edge moves DOWN on screen → smaller pdf y.
+        const anchoredDy = (o0: EditObj): number => (o0.displayDy ?? 0);
         // Fix 5 — custom page background: a full-page rectangle drawn FIRST
         // (bottom layer) so every edit sits on the chosen color, and the
         // white-out text masks below automatically match it (zero white boxes).
@@ -4325,7 +4377,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         //    so a whiteout box over a paragraph covers it, like on screen.
         for (const o of objs) {
           const x = o.x * width;
-          const yTop = o.y * height;
+          const yTop = o.y * height + anchoredDy(o);
           const w = (o.w ?? 0) * width;
           const hgt = (o.h ?? 0) * height;
           const c = hexToRgb(o.color);
@@ -4612,11 +4664,11 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         return <polyline key={o.id} points={pts} {...common} strokeLinecap="round" strokeLinejoin="round" />;
       }
       case 'highlight':
-        return <rect key={o.id} x={o.x * BASE_W} y={o.y * BASE_H} width={Math.max(0.5, (o.w ?? 0) * BASE_W)} height={Math.max(0.5, (o.h ?? 0) * BASE_H)} fill={o.color} fillOpacity={o.opacity ?? 0.35} stroke="none" />;
+        return <rect key={o.id} x={o.x * BASE_W} y={o.y * BASE_H + (o.displayDy ?? 0)} width={Math.max(0.5, (o.w ?? 0) * BASE_W)} height={Math.max(0.5, (o.h ?? 0) * BASE_H)} fill={o.color} fillOpacity={o.opacity ?? 0.35} stroke="none" />;
       case 'whiteout':
         // Screen fill matches the export: whiteout blends into the page's
         // custom background when one is set (Fix 5).
-        return <rect key={o.id} x={o.x * BASE_W} y={o.y * BASE_H} width={Math.max(0.5, (o.w ?? 0) * BASE_W)} height={Math.max(0.5, (o.h ?? 0) * BASE_H)} fill={pageBgByPage[o.page] ?? o.color ?? '#ffffff'} stroke="none" />;
+        return <rect key={o.id} x={o.x * BASE_W} y={o.y * BASE_H + (o.displayDy ?? 0)} width={Math.max(0.5, (o.w ?? 0) * BASE_W)} height={Math.max(0.5, (o.h ?? 0) * BASE_H)} fill={pageBgByPage[o.page] ?? o.color ?? '#ffffff'} stroke="none" />;
       default:
         return null;
     }
