@@ -1068,7 +1068,12 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     // undo/redo the page may need its original text back on the canvas, so
     // force a re-render of the current page.
     setPdfReadyTick((t) => t + 1);
-  }, [poolParse]);
+    // Fix (verified bug 2) — the restored records can have completely
+    // different geometry than what was on screen: re-run the derived-layout
+    // solve, or every block keeps the STALE offsets computed for the
+    // pre-undo state (misplaced paragraphs until the next interaction).
+    scheduleResolve();
+  }, [poolParse, scheduleResolve]);
 
   const undo = useCallback(() => {
     const h = historyRef.current;
