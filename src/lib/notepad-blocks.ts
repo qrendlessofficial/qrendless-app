@@ -66,6 +66,11 @@ export interface NotepadBlock {
    *  another page by a Page Break). Never rendered, never editable, never
    *  pushing anything in the layout solve. */
   coverHolder?: boolean;
+  /** Cross-page flow identity (verified bug 7): blocks produced by the
+   *  overflow auto-split share one storyId; storyOrder counts the
+   *  continuation from 0. Future live cross-page editing keys off these. */
+  storyId?: string;
+  storyOrder?: number;
 }
 
 /** One styled run of a block's content (concatenation = the full text). */
