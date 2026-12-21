@@ -525,14 +525,24 @@ function selectionBlockIds(sel: Selection | null, layer: HTMLElement | null): st
  * text layers at the same position; grouping them would duplicate every
  * paragraph. Items arrive in draw order, so the LATER twin (the one visible
  * on top) wins.
+ *
+ * Fix (verified bug 11): twins must also agree on HEIGHT — a superscript
+ * sitting on the same baseline as body text, or a small-caps fragment, has
+ * a very different glyph box. Without the height check those legitimately
+ * stacked items were merged into one (content loss on re-upload).
  */
-function dedupeOverlappingItems(items: { baselineTopF: number; leftF: number; wF: number }[]): typeof items {
+function dedupeOverlappingItems(items: { baselineTopF: number; leftF: number; wF: number; hF?: number }[]): typeof items {
   const kept: typeof items = [];
   for (const it of items) {
     let dupIdx = -1;
     for (let i = 0; i < kept.length; i++) {
       const k = kept[i];
       if (Math.abs(k.baselineTopF - it.baselineTopF) > 0.004) continue;
+      // Heights differ by >40% → different text runs, not twins.
+      if (k.hF != null && it.hF != null) {
+        const maxH = Math.max(k.hF, it.hF);
+        if (maxH > 0 && Math.abs(k.hF - it.hF) > 0.4 * maxH) continue;
+      }
       const overlap = Math.min(k.leftF + k.wF, it.leftF + it.wF) - Math.max(k.leftF, it.leftF);
       const minW = Math.min(k.wF, it.wF);
       if (minW > 0 && overlap > 0.55 * minW) { dupIdx = i; break; }
@@ -904,7 +914,13 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     const html = liveHtmlRef.current.get(b.id) ?? b.html;
     let hash = 5381;
     for (let i = 0; i < html.length; i++) hash = ((hash << 5) + hash + html.charCodeAt(i)) | 0;
-    const key = `${hash}|${html.length}|${Math.round(widthPt * 10)}|${b.fontId}|${b.fontSize}|${b.lineFactor}|${b.bold ? 1 : 0}|${b.italic ? 1 : 0}`;
+    // Fix (verified bug 3) — the key must carry EVERY style input that can
+    // change the measured height: align (justify may re-break runs),
+    // underline (decoration can add a line box in some engines) and
+    // indentPt (shrinks the effective wrap width when the caller measures
+    // at the full width). Two same-looking blocks with different styles
+    // used to collide on one cached height.
+    const key = `${hash}|${html.length}|${Math.round(widthPt * 10)}|${b.fontId}|${b.fontSize}|${b.lineFactor}|${b.bold ? 1 : 0}|${b.italic ? 1 : 0}|${b.align}|${b.underline ? 1 : 0}|${b.indentPt ?? 0}`;
     const cached = measureCacheRef.current.get(key);
     if (cached != null) return cached;
     const host = ensureMeasureLayer();
