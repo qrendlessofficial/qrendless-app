@@ -824,3 +824,80 @@ export function solveDerivedLayout(
   }
   return offsets;
 }
+
+// ─── Page re-keying helpers (mid-document Page Break) ────────────────────────
+// Inserting a blank display page after `breakAfter` shifts EVERY display-page
+// number greater than it down by one. These pure helpers are the single
+// source of truth for that shift — the engine's Page Break command and any
+// future insertion path must all go through them, so no page-keyed record
+// can ever be forgotten (the old silent data-loss bug class).
+
+/** Shift every page-keyed ARRAY record after `breakAfter` by +1 (keys AND
+ *  each item's `page` field). Pages at or before the break are untouched. */
+export function shiftPageRecords<T extends { page: number }>(
+  rec: Record<number, T[]>,
+  breakAfter: number,
+): Record<number, T[]> {
+  const out: Record<number, T[]> = {};
+  for (const [k, v] of Object.entries(rec)) {
+    const n = Number(k);
+    out[n > breakAfter ? n + 1 : n] = n > breakAfter
+      ? v.map((item) => ({ ...item, page: item.page + 1 }))
+      : v;
+  }
+  return out;
+}
+
+/** Shift the inserted-blank-page marks after `breakAfter` by +1 and mark the
+ *  freshly inserted page (`breakAfter + 1`) itself. */
+export function shiftPageSet(set: Set<number>, breakAfter: number): Set<number> {
+  const out = new Set<number>();
+  for (const p of set) out.add(p > breakAfter ? p + 1 : p);
+  out.add(breakAfter + 1);
+  return out;
+}
+
+/** Shift every page-keyed STRING record (per-page background colors) after
+ *  `breakAfter` by +1. No new entry is added. */
+export function shiftPageStringRecord(
+  rec: Record<number, string>,
+  breakAfter: number,
+): Record<number, string> {
+  const out: Record<number, string> = {};
+  for (const [k, v] of Object.entries(rec)) {
+    const n = Number(k);
+    out[n > breakAfter ? n + 1 : n] = v;
+  }
+  return out;
+}
+
+export interface SplitTableRowsResult {
+  headRows: number;
+  tailRows: number;
+  headCells: string[];
+  tailCells: string[];
+}
+
+/**
+ * Split a table's cells at a ROW boundary so a too-tall table can continue
+ * on the next page. `maxRows` rows stay in the head; the rest move to the
+ * tail (cells are row-major, so concatenating head + tail restores the
+ * original order). Returns null when the table already fits or when even
+ * one row can never fit (`maxRows <= 0`).
+ */
+export function splitTableRows(
+  table: { rows: number; cols: number; cells?: string[] },
+  maxRows: number,
+): SplitTableRowsResult | null {
+  const rows = Math.max(0, Math.floor(table.rows));
+  const cols = Math.max(1, Math.floor(table.cols));
+  const cells = table.cells ?? [];
+  if (maxRows <= 0 || rows <= maxRows) return null;
+  const cut = maxRows * cols;
+  return {
+    headRows: maxRows,
+    tailRows: rows - maxRows,
+    headCells: cells.slice(0, cut),
+    tailCells: cells.slice(cut),
+  };
+}

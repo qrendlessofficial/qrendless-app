@@ -51,9 +51,11 @@ import {
 } from '@/lib/notepad-blocks';
 import {
   defaultImageRect, readJpegExifOrientation, solveDerivedLayout,
+  shiftPageRecords, shiftPageSet, shiftPageStringRecord,
   type SolverBlock, type SolverObstacle, type SolverOffset,
   type StageImageObj, type BlockGeom,
 } from '@/lib/doc-stage';
+import { splitBlockSegmentsAtLines } from '@/lib/notepad-split';
 import { drawStageImageOnPage, type EmbedCacheEntry } from '@/lib/stage-image-export';
 import StageImageLayer from '@/components/shared/StageImageLayer';
 import TableNoteLayer from '@/components/shared/TableNoteLayer';
@@ -1916,9 +1918,13 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
           .filter((it) => !isItemInvisible(it)));
         // Build the notepad blocks once per page, BEFORE painting covers
         // (cover colors are sampled from the freshly rendered pixels).
+        // The import only fills a page with NO blocks yet: after a Page
+        // Break or an undo the (possibly edited) blocks are authoritative —
+        // re-importing the original text over them would silently wipe the
+        // user's edits.
         if (!builtPagesRef.current.has(currentPage)) {
           builtPagesRef.current.add(currentPage);
-          if (assignable.length > 0) {
+          if (assignable.length > 0 && (blocksRef.current[currentPage]?.length ?? 0) === 0) {
             const lines = groupItemsIntoLines(assignable);
             const paras = mergeLinesIntoParagraphs(lines, Wpt, Hpt);
             const blocks: NotepadBlock[] = paras.map((p) => ({
@@ -2999,27 +3005,21 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     // Fix 6 — shift EVERY page-keyed structure on a break: the records
     // (blocks and objects WITH their page fields), the inserted-page marks
     // and the per-page background colors. Later breaks shift earlier marks.
-    const shiftRec = <T extends { page: number }>(rec: Record<number, T[]>): Record<number, T[]> => {
-      const out: Record<number, T[]> = {};
-      for (const [k, v] of Object.entries(rec)) {
-        const n = Number(k);
-        out[n > cur ? n + 1 : n] = n > cur ? v.map((item) => ({ ...item, page: item.page + 1 })) : v;
-      }
-      return out;
-    };
-    blocksRef.current = shiftRec(blocksRef.current);
-    objectsRef.current = shiftRec(objectsRef.current);
-    const shiftedInserted = new Set<number>();
-    for (const p of insertedPagesRef.current) shiftedInserted.add(p > cur ? p + 1 : p);
-    insertedPagesRef.current = shiftedInserted;
-    setInsertedPageCount(shiftedInserted.size);
-    const shiftedBg: Record<number, string> = {};
-    for (const [k, v] of Object.entries(pageBgRef.current)) {
-      const n = Number(k);
-      shiftedBg[n > cur ? n + 1 : n] = v;
-    }
-    pageBgRef.current = shiftedBg;
+    // The shift math lives in ONE tested pure module (doc-stage) so no
+    // page-keyed record can ever be forgotten again.
+    blocksRef.current = shiftPageRecords(blocksRef.current, cur);
+    objectsRef.current = shiftPageRecords(objectsRef.current, cur);
+    insertedPagesRef.current = shiftPageSet(insertedPagesRef.current, cur);
+    setInsertedPageCount(insertedPagesRef.current.size);
+    pageBgRef.current = shiftPageStringRecord(pageBgRef.current, cur);
     setPageBgByPage({ ...pageBgRef.current });
+    // Shift the built-page marks with their content: a real page that moved
+    // from D to D+1 keeps its import mark, and the fresh blank page stays
+    // unmarked. Without this, visiting a moved page re-imported the ORIGINAL
+    // text over the user's edited blocks (silent data loss).
+    const shiftedBuilt = new Set<number>();
+    for (const p of builtPagesRef.current) shiftedBuilt.add(p > cur ? p + 1 : p);
+    builtPagesRef.current = shiftedBuilt;
 
     // Move blocks below the break onto the new page (y relative to the
     // top). A block that carries whiteout covers leaves an INVISIBLE,
@@ -3064,8 +3064,8 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     }
     objectsRef.current = { ...objectsRef.current, [cur]: keptO, [nextPage]: [...(objectsRef.current[nextPage] ?? []), ...movedO] };
 
-    insertedPagesRef.current.add(nextPage);
-    setInsertedPageCount((c) => c + 1);
+    // (the new blank mark was added by shiftPageSet above — counting it here
+    // would double-count the page)
     setObjectsByPage({ ...objectsRef.current });
     setBlocksByPage({ ...blocksRef.current });
     setSelectedIds([]);
