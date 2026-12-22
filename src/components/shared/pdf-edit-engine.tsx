@@ -47,11 +47,14 @@ import {
   sanitizeWinAnsi, cssColorToHex, hexToRgb,
   toggleBulletListLines, LIST_MARKER_RE, BULLET_STYLES,
   looksLikeUrl, normalizeUrl,
-  type NotepadBlock, type BlockSeg, type BulletStyleId,
+  type NotepadBlock, type BlockSeg, type BulletStyleId, type SegStyleKey,
 } from '@/lib/notepad-blocks';
+import { splitBlockSegmentsAtLines } from '@/lib/notepad-split';
+import { preloadFontkitFont, fontkitFontLoaded, fontkitMeasureLineCount } from '@/lib/pdf-metrics';
 import {
   defaultImageRect, readJpegExifOrientation, solveDerivedLayout,
-  shiftPageRecords, shiftPageSet, shiftPageStringRecord,
+  computeOverflowingBlocks, shiftPageRecords, shiftPageSet, shiftPageStringRecord,
+  splitTableRows,
   type SolverBlock, type SolverObstacle, type SolverOffset,
   type StageImageObj, type BlockGeom,
 } from '@/lib/doc-stage';
@@ -770,6 +773,11 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   // moment an image moves away or is deleted.
   const reflowOffsetsRef = useRef<Map<string, SolverOffset>>(new Map());
   const [reflowTick, setReflowTick] = useState(0);
+  // Bottom-overflow detection (current page): ids of blocks pushed past the
+  // printable bottom by the derived-layout solve. The SAME pure rule the
+  // export warning uses (computeOverflowingBlocks, height - 4 convention).
+  const [overflowIds, setOverflowIds] = useState<Set<string>>(new Set());
+  const overflowIdsRef = useRef<Set<string>>(new Set());
   const pendingImageClickRef = useRef<{ x: number; y: number } | null>(null);
   // Insert + menu state: user-inserted blank pages (Page Break), ribbon
   // dropdowns, equation bar and the sticky-note export toggle.
@@ -978,6 +986,14 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     // FIX-MARKER-PHASE0-SOLVER — the one derived-layout solve for the current
     // page (blocks push/merge/wrap decisions live in solveDerivedLayout).
     reflowOffsetsRef.current = solveDerivedLayout(solverBlocks, obstacles);
+    // Bottom-overflow detection: one shared pure rule (banner, reflow and the
+    // save-time warning can never disagree about what "no longer fits").
+    const overflowNow = computeOverflowingBlocks(solverBlocks, reflowOffsetsRef.current, Hpt, 4);
+    const prevOverflow = overflowIdsRef.current;
+    const overflowChanged = prevOverflow.size !== overflowNow.size
+      || [...overflowNow].some((id) => !prevOverflow.has(id));
+    overflowIdsRef.current = overflowNow;
+    if (overflowChanged) setOverflowIds(overflowNow);
     const ppt = pxPerPtRef.current || 1;
     for (const b of pageBlocks) {
       const el = blockElsRef.current.get(b.id);
@@ -3080,6 +3096,232 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     pushHistory();
     setCurrentPage(nextPage);
   }, [findBlockById, flushBlocks, pushHistory, measuredBlockHpt]);
+
+  // ─── Automatic reflow: split overflowing blocks/tables across pages ────────
+  // The splitter (notepad-split) cuts a block at a VISUAL LINE boundary and
+  // rebuilds head/tail HTML that keeps every inline run — the no-silent-loss
+  // invariant. The page re-keying helpers (the SAME ones the page break uses)
+  // insert the continuation page. One pass splits at most one block or table
+  // per page; passes repeat (guard-capped) until nothing overflows anywhere.
+  // History gets ONE snapshot for the whole operation, so undo reverts it all.
+
+  // DOM width measure for the splitter — the SAME font CSS the preview wraps
+  // with; sub/sup at 0.75× exactly like the export's own measure. A per-call
+  // cache keeps a 5,000-character wrap from re-measuring identical tokens.
+  const measureTextWidthPtFor = useCallback((fontId: string, sizePt: number, blockBold: boolean, blockItalic: boolean) => {
+    const ppt = pxPerPtRef.current || 1;
+    const cache = new Map<string, number>();
+    const host = ensureMeasureLayer();
+    return (text: string, st: SegStyleKey): number => {
+      const key = `${text}|${st.bold ? 1 : 0}|${st.italic ? 1 : 0}|${st.sub || st.sup ? 1 : 0}`;
+      const hit = cache.get(key);
+      if (hit != null) return hit;
+      const fd = getFontById(fontId);
+      const css = getPreviewFontCss(fd, !!st.bold || blockBold, !!st.italic || blockItalic);
+      const el = document.createElement('span');
+      el.style.cssText = [
+        'position:absolute', 'left:0', 'top:0', 'white-space:pre',
+        `font-size:${sizePt * (st.sub || st.sup ? 0.75 : 1) * ppt}px`,
+        `font-family:${css.fontFamily}`,
+        `font-weight:${css.fontWeight}`,
+        `font-style:${css.fontStyle}`,
+        'margin:0', 'padding:0', 'border:none',
+      ].join(';');
+      el.textContent = text;
+      host.appendChild(el);
+      const w = el.offsetWidth / ppt;
+      el.remove();
+      cache.set(key, w);
+      return w;
+    };
+  }, [ensureMeasureLayer]);
+
+  const reflowOverflowNow = useCallback(async () => {
+    if (!pdfFile || isProcessing) return;
+    flushBlocks();
+    setIsProcessing(true);
+    let didSplit = false;
+    try {
+      for (let pass = 0; pass < 30; pass++) {
+        let any = false;
+        const pageKeys = Object.keys(blocksRef.current).map(Number).sort((a, b) => a - b);
+        for (const p of pageKeys) {
+          const recBlocks = (blocksRef.current[p] ?? []).filter((b) => !b.coverHolder);
+          const recObjs = objectsRef.current[p] ?? [];
+          if (recBlocks.length === 0 && recObjs.length === 0) continue;
+          const { w: Wpt, h: Hpt } = await ensurePageDims(p);
+          // Obstacles — identical mapping to resolveNow and the export solve.
+          const obstacles: SolverObstacle[] = [];
+          for (const o of recObjs) {
+            if (o.type === 'image' && o.imageSrc) {
+              obstacles.push({ x: o.x * Wpt, y: o.y * Hpt, w: (o.w ?? 0) * Wpt, h: (o.h ?? 0) * Hpt, rotation: o.rotation ?? 0, mode: o.layout ?? 'smart' });
+            } else if (o.type === 'table' || o.type === 'note') {
+              obstacles.push({ x: o.x * Wpt, y: o.y * Hpt, w: (o.w ?? 0) * Wpt, h: (o.h ?? 0) * Hpt, mode: 'push' });
+            } else if (o.type === 'line' && o.x2 != null && o.y2 != null) {
+              obstacles.push({
+                x: Math.min(o.x, o.x2) * Wpt,
+                y: Math.min(o.y, o.y2) * Hpt,
+                w: Math.abs(o.x2 - o.x) * Wpt,
+                h: Math.max(1, Math.abs(o.y2 - o.y) * Hpt),
+                mode: 'push',
+              });
+            }
+          }
+          const solverBlocks: SolverBlock[] = [];
+          for (const b of recBlocks) {
+            const h = measuredBlockHpt(b);
+            solverBlocks.push({ id: b.id, x: b.x, y: b.y, w: b.width, h, h0: Math.max(1, b.baselineHpt ?? h), canPush: b.origin === 'original' });
+          }
+          const offsets = solveDerivedLayout(solverBlocks, obstacles);
+          const overflowing = computeOverflowingBlocks(solverBlocks, offsets, Hpt, 4);
+
+          // A) split the TOPMOST overflowing TEXT block, if any.
+          const textTargets = solverBlocks.filter((sb) => overflowing.has(sb.id)).sort((a, b) => a.y - b.y);
+          const target = textTargets[0];
+          if (target) {
+            const b = recBlocks.find((x) => x.id === target.id);
+            const off = offsets.get(target.id);
+            if (b && off) {
+              const headTop = b.y + off.dy;
+              const headSpace = Hpt - 4 - headTop;
+              const effWidth = Math.max(24, b.width + off.dw - (b.indentPt ?? 0));
+              const html = liveHtmlRef.current.get(b.id) ?? b.html;
+              const root = document.createElement('div');
+              root.innerHTML = html;
+              const segs = collectBlockSegments(root);
+              if (headSpace > 0 && segs.some((s) => s.text.trim())) {
+                // Export-parity head cap: pdf-lib wraps with the REAL TTF —
+                // the head must fit under BOTH measurements, so the fontkit
+                // line count (when the bundled font is available) can only
+                // SHRINK the head. Never under-report, never clip on save.
+                let headCap = headSpace;
+                const fd = getFontById(b.fontId);
+                if (fd.ttfFile) {
+                  const ok = await preloadFontkitFont(b.fontId, fd.ttfFile);
+                  if (ok && fontkitFontLoaded(b.fontId)) {
+                    const plain = segmentsToPlainText(segs);
+                    const fkLines = fontkitMeasureLineCount(b.fontId, plain, b.fontSize, effWidth);
+                    if (fkLines != null) headCap = Math.min(headCap, fkLines * b.fontSize * b.lineFactor);
+                  }
+                }
+                const split = splitBlockSegmentsAtLines(
+                  segs, b.fontSize, b.lineFactor, headCap,
+                  measureTextWidthPtFor(b.fontId, b.fontSize, b.bold, b.italic),
+                  effWidth,
+                );
+                if (split) {
+                  const nextPage = p + 1;
+                  const totalNow = (numPages ?? 0) + insertedPagesRef.current.size;
+                  if (nextPage <= totalNow) {
+                    // Mid-document insert: shift every page-keyed record down
+                    // one page (the SAME pure helpers the page break uses).
+                    blocksRef.current = shiftPageRecords(blocksRef.current, p);
+                    objectsRef.current = shiftPageRecords(objectsRef.current, p);
+                    insertedPagesRef.current = shiftPageSet(insertedPagesRef.current, p);
+                    pageBgRef.current = shiftPageStringRecord(pageBgRef.current, p);
+                    const shiftedBuilt = new Set<number>();
+                    for (const q of builtPagesRef.current) shiftedBuilt.add(q > p ? q + 1 : q);
+                    builtPagesRef.current = shiftedBuilt;
+                  }
+                  // Trim the original block to the head (records only — the
+                  // live DOM rebuilds from state).
+                  const arr = blocksRef.current[p] ?? [];
+                  blocksRef.current = { ...blocksRef.current, [p]: arr.map((x) => (x.id === b.id ? { ...x, html: split.headHtml } : x)) };
+                  liveHtmlRef.current.set(b.id, split.headHtml);
+                  // Continuation on the next page: same styling, no covers,
+                  // never pushes (origin 'new').
+                  const cont: NotepadBlock = { ...b, id: makeObjId(), page: nextPage, y: 36, html: split.tailHtml, covers: [], origin: 'new', baselineHpt: 1 };
+                  blocksRef.current = { ...blocksRef.current, [nextPage]: [...(blocksRef.current[nextPage] ?? []), cont] };
+                  liveHtmlRef.current.set(cont.id, cont.html);
+                  didSplit = true;
+                  any = true;
+                } else {
+                  // Unbreakable (single token taller than the space) — shrink
+                  // the font until the block fits, floored at 6 pt.
+                  let size = b.fontSize;
+                  while (size > 6) {
+                    size -= 1;
+                    const probe = { ...b, fontSize: size };
+                    const hAt = measureBlockHeightPt(probe, Math.max(24, probe.width - (probe.indentPt ?? 0)));
+                    if (b.y + off.dy + hAt <= Hpt - 4) {
+                      const arr = blocksRef.current[p] ?? [];
+                      blocksRef.current = { ...blocksRef.current, [p]: arr.map((x) => (x.id === b.id ? { ...x, fontSize: size } : x)) };
+                      didSplit = true;
+                      any = true;
+                      break;
+                    }
+                  }
+                }
+              }
+            }
+          }
+          if (any) break; // records changed (pages may have shifted) — rebuild on the next pass
+
+          // B) split the first overflowing TABLE (tables are obstacles, not
+          // solver blocks — the head keeps the rows that fit, the tail
+          // continues on the next page).
+          for (const o of recObjs) {
+            if (o.type !== 'table') continue;
+            const topPt = o.y * Hpt;
+            const hPt = (o.h ?? 0) * Hpt;
+            if (topPt + hPt <= Hpt - 4) continue;
+            const rows = Math.max(1, o.rows ?? 1);
+            const rowH = hPt / rows;
+            const maxRows = Math.floor(Math.max(0, Hpt - 4 - topPt) / Math.max(1, rowH));
+            const sp = splitTableRows(o, maxRows);
+            if (!sp) continue;
+            const nextPage = p + 1;
+            const totalNow = (numPages ?? 0) + insertedPagesRef.current.size;
+            if (nextPage <= totalNow) {
+              blocksRef.current = shiftPageRecords(blocksRef.current, p);
+              objectsRef.current = shiftPageRecords(objectsRef.current, p);
+              insertedPagesRef.current = shiftPageSet(insertedPagesRef.current, p);
+              pageBgRef.current = shiftPageStringRecord(pageBgRef.current, p);
+              const shiftedBuilt = new Set<number>();
+              for (const q of builtPagesRef.current) shiftedBuilt.add(q > p ? q + 1 : q);
+              builtPagesRef.current = shiftedBuilt;
+            }
+            const arr = objectsRef.current[p] ?? [];
+            objectsRef.current = {
+              ...objectsRef.current,
+              [p]: arr.map((x) => (x.id === o.id ? { ...x, rows: sp.headRows, cells: sp.headCells, h: Math.max(0.01, (sp.headRows * rowH) / Hpt) } : x)),
+              [nextPage]: [
+                ...(objectsRef.current[nextPage] ?? []),
+                {
+                  ...o,
+                  id: makeObjId(),
+                  page: nextPage,
+                  y: Math.max(0.01, 12 / Hpt),
+                  h: Math.max(0.01, (sp.tailRows * rowH) / Hpt),
+                  rows: sp.tailRows,
+                  cells: sp.tailCells,
+                } as EditObj,
+              ],
+            };
+            didSplit = true;
+            any = true;
+            break;
+          }
+          if (any) break;
+        }
+        if (!any) break;
+      }
+    } finally {
+      setIsProcessing(false);
+    }
+    if (didSplit) {
+      setObjectsByPage({ ...objectsRef.current });
+      setBlocksByPage({ ...blocksRef.current });
+      setPageBgByPage({ ...pageBgRef.current });
+      setInsertedPageCount(insertedPagesRef.current.size);
+      pushHistory();
+      bumpReflow();
+      scheduleResolve();
+      // Banner clears as soon as the re-solve reports nothing overflowing.
+      overflowIdsRef.current = new Set();
+      setOverflowIds(new Set());
+    }
+  }, [pdfFile, isProcessing, flushBlocks, ensurePageDims, measuredBlockHpt, measureBlockHeightPt, measureTextWidthPtFor, numPages, pushHistory, bumpReflow, scheduleResolve]);
 
     const insertTable = useCallback((rows: number, cols: number) => {
     const { w: W, h: H } = baseWHRef.current;
@@ -5288,6 +5530,32 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                               {isReading && (
                                 <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/80">
                                   <Loader2 className="h-7 w-7 animate-spin text-primary" />
+                                </div>
+                              )}
+                              {/* Bottom-overflow banner: the derived-layout solve
+                                  reports blocks pushed past the printable bottom.
+                                  "Reflow automatically" splits them across pages. */}
+                              {overflowIds.size > 0 && !isReading && (
+                                <div
+                                  role="alert"
+                                  className="absolute left-1/2 top-2 z-30 w-[min(92%,520px)] -translate-x-1/2 rounded-xl border border-red-200 bg-red-50/95 px-3 py-2 text-xs text-red-800 shadow-lg backdrop-blur dark:border-red-900 dark:bg-red-950/90 dark:text-red-200"
+                                >
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-semibold">
+                                      {overflowIds.size} block{overflowIds.size > 1 ? 's' : ''} no longer fit{overflowIds.size > 1 ? '' : 's'} on this page
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => { void reflowOverflowNow(); }}
+                                      disabled={isProcessing}
+                                      className="ml-auto rounded-lg border border-red-300 bg-white px-2.5 py-1 font-semibold text-red-700 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-800 dark:bg-red-900/60 dark:text-red-100 dark:hover:bg-red-900"
+                                    >
+                                      Reflow automatically
+                                    </button>
+                                  </div>
+                                  <div className="mt-0.5 text-red-700 dark:text-red-300">
+                                    Use "Reflow automatically" to split overflowing blocks across pages, or reduce font size / delete some text.
+                                  </div>
                                 </div>
                               )}
                               <canvas ref={canvasRef} className="block bg-white" aria-label={`PDF page ${currentPage} preview`} />

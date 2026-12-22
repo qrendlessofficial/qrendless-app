@@ -902,7 +902,7 @@ export interface SplitTableRowsResult {
  * already fits (`rows <= maxRows`) or no row can fit (`maxRows <= 0`).
  */
 export function splitTableRows(
-  table: { rows: number; cols: number; cells?: string[] },
+  table: { rows?: number; cols?: number; cells?: string[] },
   maxRows: number,
 ): SplitTableRowsResult | null {
   const rows = Math.max(1, Math.floor(table.rows ?? 1));
