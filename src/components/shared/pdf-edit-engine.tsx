@@ -4130,8 +4130,6 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
 
   const reflowOverflowNow = useCallback(async () => {
     if (!pdfFile || isProcessing) return;
-    // TEMP-DEBUG-REFLOW
-    console.info('[REFLOW] enter');
     flushBlocks();
     setIsProcessing(true);
     let didSplit = false;
@@ -4179,8 +4177,6 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
           }
           const offsets = solveDerivedLayout(solverBlocks, obstacles);
           const overflowing = computeOverflowingBlocks(solverBlocks, offsets, Hpt, 4);
-          // TEMP-DEBUG-REFLOW
-          console.info('[REFLOW] page', p, 'blocks', solverBlocks.length, 'overflowing', overflowing.size);
 
           // A) split the TOPMOST overflowing TEXT block, if any.
           const textTargets = solverBlocks.filter((sb) => overflowing.has(sb.id)).sort((a, b) => a.y - b.y);
@@ -4216,8 +4212,6 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                   measureTextWidthPtFor(b.fontId, b.fontSize, b.bold, b.italic),
                   effWidth,
                 );
-                // TEMP-DEBUG-REFLOW
-                console.info('[REFLOW] target', target.id, 'headCap', Math.round(headCap), 'split', !!split);
                 if (split) {
                   const nextPage = p + 1;
                   splitTargetNext = nextPage;
@@ -4404,8 +4398,6 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       setIsProcessing(false);
     }
     if (didSplit) {
-      // TEMP-DEBUG-REFLOW
-      console.info('[REFLOW] exit didSplit');
       setObjectsByPage({ ...objectsRef.current });
       setBlocksByPage({ ...blocksRef.current });
       setPageBgByPage({ ...pageBgRef.current });
