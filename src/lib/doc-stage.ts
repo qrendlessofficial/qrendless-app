@@ -917,3 +917,30 @@ export function splitTableRows(
     tailCells: cells.slice(cut),
   };
 }
+
+// ─── Overflow detection (preview banner + reflow share ONE rule) ────────────
+
+/**
+ * Ids of blocks whose FINAL bottom (natural y + solver dy + measured height)
+ * extends past the printable area bottom (`pageHeightPt - marginBottomPt`).
+ *
+ * This is the SAME rule the export's bottom-overflow warning uses, extracted
+ * into one pure function so the on-screen banner, the automatic reflow and
+ * the save-time warning can never disagree about what "no longer fits"
+ * means. The export convention (margin = 4 pt) is the default.
+ */
+export function computeOverflowingBlocks(
+  blocks: SolverBlock[],
+  offsets: Map<string, SolverOffset>,
+  pageHeightPt: number,
+  marginBottomPt = 4,
+): Set<string> {
+  const out = new Set<string>();
+  const limit = pageHeightPt - marginBottomPt;
+  for (const b of blocks) {
+    const off = offsets.get(b.id);
+    const bottom = b.y + (off?.dy ?? 0) + b.h;
+    if (bottom > limit) out.add(b.id);
+  }
+  return out;
+}
