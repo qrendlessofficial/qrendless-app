@@ -190,9 +190,13 @@ export interface PdfTextLine {
  * with one cover — the Word/Sejda behavior — instead of scattering a
  * whiteout patch per word (which looked like broken, duplicated text).
  *
- * Runs join a line when their baselines are within 45% of the em height and
- * their cover rects vertically overlap by ≥40% of the smaller run. That
- * keeps superscripts, subscripts and separate table rows in their own lines.
+ * Runs join a line when their baselines are within 20% of the em height
+ * (absolute floor 0.004 of the page — pdf.js baseline jitter on one visual
+ * line is zero to sub-point, while a superscript sits ~0.33 em HIGHER, so
+ * the tighter band keeps positioned superscripts in their own line and the
+ * redrawn text keeps the raised glyph instead of flattening "100 m²" into
+ * "100 m2"-style digit corruption) and their cover rects vertically overlap
+ * by ≥40% of the smaller run. Separate table rows never share either test.
  */
 export function groupItemsIntoLines(items: PdfTextItem[]): PdfTextLine[] {
   if (items.length === 0) return [];
@@ -204,7 +208,7 @@ export function groupItemsIntoLines(items: PdfTextItem[]): PdfTextLine[] {
     for (const ln of lines) {
       const anchor = ln.items[0];
       const hAvg = (anchor.hF + it.hF) / 2;
-      if (Math.abs(it.baselineTopF - anchor.baselineTopF) > Math.max(0.004, hAvg * 0.45)) continue;
+      if (Math.abs(it.baselineTopF - anchor.baselineTopF) > Math.max(0.004, hAvg * 0.2)) continue;
       const ov = Math.min(anchor.topF + anchor.hF, it.topF + it.hF) - Math.max(anchor.topF, it.topF);
       if (ov <= 0) continue;
       const ratio = ov / Math.max(0.0001, Math.min(anchor.hF, it.hF));

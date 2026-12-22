@@ -665,6 +665,43 @@ export const SMART_WRAP_MIN_FRAC = 0.45;
 /** Absolute floor (pt) of that free width (spec: "minimum 110 pt"). */
 export const SMART_WRAP_MIN_PT = 110;
 
+// ─── Solver options + full result (FINAL PHASE 1) ────────────────────────────
+
+/**
+ * Optional tuning for the derived-layout solve. Every field defaults to the
+ * landed spec (12 pt obstacle clearance, 110 pt wrap floor, overflow = off),
+ * so a bare `solveDerivedLayout(blocks, obstacles)` call behaves EXACTLY as
+ * before these options existed.
+ */
+export interface SolverOptions {
+  /** Page height in pt — enables bottom-overflow detection. */
+  pageHeightPt?: number;
+  /** Page width in pt (accepted for API parity; wrap decisions are
+   *  column-relative and need no page width). */
+  pageWidthPt?: number;
+  /** Vertical clearance between an obstacle's bottom and pushed text.
+   *  Default: REFLOW_GAP_PT (the landed 12 pt spec). */
+  minGapPt?: number;
+  /** Printable bottom margin used by overflow detection.
+   *  Default: 4 (the export convention computeOverflowingBlocks uses). */
+  marginBottomPt?: number;
+  /** Absolute floor (pt) of the free width a "smart" side wrap must leave.
+   *  Default: SMART_WRAP_MIN_PT (the landed 110 pt spec — never squeezes
+   *  text into a column narrower than this). */
+  minWrapWidthPt?: number;
+}
+
+/**
+ * Full solver report: the offsets map every consumer renders from, plus the
+ * ids pushed past the printable bottom and the ids whose "smart" wrap
+ * degraded to a clean push-below.
+ */
+export interface SolverResult {
+  offsets: Map<string, SolverOffset>;
+  overflowed: Set<string>;
+  wrapFallbacks: Set<string>;
+}
+
 /** Axis-aligned bounding box of a box rotated by `deg` about its center. */
 function rotatedBBox(w: number, h: number, deg: number): { w: number; h: number } {
   if (!deg) return { w, h };
@@ -701,14 +738,49 @@ function rotatedBBox(w: number, h: number, deg: number): { w: number; h: number 
  *  · No new overlaps: a pushed block is floored below every pushed
  *    predecessor it naturally stacks over, so a random layout can never
  *    create an overlap between blocks that did not overlap originally.
+ *  · Optional {@link SolverOptions}: page height / gap / wrap floor
+ *    overrides plus overflow + wrap-fallback reporting via
+ *    {@link solveDerivedLayoutResult}. Omitted options keep the exact
+ *    historical behavior.
  */
 export function solveDerivedLayout(
   blocks: SolverBlock[],
   obstacles: SolverObstacle[],
+  opts?: SolverOptions,
 ): Map<string, SolverOffset> {
+  return solveLayoutCore(blocks, obstacles, opts).offsets;
+}
+
+/**
+ * Same deterministic solve as {@link solveDerivedLayout}, returning the FULL
+ * report (offsets + overflowed ids + smart-wrap fallback ids). The engine's
+ * preview uses this so the overflow banner and the solve share one pass.
+ */
+export function solveDerivedLayoutResult(
+  blocks: SolverBlock[],
+  obstacles: SolverObstacle[],
+  opts?: SolverOptions,
+): SolverResult {
+  return solveLayoutCore(blocks, obstacles, opts);
+}
+
+/** Shared implementation — one walk, two public views (Map / full report). */
+function solveLayoutCore(
+  blocks: SolverBlock[],
+  obstacles: SolverObstacle[],
+  opts?: SolverOptions,
+): SolverResult {
   const offsets = new Map<string, SolverOffset>();
+  const overflowed = new Set<string>();
+  const wrapFallbacks = new Set<string>();
   for (const b of blocks) offsets.set(b.id, { dx: 0, dy: 0, dw: 0 });
-  if (blocks.length === 0) return offsets;
+  if (blocks.length === 0) return { offsets, overflowed, wrapFallbacks };
+
+  // Tunables — defaults reproduce the pre-options behavior bit-for-bit.
+  const gapPt = Math.max(0, opts?.minGapPt ?? REFLOW_GAP_PT);
+  const wrapFloorPt = Math.max(0, opts?.minWrapWidthPt ?? SMART_WRAP_MIN_PT);
+  const pageHpt = opts?.pageHeightPt ?? Number.POSITIVE_INFINITY;
+  const marginBottomPt = opts?.marginBottomPt ?? 4;
 
   const obs = obstacles
     .filter((o) => o.mode !== 'float' && o.w > 0 && o.h > 0)
@@ -748,12 +820,12 @@ export function solveDerivedLayout(
 
     // ── 2 · Obstacle interaction (walk top-down). ──
     for (const o of obs) {
-      if (effTop >= o.y + o.h + REFLOW_GAP_PT) continue; // clears below
+      if (effTop >= o.y + o.h + gapPt) continue; // clears below
       if (effTop + h <= o.y) continue; // entirely above
       if (effLeft + effW <= o.x || effLeft >= o.x + o.w) continue; // no horizontal overlap
 
       if (o.mode === 'push') {
-        effTop = Math.max(effTop, o.y + o.h + REFLOW_GAP_PT);
+        effTop = Math.max(effTop, o.y + o.h + gapPt);
         effLeft = b.x;
         effW = Math.max(1, b.w);
         continue;
@@ -762,7 +834,7 @@ export function solveDerivedLayout(
       // smart — wrap beside while a readable column remains.
       const imgCenter = o.x + o.w / 2;
       const blockCenter = effLeft + effW / 2;
-      const minFree = Math.max(SMART_WRAP_MIN_FRAC * b.w, SMART_WRAP_MIN_PT);
+      const minFree = Math.max(SMART_WRAP_MIN_FRAC * b.w, wrapFloorPt);
       if (imgCenter <= blockCenter) {
         const newLeft = o.x + o.w + SIDE_GAP_PT;
         const shift = newLeft - effLeft;
@@ -772,9 +844,10 @@ export function solveDerivedLayout(
             effLeft = newLeft;
             effW = freeW;
           } else {
-            effTop = Math.max(effTop, o.y + o.h + REFLOW_GAP_PT);
+            effTop = Math.max(effTop, o.y + o.h + gapPt);
             effLeft = b.x;
             effW = Math.max(1, b.w);
+            wrapFallbacks.add(b.id);
           }
         }
       } else {
@@ -785,9 +858,10 @@ export function solveDerivedLayout(
           if (freeW >= minFree) {
             effW = freeW;
           } else {
-            effTop = Math.max(effTop, o.y + o.h + REFLOW_GAP_PT);
+            effTop = Math.max(effTop, o.y + o.h + gapPt);
             effLeft = b.x;
             effW = Math.max(1, b.w);
+            wrapFallbacks.add(b.id);
           }
         }
       }
@@ -810,7 +884,7 @@ export function solveDerivedLayout(
         // Fully clear of every obstacle → a side-wrap shift no longer
         // applies (the block resumes the full column below them).
         if ((effLeft !== b.x || effW !== Math.max(1, b.w))
-          && obs.every((o) => effTop >= o.y + o.h + REFLOW_GAP_PT)) {
+          && obs.every((o) => effTop >= o.y + o.h + gapPt)) {
           effLeft = b.x;
           effW = Math.max(1, b.w);
         }
@@ -819,21 +893,32 @@ export function solveDerivedLayout(
       if (!floored) break;
     }
 
+    // Overflow: the FINAL bottom (natural y + effective push + measured
+    // height) past the printable area — the SAME rule
+    // computeOverflowingBlocks applies, computed inside the walk so the
+    // engine needs one solve pass instead of two.
+    if (Number.isFinite(pageHpt) && effTop + h > pageHpt - marginBottomPt) {
+      overflowed.add(b.id);
+    }
+
     offsets.set(b.id, { dx: effLeft - b.x, dy: effTop - b.y, dw: effW - b.w });
     placed.push({ x: effLeft, w: effW, y: b.y, h0, effTop, h, canPush: b.canPush !== false });
   }
-  return offsets;
+  return { offsets, overflowed, wrapFallbacks };
 }
 
-// ─── Page re-keying helpers (mid-document Page Break) ────────────────────────
-// Inserting a blank display page after `breakAfter` shifts EVERY display-page
-// number greater than it down by one. These pure helpers are the single
-// source of truth for that shift — the engine's Page Break command and any
-// future insertion path must all go through them, so no page-keyed record
-// can ever be forgotten (the old silent data-loss bug class).
+// ─── Page re-keying helpers (mid-document page breaks) ──────────────────────
+// A page break inserted after display page `breakAfter` turns every page
+// AFTER it one page later. Every page-number-keyed structure must follow or
+// the records and their keys desynchronize (silent data loss / corruption).
+// All helpers are PURE: they never mutate the input and never feed the
+// solver's output back into its inputs.
 
-/** Shift every page-keyed ARRAY record after `breakAfter` by +1 (keys AND
- *  each item's `page` field). Pages at or before the break are untouched. */
+/**
+ * Shift every record array keyed by a page number greater than `breakAfter`
+ * down by one page (key AND each item's own `page` field). Pages at or before
+ * the break keep their key. Returns a NEW record; the input is untouched.
+ */
 export function shiftPageRecords<T extends { page: number }>(
   rec: Record<number, T[]>,
   breakAfter: number,
@@ -841,24 +926,34 @@ export function shiftPageRecords<T extends { page: number }>(
   const out: Record<number, T[]> = {};
   for (const [k, v] of Object.entries(rec)) {
     const n = Number(k);
-    out[n > breakAfter ? n + 1 : n] = n > breakAfter
-      ? v.map((item) => ({ ...item, page: item.page + 1 }))
-      : v;
+    if (n > breakAfter) {
+      out[n + 1] = v.map((item) => ({ ...item, page: item.page + 1 }));
+    } else {
+      out[n] = v;
+    }
   }
   return out;
 }
 
-/** Shift the inserted-blank-page marks after `breakAfter` by +1 and mark the
- *  freshly inserted page (`breakAfter + 1`) itself. */
+/**
+ * Shift the inserted-page marks greater than `breakAfter` down by one page
+ * AND register the freshly inserted page (`breakAfter + 1`) as blank.
+ * Returns a NEW set; the input is untouched.
+ */
 export function shiftPageSet(set: Set<number>, breakAfter: number): Set<number> {
   const out = new Set<number>();
-  for (const p of set) out.add(p > breakAfter ? p + 1 : p);
+  for (const p of set) {
+    out.add(p > breakAfter ? p + 1 : p);
+  }
   out.add(breakAfter + 1);
   return out;
 }
 
-/** Shift every page-keyed STRING record (per-page background colors) after
- *  `breakAfter` by +1. No new entry is added. */
+/**
+ * Shift every string record keyed by a page number greater than `breakAfter`
+ * down by one page (page background colors). Returns a NEW record; the input
+ * is untouched.
+ */
 export function shiftPageStringRecord(
   rec: Record<number, string>,
   breakAfter: number,
@@ -871,28 +966,196 @@ export function shiftPageStringRecord(
   return out;
 }
 
+/**
+ * Shift every record value keyed by a page number greater than `breakAfter`
+ * down by one page (KEY only — the values are arbitrary payloads like sizes
+ * or rotations). Pages at or before the break keep their key. Returns a NEW
+ * record; the input is untouched. (FINAL PHASE 6 — blank sizes, resizes,
+ * rotations and margins travel with page breaks like every other record.)
+ */
+export function shiftPageKeyedRecord<T>(
+  rec: Record<number, T>,
+  breakAfter: number,
+): Record<number, T> {
+  const out: Record<number, T> = {};
+  for (const [k, v] of Object.entries(rec)) {
+    const n = Number(k);
+    out[n > breakAfter ? n + 1 : n] = v;
+  }
+  return out;
+}
+
+/**
+ * Shift a page ORDER list (one entry per display page, index 0 = first
+ * displayed page) after a page break: entries holding pages greater than
+ * `breakAfter` move down one slot-value, and the new blank page
+ * (`breakAfter + 1`) is inserted right after the break point. Returns a NEW
+ * array; the input is untouched.
+ */
+export function shiftPageOrderList(order: number[], breakAfter: number): number[] {
+  const shifted = order.map((p) => (p > breakAfter ? p + 1 : p));
+  const at = shifted.indexOf(breakAfter);
+  const insertAt = at >= 0 ? at + 1 : shifted.length;
+  shifted.splice(insertAt, 0, breakAfter + 1);
+  return shifted;
+}
+
+// ─── Page-operation re-keying (delete / duplicate / reorder) ────────────────
+// FINAL PHASE 5/6 — the display→content model renumbers display pages like a
+// page break does, so every page-number-keyed structure needs the SAME three
+// moves: REMOVE a page (shift everything after it down), OPEN a gap (the
+// existing shift* helpers with breakAfter = at − 1) and MOVE one page
+// (reorder: the source key lands at `to`, everything between shifts by one).
+// All pure: new records, inputs untouched.
+
+/** Drop page `page` and shift every key/page field greater than it down by one. */
+export function removePageRecords<T extends { page: number }>(
+  rec: Record<number, T[]>,
+  page: number,
+): Record<number, T[]> {
+  const out: Record<number, T[]> = {};
+  for (const [k, v] of Object.entries(rec)) {
+    const n = Number(k);
+    if (n === page) continue;
+    out[n > page ? n - 1 : n] = n > page ? v.map((item) => ({ ...item, page: item.page - 1 })) : v;
+  }
+  return out;
+}
+
+/** Key-only variant of {@link removePageRecords} for arbitrary payloads. */
+export function removePageKeyedRecord<T>(rec: Record<number, T>, page: number): Record<number, T> {
+  const out: Record<number, T> = {};
+  for (const [k, v] of Object.entries(rec)) {
+    const n = Number(k);
+    if (n === page) continue;
+    out[n > page ? n - 1 : n] = v;
+  }
+  return out;
+}
+
+/** Drop `page` from a set and shift every greater member down by one. */
+export function removePageSet(set: Set<number>, page: number): Set<number> {
+  const out = new Set<number>();
+  for (const p of set) {
+    if (p === page) continue;
+    out.add(p > page ? p - 1 : p);
+  }
+  return out;
+}
+
+/**
+ * Move page `from` to position `to` in a record keyed by display page
+ * (keys AND item page fields): everything strictly between shifts by one
+ * toward `from`. `from === to` returns an equal copy.
+ */
+export function reorderPageRecords<T extends { page: number }>(
+  rec: Record<number, T[]>,
+  from: number,
+  to: number,
+): Record<number, T[]> {
+  const moved = (n: number): number => {
+    if (n === from) return to;
+    if (from < to && n > from && n <= to) return n - 1;
+    if (to < from && n >= to && n < from) return n + 1;
+    return n;
+  };
+  const out: Record<number, T[]> = {};
+  for (const [k, v] of Object.entries(rec)) {
+    out[moved(Number(k))] = v.map((item) => ({ ...item, page: moved(item.page) }));
+  }
+  return out;
+}
+
+/** Key-only variant of {@link reorderPageRecords} for arbitrary payloads. */
+export function reorderPageKeyedRecord<T>(rec: Record<number, T>, from: number, to: number): Record<number, T> {
+  const moved = (n: number): number => {
+    if (n === from) return to;
+    if (from < to && n > from && n <= to) return n - 1;
+    if (to < from && n >= to && n < from) return n + 1;
+    return n;
+  };
+  const out: Record<number, T> = {};
+  for (const [k, v] of Object.entries(rec)) out[moved(Number(k))] = v;
+  return out;
+}
+
+/** Set variant of {@link reorderPageKeyedRecord}. */
+export function reorderPageSet(set: Set<number>, from: number, to: number): Set<number> {
+  const moved = (n: number): number => {
+    if (n === from) return to;
+    if (from < to && n > from && n <= to) return n - 1;
+    if (to < from && n >= to && n < from) return n + 1;
+    return n;
+  };
+  const out = new Set<number>();
+  for (const p of set) out.add(moved(p));
+  return out;
+}
+
+/**
+ * Re-key a Record<number, number> whose KEYS and VALUES are both display
+ * pages (duplicated-page provenance: dup page → source page).
+ */
+export function reorderPageNumberRecord(rec: Record<number, number>, from: number, to: number): Record<number, number> {
+  const moved = (n: number): number => {
+    if (n === from) return to;
+    if (from < to && n > from && n <= to) return n - 1;
+    if (to < from && n >= to && n < from) return n + 1;
+    return n;
+  };
+  const out: Record<number, number> = {};
+  for (const [k, v] of Object.entries(rec)) out[moved(Number(k))] = moved(v);
+  return out;
+}
+
+/** Key-and-value removal variant of the duplicated-page provenance record. */
+export function removePageNumberRecord(rec: Record<number, number>, page: number): Record<number, number> {
+  const out: Record<number, number> = {};
+  for (const [k, v] of Object.entries(rec)) {
+    const n = Number(k);
+    if (n === page) continue;
+    const nk = n > page ? n - 1 : n;
+    const nv = v > page ? v - 1 : v;
+    out[nk] = nv;
+  }
+  return out;
+}
+
+/** Key-and-value gap-open variant (shift both down like removePageNumberRecord). */
+export function shiftPageNumberRecord(rec: Record<number, number>, breakAfter: number): Record<number, number> {
+  const out: Record<number, number> = {};
+  for (const [k, v] of Object.entries(rec)) {
+    const n = Number(k);
+    out[n > breakAfter ? n + 1 : n] = v > breakAfter ? v + 1 : v;
+  }
+  return out;
+}
+
+// ─── Table continuation (tall tables split at a row boundary) ───────────────
+
 export interface SplitTableRowsResult {
   headRows: number;
   tailRows: number;
+  /** Row-major cells kept by the head table. */
   headCells: string[];
+  /** Row-major cells moved to the tail (continuation) table. */
   tailCells: string[];
 }
 
 /**
- * Split a table's cells at a ROW boundary so a too-tall table can continue
- * on the next page. `maxRows` rows stay in the head; the rest move to the
- * tail (cells are row-major, so concatenating head + tail restores the
- * original order). Returns null when the table already fits or when even
- * one row can never fit (`maxRows <= 0`).
+ * Split a uniform-grid table so its head holds at most `maxRows` rows.
+ * Cells are split row-major; concatenating head + tail restores the original
+ * order exactly (no cell is ever dropped). Returns null when the table
+ * already fits (`rows <= maxRows`) or no row can fit (`maxRows <= 0`).
  */
 export function splitTableRows(
-  table: { rows: number; cols: number; cells?: string[] },
+  table: { rows?: number; cols?: number; cells?: string[] },
   maxRows: number,
 ): SplitTableRowsResult | null {
-  const rows = Math.max(0, Math.floor(table.rows));
-  const cols = Math.max(1, Math.floor(table.cols));
-  const cells = table.cells ?? [];
-  if (maxRows <= 0 || rows <= maxRows) return null;
+  const rows = Math.max(1, Math.floor(table.rows ?? 1));
+  const cols = Math.max(1, Math.floor(table.cols ?? 1));
+  if (!(maxRows >= 1) || rows <= maxRows) return null;
+  const cells = table.cells ?? Array.from({ length: rows * cols }, () => '');
   const cut = maxRows * cols;
   return {
     headRows: maxRows,
@@ -900,4 +1163,31 @@ export function splitTableRows(
     headCells: cells.slice(0, cut),
     tailCells: cells.slice(cut),
   };
+}
+
+// ─── Overflow detection (preview banner + reflow share ONE rule) ────────────
+
+/**
+ * Ids of blocks whose FINAL bottom (natural y + solver dy + measured height)
+ * extends past the printable area bottom (`pageHeightPt - marginBottomPt`).
+ *
+ * This is the SAME rule the export's bottom-overflow warning uses, extracted
+ * into one pure function so the on-screen banner, the automatic reflow and
+ * the save-time warning can never disagree about what "no longer fits"
+ * means. The export convention (margin = 4 pt) is the default.
+ */
+export function computeOverflowingBlocks(
+  blocks: SolverBlock[],
+  offsets: Map<string, SolverOffset>,
+  pageHeightPt: number,
+  marginBottomPt = 4,
+): Set<string> {
+  const out = new Set<string>();
+  const limit = pageHeightPt - marginBottomPt;
+  for (const b of blocks) {
+    const off = offsets.get(b.id);
+    const bottom = b.y + (off?.dy ?? 0) + b.h;
+    if (bottom > limit) out.add(b.id);
+  }
+  return out;
 }

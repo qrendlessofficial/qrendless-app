@@ -13,6 +13,12 @@
 
 import { pdfSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect, useMemo, type ReactNode } from 'react';
+import {
+  RotateCw, ArrowUp, ArrowDown, FileDown, Search, Crop,
+  AlignHorizontalJustifyStart, AlignHorizontalJustifyCenter, AlignHorizontalJustifyEnd,
+  AlignVerticalJustifyStart, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd,
+  ArrowLeftRight, ArrowUpDown,
+} from 'lucide-react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
@@ -49,28 +55,27 @@ import {
   looksLikeUrl, normalizeUrl,
   type NotepadBlock, type BlockSeg, type BulletStyleId, type SegStyleKey,
 } from '@/lib/notepad-blocks';
+import { splitBlockSegmentsAtLines } from '@/lib/notepad-split';
+import { preloadFontkitFont, fontkitFontLoaded, fontkitMeasureLineCount } from '@/lib/pdf-metrics';
 import {
   defaultImageRect, readJpegExifOrientation, solveDerivedLayout,
-  shiftPageRecords, shiftPageSet, shiftPageStringRecord,
+  solveDerivedLayoutResult, REFLOW_GAP_PT, SMART_WRAP_MIN_PT,
+  computeOverflowingBlocks, shiftPageRecords, shiftPageSet, shiftPageStringRecord,
+  shiftPageKeyedRecord,
+  removePageRecords, removePageKeyedRecord, removePageSet,
+  reorderPageRecords, reorderPageKeyedRecord, reorderPageSet,
+  splitTableRows,
   type SolverBlock, type SolverObstacle, type SolverOffset,
   type StageImageObj, type BlockGeom,
 } from '@/lib/doc-stage';
-import { splitBlockSegmentsAtLines } from '@/lib/notepad-split';
+import {
+  PAGE_SIZE_PRESETS, getPageSizePreset, parseCustomSizeMM, formatSizeMm, MM_TO_PT,
+} from '@/lib/page-sizes';
 import { drawStageImageOnPage, type EmbedCacheEntry } from '@/lib/stage-image-export';
 import StageImageLayer from '@/components/shared/StageImageLayer';
 import TableNoteLayer from '@/components/shared/TableNoteLayer';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
-
-// Kill switch (verified bug 9) — highlights/whiteouts anchored to the text
-// block they cover follow that block's reflow offsets. FALSE restores the
-// exact old behavior (objects never carry an anchor, displayDy stays unset).
-const ENABLE_TEXT_ANCHORING = true;
-
-// Kill switch (verified bugs 6 + 10) — the edit-time overflow banner and the
-// "Reflow automatically" splitter. FALSE restores the exact old behavior:
-// no banner, no edit-time overflow tracking (the export-time warning stays).
-const ENABLE_OVERFLOW_REFLOW = true;
 
 // (Tool-specific marketing data lives in each tool client — pdf-edit-engine
 //  renders only the interactive editing experience plus the `belowContent` slot.)
@@ -117,11 +122,12 @@ interface EditObj {
   cellFontSize?: number;
   // Sticky-note fields (type 'note' — Insert + menu)
   collapsed?: boolean;
-  // Text anchor (verified bug 9, highlights/whiteouts only): when the box
-  // was drawn over a text block, it follows that block's reflow offsets.
-  // displayDy is DERIVED state (recomputed by resolveNow, pt units).
+  // Anchored box objects (highlight / whiteout): the notepad block this box
+  // visually belongs to. When text reflow pushes that block (displayDy), the
+  // box follows — hit-testing, the preview, the floating toolbar and the PDF
+  // export all read the SAME derived offset, so what you click is what you
+  // see and what you save.
   anchorBlockId?: string;
-  displayDy?: number;
 }
 
 interface TextStyleState {
@@ -186,6 +192,108 @@ let objSeq = 0;
 function makeObjId(): string {
   objSeq += 1;
   return `o${Date.now().toString(36)}${objSeq}`;
+}
+
+/** Parse "2-4" / "3" into a validated list of display pages (null = invalid). */
+function parsePageRange(input: string, max: number): number[] | null {
+  const t = input.trim();
+  if (!t) return null;
+  let lo: number;
+  let hi: number;
+  const m = t.match(/^(\d+)\s*[-\u2013]\s*(\d+)$/);
+  if (m) {
+    lo = parseInt(m[1], 10);
+    hi = parseInt(m[2], 10);
+  } else if (/^\d+$/.test(t)) {
+    lo = hi = parseInt(t, 10);
+  } else {
+    return null;
+  }
+  if (!Number.isFinite(lo) || !Number.isFinite(hi)) return null;
+  if (lo > hi) { const tmp = lo; lo = hi; hi = tmp; }
+  if (lo < 1 || hi > max) return null;
+  const out: number[] = [];
+  for (let i = lo; i <= hi; i++) out.push(i);
+  return out;
+}
+
+// ─── Page numbers + header/footer (FINAL PHASE 8 — pure helpers) ────────────
+
+export type PageNumberFormat = 'x' | 'x-of-y' | 'x-slash-y' | 'page-x' | 'page-x-of-y';
+
+/** Render "3 of 10"-style labels for the chosen format. */
+export function formatPageNumber(format: PageNumberFormat, n: number, total: number): string {
+  switch (format) {
+    case 'x': return `${n}`;
+    case 'x-of-y': return `${n} of ${total}`;
+    case 'x-slash-y': return `${n} / ${total}`;
+    case 'page-x': return `Page ${n}`;
+    case 'page-x-of-y': return `Page ${n} of ${total}`;
+    default: return `${n}`;
+  }
+}
+
+/** Replace {page} {pages} {date} {title} placeholders (unknowns stay). */
+export function expandPlaceholders(
+  text: string,
+  vars: { page: number; pages: number; date: string; title: string },
+): string {
+  return text
+    .replace(/\{page\}/g, String(vars.page))
+    .replace(/\{pages\}/g, String(vars.pages))
+    .replace(/\{date\}/g, vars.date)
+    .replace(/\{title\}/g, vars.title);
+}
+
+export interface PageNumberSettings {
+  enabled: boolean;
+  format: PageNumberFormat;
+  position: 'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right';
+  fontSize: number;
+  fontId: string;
+  color: string;
+  marginPt: number;
+  skipFirst: boolean;
+  startNumber: number;
+  headerText: string;
+  headerPosition: 'left' | 'center' | 'right';
+  headerMarginPt: number;
+  footerText: string;
+  footerPosition: 'left' | 'center' | 'right';
+  footerMarginPt: number;
+}
+
+export const PAGE_NUMBER_DEFAULTS: PageNumberSettings = {
+  enabled: false,
+  format: 'x-of-y',
+  position: 'bottom-center',
+  fontSize: 10,
+  fontId: 'helvetica',
+  color: '#111111',
+  marginPt: 20,
+  skipFirst: false,
+  startNumber: 1,
+  headerText: '',
+  headerPosition: 'center',
+  headerMarginPt: 15,
+  footerText: '',
+  footerPosition: 'center',
+  footerMarginPt: 15,
+};
+
+/** Shared layout for one overlay text (page number / header / footer). */
+export function overlayTextPos(
+  band: 'top' | 'bottom',
+  pos: 'left' | 'center' | 'right',
+  marginPt: number,
+  size: number,
+  textW: number,
+  pageW: number,
+  pageH: number,
+): { x: number; yTop: number } {
+  const x = pos === 'left' ? marginPt : pos === 'center' ? Math.max(marginPt, (pageW - textW) / 2) : Math.max(0, pageW - marginPt - textW);
+  const yTop = band === 'top' ? marginPt : Math.max(0, pageH - marginPt - size);
+  return { x, yTop };
 }
 
 // ─── More-Text menu helpers (module level — pure DOM, caret-safe) ─────────
@@ -540,24 +648,14 @@ function selectionBlockIds(sel: Selection | null, layer: HTMLElement | null): st
  * text layers at the same position; grouping them would duplicate every
  * paragraph. Items arrive in draw order, so the LATER twin (the one visible
  * on top) wins.
- *
- * Fix (verified bug 11): twins must also agree on HEIGHT — a superscript
- * sitting on the same baseline as body text, or a small-caps fragment, has
- * a very different glyph box. Without the height check those legitimately
- * stacked items were merged into one (content loss on re-upload).
  */
-function dedupeOverlappingItems(items: { baselineTopF: number; leftF: number; wF: number; hF?: number }[]): typeof items {
+function dedupeOverlappingItems(items: { baselineTopF: number; leftF: number; wF: number }[]): typeof items {
   const kept: typeof items = [];
   for (const it of items) {
     let dupIdx = -1;
     for (let i = 0; i < kept.length; i++) {
       const k = kept[i];
       if (Math.abs(k.baselineTopF - it.baselineTopF) > 0.004) continue;
-      // Heights differ by >40% → different text runs, not twins.
-      if (k.hF != null && it.hF != null) {
-        const maxH = Math.max(k.hF, it.hF);
-        if (maxH > 0 && Math.abs(k.hF - it.hF) > 0.4 * maxH) continue;
-      }
       const overlap = Math.min(k.leftF + k.wF, it.leftF + it.wF) - Math.max(k.leftF, it.leftF);
       const minW = Math.min(k.wF, it.wF);
       if (minW > 0 && overlap > 0.55 * minW) { dupIdx = i; break; }
@@ -602,6 +700,61 @@ function caretLineInfo(el: HTMLElement): { el: HTMLElement; text: string } | nul
   while (lineEl.parentElement && lineEl.parentElement !== el) lineEl = lineEl.parentElement;
   if (lineEl === el) return { el, text: el.textContent ?? '' };
   return { el: lineEl, text: lineEl.textContent ?? '' };
+}
+
+/**
+ * Derived vertical offset (pt, top-left down) an anchored box object
+ * (highlight / whiteout) inherits from its anchor block's derived-layout
+ * solve. 0 when the object is unanchored, the anchor block is gone, or the
+ * provided solve has no entry for it. Every consumer — hit-test, preview
+ * SVG, floating toolbar, PDF export — reads the SAME value, so what you
+ * click is what you see and what you save.
+ */
+function anchoredObjDy(o: EditObj, offsets?: Map<string, SolverOffset> | null): number {
+  if (!o.anchorBlockId) return 0;
+  if (o.type !== 'highlight' && o.type !== 'whiteout') return 0;
+  return offsets?.get(o.anchorBlockId)?.dy ?? 0;
+}
+
+/** FINAL PHASE 9c — select [charIndex, charIndex+length) inside a block's
+ *  DOM text (TreeWalker across inline styled runs) so a find match becomes a
+ *  real, visible text selection in the contenteditable layer. */
+function selectTextMatch(el: HTMLElement, charIndex: number, length: number): boolean {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let node: Node | null = null;
+  let pos = 0;
+  let sN: Text | null = null;
+  let sO = 0;
+  let eN: Text | null = null;
+  let eO = 0;
+  while ((node = walker.nextNode())) {
+    const tn = node as Text;
+    const nodeEnd = pos + tn.data.length;
+    if (!sN && charIndex < nodeEnd) {
+      sN = tn;
+      sO = charIndex - pos;
+    }
+    if (sN && charIndex + length <= nodeEnd) {
+      eN = tn;
+      eO = charIndex + length - pos;
+      break;
+    }
+    pos = nodeEnd;
+  }
+  if (!sN) return false;
+  const sel = window.getSelection();
+  if (!sel) return false;
+  try {
+    const r = document.createRange();
+    r.setStart(sN, sO);
+    if (eN) r.setEnd(eN, eO);
+    else r.setEnd(sN, Math.min(sN.data.length, sO + length));
+    sel.removeAllRanges();
+    sel.addRange(r);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // ─── Component ───────────────────────────────────────────────────────────────
@@ -722,6 +875,29 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   } = branding;
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [numPages, setNumPages] = useState<number | null>(null);
+  // FINAL PHASE 5/6 — page-ops panel state.
+  const [blankSizeId, setBlankSizeId] = useState('a4');
+  const [blankCustom, setBlankCustom] = useState('');
+  const [resizeSizeId, setResizeSizeId] = useState('a4');
+  const [resizeCustom, setResizeCustom] = useState('');
+  const [resizeScope, setResizeScope] = useState<'current' | 'all' | 'range'>('current');
+  const [resizeRange, setResizeRange] = useState('');
+  const [resizeMode, setResizeMode] = useState<'stretch' | 'center' | 'preserve'>('stretch');
+  const [extractRange, setExtractRange] = useState('');
+  const [marginId, setMarginId] = useState('normal');
+  const [marginCustom, setMarginCustom] = useState('');
+  const [marginScope, setMarginScope] = useState<'current' | 'all'>('current');
+  // FINAL PHASE 8 — page numbers + header/footer settings (one snapshot field).
+  const [pnSettings, setPnSettings] = useState<PageNumberSettings>(PAGE_NUMBER_DEFAULTS);
+  const pnSettingsRef = useRef<PageNumberSettings>(PAGE_NUMBER_DEFAULTS);
+  useEffect(() => { pnSettingsRef.current = pnSettings; }, [pnSettings]);
+  // FINAL PHASE 9 — clipboard (objects + focused block), select-all and find.
+  const clipboardRef = useRef<{ objects: EditObj[]; blocks: NotepadBlock[]; page: number }>({ objects: [], blocks: [], page: 1 });
+  const [findOpen, setFindOpen] = useState(false);
+  const [findQuery, setFindQuery] = useState('');
+  const [findResults, setFindResults] = useState<Array<{ page: number; blockId: string; index: number; length: number; snippet: string }>>([]);
+  const [findIndex, setFindIndex] = useState(0);
+  const findInputRef = useRef<HTMLInputElement | null>(null);
   const [isReading, setIsReading] = useState<boolean>(false);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
@@ -780,6 +956,12 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
 
   // History
   const historyRef = useRef<{ stack: string[]; index: number }>({ stack: [], index: -1 });
+  // FINAL PHASE 14 fix — while an undo/redo snapshot is being applied, the
+  // canvas builder may legitimately build a page the snapshot left unbuilt
+  // (e.g. the page revealed by a delete-undo). That rebuild must NOT push a
+  // snapshot — it would truncate the redo stack and make the pre-op state
+  // unreachable (every undo re-applied the same post-op state).
+  const historyApplyingRef = useRef(false);
   const [historyMeta, setHistoryMeta] = useState<{ canUndo: boolean; canRedo: boolean }>({ canUndo: false, canRedo: false });
   // Prompt B — image pool: history snapshots reference image data URLs by a
   // pool key instead of embedding the base64 strings, so 50 undo steps on a
@@ -795,17 +977,47 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   // untouched — offsets compose at render/export time and reset to zero the
   // moment an image moves away or is deleted.
   const reflowOffsetsRef = useRef<Map<string, SolverOffset>>(new Map());
-  // Edit-time overflow tracking (verified bugs 6 + 10): blocks whose pushed
-  // position extends past the page bottom — the SAME rule the export uses
-  // (`top + dy + h > pageH - 4`), so the banner never lies about the save.
-  const overflowedRef = useRef<Set<string>>(new Set());
-  const [overflowBlocks, setOverflowBlocks] = useState<Set<string>>(new Set());
   const [reflowTick, setReflowTick] = useState(0);
+  // Last solve's per-block dy values — compared after every solve so anchored
+  // box objects (highlights/whiteouts rendered through React) re-render when
+  // the layout actually moved (blocks restyle imperatively; the SVG does not).
+  const anchoredDysRef = useRef<Map<string, number>>(new Map());
+  // FINAL PHASE 12b — solver input hash: when the (blocks, obstacles) inputs
+  // and the page are IDENTICAL to the last solve, the offsets are identical
+  // too — skip the walk and the restyle entirely (~2x faster re-solves on
+  // dense pages). Reset on any document rebuild (pdfReadyTick).
+  const solverHashRef = useRef<{ key: string; page: number }>({ key: '', page: 0 });
+  useEffect(() => { solverHashRef.current = { key: '', page: 0 }; }, [pdfReadyTick]);
+  // Bottom-overflow detection (current page): ids of blocks pushed past the
+  // printable bottom by the derived-layout solve. The SAME pure rule the
+  // export warning uses (computeOverflowingBlocks, height - 4 convention).
+  const [overflowIds, setOverflowIds] = useState<Set<string>>(new Set());
+  const overflowIdsRef = useRef<Set<string>>(new Set());
   const pendingImageClickRef = useRef<{ x: number; y: number } | null>(null);
   // Insert + menu state: user-inserted blank pages (Page Break), ribbon
   // dropdowns, equation bar and the sticky-note export toggle.
   const insertedPagesRef = useRef<Set<number>>(new Set());
   const [insertedPageCount, setInsertedPageCount] = useState<number>(0);
+  // ── FINAL PHASE 5/6 — page operations model ──
+  // pagePdfMapRef is THE display→source map: display page d → original pdf.js
+  // page (1-based), 0 = user-inserted blank. Every page op (delete, blank,
+  // duplicate, reorder) renumbers display pages via the pure doc-stage helpers
+  // and updates this map, so preview, thumbnails and the export assembly all
+  // share one source of truth. Page-level decorations (rotation, blank size,
+  // resize override) travel with their pages through the same re-keying.
+  const pagePdfMapRef = useRef<Record<number, number>>({});
+  const pageRotationRef = useRef<Record<number, number>>({});
+  const blankPageSizeRef = useRef<Record<number, { w: number; h: number }>>({});
+  const pageResizeRef = useRef<Record<number, { w: number; h: number }>>({});
+  // Resize MODE per page: stretch (scale content), center (move inward),
+  // preserve (size only). Orientation swaps use 'fit' internally.
+  const pageResizeModeRef = useRef<Record<number, 'stretch' | 'center' | 'preserve' | 'fit'>>({});
+  // Version bump for UI mirrors that read the refs above during render.
+  const [pageOpsVersion, setPageOpsVersion] = useState(0);
+  const bumpPageOps = useCallback(() => setPageOpsVersion((v) => v + 1), []);
+  // Bytes of the LAST completed export (invalidated by any new edit) — the
+  // extract-pages feature splits the fully edited PDF.
+  const lastExportBytesRef = useRef<Uint8Array | null>(null);
   const [openMenu, setOpenMenu] = useState<null | 'text' | 'align' | 'insert' | 'bullets'>(null);
   const [menuAnchor, setMenuAnchor] = useState<{ left: number; top: number } | null>(null);
   const menuPanelRef = useRef<HTMLDivElement | null>(null);
@@ -912,6 +1124,26 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     return null;
   }, []);
 
+  // The notepad block an anchored box (highlight/whiteout) should follow:
+  // the non-holder block with the largest overlap area under the given pt
+  // rect. Null when no block sits under it — the box then stays at its
+  // natural position and never moves with reflow.
+  const anchorBlockIdFor = useCallback((page: number, rx: number, ry: number, rw: number, rh: number): string | null => {
+    let best: string | null = null;
+    let bestArea = 0;
+    for (const b of blocksRef.current[page] ?? []) {
+      if (b.coverHolder) continue;
+      const bh = Math.max(1, pageHeightCacheRef.current.get(b.id) ?? b.baselineHpt ?? b.fontSize * b.lineFactor);
+      const ox = Math.min(rx + rw, b.x + b.width) - Math.max(rx, b.x);
+      const oy = Math.min(ry + rh, b.y + bh) - Math.max(ry, b.y);
+      if (ox > 1 && oy > 1) {
+        const area = ox * oy;
+        if (area > bestArea) { bestArea = area; best = b.id; }
+      }
+    }
+    return best;
+  }, []);
+
   // ─── Derived layout: off-screen measurement + one pure solve ──────────────
   // Store only natural block positions (x, y, width); every on-screen offset
   // is computed by ONE pure deterministic function (solveDerivedLayout) from
@@ -934,13 +1166,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     const html = liveHtmlRef.current.get(b.id) ?? b.html;
     let hash = 5381;
     for (let i = 0; i < html.length; i++) hash = ((hash << 5) + hash + html.charCodeAt(i)) | 0;
-    // Fix (verified bug 3) — the key must carry EVERY style input that can
-    // change the measured height: align (justify may re-break runs),
-    // underline (decoration can add a line box in some engines) and
-    // indentPt (shrinks the effective wrap width when the caller measures
-    // at the full width). Two same-looking blocks with different styles
-    // used to collide on one cached height.
-    const key = `${hash}|${html.length}|${Math.round(widthPt * 10)}|${b.fontId}|${b.fontSize}|${b.lineFactor}|${b.bold ? 1 : 0}|${b.italic ? 1 : 0}|${b.align}|${b.underline ? 1 : 0}|${b.indentPt ?? 0}`;
+    const key = `${hash}|${html.length}|${Math.round(widthPt * 10)}|${b.fontId}|${b.fontSize}|${b.lineFactor}|${b.bold ? 1 : 0}|${b.italic ? 1 : 0}`;
     const cached = measureCacheRef.current.get(key);
     if (cached != null) return cached;
     const host = ensureMeasureLayer();
@@ -1012,45 +1238,55 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         canPush: b.origin === 'original',
       });
     }
-    reflowOffsetsRef.current = solveDerivedLayout(solverBlocks, obstacles);
-    // Edit-time overflow detection (verified bugs 6 + 10) — the SAME rule the
-    // export applies (`top + dy + h > pageH - 4`), so the banner shows exactly
-    // what would clip on save. Membership-compared before setState so a rAF
-    // resolve can never cause a render per frame.
-    if (ENABLE_OVERFLOW_REFLOW) {
-      const overflowed = new Set<string>();
-      for (const sb of solverBlocks) {
-        const off = reflowOffsetsRef.current.get(sb.id);
-        if (sb.y + (off?.dy ?? 0) + sb.h > Hpt - 4) overflowed.add(sb.id);
+    // FINAL PHASE 12b — identical inputs ⇒ identical offsets: skip.
+    {
+      const inputKey = JSON.stringify([solverBlocks, obstacles]);
+      if (solverHashRef.current.page === page && solverHashRef.current.key === inputKey) return;
+      solverHashRef.current = { key: inputKey, page };
+    }
+    // FIX-MARKER-FINAL — ONE solve pass now produces the offsets AND the
+    // overflow report (same rule as computeOverflowingBlocks(..., Hpt, 4)).
+    // Landed-spec tunables are passed explicitly: 12 pt obstacle clearance
+    // (≥ the 4 pt minimum the spec requires) and the 110 pt wrap floor
+    // (never squeezes text into a <90 pt column). Bare 2-arg calls elsewhere
+    // keep the exact pre-options behavior.
+    const solverResult = solveDerivedLayoutResult(solverBlocks, obstacles, {
+      pageHeightPt: Hpt,
+      pageWidthPt: Wpt,
+      minGapPt: REFLOW_GAP_PT,
+      marginBottomPt: 4,
+      minWrapWidthPt: SMART_WRAP_MIN_PT,
+    });
+    reflowOffsetsRef.current = solverResult.offsets;
+    // Bottom-overflow detection: one shared pure rule (banner, reflow and the
+    // save-time warning can never disagree about what "no longer fits").
+    const overflowNow = solverResult.overflowed;
+    const prevOverflow = overflowIdsRef.current;
+    const overflowChanged = prevOverflow.size !== overflowNow.size
+      || [...overflowNow].some((id) => !prevOverflow.has(id));
+    overflowIdsRef.current = overflowNow;
+    if (overflowChanged) setOverflowIds(overflowNow);
+    // Anchored-box re-render signal: compare this solve's dy values against
+    // the previous ones and bump the reflow tick when any moved (the notepad
+    // blocks were just restyled imperatively; highlights/whiteouts anchored
+    // to them render through React and need the tick to follow).
+    const prevDys = anchoredDysRef.current;
+    let dysChanged = prevDys.size !== solverResult.offsets.size;
+    if (!dysChanged) {
+      for (const [id, off] of solverResult.offsets) {
+        if ((prevDys.get(id) ?? 0) !== off.dy) { dysChanged = true; break; }
       }
-      const prev = overflowedRef.current;
-      const changed = prev.size !== overflowed.size
-        || [...overflowed].some((id) => !prev.has(id));
-      overflowedRef.current = overflowed;
-      if (changed) setOverflowBlocks(overflowed);
+    }
+    if (dysChanged) {
+      const nextDys = new Map<string, number>();
+      for (const [id, off] of solverResult.offsets) nextDys.set(id, off.dy);
+      anchoredDysRef.current = nextDys;
+      setReflowTick((t) => t + 1);
     }
     const ppt = pxPerPtRef.current || 1;
     for (const b of pageBlocks) {
       const el = blockElsRef.current.get(b.id);
       if (el) styleBlockElement(el, b, reflowOffsetsRef.current.get(b.id), ppt);
-    }
-    // Verified bug 9 — propagate the anchored blocks' reflow dy to their
-    // highlights/whiteouts (preview AND export read displayDy). Immutable
-    // update, only when a value actually changed.
-    if (ENABLE_TEXT_ANCHORING) {
-      const objs = objectsRef.current[page] ?? [];
-      let dirty = false;
-      const next = objs.map((o) => {
-        if (!o.anchorBlockId) return o;
-        const dy = reflowOffsetsRef.current.get(o.anchorBlockId)?.dy ?? 0;
-        if ((o.displayDy ?? 0) === dy) return o;
-        dirty = true;
-        return { ...o, displayDy: dy };
-      });
-      if (dirty) {
-        objectsRef.current = { ...objectsRef.current, [page]: next };
-        setObjectsByPage({ ...objectsRef.current });
-      }
     }
   }, [measuredBlockHpt]);
 
@@ -1082,7 +1318,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     return v;
   }), []);
 
-  const poolParse = useCallback((snap: string): { o: Record<number, EditObj[]>; b: Record<number, NotepadBlock[]>; ip?: number[]; bg?: Record<number, string> } => {
+  const poolParse = useCallback((snap: string): { o: Record<number, EditObj[]>; b: Record<number, NotepadBlock[]>; ip?: number[]; bg?: Record<number, string>; bp?: number[]; pr?: Record<number, number>; bs?: Record<number, { w: number; h: number }>; rs?: Record<number, { w: number; h: number }>; pm?: Record<number, number>; pn?: PageNumberSettings } => {
     return JSON.parse(snap, (_k, v) => {
       if (typeof v === 'string' && v.startsWith('\u0000POOL:')) {
         return imgPoolRef.current.get(v.slice(7)) ?? '';
@@ -1107,30 +1343,83 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       b: blocksRef.current,
       ip: [...insertedPagesRef.current].sort((a, b) => a - b),
       bg: pageBgRef.current,
+      // Built-page marks travel with the snapshot: a page break shifts
+      // display page numbers, so undoing/redoing one must shift the marks
+      // back too — otherwise the builder re-extracts the ORIGINAL text on a
+      // shifted page and silently wipes the user's moved/edited blocks.
+      bp: [...builtPagesRef.current].sort((a, b) => a - b),
+      // FINAL PHASE 5/6 — page-op decorations restore with the layout:
+      // rotations, blank sizes and resize overrides. The display→pdf map
+      // itself is rebuilt from the ip marks + numPages below.
+      pr: pageRotationRef.current,
+      bs: blankPageSizeRef.current,
+      rs: pageResizeRef.current,
+      pm: pagePdfMapRef.current,
+      pn: pnSettingsRef.current,
     });
     const h = historyRef.current;
     if (h.stack[h.index] === snap) return;
     h.stack = h.stack.slice(0, h.index + 1);
     h.stack.push(snap);
+    // FINAL PHASE 5 — any edit invalidates the cached export bytes used by
+    // Extract pages (it must always split the CURRENT document).
+    lastExportBytesRef.current = null;
     if (h.stack.length > 50) h.stack.shift();
     h.index = h.stack.length - 1;
     setHistoryMeta({ canUndo: h.index > 0, canRedo: false });
   }, [poolStringify]);
 
   const applySnapshot = useCallback((snap: string) => {
+    historyApplyingRef.current = true;
     const parsed = poolParse(snap);
     objectsRef.current = parsed.o ?? {};
     blocksRef.current = parsed.b ?? {};
     const ip = new Set<number>(parsed.ip ?? []);
     insertedPagesRef.current = ip;
     setInsertedPageCount(ip.size);
+    // Restore built-page marks when the snapshot carries them (older
+    // in-session snapshots predate the field — keep the live marks then).
+    if (parsed.bp) builtPagesRef.current = new Set<number>(parsed.bp);
     pageBgRef.current = parsed.bg ?? {};
+    // FINAL PHASE 5/6 — page-op decorations (older snapshots predate them).
+    pageRotationRef.current = parsed.pr ?? pageRotationRef.current;
+    blankPageSizeRef.current = parsed.bs ?? blankPageSizeRef.current;
+    pageResizeRef.current = parsed.rs ?? pageResizeRef.current;
+    // The display→pdf map travels with the snapshot (deletes/duplicates/
+    // reorders make it non-derivable). Older snapshots derive it from the
+    // blank marks + pdf.js page count.
+    // eslint-disable-next-line no-console
+    console.log('[hist] applySnapshot pmKeys=' + (parsed.pm ? Object.keys(parsed.pm).join(',') : 'none'));
+    if (parsed.pm && Object.keys(parsed.pm).length > 0) {
+      pagePdfMapRef.current = parsed.pm;
+    } else {
+      const total = Math.max(1, (pdfDocRef.current?.numPages ?? 0) + ip.size);
+      const map: Record<number, number> = {};
+      let src = 1;
+      for (let d = 1; d <= total; d++) {
+        if (ip.has(d)) { map[d] = 0; continue; }
+        map[d] = src;
+        src += 1;
+      }
+      pagePdfMapRef.current = map;
+    }
+    // FINAL PHASE 8 — page number / header / footer settings restore.
+    if (parsed.pn) { pnSettingsRef.current = parsed.pn; setPnSettings(parsed.pn); }
+    bumpPageOps();
     setPageBgByPage({ ...pageBgRef.current });
     setObjectsByPage(objectsRef.current);
     setBlocksByPage(blocksRef.current);
     setSelectedIds([]);
     setFocusedBlockId(null);
     focusedBlockRef.current = null;
+    // A snapshot's block records ARE built content — any page holding blocks
+    // is by definition already built. Without this, undoing a page DELETE
+    // (or a reflow split) re-extracted the ORIGINAL pdf text OVER the user's
+    // restored blocks AND pushed a duplicate snapshot that ate the redo
+    // stack (found by FINAL PHASE 14 browser verification).
+    for (const [k, arr] of Object.entries(blocksRef.current)) {
+      if (arr.length > 0) builtPagesRef.current.add(Number(k));
+    }
     for (const arr of Object.values(blocksRef.current)) {
       for (const b of arr) liveHtmlRef.current.set(b.id, b.html);
     }
@@ -1138,19 +1427,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     // undo/redo the page may need its original text back on the canvas, so
     // force a re-render of the current page.
     setPdfReadyTick((t) => t + 1);
-    // Built-page marks are NOT part of snapshots: after undo/redo a page may
-    // hold a mark from a timeline that no longer exists (e.g. a Page Break
-    // that was undone), which would block the lazy text import forever.
-    // Clear them — every page re-evaluates on its next visit, and the import
-    // merge guard prevents duplicate text on pages whose restored blocks
-    // already manage the original content.
-    builtPagesRef.current.clear();
-    // Fix (verified bug 2) — the restored records can have completely
-    // different geometry than what was on screen: re-run the derived-layout
-    // solve, or every block keeps the STALE offsets computed for the
-    // pre-undo state (misplaced paragraphs until the next interaction).
-    scheduleResolve();
-  }, [poolParse, scheduleResolve]);
+  }, [poolParse, bumpPageOps]);
 
   const undo = useCallback(() => {
     const h = historyRef.current;
@@ -1638,6 +1915,14 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     seedImagesKeyRef.current = '';
     pageBgRef.current = {};
     setPageBgByPage({});
+    // FINAL PHASE 5/6 — reset the page-operation model for the new document.
+    pagePdfMapRef.current = {};
+    pageRotationRef.current = {};
+    blankPageSizeRef.current = {};
+    pageResizeRef.current = {};
+    pageResizeModeRef.current = {};
+    lastExportBytesRef.current = null;
+    bumpPageOps();
     imgPoolRef.current.clear();
     imgPoolKeysRef.current.clear();
     blocksRef.current = {};
@@ -1687,6 +1972,17 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       const vp = p1.getViewport({ scale: 1 });
       baseWHRef.current = { w: vp.width, h: vp.height };
       pageWHCacheRef.current.set(1, { w: vp.width, h: vp.height });
+      // FINAL PHASE 5/6 — identity display→pdf map for the fresh document.
+      {
+        const map: Record<number, number> = {};
+        for (let i = 1; i <= pdf.numPages; i++) map[i] = i;
+        pagePdfMapRef.current = map;
+        pageRotationRef.current = {};
+        blankPageSizeRef.current = {};
+        pageResizeRef.current = {};
+        pageResizeModeRef.current = {};
+      }
+      bumpPageOps();
       setNumPages(pdf.numPages);
       setPdfReadyTick((t) => t + 1);
       setIsReading(false);
@@ -1705,7 +2001,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       setNumPages(null);
       setIsReading(false);
     }
-  }, [pushHistory, setDraftSynced]);
+  }, [pushHistory, setDraftSynced, bumpPageOps]);
 
     const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1782,12 +2078,19 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   }, []);
 
   // ─── Page dimensions (handles mixed page sizes + user-inserted blanks) ───
-  // Fix 6 — display page → PDF page mapping: a user-inserted blank page has
-  // NO pdf.js page, and every real page after a mid-document break shifts.
-  // Caches are keyed by PDF page, so later breaks can never poison them.
-  const isBlankDisplayPage = useCallback((d: number): boolean => insertedPagesRef.current.has(d), []);
+  // Fix 6 — display page → PDF page mapping. FINAL PHASE 5/6: the explicit
+  // display→pdf map is the source of truth (blanks = 0, duplicates point at
+  // their source); the legacy inserted-marks formula remains as fallback for
+  // states where the map has not been built yet.
+  const isBlankDisplayPage = useCallback((d: number): boolean => {
+    const mapped = pagePdfMapRef.current[d];
+    if (mapped != null) return mapped === 0;
+    return insertedPagesRef.current.has(d);
+  }, []);
 
   const pdfPageOfDisplay = useCallback((d: number): number => {
+    const mapped = pagePdfMapRef.current[d];
+    if (mapped != null && mapped > 0) return mapped;
     let pdfPage = d;
     for (const ins of insertedPagesRef.current) {
       if (ins <= d) pdfPage -= 1;
@@ -1796,10 +2099,16 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   }, []);
 
   const ensurePageDims = useCallback(async (pageNo: number): Promise<{ w: number; h: number }> => {
+    // FINAL PHASE 6 — an explicit resize override wins over everything.
+    const resized = pageResizeRef.current[pageNo];
+    if (resized) return { w: resized.w, h: resized.h };
     const pdf = pdfDocRef.current;
     if (!pdf) return baseWHRef.current;
-    // User-inserted blank pages inherit the PREVIOUS displayed page's size.
+    // User-inserted blank pages inherit the PREVIOUS displayed page's size —
+    // unless a size was chosen for them explicitly (FINAL PHASE 6).
     if (isBlankDisplayPage(pageNo)) {
+      const stored = blankPageSizeRef.current[pageNo];
+      if (stored) return { w: stored.w, h: stored.h };
       let base = pageNo - 1;
       while (base > 1 && isBlankDisplayPage(base)) base -= 1;
       if (base >= 1 && !isBlankDisplayPage(base)) return ensurePageDims(base);
@@ -1817,6 +2126,268 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     return dims;
   }, [isBlankDisplayPage, pdfPageOfDisplay]);
 
+  // ─── Page operations (FINAL PHASE 5/6) ────────────────────────────────────
+  // Every op renumbers display pages with the pure doc-stage helpers (the
+  // SAME shift/remove/reorder family the page break uses), updates the
+  // display→pdf map, snapshots everything (undo restores all of it), and
+  // bumps the page-ops version so the canvas/thumbnails re-render.
+
+  const totalDisplayPages = useCallback((): number => {
+    const n = Object.keys(pagePdfMapRef.current).length;
+    return n > 0 ? n : Math.max(1, (numPages ?? 0) + insertedPagesRef.current.size);
+  }, [numPages]);
+
+  /** Open a one-page display gap at `at` (new page number = at). */
+  const openGapAt = useCallback((at: number) => {
+    blocksRef.current = shiftPageRecords(blocksRef.current, at - 1);
+    objectsRef.current = shiftPageRecords(objectsRef.current, at - 1);
+    pageBgRef.current = shiftPageStringRecord(pageBgRef.current, at - 1);
+    insertedPagesRef.current = shiftPageSet(insertedPagesRef.current, at - 1);
+    builtPagesRef.current = shiftPageSet(builtPagesRef.current, at - 1);
+    pageRotationRef.current = shiftPageKeyedRecord(pageRotationRef.current, at - 1);
+    blankPageSizeRef.current = shiftPageKeyedRecord(blankPageSizeRef.current, at - 1);
+    pageResizeRef.current = shiftPageKeyedRecord(pageResizeRef.current, at - 1);
+    const map = pagePdfMapRef.current;
+    const next: Record<number, number> = {};
+    for (const [k, v] of Object.entries(map)) {
+      const n = Number(k);
+      next[n >= at ? n + 1 : n] = v;
+    }
+    next[at] = 0; // the fresh page is blank until the caller fills it
+    pagePdfMapRef.current = next;
+  }, []);
+
+  /** Drop display page `page`; everything after shifts down by one. */
+  const removePageAt = useCallback((page: number) => {
+    blocksRef.current = removePageRecords(blocksRef.current, page);
+    objectsRef.current = removePageRecords(objectsRef.current, page);
+    pageBgRef.current = removePageKeyedRecord(pageBgRef.current, page);
+    insertedPagesRef.current = removePageSet(insertedPagesRef.current, page);
+    builtPagesRef.current = removePageSet(builtPagesRef.current, page);
+    pageRotationRef.current = removePageKeyedRecord(pageRotationRef.current, page);
+    blankPageSizeRef.current = removePageKeyedRecord(blankPageSizeRef.current, page);
+    pageResizeRef.current = removePageKeyedRecord(pageResizeRef.current, page);
+    pagePdfMapRef.current = removePageKeyedRecord(pagePdfMapRef.current, page);
+  }, []);
+
+  /** Move display page `from` to position `to` (everything between shifts). */
+  const movePage = useCallback((from: number, to: number) => {
+    if (from === to) return;
+    blocksRef.current = reorderPageRecords(blocksRef.current, from, to);
+    objectsRef.current = reorderPageRecords(objectsRef.current, from, to);
+    pageBgRef.current = reorderPageKeyedRecord(pageBgRef.current, from, to);
+    insertedPagesRef.current = reorderPageSet(insertedPagesRef.current, from, to);
+    builtPagesRef.current = reorderPageSet(builtPagesRef.current, from, to);
+    pageRotationRef.current = reorderPageKeyedRecord(pageRotationRef.current, from, to);
+    blankPageSizeRef.current = reorderPageKeyedRecord(blankPageSizeRef.current, from, to);
+    pageResizeRef.current = reorderPageKeyedRecord(pageResizeRef.current, from, to);
+    pagePdfMapRef.current = reorderPageKeyedRecord(pagePdfMapRef.current, from, to);
+  }, []);
+
+  const deleteCurrentPage = useCallback(() => {
+    if (!pdfFile) return;
+    const total = totalDisplayPages();
+    if (total <= 1) {
+      setError('The document only has one page — it cannot be deleted. Start over with a different file if needed.');
+      return;
+    }
+    flushBlocks();
+    const cur = currentPageRef.current;
+    removePageAt(cur);
+    setInsertedPageCount(insertedPagesRef.current.size);
+    setObjectsByPage({ ...objectsRef.current });
+    setBlocksByPage({ ...blocksRef.current });
+    setPageBgByPage({ ...pageBgRef.current });
+    setSelectedIds([]);
+    setFocusedBlockId(null);
+    focusedBlockRef.current = null;
+    setCurrentPage(Math.max(1, Math.min(cur, total - 1)));
+    bumpPageOps();
+    pushHistory();
+    scheduleResolve();
+  }, [pdfFile, totalDisplayPages, flushBlocks, removePageAt, bumpPageOps, pushHistory, scheduleResolve]);
+
+  const duplicateCurrentPage = useCallback(() => {
+    if (!pdfFile) return;
+    flushBlocks();
+    const cur = currentPageRef.current;
+    const at = cur + 1;
+    openGapAt(at);
+    // The duplicate shows the SAME pdf source page (real pages) or stays
+    // blank (a duplicated blank page) — the display→pdf map carries it.
+    const srcPdf = pagePdfMapRef.current[cur];
+    pagePdfMapRef.current = { ...pagePdfMapRef.current, [at]: srcPdf };
+    if (srcPdf === 0) insertedPagesRef.current.add(at);
+    // Copy the source page's records onto the duplicate with FRESH ids so
+    // the two pages can be edited independently from now on.
+    const srcBlocks = (blocksRef.current[cur] ?? []).map((b) => ({
+      ...b,
+      id: makeObjId(),
+      page: at,
+      covers: b.covers.map((c) => ({ ...c })),
+      origin: 'new' as const,
+      baselineHpt: Math.max(1, b.baselineHpt ?? 1),
+    }));
+    blocksRef.current = { ...blocksRef.current, [at]: srcBlocks };
+    for (const b of srcBlocks) liveHtmlRef.current.set(b.id, b.html);
+    const srcObjs = (objectsRef.current[cur] ?? []).map((o) => ({ ...o, id: makeObjId(), page: at }));
+    objectsRef.current = { ...objectsRef.current, [at]: srcObjs };
+    if (pageBgRef.current[cur]) pageBgRef.current = { ...pageBgRef.current, [at]: pageBgRef.current[cur] };
+    if (pageRotationRef.current[cur]) pageRotationRef.current = { ...pageRotationRef.current, [at]: pageRotationRef.current[cur] };
+    if (blankPageSizeRef.current[cur]) blankPageSizeRef.current = { ...blankPageSizeRef.current, [at]: { ...blankPageSizeRef.current[cur] } };
+    if (pageResizeRef.current[cur]) pageResizeRef.current = { ...pageResizeRef.current, [at]: { ...pageResizeRef.current[cur] } };
+    setInsertedPageCount(insertedPagesRef.current.size);
+    setObjectsByPage({ ...objectsRef.current });
+    setBlocksByPage({ ...blocksRef.current });
+    setPageBgByPage({ ...pageBgRef.current });
+    setSelectedIds([]);
+    setFocusedBlockId(null);
+    focusedBlockRef.current = null;
+    setCurrentPage(at);
+    bumpPageOps();
+    pushHistory();
+    scheduleResolve();
+  }, [pdfFile, flushBlocks, openGapAt, bumpPageOps, pushHistory, scheduleResolve]);
+
+  const rotateCurrentPage = useCallback((deg: 90 | 180 | 270) => {
+    if (!pdfFile) return;
+    flushBlocks();
+    const cur = currentPageRef.current;
+    pageRotationRef.current = {
+      ...pageRotationRef.current,
+      [cur]: (((pageRotationRef.current[cur] ?? 0) + deg) % 360 + 360) % 360,
+    };
+    setSelectedIds([]);
+    bumpPageOps();
+    pushHistory();
+  }, [pdfFile, flushBlocks, bumpPageOps, pushHistory]);
+
+  const reorderPages = useCallback((from: number, to: number) => {
+    if (!pdfFile) return;
+    const total = totalDisplayPages();
+    if (from === to || from < 1 || from > total || to < 1 || to > total) return;
+    flushBlocks();
+    movePage(from, to);
+    setSelectedIds([]);
+    setFocusedBlockId(null);
+    focusedBlockRef.current = null;
+    setCurrentPage(to);
+    bumpPageOps();
+    pushHistory();
+    scheduleResolve();
+  }, [pdfFile, totalDisplayPages, flushBlocks, movePage, bumpPageOps, pushHistory, scheduleResolve]);
+
+  /** Insert a blank page (with an optional chosen size) before/after `displayPage`. */
+  const insertBlankPageWithSize = useCallback((displayPage: number, size: { w: number; h: number } | null, before: boolean) => {
+    if (!pdfFile) return;
+    flushBlocks();
+    const at = Math.max(1, Math.min(before ? displayPage : displayPage + 1, totalDisplayPages() + 1));
+    openGapAt(at);
+    if (size) blankPageSizeRef.current = { ...blankPageSizeRef.current, [at]: size };
+    setInsertedPageCount(insertedPagesRef.current.size);
+    setObjectsByPage({ ...objectsRef.current });
+    setBlocksByPage({ ...blocksRef.current });
+    setPageBgByPage({ ...pageBgRef.current });
+    setSelectedIds([]);
+    setFocusedBlockId(null);
+    focusedBlockRef.current = null;
+    setCurrentPage(at);
+    bumpPageOps();
+    pushHistory();
+    scheduleResolve();
+  }, [pdfFile, flushBlocks, openGapAt, totalDisplayPages, bumpPageOps, pushHistory, scheduleResolve]);
+
+  /** Resize target pages to an exact pt size (preview + export). */
+  const resizePages = useCallback((size: { w: number; h: number }, targets: number[], mode: 'stretch' | 'center' | 'preserve' = 'stretch') => {
+    if (!pdfFile || targets.length === 0) return;
+    flushBlocks();
+    const next = { ...pageResizeRef.current };
+    const nextModes = { ...pageResizeModeRef.current };
+    for (const p of targets) {
+      next[p] = { w: size.w, h: size.h };
+      nextModes[p] = mode;
+    }
+    pageResizeRef.current = next;
+    pageResizeModeRef.current = nextModes;
+    bumpPageOps();
+    pushHistory();
+  }, [pdfFile, flushBlocks, bumpPageOps, pushHistory]);
+
+  /** Portrait/Landscape: swaps each target page's CURRENT dimensions —
+   *  already-correct pages are a no-op. */
+  const setPageOrientation = useCallback(async (orientation: 'portrait' | 'landscape', targets: number[]) => {
+    if (!pdfFile || targets.length === 0) return;
+    flushBlocks();
+    let changed = false;
+    const next = { ...pageResizeRef.current };
+    for (const p of targets) {
+      const dims = await ensurePageDims(p);
+      const isPortrait = dims.h >= dims.w;
+      const wantPortrait = orientation === 'portrait';
+      if (isPortrait === wantPortrait) continue; // already correct → no-op
+      next[p] = { w: dims.h, h: dims.w };
+      changed = true;
+    }
+    if (!changed) return;
+    pageResizeRef.current = next;
+    const nextModes = { ...pageResizeModeRef.current };
+    for (const p of targets) nextModes[p] = 'fit'; // uniform scale + center
+    pageResizeModeRef.current = nextModes;
+    bumpPageOps();
+    pushHistory();
+  }, [pdfFile, flushBlocks, ensurePageDims, bumpPageOps, pushHistory]);
+
+  /** FINAL PHASE 7 — Add white border: grows each target page by 2×margin on
+   *  both axes and shifts content inward by the margin (translateContent,
+   *  never scaled). Text blocks/objects/covers move with the content so the
+   *  preview matches the saved PDF 1:1. */
+  const addWhiteMargin = useCallback(async (marginMM: number, targets: number[]) => {
+    if (!pdfFile || targets.length === 0 || !(marginMM > 0)) return;
+    flushBlocks();
+    const m = marginMM * MM_TO_PT;
+    const next = { ...pageResizeRef.current };
+    const nextModes = { ...pageResizeModeRef.current };
+    for (const p of targets) {
+      const dims = await ensurePageDims(p);
+      const newW = dims.w + 2 * m;
+      const newH = dims.h + 2 * m;
+      next[p] = { w: newW, h: newH };
+      nextModes[p] = 'center'; // export: translateContent(m, m) + setSize — content NEVER scaled
+      // Blocks (pt space) + their original-glyph covers shift by the margin.
+      const arr = blocksRef.current[p] ?? [];
+      blocksRef.current = {
+        ...blocksRef.current,
+        [p]: arr.map((b) => ({
+          ...b,
+          x: b.x + m,
+          y: b.y + m,
+          covers: b.covers.map((c) => ({ ...c, x: c.x + m, y: c.y + m })),
+        })),
+      };
+      // Objects (fractions) re-anchor to the GROWN page.
+      const objs = objectsRef.current[p] ?? [];
+      objectsRef.current = {
+        ...objectsRef.current,
+        [p]: objs.map((o) => ({
+          ...o,
+          x: (o.x * dims.w + m) / newW,
+          y: (o.y * dims.h + m) / newH,
+          x2: o.x2 != null ? (o.x2 * dims.w + m) / newW : undefined,
+          y2: o.y2 != null ? (o.y2 * dims.h + m) / newH : undefined,
+          points: o.points?.map((pt) => ({ x: (pt.x * dims.w + m) / newW, y: (pt.y * dims.h + m) / newH })),
+        })),
+      };
+    }
+    pageResizeRef.current = next;
+    pageResizeModeRef.current = nextModes;
+    setObjectsByPage({ ...objectsRef.current });
+    setBlocksByPage({ ...blocksRef.current });
+    bumpPageOps();
+    pushHistory();
+    scheduleResolve();
+  }, [pdfFile, flushBlocks, ensurePageDims, bumpPageOps, pushHistory, scheduleResolve]);
+
+
     // ─── Fit-scale computation ───
   useEffect(() => {
     if (!pdfFile) return;
@@ -1824,11 +2395,15 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     if (!el) return;
     const compute = () => {
       const { w, h } = baseWHRef.current;
+      // FINAL PHASE 5 — fit against the VISIBLE (rotated) page box.
+      const rot = (((pageRotationRef.current[currentPageRef.current] ?? 0) % 360) + 360) % 360;
+      const visW = rot % 180 === 90 ? h : w;
+      const visH = rot % 180 === 90 ? w : h;
       const avail = el.clientWidth - 32;
       const availH = el.clientHeight - 32;
-      if (w > 0 && avail > 100) {
-        const byW = avail / w;
-        const byH = availH > 120 ? availH / h : Infinity;
+      if (visW > 0 && avail > 100) {
+        const byW = avail / visW;
+        const byH = availH > 120 ? availH / visH : Infinity;
         setFitScale(Math.min(2.5, Math.max(0.3, Math.min(byW, byH))));
       }
     };
@@ -1836,7 +2411,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     const ro = new ResizeObserver(compute);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [pdfFile, pdfReadyTick, resultBlobUrl]);
+  }, [pdfFile, pdfReadyTick, resultBlobUrl, pageOpsVersion, currentPage]);
 
   const pxPerPt = fitScale * zoom;
 
@@ -1944,6 +2519,10 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         // mixed-size PDFs the render used to start before the page-size
         // effect resolved and imported text with the previous page's size.
         const { w: Wpt, h: Hpt } = await ensurePageDims(currentPage);
+        // FINAL PHASE 5 — page rotation is applied by the page-box CSS
+        // wrapper (canvas + overlay rotate TOGETHER, so all coordinates stay
+        // in unrotated pt space and every tool keeps working). The render
+        // itself therefore always uses the unrotated viewport.
         baseWHRef.current = { w: Wpt, h: Hpt };
         // Backing-store clamp: never exceed ~5000px on the long edge.
         const maxBacking = 5000;
@@ -2000,21 +2579,9 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
           .filter((it) => !isItemInvisible(it)));
         // Build the notepad blocks once per page, BEFORE painting covers
         // (cover colors are sampled from the freshly rendered pixels).
-        // Import rules for an unmarked page:
-        //  · no blocks yet            → import (normal first visit)
-        //  · blocks already MANAGE the original text (imported before a
-        //    Page Break, restored by undo — origin 'original' or carrying
-        //    covers)              → skip: re-importing would duplicate text
-        //  · blocks are purely user content (e.g. a reflow continuation that
-        //    landed on a never-visited page) → MERGE: the original text is
-        //    imported AND the user blocks survive. Skipping here used to
-        //    erase the page's original text from the canvas with nothing
-        //    replacing it.
         if (!builtPagesRef.current.has(currentPage)) {
           builtPagesRef.current.add(currentPage);
-          const existingBlocks = blocksRef.current[currentPage] ?? [];
-          const managesOriginal = existingBlocks.some((b) => b.origin === 'original' || b.covers.length > 0);
-          if (assignable.length > 0 && !managesOriginal) {
+          if (assignable.length > 0) {
             const lines = groupItemsIntoLines(assignable);
             const paras = mergeLinesIntoParagraphs(lines, Wpt, Hpt);
             const blocks: NotepadBlock[] = paras.map((p) => ({
@@ -2050,10 +2617,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
               })),
               origin: 'original' as const,
             }));
-            // MERGE — user blocks already on this page (e.g. a reflow
-            // continuation that arrived before this first visit) survive
-            // alongside the freshly imported original text.
-            blocksRef.current = { ...blocksRef.current, [currentPage]: [...existingBlocks, ...blocks] };
+            blocksRef.current = { ...blocksRef.current, [currentPage]: blocks };
             for (const b of blocks) liveHtmlRef.current.set(b.id, b.html);
             setBlocksByPage({ ...blocksRef.current });
             // Fix 4 (bug no6) — record the freshly imported text layer as its
@@ -2061,7 +2625,10 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
             // pre-import empty document, so undoing the FIRST user edit
             // (e.g. a paragraph move) wiped the whole text layer instead of
             // restoring the unmodified import.
-            pushHistory();
+            // FINAL PHASE 14 fix — NOT while an undo/redo is applying: the
+            // builder may re-visit the page an undone page-op revealed; that
+            // rebuild belongs to the undo and must not truncate the redo stack.
+            if (!historyApplyingRef.current) pushHistory();
           }
         }
         // Fix 1 — erase the original glyphs from the canvas so only graphics,
@@ -2088,6 +2655,8 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
           // eslint-disable-next-line no-console -- unexpected render failure surfaces for debugging
           console.error('renderPage failed:', err);
         }
+      } finally {
+        historyApplyingRef.current = false;
       }
     };
 
@@ -2104,7 +2673,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       try { renderTaskRef.current?.cancel(); } catch { /* ignore */ }
       renderTaskRef.current = null;
     };
-  }, [pdfFile, currentPage, pxPerPt, pdfReadyTick, sampleCoverColor, isItemInvisible, pageBgByPage, pushHistory, ensurePageDims, isBlankDisplayPage, pdfPageOfDisplay, resultBlobUrl]);
+  }, [pdfFile, currentPage, pxPerPt, pdfReadyTick, sampleCoverColor, isItemInvisible, pageBgByPage, pushHistory, ensurePageDims, isBlankDisplayPage, pdfPageOfDisplay, resultBlobUrl, pageOpsVersion]);
 
   // ─── Coordinate helpers ───
   const clientToPt = useCallback((clientX: number, clientY: number) => {
@@ -2112,8 +2681,20 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     if (!overlay) return { x: 0, y: 0, fx: 0, fy: 0 };
     const rect = overlay.getBoundingClientRect();
     const { w, h } = baseWHRef.current;
-    const fx = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
-    const fy = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
+    // FINAL PHASE 5 — the page box co-rotates with the canvas for rotated
+    // pages; map the screen point back into the UNROTATED pt space so every
+    // tool keeps working on rotated pages.
+    const rot = (((pageRotationRef.current[currentPageRef.current] ?? 0) % 360) + 360) % 360;
+    const sx = clientX - rect.left;
+    const sy = clientY - rect.top;
+    let ex = sx;
+    let ey = sy;
+    if (rot === 90) { ex = sy; ey = rect.width - sx; }
+    else if (rot === 180) { ex = rect.width - sx; ey = rect.height - sy; }
+    else if (rot === 270) { ex = rect.height - sy; ey = sx; }
+    const ppt = pxPerPtRef.current || 1;
+    const fx = Math.min(1, Math.max(0, ex / Math.max(1, w * ppt)));
+    const fy = Math.min(1, Math.max(0, ey / Math.max(1, h * ppt)));
     return { x: fx * w, y: fy * h, fx, fy };
   }, []);
 
@@ -2224,7 +2805,10 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       }
       return { x: minX * W, y: minY * H, w: (maxX - minX) * W, h: (maxY - minY) * H };
     }
-    return { x: o.x * W, y: o.y * H + (o.displayDy ?? 0), w: (o.w ?? 0) * W, h: (o.h ?? 0) * H };
+    // Anchored boxes ride with their block's reflow offset — the outline,
+    // the floating toolbar and the marquee all track the VISIBLE position.
+    const anchoredDy = anchoredObjDy(o, reflowOffsetsRef.current);
+    return { x: o.x * W, y: o.y * H + anchoredDy, w: (o.w ?? 0) * W, h: (o.h ?? 0) * H };
   }, []);
 
   // ─── Hit testing (pt space, topmost last-drawn first) ───
@@ -2256,7 +2840,12 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       } else {
         const ow = (o.w ?? 0) * w;
         const oh = (o.h ?? 0) * h;
-        const ox = o.x * w, oy = o.y * h + (o.displayDy ?? 0);
+        const ox = o.x * w;
+        // Anchored boxes (highlights/whiteouts) carry a derived displayDy —
+        // the SAME value the preview renders and the export draws with.
+        // Hit-testing at the visual position matches what the user sees,
+        // not the pre-reflow position.
+        const oy = o.y * h + anchoredObjDy(o, reflowOffsetsRef.current);
         if (px >= ox - tol && px <= ox + ow + tol && py >= oy - tol && py <= oy + oh + tol) return o;
       }
     }
@@ -2498,34 +3087,40 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         return;
       }
       const committed: EditObj = { ...d, id: makeObjId() };
-      // Verified bug 9 — anchor a highlight/whiteout drawn over a text block
-      // to that block: when the text reflows (image push, block growth) the
-      // box follows the same dy. Requires ≥20% of the box to overlap the
-      // block, so a box over graphics/empty space never anchors by accident.
-      if (ENABLE_TEXT_ANCHORING && (d.type === 'highlight' || d.type === 'whiteout')) {
-        const { w: Wpt, h: Hpt } = baseWHRef.current;
-        const bx = (d.x ?? 0) * Wpt, by = (d.y ?? 0) * Hpt;
-        const bw = (d.w ?? 0) * Wpt, bh = (d.h ?? 0) * Hpt;
-        let best: NotepadBlock | null = null;
-        let bestArea = 0;
-        for (const bl of blocksRef.current[currentPage] ?? []) {
-          if (bl.coverHolder) continue;
-          const bhh = pageHeightCacheRef.current.get(bl.id)
-            ?? Math.max(1, bl.baselineHpt ?? bl.fontSize * bl.lineFactor);
-          const ix = Math.min(bx + bw, bl.x + bl.width) - Math.max(bx, bl.x);
-          const iy = Math.min(by + bh, bl.y + bhh) - Math.max(by, bl.y);
-          const area = ix > 0 && iy > 0 ? ix * iy : 0;
-          if (area > bestArea) { bestArea = area; best = bl; }
-        }
-        if (best && bestArea > 0.2 * bw * bh) committed.anchorBlockId = best.id;
+      // Anchor the fresh box to the text block it visually marks — the most
+      // overlapped non-holder block under the drag rect. Anchored boxes ride
+      // the block's reflow offset (displayDy) in preview AND export.
+      if (d.type === 'highlight' || d.type === 'whiteout') {
+        const anchor = anchorBlockIdFor(currentPage, d.x * w, d.y * h, (d.w ?? 0) * w, (d.h ?? 0) * h);
+        if (anchor) committed.anchorBlockId = anchor;
       }
       updateObjects((prev) => ({ ...prev, [currentPage]: [...(prev[currentPage] ?? []), committed] }));
       setSelection([committed.id]);
     } else if (st.kind === 'move' || st.kind === 'resize') {
+      // Re-anchor moved/resized box objects to whatever block sits under
+      // them NOW (a highlight dragged onto another paragraph follows that
+      // paragraph from then on).
+      const draggedIds = new Set((st.origAll ?? []).map((o) => o.id));
+      if (st.moved !== false && draggedIds.size > 0) {
+        const { w: W2, h: H2 } = baseWHRef.current;
+        const needsReanchor = (objectsRef.current[currentPage] ?? []).some(
+          (o) => draggedIds.has(o.id) && (o.type === 'highlight' || o.type === 'whiteout'),
+        );
+        if (needsReanchor) {
+          updateObjects((prev) => ({
+            ...prev,
+            [currentPage]: (prev[currentPage] ?? []).map((o) => {
+              if (!draggedIds.has(o.id) || (o.type !== 'highlight' && o.type !== 'whiteout')) return o;
+              const anchor = anchorBlockIdFor(currentPage, o.x * W2, o.y * H2, (o.w ?? 0) * W2, (o.h ?? 0) * H2);
+              return { ...o, anchorBlockId: anchor ?? undefined };
+            }),
+          }), false);
+        }
+      }
       // Record history for the completed move/resize (state already updated without record)
       if (st.moved !== false) pushHistory();
     }
-  }, [currentPage, updateObjects, pxPerPt, pushHistory, objBBoxPt, setSelection, setMarqueeSynced, selectedIds, addBlockAt]);
+  }, [currentPage, updateObjects, pxPerPt, pushHistory, objBBoxPt, setSelection, setMarqueeSynced, selectedIds, addBlockAt, anchorBlockIdFor]);
 
   const onOverlayPointerUp = useCallback(() => {
     commitDrag();
@@ -3117,20 +3712,20 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     }
 
     // Fix 6 — shift EVERY page-keyed structure on a break: the records
-    // (blocks and objects WITH their page fields), the inserted-page marks
-    // and the per-page background colors. Later breaks shift earlier marks.
-    // The shift math lives in ONE tested pure module (doc-stage) so no
-    // page-keyed record can ever be forgotten again.
+    // (blocks and objects WITH their page fields), the inserted-page marks,
+    // the per-page background colors AND the built-page marks. Later breaks
+    // shift earlier marks. The pure helpers live in doc-stage and are the
+    // SAME ones the automatic reflow uses — one re-keying rule everywhere.
     blocksRef.current = shiftPageRecords(blocksRef.current, cur);
     objectsRef.current = shiftPageRecords(objectsRef.current, cur);
     insertedPagesRef.current = shiftPageSet(insertedPagesRef.current, cur);
     setInsertedPageCount(insertedPagesRef.current.size);
     pageBgRef.current = shiftPageStringRecord(pageBgRef.current, cur);
     setPageBgByPage({ ...pageBgRef.current });
-    // Shift the built-page marks with their content: a real page that moved
-    // from D to D+1 keeps its import mark, and the fresh blank page stays
-    // unmarked. Without this, visiting a moved page re-imported the ORIGINAL
-    // text over the user's edited blocks (silent data loss).
+    // Built-page marks follow their content: an already-built display page
+    // that moves below the break stays "built" at its NEW number, so the
+    // notepad builder never re-extracts the original PDF text over the
+    // user's moved/edited blocks (that wipe was silent data loss).
     const shiftedBuilt = new Set<number>();
     for (const p of builtPagesRef.current) shiftedBuilt.add(p > cur ? p + 1 : p);
     builtPagesRef.current = shiftedBuilt;
@@ -3178,8 +3773,8 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     }
     objectsRef.current = { ...objectsRef.current, [cur]: keptO, [nextPage]: [...(objectsRef.current[nextPage] ?? []), ...movedO] };
 
-    // (the new blank mark was added by shiftPageSet above — counting it here
-    // would double-count the page)
+    // (nextPage is already registered by shiftPageSet above — the set holds
+    // the new blank mark; the count was set from its size.)
     setObjectsByPage({ ...objectsRef.current });
     setBlocksByPage({ ...blocksRef.current });
     setSelectedIds([]);
@@ -3190,156 +3785,236 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     setCurrentPage(nextPage);
   }, [findBlockById, flushBlocks, pushHistory, measuredBlockHpt]);
 
-  // ─── Overflow auto-reflow (verified bugs 6 + 10) ─────────────────────────
-  // A pasted 5,000-character paragraph is ONE block: it cannot fit a page,
-  // the solver can only flag it, and the export used to clip it silently.
-  // The banner offers "Reflow automatically": the over-tall block is split
-  // at a visual-line boundary (same inline styling, zero characters lost)
-  // into a head that fits plus a continuation block on the next page, and
-  // the loop repeats until every block fits. All page-keyed records shift
-  // through the same tested helpers the Page Break uses.
+  // ─── Automatic reflow: split overflowing blocks/tables across pages ────────
+  // The splitter (notepad-split) cuts a block at a VISUAL LINE boundary and
+  // rebuilds head/tail HTML that keeps every inline run — the no-silent-loss
+  // invariant. The page re-keying helpers (the SAME ones the page break uses)
+  // insert the continuation page. One pass splits at most one block or table
+  // per page; passes repeat (guard-capped) until nothing overflows anywhere.
+  // History gets ONE snapshot for the whole operation, so undo reverts it all.
 
-  // Append a blank display page AFTER `pageNo` (everything after it shifts
-  // down one page — identical to a Page Break, minus the content move).
-  const appendBlankPageAfter = useCallback((pageNo: number) => {
-    blocksRef.current = shiftPageRecords(blocksRef.current, pageNo);
-    objectsRef.current = shiftPageRecords(objectsRef.current, pageNo);
-    insertedPagesRef.current = shiftPageSet(insertedPagesRef.current, pageNo);
-    setInsertedPageCount(insertedPagesRef.current.size);
-    pageBgRef.current = shiftPageStringRecord(pageBgRef.current, pageNo);
-    setPageBgByPage({ ...pageBgRef.current });
-    const shiftedBuilt = new Set<number>();
-    for (const p of builtPagesRef.current) shiftedBuilt.add(p > pageNo ? p + 1 : p);
-    builtPagesRef.current = shiftedBuilt;
-  }, []);
-
-  const splitOverflowingBlock = useCallback((blockId: string): number => {
-    const b = findBlockById(blockId);
-    if (!b || b.coverHolder) return 0;
-    const { h: Hpt } = baseWHRef.current;
-    const dy = reflowOffsetsRef.current.get(blockId)?.dy ?? 0;
-    // Space from the block's PUSHED top edge down to the export overflow
-    // line — the same `pageH - 4` rule the banner detection uses. At least
-    // one line always stays in the head so a page never ends up empty.
-    const lineH = b.fontSize * Math.max(1, b.lineFactor);
-    const usable = Math.max(lineH, (Hpt - 4) - (b.y + dy));
-    const wrapWidth = Math.max(24, b.width - (b.indentPt ?? 0));
-    const html = liveHtmlRef.current.get(blockId) ?? b.html;
-    const segs = collectBlockSegmentsFromHtml(html);
-    // Browser measure — the SAME fonts and CSS the preview renders with,
-    // so the split point matches what the user sees exactly (the export
-    // re-wraps with its own parity measurement afterwards). The probe span
-    // renders at 8× scale: at fit-to-view zooms the raw font would be a few
-    // px wide and offsetWidth rounding would under-measure every token,
-    // packing too many characters into the predicted head (the head kept
-    // overflowing after the split).
-    const K = 8;
+  // DOM width measure for the splitter — the SAME font CSS the preview wraps
+  // with; sub/sup at 0.75× exactly like the export's own measure. A per-call
+  // cache keeps a 5,000-character wrap from re-measuring identical tokens.
+  const measureTextWidthPtFor = useCallback((fontId: string, sizePt: number, blockBold: boolean, blockItalic: boolean) => {
+    const ppt = pxPerPtRef.current || 1;
+    const cache = new Map<string, number>();
     const host = ensureMeasureLayer();
-    const fd = getFontById(b.fontId);
-    const mCache = new Map<string, number>();
-    const measure = (text: string, style: SegStyleKey): number => {
-      const k = `${text}|${style.bold ? 1 : 0}|${style.italic ? 1 : 0}|${style.sub ? 1 : 0}|${style.sup ? 1 : 0}`;
-      const hit = mCache.get(k);
+    return (text: string, st: SegStyleKey): number => {
+      const key = `${text}|${st.bold ? 1 : 0}|${st.italic ? 1 : 0}|${st.sub || st.sup ? 1 : 0}`;
+      const hit = cache.get(key);
       if (hit != null) return hit;
-      const span = document.createElement('span');
-      const fcss = getPreviewFontCss(fd, !!style.bold, !!style.italic);
-      const fs = (style.sub || style.sup ? b.fontSize * 0.75 : b.fontSize) * K;
-      span.style.cssText = [
-        'position:absolute', 'left:0', 'top:0', 'visibility:hidden',
-        'display:inline-block', 'white-space:pre', 'letter-spacing:normal',
-        `font-size:${fs}px`,
-        `font-family:${fcss.fontFamily}`,
-        `font-weight:${fcss.fontWeight}`,
-        `font-style:${fcss.fontStyle}`,
+      const fd = getFontById(fontId);
+      const css = getPreviewFontCss(fd, !!st.bold || blockBold, !!st.italic || blockItalic);
+      const el = document.createElement('span');
+      el.style.cssText = [
+        'position:absolute', 'left:0', 'top:0', 'white-space:pre',
+        `font-size:${sizePt * (st.sub || st.sup ? 0.75 : 1) * ppt}px`,
+        `font-family:${css.fontFamily}`,
+        `font-weight:${css.fontWeight}`,
+        `font-style:${css.fontStyle}`,
         'margin:0', 'padding:0', 'border:none',
       ].join(';');
-      span.textContent = text;
-      host.appendChild(span);
-      const w = Math.max(0.1, span.offsetWidth / K);
-      span.remove();
-      mCache.set(k, w);
+      el.textContent = text;
+      host.appendChild(el);
+      const w = el.offsetWidth / ppt;
+      el.remove();
+      cache.set(key, w);
       return w;
     };
-    // Split, then VERIFY the head with the engine's canonical measure (the
-    // same off-screen div the banner and the solver use). If the predicted
-    // head still measures over the budget, shrink the line budget and retry
-    // — the two measurements can disagree by a couple of wrapped lines, and
-    // the banner must NEVER show a block the splitter claimed to fix.
-    let effUsable = usable;
-    let split: ReturnType<typeof splitBlockSegmentsAtLines> = null;
-    for (let attempt = 0; attempt < 8; attempt++) {
-      split = splitBlockSegmentsAtLines(segs, b.fontSize, b.lineFactor, effUsable, measure, wrapWidth);
-      if (!split) break;
-      // Throwaway id: measureBlockHeightPt prefers the LIVE html map, and
-      // the real block's live html is still the pre-split content here.
-      const probe: NotepadBlock = { ...b, id: `probe:${b.id}`, html: split.headHtml };
-      const headH = measureBlockHeightPt(probe, wrapWidth);
-      if (headH <= usable + 0.5) break;
-      // Head over budget → cut at least one more wrapped line per attempt.
-      effUsable = effUsable - Math.max(1, Math.ceil((headH - usable) / (b.fontSize * Math.max(1, b.lineFactor)))) * b.fontSize * Math.max(1, b.lineFactor);
-      if (effUsable < b.fontSize * Math.max(1, b.lineFactor)) { split = null; break; }
-    }
-    if (!split) return 0; // already fits / nothing splittable — banner stays truthful
+  }, [ensureMeasureLayer]);
 
-    const storyId = b.storyId ?? makeObjId();
-    // Head keeps the covers: they hide the ORIGINAL glyphs at their fixed
-    // page positions, which is exactly where they must stay.
-    setBlockProps(blockId, {
-      html: split.headHtml,
-      storyId,
-      storyOrder: b.storyOrder ?? 0,
-    }, false);
-    liveHtmlRef.current.set(blockId, split.headHtml);
+  const reflowOverflowNow = useCallback(async () => {
+    if (!pdfFile || isProcessing) return;
+    flushBlocks();
+    setIsProcessing(true);
+    let didSplit = false;
+    try {
+      for (let pass = 0; pass < 30; pass++) {
+        let any = false;
+        const pageKeys = Object.keys(blocksRef.current).map(Number).sort((a, b) => a - b);
+        for (const p of pageKeys) {
+          const recBlocks = (blocksRef.current[p] ?? []).filter((b) => !b.coverHolder);
+          const recObjs = objectsRef.current[p] ?? [];
+          if (recBlocks.length === 0 && recObjs.length === 0) continue;
+          const { w: Wpt, h: Hpt } = await ensurePageDims(p);
+          // Obstacles — identical mapping to resolveNow and the export solve.
+          const obstacles: SolverObstacle[] = [];
+          for (const o of recObjs) {
+            if (o.type === 'image' && o.imageSrc) {
+              obstacles.push({ x: o.x * Wpt, y: o.y * Hpt, w: (o.w ?? 0) * Wpt, h: (o.h ?? 0) * Hpt, rotation: o.rotation ?? 0, mode: o.layout ?? 'smart' });
+            } else if (o.type === 'table' || o.type === 'note') {
+              obstacles.push({ x: o.x * Wpt, y: o.y * Hpt, w: (o.w ?? 0) * Wpt, h: (o.h ?? 0) * Hpt, mode: 'push' });
+            } else if (o.type === 'line' && o.x2 != null && o.y2 != null) {
+              obstacles.push({
+                x: Math.min(o.x, o.x2) * Wpt,
+                y: Math.min(o.y, o.y2) * Hpt,
+                w: Math.abs(o.x2 - o.x) * Wpt,
+                h: Math.max(1, Math.abs(o.y2 - o.y) * Hpt),
+                mode: 'push',
+              });
+            }
+          }
+          const solverBlocks: SolverBlock[] = [];
+          for (const b of recBlocks) {
+            const h = measuredBlockHpt(b);
+            solverBlocks.push({ id: b.id, x: b.x, y: b.y, w: b.width, h, h0: Math.max(1, b.baselineHpt ?? h), canPush: b.origin === 'original' });
+          }
+          const offsets = solveDerivedLayout(solverBlocks, obstacles);
+          const overflowing = computeOverflowingBlocks(solverBlocks, offsets, Hpt, 4);
 
-    const nextPage = b.page + 1;
-    const total = Math.max(1, (numPages ?? 0) + insertedPageCount);
-    if (nextPage > total) appendBlankPageAfter(b.page);
+          // A) split the TOPMOST overflowing TEXT block, if any.
+          const textTargets = solverBlocks.filter((sb) => overflowing.has(sb.id)).sort((a, b) => a.y - b.y);
+          const target = textTargets[0];
+          if (target) {
+            const b = recBlocks.find((x) => x.id === target.id);
+            const off = offsets.get(target.id);
+            if (b && off) {
+              const headTop = b.y + off.dy;
+              const headSpace = Hpt - 4 - headTop;
+              const effWidth = Math.max(24, b.width + off.dw - (b.indentPt ?? 0));
+              const html = liveHtmlRef.current.get(b.id) ?? b.html;
+              const root = document.createElement('div');
+              root.innerHTML = html;
+              const segs = collectBlockSegments(root);
+              if (headSpace > 0 && segs.some((s) => s.text.trim())) {
+                // Export-parity head cap: pdf-lib wraps with the REAL TTF —
+                // the head must fit under BOTH measurements, so the fontkit
+                // line count (when the bundled font is available) can only
+                // SHRINK the head. Never under-report, never clip on save.
+                let headCap = headSpace;
+                const fd = getFontById(b.fontId);
+                if (fd.ttfFile) {
+                  const ok = await preloadFontkitFont(b.fontId, fd.ttfFile);
+                  if (ok && fontkitFontLoaded(b.fontId)) {
+                    const plain = segmentsToPlainText(segs);
+                    const fkLines = fontkitMeasureLineCount(b.fontId, plain, b.fontSize, effWidth);
+                    if (fkLines != null) headCap = Math.min(headCap, fkLines * b.fontSize * b.lineFactor);
+                  }
+                }
+                const split = splitBlockSegmentsAtLines(
+                  segs, b.fontSize, b.lineFactor, headCap,
+                  measureTextWidthPtFor(b.fontId, b.fontSize, b.bold, b.italic),
+                  effWidth,
+                );
+                if (split) {
+                  const nextPage = p + 1;
+                  const totalNow = (numPages ?? 0) + insertedPagesRef.current.size;
+                  if (nextPage <= totalNow) {
+                    // Mid-document insert: shift every page-keyed record down
+                    // one page (the SAME pure helpers the page break uses).
+                    blocksRef.current = shiftPageRecords(blocksRef.current, p);
+                    objectsRef.current = shiftPageRecords(objectsRef.current, p);
+                    insertedPagesRef.current = shiftPageSet(insertedPagesRef.current, p);
+                    pageBgRef.current = shiftPageStringRecord(pageBgRef.current, p);
+                    const shiftedBuilt = new Set<number>();
+                    for (const q of builtPagesRef.current) shiftedBuilt.add(q > p ? q + 1 : q);
+                    builtPagesRef.current = shiftedBuilt;
+                  }
+                  // Trim the original block to the head (records only — the
+                  // live DOM rebuilds from state). Story provenance: head
+                  // keeps the story (id + order) it already had — or starts
+                  // one keyed by the original block id.
+                  const arr = blocksRef.current[p] ?? [];
+                  const storyId = b.storyId ?? b.id;
+                  const storyOrder = b.storyOrder ?? 0;
+                  blocksRef.current = { ...blocksRef.current, [p]: arr.map((x) => (x.id === b.id ? { ...x, html: split.headHtml, storyId, storyOrder } : x)) };
+                  liveHtmlRef.current.set(b.id, split.headHtml);
+                  // Continuation on the next page: same styling, no covers,
+                  // never pushes (origin 'new') — and the SAME story with the
+                  // next order, so head→tail chains stay traceable.
+                  const cont: NotepadBlock = { ...b, id: makeObjId(), page: nextPage, y: 36, html: split.tailHtml, covers: [], origin: 'new', baselineHpt: 1, storyId, storyOrder: storyOrder + 1 };
+                  blocksRef.current = { ...blocksRef.current, [nextPage]: [...(blocksRef.current[nextPage] ?? []), cont] };
+                  liveHtmlRef.current.set(cont.id, cont.html);
+                  didSplit = true;
+                  any = true;
+                } else {
+                  // Unbreakable (single token taller than the space) — shrink
+                  // the font until the block fits, floored at 6 pt.
+                  let size = b.fontSize;
+                  while (size > 6) {
+                    size -= 1;
+                    const probe = { ...b, fontSize: size };
+                    const hAt = measureBlockHeightPt(probe, Math.max(24, probe.width - (probe.indentPt ?? 0)));
+                    if (b.y + off.dy + hAt <= Hpt - 4) {
+                      const arr = blocksRef.current[p] ?? [];
+                      blocksRef.current = { ...blocksRef.current, [p]: arr.map((x) => (x.id === b.id ? { ...x, fontSize: size } : x)) };
+                      didSplit = true;
+                      any = true;
+                      break;
+                    }
+                  }
+                }
+              }
+            }
+          }
+          if (any) break; // records changed (pages may have shifted) — rebuild on the next pass
 
-    const cont: NotepadBlock = {
-      ...b,
-      id: makeObjId(),
-      page: nextPage,
-      y: 36,
-      html: split.tailHtml,
-      covers: [],
-      origin: 'new',
-      baselineHpt: 1,
-      storyId,
-      storyOrder: (b.storyOrder ?? 0) + 1,
-    };
-    blocksRef.current = {
-      ...blocksRef.current,
-      [nextPage]: [...(blocksRef.current[nextPage] ?? []), cont],
-    };
-    liveHtmlRef.current.set(cont.id, cont.html);
-    setBlocksByPage({ ...blocksRef.current });
-    pushHistory();
-    scheduleResolve();
-    return 1;
-  }, [findBlockById, ensureMeasureLayer, measureBlockHeightPt, numPages, insertedPageCount, appendBlankPageAfter, setBlockProps, pushHistory, scheduleResolve]);
-
-  // One split per pass, re-solving in between: every pass the solver re-runs
-  // on the CURRENT records, so chains of continuations each get their own
-  // truthful overflow verdict. Guarded — a pathological block can never spin.
-  const reflowAllOverflowed = useCallback(() => {
-    let guard = 0;
-    while (guard < 40) {
-      guard += 1;
-      resolveNow();
-      const ids = [...overflowedRef.current];
-      if (ids.length === 0) break;
-      let any = false;
-      for (const id of ids) {
-        if (splitOverflowingBlock(id) > 0) { any = true; break; }
+          // B) split the first overflowing TABLE (tables are obstacles, not
+          // solver blocks — the head keeps the rows that fit, the tail
+          // continues on the next page).
+          for (const o of recObjs) {
+            if (o.type !== 'table') continue;
+            const topPt = o.y * Hpt;
+            const hPt = (o.h ?? 0) * Hpt;
+            if (topPt + hPt <= Hpt - 4) continue;
+            const rows = Math.max(1, o.rows ?? 1);
+            const rowH = hPt / rows;
+            const maxRows = Math.floor(Math.max(0, Hpt - 4 - topPt) / Math.max(1, rowH));
+            const sp = splitTableRows(o, maxRows);
+            if (!sp) continue;
+            const nextPage = p + 1;
+            const totalNow = (numPages ?? 0) + insertedPagesRef.current.size;
+            if (nextPage <= totalNow) {
+              blocksRef.current = shiftPageRecords(blocksRef.current, p);
+              objectsRef.current = shiftPageRecords(objectsRef.current, p);
+              insertedPagesRef.current = shiftPageSet(insertedPagesRef.current, p);
+              pageBgRef.current = shiftPageStringRecord(pageBgRef.current, p);
+              const shiftedBuilt = new Set<number>();
+              for (const q of builtPagesRef.current) shiftedBuilt.add(q > p ? q + 1 : q);
+              builtPagesRef.current = shiftedBuilt;
+            }
+            const arr = objectsRef.current[p] ?? [];
+            objectsRef.current = {
+              ...objectsRef.current,
+              [p]: arr.map((x) => (x.id === o.id ? { ...x, rows: sp.headRows, cells: sp.headCells, h: Math.max(0.01, (sp.headRows * rowH) / Hpt) } : x)),
+              [nextPage]: [
+                ...(objectsRef.current[nextPage] ?? []),
+                {
+                  ...o,
+                  id: makeObjId(),
+                  page: nextPage,
+                  y: Math.max(0.01, 12 / Hpt),
+                  h: Math.max(0.01, (sp.tailRows * rowH) / Hpt),
+                  rows: sp.tailRows,
+                  cells: sp.tailCells,
+                } as EditObj,
+              ],
+            };
+            didSplit = true;
+            any = true;
+            break;
+          }
+          if (any) break;
+        }
+        if (!any) break;
       }
-      if (!any) break;
+    } finally {
+      setIsProcessing(false);
     }
-    // Restore the truthful state: whatever still cannot fit re-raises the
-    // banner (the export warning remains the final safety net).
-    overflowedRef.current = new Set();
-    setOverflowBlocks(new Set());
-    resolveNow();
-  }, [resolveNow, splitOverflowingBlock]);
+    if (didSplit) {
+      setObjectsByPage({ ...objectsRef.current });
+      setBlocksByPage({ ...blocksRef.current });
+      setPageBgByPage({ ...pageBgRef.current });
+      setInsertedPageCount(insertedPagesRef.current.size);
+      pushHistory();
+      bumpReflow();
+      scheduleResolve();
+      // Banner clears as soon as the re-solve reports nothing overflowing.
+      overflowIdsRef.current = new Set();
+      setOverflowIds(new Set());
+    }
+  }, [pdfFile, isProcessing, flushBlocks, ensurePageDims, measuredBlockHpt, measureBlockHeightPt, measureTextWidthPtFor, numPages, pushHistory, bumpReflow, scheduleResolve]);
 
     const insertTable = useCallback((rows: number, cols: number) => {
     const { w: W, h: H } = baseWHRef.current;
@@ -3953,6 +4628,337 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     setSelectedIds([]);
   }, [selectedIds, updateObjects]);
 
+  // Derived selection state — hoisted above the Phase 10 callbacks that read it.
+  const selected = selectedIds.length
+    ? (objectsByPage[currentPage] ?? []).find((o) => o.id === selectedIds[selectedIds.length - 1]) ?? null
+    : null;
+  const pageObjs = useMemo<EditObj[]>(() => objectsByPage[currentPage] ?? [], [objectsByPage, currentPage]);
+  const selectedObjs = useMemo<EditObj[]>(
+    () => (selectedIds.length ? pageObjs.filter((o) => selectedIds.includes(o.id)) : []),
+    [pageObjs, selectedIds],
+  );
+  const pageBlocks = useMemo<NotepadBlock[]>(() => blocksByPage[currentPage] ?? [], [blocksByPage, currentPage]);
+
+  // ─── FINAL PHASE 9 — copy / paste / select-all / find ────────────────────
+  const copySelection = useCallback(() => {
+    const cur = currentPageRef.current;
+    const objs = (objectsRef.current[cur] ?? []).filter((o) => selectedIds.includes(o.id));
+    const bid = focusedBlockRef.current;
+    const block = bid ? findBlockById(bid) : null;
+    clipboardRef.current = {
+      objects: objs.map((o) => ({ ...o })),
+      blocks: block ? [{ ...block }] : [],
+      page: cur,
+    };
+  }, [selectedIds, findBlockById]);
+
+  const pasteClipboard = useCallback(() => {
+    const clip = clipboardRef.current;
+    if (clip.objects.length === 0 && clip.blocks.length === 0) return;
+    flushBlocks();
+    const cur = currentPageRef.current;
+    const samePage = clip.page === cur;
+    // Clones with fresh ids, offset by ~20 pt (0.02 of the page), detached
+    // from any group — PowerPoint paste semantics.
+    const newObjs = clip.objects.map((o) => ({
+      ...o,
+      id: makeObjId(),
+      page: cur,
+      groupId: undefined,
+      x: o.x + 0.02,
+      y: o.y + 0.02,
+      x2: o.x2 != null ? o.x2 + 0.02 : undefined,
+      y2: o.y2 != null ? o.y2 + 0.02 : undefined,
+      points: o.points?.map((pt) => ({ x: pt.x + 0.02, y: pt.y + 0.02 })),
+    }));
+    // Blocks: covers only travel within the SAME page (they mask THAT page's
+    // original glyphs); on another page the pasted text starts clean.
+    const newBlocks = clip.blocks.map((b) => ({
+      ...b,
+      id: makeObjId(),
+      page: cur,
+      covers: samePage ? b.covers.map((c) => ({ ...c })) : [],
+      origin: 'new' as const,
+      baselineHpt: Math.max(1, b.baselineHpt ?? 1),
+    }));
+    if (newObjs.length > 0) {
+      objectsRef.current = { ...objectsRef.current, [cur]: [...(objectsRef.current[cur] ?? []), ...newObjs] };
+    }
+    if (newBlocks.length > 0) {
+      blocksRef.current = { ...blocksRef.current, [cur]: [...(blocksRef.current[cur] ?? []), ...newBlocks] };
+      for (const b of newBlocks) {
+        liveHtmlRef.current.set(b.id, b.html);
+        if ((segmentsToPlainText(collectBlockSegmentsFromHtml(b.html)) ?? '').trim()) everTextRef.current.add(b.id);
+      }
+      pendingFocusRef.current = newBlocks[0].id;
+      focusedBlockRef.current = newBlocks[0].id;
+      setFocusedBlockId(newBlocks[0].id);
+    }
+    setObjectsByPage({ ...objectsRef.current });
+    setBlocksByPage({ ...blocksRef.current });
+    setSelectedIds(newObjs.map((o) => o.id));
+    pushHistory();
+    scheduleResolve();
+    scheduleFlush(60);
+  }, [flushBlocks, pushHistory, scheduleResolve, scheduleFlush]);
+
+  // Jump to a result: switch page, focus the block and select the match.
+  const focusFindResult = useCallback((res: { page: number; blockId: string; index: number; length: number }) => {
+    flushBlocks();
+    setCurrentPage(res.page);
+    setSelectedIds([]);
+    focusedBlockRef.current = res.blockId;
+    setFocusedBlockId(res.blockId);
+    // The block element rebuilds after the page switch — retry briefly.
+    let tries = 0;
+    const trySelect = () => {
+      tries += 1;
+      const el = blockElsRef.current.get(res.blockId);
+      if (el) {
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        if (!selectTextMatch(el, res.index, res.length)) {
+          const layer = blocksLayerRef.current;
+          if (layer) layer.focus({ preventScroll: true });
+        } else {
+          const layer = blocksLayerRef.current;
+          if (layer) layer.focus({ preventScroll: true });
+        }
+        return;
+      }
+      if (tries < 20) setTimeout(trySelect, 60);
+    };
+    setTimeout(trySelect, 60);
+  }, [flushBlocks]);
+
+  const runFind = useCallback((q: string) => {
+    setFindQuery(q);
+    const query = q.trim().toLowerCase();
+    if (!query) { setFindResults([]); setFindIndex(0); return; }
+    const results: Array<{ page: number; blockId: string; index: number; length: number; snippet: string }> = [];
+    const pageKeys = Object.keys(blocksRef.current).map(Number).sort((a, b) => a - b);
+    for (const p of pageKeys) {
+      const arr = [...(blocksRef.current[p] ?? [])].sort((x, y) => (x.y - y.y) || (x.x - y.x));
+      for (const b of arr) {
+        if (b.coverHolder) continue;
+        const text = segmentsToPlainText(collectBlockSegmentsFromHtml(liveHtmlRef.current.get(b.id) ?? b.html));
+        const lower = text.toLowerCase();
+        let idx = lower.indexOf(query);
+        while (idx >= 0 && results.length < 500) {
+          results.push({
+            page: p,
+            blockId: b.id,
+            index: idx,
+            length: query.length,
+            snippet: text.slice(Math.max(0, idx - 24), Math.min(text.length, idx + query.length + 24)),
+          });
+          idx = lower.indexOf(query, idx + Math.max(1, query.length));
+        }
+        if (results.length >= 500) break;
+      }
+      if (results.length >= 500) break;
+    }
+    setFindResults(results);
+    setFindIndex(0);
+    if (results.length > 0) focusFindResult(results[0]);
+  }, [focusFindResult]);
+
+  const findNext = useCallback((dir: 1 | -1) => {
+    if (findResults.length === 0) return;
+    const next = (findIndex + dir + findResults.length) % findResults.length;
+    setFindIndex(next);
+    focusFindResult(findResults[next]);
+  }, [findResults, findIndex, focusFindResult]);
+
+  // ─── FINAL PHASE 11 — image crop ─────────────────────────────────────────────
+  const [cropState, setCropState] = useState<null | { objId: string; rect: { x1: number; y1: number; x2: number; y2: number } }>(null);
+  const cropDragRef = useRef<null | { mode: 'move' | 'nw' | 'ne' | 'sw' | 'se'; startX: number; startY: number; orig: { x1: number; y1: number; x2: number; y2: number } }>(null);
+
+  const startCrop = useCallback(() => {
+    if (selectedObjs.length !== 1 || selectedObjs[0].type !== 'image') return;
+    setCropState({ objId: selectedObjs[0].id, rect: { x1: 0, y1: 0, x2: 1, y2: 1 } });
+  }, [selectedObjs]);
+
+  const cropPointerDown = useCallback((ev: React.PointerEvent, mode: 'move' | 'nw' | 'ne' | 'sw' | 'se') => {
+    if (!cropState) return;
+    ev.stopPropagation();
+    const pt = clientToPt(ev.clientX, ev.clientY);
+    cropDragRef.current = { mode, startX: pt.x, startY: pt.y, orig: { ...cropState.rect } };
+    try { (overlayRef.current as HTMLDivElement)?.setPointerCapture?.(ev.pointerId); } catch { /* ignore */ }
+  }, [cropState, clientToPt]);
+
+  const cropPointerMove = useCallback((ev: React.PointerEvent) => {
+    const st = cropDragRef.current;
+    if (!st || !cropState) return;
+    const o = (objectsRef.current[currentPage] ?? []).find((q) => q.id === cropState.objId);
+    if (!o) return;
+    const pt = clientToPt(ev.clientX, ev.clientY);
+    // Deltas in fractions OF THE IMAGE BOX.
+    const bw = Math.max(1, (o.w ?? 0) * baseWHRef.current.w);
+    const bh = Math.max(1, (o.h ?? 0) * baseWHRef.current.h);
+    const dxF = (pt.x - st.startX) / bw;
+    const dyF = (pt.y - st.startY) / bh;
+    const r = { ...st.orig };
+    const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+    if (st.mode === 'move') {
+      const w = Math.abs(r.x2 - r.x1);
+      const h = Math.abs(r.y2 - r.y1);
+      const left = clamp01(Math.min(r.x1, r.x2) + dxF);
+      const top = clamp01(Math.min(r.y1, r.y2) + dyF);
+      r.x1 = left; r.y1 = top; r.x2 = Math.min(1, left + w); r.y2 = Math.min(1, top + h);
+    } else {
+      if (st.mode.includes('w')) r.x1 = clamp01(st.orig.x1 + dxF);
+      if (st.mode.includes('e')) r.x2 = clamp01(st.orig.x2 + dxF);
+      if (st.mode.includes('n')) r.y1 = clamp01(st.orig.y1 + dyF);
+      if (st.mode.includes('s')) r.y2 = clamp01(st.orig.y2 + dyF);
+    }
+    setCropState({ ...cropState, rect: r });
+  }, [cropState, currentPage, clientToPt]);
+
+  const cropPointerUp = useCallback(() => {
+    cropDragRef.current = null;
+  }, []);
+
+  const applyImageCrop = useCallback(async () => {
+    if (!cropState) return;
+    const o = (objectsRef.current[currentPage] ?? []).find((q) => q.id === cropState.objId);
+    if (!o?.imageSrc) { setCropState(null); return; }
+    const left = Math.min(cropState.rect.x1, cropState.rect.x2);
+    const right = Math.max(cropState.rect.x1, cropState.rect.x2);
+    const top = Math.min(cropState.rect.y1, cropState.rect.y2);
+    const bottom = Math.max(cropState.rect.y1, cropState.rect.y2);
+    const wF = Math.max(0.02, right - left);
+    const hF = Math.max(0.02, bottom - top);
+    setIsProcessing(true);
+    setError(null);
+    try {
+      const img = await new Promise<HTMLImageElement | null>((res) => {
+        const el = new window.Image();
+        el.onload = () => res(el);
+        el.onerror = () => res(null);
+        el.src = o.imageSrc as string;
+      });
+      if (!img) throw new Error('Could not read the image for cropping.');
+      const natW = img.naturalWidth;
+      const natH = img.naturalHeight;
+      const sx = Math.min(natW - 1, Math.max(0, Math.round(left * natW)));
+      const sy = Math.min(natH - 1, Math.max(0, Math.round(top * natH)));
+      const sw = Math.max(1, Math.min(natW - sx, Math.round(wF * natW)));
+      const sh = Math.max(1, Math.min(natH - sy, Math.round(hF * natH)));
+      const canvas = document.createElement('canvas');
+      const maxEdge = 1600;
+      const scale = Math.min(1, maxEdge / Math.max(sw, sh));
+      canvas.width = Math.max(1, Math.round(sw * scale));
+      canvas.height = Math.max(1, Math.round(sh * scale));
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Canvas is unavailable for cropping.');
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL(o.imageSrc.startsWith('data:image/jpeg') ? 'image/jpeg' : 'image/png', 0.92);
+      // Re-encode path: the cropped sub-region becomes the image's new src —
+      // undo restores the ORIGINAL data URL from the history snapshot.
+      updateObjects((prev) => ({
+        ...prev,
+        [currentPage]: (prev[currentPage] ?? []).map((q) => (q.id === o.id ? { ...q, imageSrc: dataUrl } : q)),
+      }));
+      setCropState(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Crop failed. Please try again.');
+    } finally {
+      setIsProcessing(false);
+    }
+  }, [cropState, currentPage, updateObjects]);
+
+/** FINAL PHASE 10 — shift one object by a FRACTION delta (all geometry forms). */
+function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
+  return {
+    ...o,
+    x: o.x + dxF,
+    y: o.y + dyF,
+    x2: o.x2 != null ? o.x2 + dxF : undefined,
+    y2: o.y2 != null ? o.y2 + dyF : undefined,
+    points: o.points?.map((pt) => ({ x: pt.x + dxF, y: pt.y + dyF })),
+  };
+}
+
+  // ─── FINAL PHASE 10 — z-order + align/distribute ────────────────────────────
+  const bringToFront = useCallback(() => {
+    if (selectedIds.length === 0) return;
+    updateObjects((prev) => {
+      const arr = prev[currentPage] ?? [];
+      const sel = new Set(selectedIds);
+      return { ...prev, [currentPage]: [...arr.filter((o) => !sel.has(o.id)), ...arr.filter((o) => sel.has(o.id))] };
+    });
+  }, [selectedIds, currentPage, updateObjects]);
+
+  const sendToBack = useCallback(() => {
+    if (selectedIds.length === 0) return;
+    updateObjects((prev) => {
+      const arr = prev[currentPage] ?? [];
+      const sel = new Set(selectedIds);
+      return { ...prev, [currentPage]: [...arr.filter((o) => sel.has(o.id)), ...arr.filter((o) => !sel.has(o.id))] };
+    });
+  }, [selectedIds, currentPage, updateObjects]);
+
+  const alignSelected = useCallback((mode: 'left' | 'right' | 'top' | 'bottom' | 'center-h' | 'center-v') => {
+    if (selectedObjs.length < 2) return;
+    const { w: W, h: H } = baseWHRef.current;
+    const boxes = selectedObjs.map((o) => ({ id: o.id, bb: objBBoxPt(o) }));
+    const minX = Math.min(...boxes.map((b) => b.bb.x));
+    const maxX = Math.max(...boxes.map((b) => b.bb.x + b.bb.w));
+    const minY = Math.min(...boxes.map((b) => b.bb.y));
+    const maxY = Math.max(...boxes.map((b) => b.bb.y + b.bb.h));
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
+    updateObjects((prev) => ({
+      ...prev,
+      [currentPage]: (prev[currentPage] ?? []).map((o) => {
+        const hit = boxes.find((b) => b.id === o.id);
+        if (!hit) return o;
+        const bb = hit.bb;
+        let dxF = 0;
+        let dyF = 0;
+        if (mode === 'left') dxF = (minX - bb.x) / W;
+        else if (mode === 'right') dxF = (maxX - (bb.x + bb.w)) / W;
+        else if (mode === 'top') dyF = (minY - bb.y) / H;
+        else if (mode === 'bottom') dyF = (maxY - (bb.y + bb.h)) / H;
+        else if (mode === 'center-h') dxF = (centerX - (bb.x + bb.w / 2)) / W;
+        else dyF = (centerY - (bb.y + bb.h / 2)) / H;
+        if (dxF === 0 && dyF === 0) return o;
+        return shiftObjByFraction(o, dxF, dyF);
+      }),
+    }));
+  }, [selectedObjs, currentPage, updateObjects, objBBoxPt]);
+
+  const distributeSelected = useCallback((axis: 'h' | 'v') => {
+    if (selectedObjs.length < 3) return;
+    const { w: W, h: H } = baseWHRef.current;
+    const boxes = selectedObjs
+      .map((o) => ({ o, bb: objBBoxPt(o) }))
+      .sort((a, b) => (axis === 'h' ? a.bb.x - b.bb.x : a.bb.y - b.bb.y));
+    const first = boxes[0];
+    const last = boxes[boxes.length - 1];
+    const spanStart = axis === 'h' ? first.bb.x : first.bb.y;
+    const spanEnd = axis === 'h' ? last.bb.x + last.bb.w : last.bb.y + last.bb.h;
+    const midSize = boxes.slice(1, -1).reduce((m, b) => m + (axis === 'h' ? b.bb.w : b.bb.h), 0);
+    const gap = (spanEnd - spanStart - midSize) / (boxes.length - 1);
+    const deltas = new Map<string, { dxF: number; dyF: number }>();
+    let cursor = axis === 'h' ? first.bb.x + first.bb.w : first.bb.y + first.bb.h;
+    for (const b of boxes.slice(1, -1)) {
+      const size = axis === 'h' ? b.bb.w : b.bb.h;
+      const target = cursor + gap;
+      if (axis === 'h') deltas.set(b.o.id, { dxF: (target - b.bb.x) / W, dyF: 0 });
+      else deltas.set(b.o.id, { dxF: 0, dyF: (target - b.bb.y) / H });
+      cursor = target + size;
+    }
+    updateObjects((prev) => ({
+      ...prev,
+      [currentPage]: (prev[currentPage] ?? []).map((o) => {
+        const d = deltas.get(o.id);
+        if (!d) return o;
+        return shiftObjByFraction(o, d.dxF, d.dyF);
+      }),
+    }));
+  }, [selectedObjs, currentPage, updateObjects, objBBoxPt]);
+
   // ─── Keyboard: undo/redo/delete/nudge (objects; blocks handle their own keys) ───
   const nudgeSelection = useCallback((dxPt: number, dyPt: number) => {
     if (selectedIds.length === 0) return;
@@ -3995,7 +5001,27 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         else redo();
         return;
       }
-      if (isTextEntry(t) || isTextEntry(ae)) return;
+      // FINAL PHASE 9 fix — Ctrl+F opens the in-app find even while the
+      // notepad layer holds focus (the browser's own find is unavailable).
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        setFindOpen(true);
+        setTimeout(() => findInputRef.current?.focus(), 40);
+        return;
+      }
+      // Copy/paste/select-all on OBJECTS must stay native whenever the user
+      // is actually working with TEXT: an input/textarea focus, or a live
+      // (non-collapsed) selection inside the notepad layer.
+      const textSelectionLive = (() => {
+        const sel = window.getSelection();
+        if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return false;
+        const layer = blocksLayerRef.current;
+        return !!(layer && sel.anchorNode && layer.contains(sel.anchorNode));
+      })();
+      const inPlainText = isTextEntry(t) || isTextEntry(ae);
+      const inLayerWithCaret = ae === blocksLayerRef.current;
+      if (inPlainText && !textSelectionLive && !inLayerWithCaret) return;
+      if (inPlainText && textSelectionLive) return;
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         undo();
@@ -4006,20 +5032,35 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         e.preventDefault();
         deleteSelection();
       } else if (e.key === 'ArrowLeft' && selectedIds.length) {
-        e.preventDefault(); nudgeSelection(-1, 0);
+        e.preventDefault(); nudgeSelection(e.shiftKey ? -10 : -1, 0); // FINAL PHASE 9d — 1 pt, Shift = 10 pt
       } else if (e.key === 'ArrowRight' && selectedIds.length) {
-        e.preventDefault(); nudgeSelection(1, 0);
+        e.preventDefault(); nudgeSelection(e.shiftKey ? 10 : 1, 0);
       } else if (e.key === 'ArrowUp' && selectedIds.length) {
-        e.preventDefault(); nudgeSelection(0, -1);
+        e.preventDefault(); nudgeSelection(0, e.shiftKey ? -10 : -1);
       } else if (e.key === 'ArrowDown' && selectedIds.length) {
-        e.preventDefault(); nudgeSelection(0, 1);
+        e.preventDefault(); nudgeSelection(0, e.shiftKey ? 10 : 1);
+      } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'c' && selectedIds.length > 0 && !textSelectionLive) {
+        // FINAL PHASE 9a — copy selected objects (text still copies natively
+        // inside the contenteditable layer; the isTextEntry guard above keeps
+        // this branch out of the way while typing/selecting text).
+        e.preventDefault();
+        copySelection();
+      } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'v' && !textSelectionLive && !inLayerWithCaret) {
+        e.preventDefault();
+        pasteClipboard();
+      } else if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'a' && !textSelectionLive && !inLayerWithCaret) {
+        // FINAL PHASE 9b — select all objects on the current page.
+        e.preventDefault();
+        setSelectedIds((objectsRef.current[currentPageRef.current] ?? []).map((o) => o.id));
+        clearTextFocusForObjects();
       } else if (e.key === 'Escape') {
         setSelectedIds([]);
+        setFindOpen(false);
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [pdfFile, undo, redo, selectedIds, deleteSelection, nudgeSelection]);
+  }, [pdfFile, undo, redo, selectedIds, deleteSelection, nudgeSelection, copySelection, pasteClipboard, clearTextFocusForObjects]);
 
   // ─── Save via pdf-lib ───
   const handleSave = useCallback(async () => {
@@ -4028,6 +5069,40 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     // Export parity — web fonts finish loading asynchronously; measuring
     // before they land would wrap text differently than the preview.
     try { await document.fonts.ready; } catch { /* ignore */ }
+    // FINAL PHASE 12a — export safety net: NEVER silently clip. Any block
+    // whose final bottom (y + solver dy + measured height) passes the
+    // printable bottom aborts the save with an actionable error — the red
+    // banner's "Reflow automatically" is the one-click fix.
+    {
+      const overflowPageNos: number[] = [];
+      const pageKeys = Object.keys(blocksRef.current).map(Number).sort((a, b) => a - b);
+      for (const p of pageKeys) {
+        const recBlocks = (blocksRef.current[p] ?? []).filter((b) => !b.coverHolder);
+        const recObjs = objectsRef.current[p] ?? [];
+        if (recBlocks.length === 0) continue;
+        const { w: Wpt, h: Hpt } = await ensurePageDims(p);
+        const obstacles: SolverObstacle[] = [];
+        for (const o of recObjs) {
+          if (o.type === 'image' && o.imageSrc) {
+            obstacles.push({ x: o.x * Wpt, y: o.y * Hpt, w: (o.w ?? 0) * Wpt, h: (o.h ?? 0) * Hpt, rotation: o.rotation ?? 0, mode: o.layout ?? 'smart' });
+          } else if (o.type === 'table' || o.type === 'note') {
+            obstacles.push({ x: o.x * Wpt, y: o.y * Hpt, w: (o.w ?? 0) * Wpt, h: (o.h ?? 0) * Hpt, mode: 'push' });
+          } else if (o.type === 'line' && o.x2 != null && o.y2 != null) {
+            obstacles.push({ x: Math.min(o.x, o.x2) * Wpt, y: Math.min(o.y, o.y2) * Hpt, w: Math.abs(o.x2 - o.x) * Wpt, h: Math.max(1, Math.abs(o.y2 - o.y) * Hpt), mode: 'push' });
+          }
+        }
+        const solverBlocks: SolverBlock[] = recBlocks.map((b) => {
+          const h = measuredBlockHpt(b);
+          return { id: b.id, x: b.x, y: b.y, w: b.width, h, h0: Math.max(1, b.baselineHpt ?? h), canPush: b.origin === 'original' };
+        });
+        const result = solveDerivedLayoutResult(solverBlocks, obstacles);
+        if (computeOverflowingBlocks(solverBlocks, result.offsets, Hpt, 4).size > 0) overflowPageNos.push(p);
+      }
+      if (overflowPageNos.length > 0) {
+        setError(`Page ${overflowPageNos.join(', ')}: some text no longer fits and would be clipped — use the red banner's "Reflow automatically" (or move/shrink the text), then save again.`);
+        return;
+      }
+    }
     const allBlocks = blocksRef.current;
     const allObjects = objectsRef.current;
     const blockCount = Object.values(allBlocks).reduce((m, arr) => m + arr.length, 0);
@@ -4045,31 +5120,80 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     setResultBlobUrl(null);
     setResultSize(0);
     try {
-      const { PDFDocument, StandardFonts, rgb, PDFName, PDFArray, PDFString } = await import('pdf-lib');
+      const { PDFDocument, StandardFonts, rgb, PDFName, PDFArray, PDFString, degrees } = await import('pdf-lib');
       const fontkit = (await import('@pdf-lib/fontkit')).default;
       setProgressLabel('Reading file...');
       setProgress(15);
       const bytes = await pdfFile.arrayBuffer();
-      const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-      if (doc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+      const srcDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      if (srcDoc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+      srcDoc.registerFontkit(fontkit);
+      // FINAL PHASE 5/6 — assemble the OUTPUT document in DISPLAY order from
+      // the display→pdf map: blank pages (0) are created with their chosen
+      // size, every real/duplicated page is COPIED from the source, deleted
+      // pages are simply absent, and reorders are encoded by the map order.
+      // This one loop replaces the old insertPage/blank-mark gymnastics.
+      const N = Math.max(1, Object.keys(pagePdfMapRef.current).length || ((numPages ?? 0) + insertedPageCount));
+      const doc = await PDFDocument.create();
       doc.registerFontkit(fontkit);
-      let pages = doc.getPages();
-      // Create the user-inserted blank pages (Page Break) so doc page count
-      // matches the display page count, then refresh the page list.
-      const inserted = [...insertedPagesRef.current].sort((a, b) => a - b);
-      if (inserted.length > 0) {
-        for (const disp of inserted) {
-          // Fix 6 — the blank page takes its size from the page displayed
-          // BEFORE it, resolved against the CURRENT document list (with two
-          // breaks, a stale list pointed the second blank at the wrong
-          // page's size).
-          pages = doc.getPages();
-          const srcPage = pages[Math.max(0, Math.min(pages.length - 1, disp - 2))];
-          const s = srcPage?.getSize() ?? { width: 612, height: 792 };
-          doc.insertPage(disp - 1, [s.width, s.height]);
+      const srcPagesAll = srcDoc.getPages();
+      let prevRealSize: { width: number; height: number } | null = null;
+      for (let d = 1; d <= N; d++) {
+        if (N > 10 && d % 10 === 0) await new Promise<void>((r) => setTimeout(r, 0)); // yield on huge docs
+        const src = pagePdfMapRef.current[d];
+        if (src != null && src > 0) {
+          const idx = Math.min(srcPagesAll.length, Math.max(1, src)) - 1;
+          const srcPage = srcPagesAll[idx];
+          const s = srcPage.getSize();
+          prevRealSize = { width: s.width, height: s.height };
+          const [copied] = await doc.copyPages(srcDoc, [idx]);
+          doc.addPage(copied);
+          // FINAL PHASE 5 — rotate: the user delta on top of the ORIGINAL
+          // page rotation (the copy carries the original's /Rotate).
+          const userRot = pageRotationRef.current[d] ?? 0;
+          if (userRot) copied.setRotation(degrees((copied.getRotation().angle + userRot) % 360));
+          // FINAL PHASE 6 — resize modes applied to the ORIGINAL content
+          // before the edit layers draw (edits draw in the NEW size space).
+          const rsz = pageResizeRef.current[d];
+          if (rsz) {
+            const curW = s.width;
+            const curH = s.height;
+            const mode = pageResizeModeRef.current[d] ?? 'stretch';
+            if (mode === 'stretch') {
+              copied.scaleContent(curW > 0 ? rsz.w / curW : 1, curH > 0 ? rsz.h / curH : 1);
+            } else if (mode === 'center') {
+              copied.translateContent((rsz.w - curW) / 2, (rsz.h - curH) / 2);
+            } else if (mode === 'fit') {
+              const fit = Math.min(curW > 0 ? rsz.w / curW : 1, curH > 0 ? rsz.h / curH : 1);
+              copied.scaleContent(fit, fit);
+              copied.translateContent((rsz.w - curW * fit) / 2, (rsz.h - curH * fit) / 2);
+            } // 'preserve' → size only
+            copied.setSize(rsz.w, rsz.h);
+          }
+        } else {
+          // blankPageSizeRef stores { w, h } — normalize for addPage([width, height]).
+          const bs0 = blankPageSizeRef.current[d];
+          const bs = bs0 ? { width: bs0.w, height: bs0.h } : prevRealSize ?? { width: 612, height: 792 };
+          const added = doc.addPage([bs.width, bs.height]);
+          // Blank pages carry the SAME page-level decorations as real ones —
+          // rotation and the resize override — so the preview and the saved
+          // PDF stay 1:1.
+          const userRot = pageRotationRef.current[d] ?? 0;
+          if (userRot) added.setRotation(degrees((added.getRotation().angle + userRot) % 360));
+          const rsz = pageResizeRef.current[d];
+          if (rsz) {
+            const mode = pageResizeModeRef.current[d] ?? 'stretch';
+            if (mode === 'center') added.translateContent((rsz.w - bs.width) / 2, (rsz.h - bs.height) / 2);
+            else if (mode === 'fit') {
+              const fit = Math.min(bs.width > 0 ? rsz.w / bs.width : 1, bs.height > 0 ? rsz.h / bs.height : 1);
+              added.scaleContent(fit, fit);
+              added.translateContent((rsz.w - bs.width * fit) / 2, (rsz.h - bs.height * fit) / 2);
+            } // 'stretch' / 'preserve' on a blank page: size only
+            added.setSize(rsz.w, rsz.h);
+          }
         }
-        pages = doc.getPages();
       }
+      const pages = doc.getPages();
       // Bottom-overflow report (export parity): blocks pushed below the
       // page bottom warn on save instead of silently clipping.
       const overflowPages = new Set<number>();
@@ -4106,6 +5230,51 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         }
         fontCache.set(key, f);
         return f;
+      };
+
+      // FINAL PHASE 8 — page numbers + header/footer drawn on EVERY page
+      // (empty pages included). Positions/geometry shared with the preview
+      // overlay via overlayTextPos so what you see is what you save.
+      const drawPageOverlayText = async (page: (typeof pages)[number], p: number, width: number, height: number) => {
+        const pn = pnSettingsRef.current;
+        const hasPn = pn.enabled && !(pn.skipFirst && p === 1);
+        if (!hasPn && !pn.headerText.trim() && !pn.footerText.trim()) return;
+        let f: Awaited<ReturnType<typeof getFontFor>> | null = null;
+        try { f = await getFontFor(pn.fontId || 'helvetica', false, false); } catch { f = null; }
+        if (!f) return;
+        const colSrc = pn.color || '#111111';
+        const cc = hexToRgb(colSrc);
+        const col = rgb(cc.r / 255, cc.g / 255, cc.b / 255);
+        let metaTitle = '';
+        try { metaTitle = (doc.getTitle() ?? '') || (pdfFile?.name.replace(/\.[^.]+$/, '') ?? ''); } catch { metaTitle = ''; }
+        const dateStr = new Date().toISOString().slice(0, 10);
+        const items: Array<{ text: string; band: 'top' | 'bottom'; pos: 'left' | 'center' | 'right'; marginPt: number; size: number }> = [];
+        if (hasPn) {
+          const band = pn.position.startsWith('top') ? 'top' as const : 'bottom' as const;
+          const pos = pn.position.endsWith('left') ? 'left' as const : pn.position.endsWith('right') ? 'right' as const : 'center' as const;
+          items.push({ text: formatPageNumber(pn.format, p - 1 + pn.startNumber, N), band, pos, marginPt: pn.marginPt, size: pn.fontSize });
+        }
+        if (pn.headerText.trim()) {
+          items.push({
+            text: expandPlaceholders(pn.headerText, { page: p - 1 + pn.startNumber, pages: N, date: dateStr, title: metaTitle }),
+            band: 'top', pos: pn.headerPosition, marginPt: pn.headerMarginPt, size: 10,
+          });
+        }
+        if (pn.footerText.trim()) {
+          items.push({
+            text: expandPlaceholders(pn.footerText, { page: p - 1 + pn.startNumber, pages: N, date: dateStr, title: metaTitle }),
+            band: 'bottom', pos: pn.footerPosition, marginPt: pn.footerMarginPt, size: 10,
+          });
+        }
+        for (const it of items) {
+          let w = 0;
+          try { w = f.widthOfTextAtSize(it.text, it.size); } catch { w = it.text.length * it.size * 0.5; }
+          const { x, yTop } = overlayTextPos(it.band, it.pos, it.marginPt, it.size, w, width, height);
+          const baseline = height - yTop - it.size * 0.8;
+          try {
+            page.drawText(it.text, { x, y: baseline, size: it.size, font: f, color: col });
+          } catch { /* never fail the save on one overlay line */ }
+        }
       };
 
       // Prompt B — Unicode fallback font (bundled DejaVu Sans): bullet
@@ -4344,12 +5513,14 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         const blocks = allBlocks[p] ?? [];
         const objs = allObjects[p] ?? [];
         const pageBg = pageBgRef.current[p];
-        if (blocks.length === 0 && objs.length === 0 && !pageBg) continue;
         const page = pages[p - 1];
         const { width, height } = page.getSize();
-        // Anchored highlights/whiteouts follow their block's reflow dy
-        // (verified bug 9) — top edge moves DOWN on screen → smaller pdf y.
-        const anchoredDy = (o0: EditObj): number => (o0.displayDy ?? 0);
+        if (blocks.length === 0 && objs.length === 0 && !pageBg) {
+          // FINAL PHASE 8 — page numbers / headers / footers appear on EMPTY
+          // pages too (a blank page with a number is still "every page").
+          await drawPageOverlayText(page, p, width, height);
+          continue;
+        }
         // Fix 5 — custom page background: a full-page rectangle drawn FIRST
         // (bottom layer) so every edit sits on the chosen color, and the
         // white-out text masks below automatically match it (zero white boxes).
@@ -4417,7 +5588,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         //    so a whiteout box over a paragraph covers it, like on screen.
         for (const o of objs) {
           const x = o.x * width;
-          const yTop = o.y * height + anchoredDy(o);
+          const yTop = o.y * height;
           const w = (o.w ?? 0) * width;
           const hgt = (o.h ?? 0) * height;
           const c = hexToRgb(o.color);
@@ -4452,17 +5623,23 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
               break;
             }
             case 'highlight': {
-              page.drawRectangle({ x, y: height - yTop - hgt, width: w, height: hgt, color: col, opacity: o.opacity ?? 0.35 });
+              // Anchored highlight rides its block's reflow offset — the SAME
+              // dy the preview hit-tested. PDF space: y decreases by dy
+              // (top-left "down" offset ⇒ subtract at draw time).
+              const dyPdf = anchoredObjDy(o, offs);
+              page.drawRectangle({ x, y: height - yTop - hgt - dyPdf, width: w, height: hgt, color: col, opacity: o.opacity ?? 0.35 });
               break;
             }
             case 'whiteout': {
               // Whiteout matches the page's custom background when one is
               // set, so a removal box never shows as a white patch on a
-              // tinted page (Fix 5).
+              // tinted page (Fix 5) — and rides the anchor block's reflow
+              // offset exactly like the preview and the hit-test.
               const wEff = pageBg ?? (o.color ?? '#ffffff');
+              const dyPdf = anchoredObjDy(o, offs);
               page.drawRectangle({
                 x,
-                y: height - yTop - hgt,
+                y: height - yTop - hgt - dyPdf,
                 width: Math.max(0.5, w),
                 height: Math.max(0.5, hgt),
                 color: rgb(hexToRgb(wEff).r / 255, hexToRgb(wEff).g / 255, hexToRgb(wEff).b / 255),
@@ -4560,6 +5737,8 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
               break;
           }
         }
+        // 4) FINAL PHASE 8 — page number + header + footer on top.
+        await drawPageOverlayText(page, p, width, height);
       }
       setProgressLabel('Saving PDF...');
       setProgress(85);
@@ -4568,6 +5747,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         warnings.push(`Some text no longer fits on page ${list} and would be clipped at the bottom. Make room or move the text up.`);
       }
       const outBytes = await doc.save();
+      lastExportBytesRef.current = outBytes; // FINAL PHASE 5 — Extract pages splits THIS bytes
       const blob = new Blob([outBytes], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob);
       setResultBlobUrl(url);
@@ -4582,7 +5762,57 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, numPages, flushBlocks, measureBlockHeightPt]);
+  }, [pdfFile, numPages, insertedPageCount, flushBlocks, measureBlockHeightPt, ensurePageDims, measuredBlockHpt]);
+
+  // FINAL PHASE 5 — Extract pages: splits the FULLY EDITED document (the
+  // last export bytes, rebuilt on demand when edits happened since) into a
+  // new PDF holding only the requested display-page range, downloaded
+  // directly. Runs the normal save pipeline first when the bytes are stale
+  // so the extracted file always carries every user edit.
+  const extractPages = useCallback(async (rangeStr: string) => {
+    if (!pdfFile || isProcessing) return;
+    const N = Math.max(1, Object.keys(pagePdfMapRef.current).length || ((numPages ?? 0) + insertedPageCount));
+    const range = parsePageRange(rangeStr, N);
+    if (!range || range.length === 0) {
+      setError(`Enter a page or range within 1–${N}, like "2-4".`);
+      return;
+    }
+    flushBlocks();
+    setIsProcessing(true);
+    setError(null);
+    try {
+      let bytes = lastExportBytesRef.current;
+      if (!bytes) {
+        await handleSave();
+        bytes = lastExportBytesRef.current;
+      }
+      if (!bytes) throw new Error('Could not build the edited PDF for extraction.');
+      const { PDFDocument } = await import('pdf-lib');
+      const src = await PDFDocument.load(bytes.slice());
+      const out = await PDFDocument.create();
+      const copied = await out.copyPages(src, range.map((d) => d - 1));
+      for (const p of copied) out.addPage(p);
+      const outBytes = await out.save();
+      const blob = new Blob([outBytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const base = pdfFile.name.replace(/\.[^.]+$/, '') || 'pdf';
+      a.download = `${base}-pages-${range[0]}-${range[range.length - 1]}.pdf`;
+      a.href = url;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      // The save above produced a result card — dismiss it so the user
+      // lands back in the editor (the download already started).
+      if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
+      setResultBlobUrl(null);
+      setResultSize(0);
+      setSaveWarnings(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not extract those pages. Please try again.');
+    } finally {
+      setIsProcessing(false);
+    }
+  }, [pdfFile, isProcessing, numPages, insertedPageCount, flushBlocks, handleSave]);
 
   const handleDownload = useCallback(() => {
     if (!resultBlobUrl || !pdfFile) return;
@@ -4649,12 +5879,6 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     setHistoryMeta({ canUndo: false, canRedo: false });
   }, [setDraftSynced, setMarqueeSynced, onExited]);
 
-  const selected = selectedIds.length
-    ? (objectsByPage[currentPage] ?? []).find((o) => o.id === selectedIds[selectedIds.length - 1]) ?? null
-    : null;
-  const pageObjs = useMemo<EditObj[]>(() => objectsByPage[currentPage] ?? [], [objectsByPage, currentPage]);
-  const selectedObjs = selectedIds.length ? pageObjs.filter((o) => selectedIds.includes(o.id)) : [];
-  const pageBlocks = useMemo<NotepadBlock[]>(() => blocksByPage[currentPage] ?? [], [blocksByPage, currentPage]);
   const totalObjects = Object.values(objectsByPage).reduce((m, arr) => m + arr.length, 0);
   const totalBlocks = Object.values(blocksByPage).reduce((m, arr) => m + arr.length, 0);
   const { w: BASE_W, h: BASE_H } = baseWHRef.current;
@@ -4704,17 +5928,26 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         return <polyline key={o.id} points={pts} {...common} strokeLinecap="round" strokeLinejoin="round" />;
       }
       case 'highlight':
-        return <rect key={o.id} x={o.x * BASE_W} y={o.y * BASE_H + (o.displayDy ?? 0)} width={Math.max(0.5, (o.w ?? 0) * BASE_W)} height={Math.max(0.5, (o.h ?? 0) * BASE_H)} fill={o.color} fillOpacity={o.opacity ?? 0.35} stroke="none" />;
+        return <rect key={o.id} x={o.x * BASE_W} y={o.y * BASE_H + anchoredObjDy(o, reflowOffsetsRef.current)} width={Math.max(0.5, (o.w ?? 0) * BASE_W)} height={Math.max(0.5, (o.h ?? 0) * BASE_H)} fill={o.color} fillOpacity={o.opacity ?? 0.35} stroke="none" />;
       case 'whiteout':
         // Screen fill matches the export: whiteout blends into the page's
-        // custom background when one is set (Fix 5).
-        return <rect key={o.id} x={o.x * BASE_W} y={o.y * BASE_H + (o.displayDy ?? 0)} width={Math.max(0.5, (o.w ?? 0) * BASE_W)} height={Math.max(0.5, (o.h ?? 0) * BASE_H)} fill={pageBgByPage[o.page] ?? o.color ?? '#ffffff'} stroke="none" />;
+        // custom background when one is set (Fix 5) and rides the anchor
+        // block's reflow offset like the highlight and the export do.
+        return <rect key={o.id} x={o.x * BASE_W} y={o.y * BASE_H + anchoredObjDy(o, reflowOffsetsRef.current)} width={Math.max(0.5, (o.w ?? 0) * BASE_W)} height={Math.max(0.5, (o.h ?? 0) * BASE_H)} fill={pageBgByPage[o.page] ?? o.color ?? '#ffffff'} stroke="none" />;
       default:
         return null;
     }
   }, [BASE_W, BASE_H, pageBgByPage]);
 
-  const selectedBox = selected ? { w: (selected.w ?? 0) * BASE_W, h: (selected.h ?? 0) * BASE_H } : null;
+  const selectedBox = selected ? (() => { const bb = objBBoxPt(selected); return { x: bb.x, y: bb.y, w: bb.w, h: bb.h }; })() : null;
+
+  // FINAL PHASE 5 — visible page box for the rotated preview: the whole
+  // box (canvas + overlay) co-rotates; children keep unrotated coordinates.
+  const previewRot = (((pageRotationRef.current[currentPage] ?? 0) % 360) + 360) % 360;
+  const previewUnW = Math.round(BASE_W * pxPerPt);
+  const previewUnH = Math.round(BASE_H * pxPerPt);
+  const previewBoxW = previewRot % 180 === 90 ? previewUnH : previewUnW;
+  const previewBoxH = previewRot % 180 === 90 ? previewUnW : previewUnH;
 
   // Union bounding box of everything selected (pt space) — floating toolbar anchor.
   const selUnion = (() => {
@@ -4769,16 +6002,45 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   const activeFontDef = getFontById(fmtFontId);
   const stylePresetId = matchStylePreset(fmtSize, fmtBold);
   const hasTextTarget = !!focusedBlock;
-  // Display page count = pdf.js pages + user-inserted blanks (Page Break).
-  const displayNumPages = (numPages ?? 0) + insertedPageCount;
+  // Display page count — FINAL PHASE 5: the display→pdf map is the source of
+  // truth once built (delete/duplicate/reorder keep it contiguous 1..N); the
+  // pdf.js + blanks formula remains the fallback. pageOpsVersion triggers the
+  // re-render that re-reads the ref after every page operation.
+  void pageOpsVersion;
+  const displayNumPages = Math.max(
+    1,
+    Object.keys(pagePdfMapRef.current).length || ((numPages ?? 0) + insertedPageCount),
+  );
 
   // Thumbnail rail document: the same display→PDF page mapping the editor
-  // uses (Fix 6). A blank page paints as a clean white thumbnail; every
-  // real page reads through the mapping, so a mid-document break shows the
-  // right pdf.js page in the rail too.
+  // uses (Fix 6 + FINAL PHASE 5 map). A blank page paints as a clean white
+  // thumbnail; every real/duplicated page reads through the map, so deletes,
+  // blanks and reorders all show the RIGHT page in the rail too.
   const thumbRailDoc = useMemo(() => {
     const pdf = pdfDocRef.current;
-    if (!pdf || insertedPageCount === 0) return pdfDocRef.current;
+    if (!pdf) return null;
+    const blankShim = (dims: { w: number; h: number }) => ({
+      cleanup: async () => undefined,
+      getViewport: ({ scale }: { scale: number }) => ({ width: dims.w * scale, height: dims.h * scale }),
+      render: (opts: { canvasContext: CanvasRenderingContext2D; viewport: { width: number; height: number } }) => {
+        const cctx = opts.canvasContext;
+        cctx.fillStyle = '#ffffff';
+        cctx.fillRect(0, 0, opts.viewport.width, opts.viewport.height);
+        return { promise: Promise.resolve(), cancel: () => undefined };
+      },
+    });
+    const map = pagePdfMapRef.current;
+    if (Object.keys(map).length > 0) {
+      return {
+        numPages: displayNumPages,
+        getPage: async (d: number) => {
+          const src = map[d];
+          if (src != null && src > 0) return pdf.getPage(Math.min(src, pdf.numPages));
+          return blankShim(blankPageSizeRef.current[d] ?? baseWHRef.current);
+        },
+      };
+    }
+    if (insertedPageCount === 0) return pdfDocRef.current;
     const inserted = insertedPagesRef.current;
     const mapPage = (d: number) => {
       let pdfPage = d;
@@ -4789,23 +6051,36 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       numPages: displayNumPages,
       getPage: async (d: number) => {
         if (!inserted.has(d)) return pdf.getPage(mapPage(d));
-        const dims = pageWHCacheRef.current.get(d) ?? baseWHRef.current;
-        const w = dims.w;
-        const h = dims.h;
-        return {
-          cleanup: async () => undefined,
-          getViewport: ({ scale }: { scale: number }) => ({ width: w * scale, height: h * scale }),
-          render: (opts: { canvasContext: CanvasRenderingContext2D; viewport: { width: number; height: number } }) => {
-            const cctx = opts.canvasContext;
-            cctx.fillStyle = '#ffffff';
-            cctx.fillRect(0, 0, opts.viewport.width, opts.viewport.height);
-            return { promise: Promise.resolve(), cancel: () => undefined };
-          },
-        };
+        const dims = blankPageSizeRef.current[d] ?? baseWHRef.current;
+        return blankShim(dims);
       },
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refs are read intentionally; identity follows the doc + page count
-  }, [pdfReadyTick, numPages, insertedPageCount, displayNumPages]);
+  }, [pdfReadyTick, numPages, insertedPageCount, displayNumPages, pageOpsVersion]);
+
+  // FINAL PHASE 6 — current page's effective dims (drives the size label and
+  // the orientation toggle's active state). Re-syncs on page ops.
+  const [curPageDims, setCurPageDims] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    if (!pdfFile) { setCurPageDims(null); return; }
+    let alive = true;
+    ensurePageDims(currentPage).then((d) => { if (alive) setCurPageDims({ w: d.w, h: d.h }); }).catch(() => { /* ignore */ });
+    return () => { alive = false; };
+  }, [pdfFile, currentPage, pageOpsVersion, pdfReadyTick, ensurePageDims, resultBlobUrl]);
+
+  // FINAL PHASE 5/6 — panel helpers (render scope).
+  const resolveTargets = (scope: 'current' | 'all' | 'range', rangeStr: string): number[] | null => {
+    const count = displayNumPages;
+    if (scope === 'current') return [currentPage];
+    if (scope === 'all') return Array.from({ length: count }, (_, i) => i + 1);
+    const list = parsePageRange(rangeStr, count);
+    return list && list.length > 0 ? list : null;
+  };
+  const sizeFromPicker = (id: string, custom: string): { w: number; h: number } | null => {
+    if (id === 'custom') return parseCustomSizeMM(custom);
+    const preset = getPageSizePreset(id);
+    return preset ? { w: preset.widthPt, h: preset.heightPt } : null;
+  };
 
   // ─── Desktop shortcut engine (opt-in handlers only) ───
   // The engine's own window listener below keeps undo/redo, Delete,
@@ -5535,36 +6810,6 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                           </div>
                         )}
 
-                        {/* Edit-time overflow banner (verified bugs 6 + 10):
-                            same rule as the export — these blocks WILL clip
-                            on save. Offers a one-click lossless reflow. */}
-                        {ENABLE_OVERFLOW_REFLOW && overflowBlocks.size > 0 && (
-                          <div
-                            role="alert"
-                            className="mx-4 mb-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/60 dark:text-red-200"
-                          >
-                            <span>
-                              <strong>{overflowBlocks.size}</strong>{' '}
-                              {overflowBlocks.size === 1 ? 'block exceeds' : 'blocks exceed'} the page boundary and would clip on save.
-                            </span>
-                            <button
-                              type="button"
-                              className="rounded-md border border-red-400 bg-red-600 px-2 py-1 text-xs font-semibold text-white hover:bg-red-700"
-                              onClick={reflowAllOverflowed}
-                            >
-                              Reflow automatically
-                            </button>
-                            <button
-                              type="button"
-                              className="rounded-md border border-red-400 bg-white px-2 py-1 text-xs text-red-800 hover:bg-red-100 dark:bg-transparent dark:text-red-200 dark:hover:bg-red-900/40"
-                              onClick={() => {
-                                setOverflowBlocks(new Set());
-                              }}
-                            >
-                              Dismiss
-                            </button>
-                          </div>
-                        )}
                         {/* ── CANVAS + THUMB RAIL ── */}
                         <div className="flex-1 min-h-0 flex">
                           <div
@@ -5577,12 +6822,97 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                             onDragLeave={(e) => { e.preventDefault(); setImageDragOver(false); }}
                             onDrop={handleCanvasFileDrop}
                           >
-                            <div className="relative m-auto shadow-[0_4px_24px_rgba(0,0,0,0.35)]" style={{ lineHeight: 0, flex: '0 0 auto' }}>
+                            <div className="relative m-auto shadow-[0_4px_24px_rgba(0,0,0,0.35)]" style={{ lineHeight: 0, flex: '0 0 auto', width: previewBoxW, height: previewBoxH }}>
+                              {/* FINAL PHASE 9c — find bar (Ctrl+F), floating over
+                                  the page top; Enter/Next jump through matches. */}
+                              {findOpen && (
+                                <div
+                                  role="search"
+                                  aria-label="Find text in the document"
+                                  className="absolute left-1/2 top-2 z-40 flex w-[min(94%,520px)] -translate-x-1/2 items-center gap-1.5 rounded-xl border border-border bg-card/95 px-2 py-1.5 shadow-lg backdrop-blur dark:bg-slate-900/95"
+                                >
+                                  <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                  <input
+                                    ref={findInputRef}
+                                    value={findQuery}
+                                    onChange={(e) => runFind(e.target.value)}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') { e.preventDefault(); findNext(e.shiftKey ? -1 : 1); }
+                                      if (e.key === 'Escape') { e.preventDefault(); setFindOpen(false); }
+                                    }}
+                                    placeholder="Find in document…"
+                                    className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                                    aria-label="Search text"
+                                  />
+                                  <span className="shrink-0 text-[11px] font-semibold tabular-nums text-muted-foreground" aria-live="polite">
+                                    {findResults.length > 0 ? `${findIndex + 1} of ${findResults.length}` : '0 of 0'}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => findNext(-1)}
+                                    disabled={findResults.length === 0}
+                                    className="inline-flex h-8 items-center rounded-md border border-border px-2 text-[11px] font-bold text-foreground hover:bg-muted/60 disabled:opacity-40 disabled:pointer-events-none"
+                                    aria-label="Previous match"
+                                  >
+                                    <ArrowUp className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => findNext(1)}
+                                    disabled={findResults.length === 0}
+                                    className="inline-flex h-8 items-center rounded-md border border-border px-2 text-[11px] font-bold text-foreground hover:bg-muted/60 disabled:opacity-40 disabled:pointer-events-none"
+                                    aria-label="Next match"
+                                  >
+                                    <ArrowDown className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setFindOpen(false)}
+                                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                                    aria-label="Close find bar"
+                                  >
+                                    <X className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              )}
                               {isReading && (
                                 <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/80">
                                   <Loader2 className="h-7 w-7 animate-spin text-primary" />
                                 </div>
                               )}
+                              {/* Bottom-overflow banner: the derived-layout solve
+                                  reports blocks pushed past the printable bottom.
+                                  "Reflow automatically" splits them across pages. */}
+                              {overflowIds.size > 0 && !isReading && (
+                                <div
+                                  role="alert"
+                                  className="absolute left-1/2 top-2 z-30 w-[min(92%,520px)] -translate-x-1/2 rounded-xl border border-red-200 bg-red-50/95 px-3 py-2 text-xs text-red-800 shadow-lg backdrop-blur dark:border-red-900 dark:bg-red-950/90 dark:text-red-200"
+                                >
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-semibold">
+                                      {overflowIds.size} block{overflowIds.size > 1 ? 's' : ''} no longer fit{overflowIds.size > 1 ? '' : 's'} on this page
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => { void reflowOverflowNow(); }}
+                                      disabled={isProcessing}
+                                      className="ml-auto rounded-lg border border-red-300 bg-white px-2.5 py-1 font-semibold text-red-700 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-800 dark:bg-red-900/60 dark:text-red-100 dark:hover:bg-red-900"
+                                    >
+                                      Reflow automatically
+                                    </button>
+                                  </div>
+                                  <div className="mt-0.5 text-red-700 dark:text-red-300">
+                                    Use "Reflow automatically" to split overflowing blocks across pages, or reduce font size / delete some text.
+                                  </div>
+                                </div>
+                              )}
+                              {/* FINAL PHASE 5 — co-rotating page box: the canvas and
+                                  every overlay layer live inside this wrapper so
+                                  rotated pages keep all coordinates unrotated. */}
+                              <div
+                                className="absolute left-1/2 top-1/2"
+                                style={{ width: previewUnW, height: previewUnH, transform: `translate(-50%, -50%) rotate(${previewRot}deg)` }}
+                              >
                               <canvas ref={canvasRef} className="block bg-white" aria-label={`PDF page ${currentPage} preview`} />
                               {/* Overlay: notepad text blocks (bottom), object SVG +
                                   interaction layer (top) */}
@@ -5634,26 +6964,31 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                                       strokeDasharray="4 3"
                                     />
                                   )}
-                                  {/* selection outlines (every selected object) */}
-                                  {selectedObjs.filter((o) => o.type !== 'image').map((o) => (
-                                    <rect
-                                      key={`sel-${o.id}`}
-                                      x={o.x * BASE_W - 3}
-                                      y={o.y * BASE_H - 3}
-                                      width={Math.max(8, (o.w ?? 0) * BASE_W) + 6}
-                                      height={Math.max(8, (o.h ?? 0) * BASE_H) + 6}
-                                      fill="none"
-                                      stroke="#7c3aed"
-                                      strokeWidth={1.5}
-                                      strokeDasharray="4 3"
-                                    />
-                                  ))}
+                                  {/* selection outlines (every selected object) —
+                                      anchored boxes outline at their VISIBLE
+                                      (reflow-offset) position via objBBoxPt */}
+                                  {selectedObjs.filter((o) => o.type !== 'image').map((o) => {
+                                    const bb = objBBoxPt(o);
+                                    return (
+                                      <rect
+                                        key={`sel-${o.id}`}
+                                        x={bb.x - 3}
+                                        y={bb.y - 3}
+                                        width={Math.max(8, bb.w) + 6}
+                                        height={Math.max(8, bb.h) + 6}
+                                        fill="none"
+                                        stroke="#7c3aed"
+                                        strokeWidth={1.5}
+                                        strokeDasharray="4 3"
+                                      />
+                                    );
+                                  })}
                                   {/* resize handle — single selection only (shapes; images
                                       use the StageImageLayer 8-point handles) */}
                                   {selectedObjs.length === 1 && selected && selected.type !== 'line' && selected.type !== 'ink' && selected.type !== 'image' && selectedBox && (
                                     <rect
-                                      x={selected.x * BASE_W + Math.max(8, selectedBox.w) - 1}
-                                      y={selected.y * BASE_H + Math.max(8, selectedBox.h) - 1}
+                                      x={selectedBox.x + Math.max(8, selectedBox.w) - 1}
+                                      y={selectedBox.y + Math.max(8, selectedBox.h) - 1}
                                       width={12}
                                       height={12}
                                       fill="#7c3aed"
@@ -5665,13 +7000,96 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                                         try { (overlayRef.current as HTMLDivElement)?.setPointerCapture?.(ev.pointerId); } catch { /* ignore */ }
                                         dragStateRef.current = {
                                           kind: 'resize',
-                                          startX: selected.x * BASE_W + Math.max(8, selectedBox.w),
-                                          startY: selected.y * BASE_H + Math.max(8, selectedBox.h),
+                                          startX: selectedBox.x + Math.max(8, selectedBox.w),
+                                          startY: selectedBox.y + Math.max(8, selectedBox.h),
                                           orig: selected,
                                         };
                                       }}
                                     />
                                   )}
+                                  {/* FINAL PHASE 11 — crop overlay: mask +
+                                      draggable rect + corner handles (pt space). */}
+                                  {cropState && selected && selected.id === cropState.objId && (() => {
+                                    const bx = selected.x * BASE_W;
+                                    const by = selected.y * BASE_H;
+                                    const bw = Math.max(1, (selected.w ?? 0) * BASE_W);
+                                    const bh = Math.max(1, (selected.h ?? 0) * BASE_H);
+                                    const r = cropState.rect;
+                                    const rx = bx + Math.min(r.x1, r.x2) * bw;
+                                    const ry = by + Math.min(r.y1, r.y2) * bh;
+                                    const rw = Math.abs(r.x2 - r.x1) * bw;
+                                    const rh = Math.abs(r.y2 - r.y1) * bh;
+                                    const H = 6;
+                                    return (
+                                      <g aria-label="Image crop overlay">
+                                        <rect x={bx} y={by} width={bw} height={bh} fill="#000000" fillOpacity={0.55} style={{ pointerEvents: 'none' }} />
+                                        <rect
+                                          x={rx} y={ry} width={rw} height={rh}
+                                          fill="#ffffff" fillOpacity={0.06}
+                                          stroke="#7c3aed" strokeWidth={1.5}
+                                          style={{ cursor: 'move', pointerEvents: 'auto' }}
+                                          onPointerDown={(ev) => cropPointerDown(ev, 'move')}
+                                          onPointerMove={cropPointerMove}
+                                          onPointerUp={cropPointerUp}
+                                          onPointerCancel={cropPointerUp}
+                                        />
+                                        {/* rule-of-thirds guides */}
+                                        <line x1={rx + rw / 3} y1={ry} x2={rx + rw / 3} y2={ry + rh} stroke="#ffffff" strokeOpacity={0.35} strokeWidth={0.7} style={{ pointerEvents: 'none' }} />
+                                        <line x1={rx + (2 * rw) / 3} y1={ry} x2={rx + (2 * rw) / 3} y2={ry + rh} stroke="#ffffff" strokeOpacity={0.35} strokeWidth={0.7} style={{ pointerEvents: 'none' }} />
+                                        <line x1={rx} y1={ry + rh / 3} x2={rx + rw} y2={ry + rh / 3} stroke="#ffffff" strokeOpacity={0.35} strokeWidth={0.7} style={{ pointerEvents: 'none' }} />
+                                        <line x1={rx} y1={ry + (2 * rh) / 3} x2={rx + rw} y2={ry + (2 * rh) / 3} stroke="#ffffff" strokeOpacity={0.35} strokeWidth={0.7} style={{ pointerEvents: 'none' }} />
+                                        {([['nw', rx, ry], ['ne', rx + rw, ry], ['sw', rx, ry + rh], ['se', rx + rw, ry + rh]] as const).map(([mode, cx, cy]) => (
+                                          <rect
+                                            key={mode}
+                                            x={cx - H / 2}
+                                            y={cy - H / 2}
+                                            width={H}
+                                            height={H}
+                                            fill="#7c3aed"
+                                            stroke="#ffffff"
+                                            strokeWidth={1}
+                                            style={{ pointerEvents: 'auto', cursor: mode === 'nw' || mode === 'se' ? 'nwse-resize' : 'nesw-resize' }}
+                                            onPointerDown={(ev) => cropPointerDown(ev, mode)}
+                                            onPointerMove={cropPointerMove}
+                                            onPointerUp={cropPointerUp}
+                                            onPointerCancel={cropPointerUp}
+                                          />
+                                        ))}
+                                      </g>
+                                    );
+                                  })()}
+                                  {/* FINAL PHASE 8 — page number + header +
+                                      footer preview (non-interactive, same
+                                      geometry the export draws with). */}
+                                  {(() => {
+                                    const pn = pnSettings;
+                                    const out: React.ReactNode[] = [];
+                                    const pnFamily = getPreviewFontCss(getFontById(pn.fontId), false, false).fontFamily;
+                                    const hasPn = pn.enabled && !(pn.skipFirst && currentPage === 1);
+                                    const dateStr = new Date().toISOString().slice(0, 10);
+                                    const previewTitle = pdfFile?.name.replace(/\.[^.]+$/, '') ?? '';
+                                    if (hasPn) {
+                                      const band = pn.position.startsWith('top') ? 'top' as const : 'bottom' as const;
+                                      const pos = pn.position.endsWith('left') ? 'left' as const : pn.position.endsWith('right') ? 'right' as const : 'center' as const;
+                                      const label = formatPageNumber(pn.format, currentPage - 1 + pn.startNumber, displayNumPages);
+                                      const estW = label.length * pn.fontSize * 0.5;
+                                      const { x, yTop } = overlayTextPos(band, pos, pn.marginPt, pn.fontSize, estW, BASE_W, BASE_H);
+                                      out.push(
+                                        <text key="pn-preview" x={x} y={yTop + pn.fontSize * 0.8} fontFamily={pnFamily} fontSize={pn.fontSize} fill={pn.color}>{label}</text>,
+                                      );
+                                    }
+                                    const hfRows: Array<{ text: string; pos: 'left' | 'center' | 'right'; marginPt: number; band: 'top' | 'bottom'; key: string }> = [];
+                                    if (pn.headerText.trim()) hfRows.push({ text: expandPlaceholders(pn.headerText, { page: currentPage - 1 + pn.startNumber, pages: displayNumPages, date: dateStr, title: previewTitle }), pos: pn.headerPosition, marginPt: pn.headerMarginPt, band: 'top', key: 'hdr' });
+                                    if (pn.footerText.trim()) hfRows.push({ text: expandPlaceholders(pn.footerText, { page: currentPage - 1 + pn.startNumber, pages: displayNumPages, date: dateStr, title: previewTitle }), pos: pn.footerPosition, marginPt: pn.footerMarginPt, band: 'bottom', key: 'ftr' });
+                                    for (const row of hfRows) {
+                                      const estW = row.text.length * 10 * 0.5;
+                                      const { x, yTop } = overlayTextPos(row.band, row.pos, row.marginPt, 10, estW, BASE_W, BASE_H);
+                                      out.push(
+                                        <text key={`${row.key}-preview`} x={x} y={yTop + 8} fontFamily={pnFamily} fontSize={10} fill={pn.color}>{row.text}</text>,
+                                      );
+                                    }
+                                    return out;
+                                  })()}
                                 </svg>
                                 {/* PowerPoint image layer: drag / 8-point resize /
                                     rotate / snap guides / reflow pill (images only —
@@ -5704,8 +7122,10 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                                   tables={pageTables}
                                   notes={pageNotes}
                                 />
-                                {/* PowerPoint-style floating toolbar above the selection */}
-                                {selUnion && !imagesOnlySelection && (() => {
+                                {/* PowerPoint-style floating toolbar above the selection.
+                                    FINAL PHASE 11 — also shown for a SINGLE selected
+                                    image so the Crop action is reachable. */}
+                                {selUnion && (!imagesOnlySelection || selectedObjs.length === 1) && (() => {
                                   const cx = Math.min(0.9, Math.max(0.1, ((selUnion.x + selUnion.w / 2) / BASE_W) * 100));
                                   const above = selUnion.y / BASE_H > 0.12;
                                   const topPct = above
@@ -5742,6 +7162,65 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                                         >
                                           <Layers className="h-3.5 w-3.5" /> Ungroup
                                         </button>
+                                      )}                                      {/* FINAL PHASE 10 — z-order: front/back */}
+                                      {selectedObjs.length >= 1 && (
+                                        <>
+                                          <span className="mx-0.5 h-5 w-px bg-border" aria-hidden="true" />
+                                          <button
+                                            type="button"
+                                            onClick={bringToFront}
+                                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
+                                            title="Bring to front"
+                                            aria-label="Bring selection to front"
+                                          >
+                                            <ArrowUp className="h-3.5 w-3.5" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={sendToBack}
+                                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
+                                            title="Send to back"
+                                            aria-label="Send selection to back"
+                                          >
+                                            <ArrowDown className="h-3.5 w-3.5" />
+                                          </button>
+                                        </>
+                                      )}
+                                      {/* FINAL PHASE 10 — align (needs 2+) */}
+                                      {selectedObjs.length >= 2 && (
+                                        <>
+                                          <span className="mx-0.5 h-5 w-px bg-border" aria-hidden="true" />
+                                          <button type="button" onClick={() => alignSelected('left')} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors" title="Align left edges" aria-label="Align left">
+                                            <AlignHorizontalJustifyStart className="h-3.5 w-3.5" />
+                                          </button>
+                                          <button type="button" onClick={() => alignSelected('center-h')} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors" title="Align horizontal centers" aria-label="Align horizontal centers">
+                                            <AlignHorizontalJustifyCenter className="h-3.5 w-3.5" />
+                                          </button>
+                                          <button type="button" onClick={() => alignSelected('right')} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors" title="Align right edges" aria-label="Align right">
+                                            <AlignHorizontalJustifyEnd className="h-3.5 w-3.5" />
+                                          </button>
+                                          <button type="button" onClick={() => alignSelected('top')} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors" title="Align top edges" aria-label="Align top">
+                                            <AlignVerticalJustifyStart className="h-3.5 w-3.5" />
+                                          </button>
+                                          <button type="button" onClick={() => alignSelected('center-v')} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors" title="Align vertical centers" aria-label="Align vertical centers">
+                                            <AlignVerticalJustifyCenter className="h-3.5 w-3.5" />
+                                          </button>
+                                          <button type="button" onClick={() => alignSelected('bottom')} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors" title="Align bottom edges" aria-label="Align bottom">
+                                            <AlignVerticalJustifyEnd className="h-3.5 w-3.5" />
+                                          </button>
+                                        </>
+                                      )}
+                                      {/* FINAL PHASE 10 — distribute (needs 3+) */}
+                                      {selectedObjs.length >= 3 && (
+                                        <>
+                                          <span className="mx-0.5 h-5 w-px bg-border" aria-hidden="true" />
+                                          <button type="button" onClick={() => distributeSelected('h')} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors" title="Distribute horizontally (even gaps)" aria-label="Distribute horizontally">
+                                            <ArrowLeftRight className="h-3.5 w-3.5" />
+                                          </button>
+                                          <button type="button" onClick={() => distributeSelected('v')} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors" title="Distribute vertically (even gaps)" aria-label="Distribute vertically">
+                                            <ArrowUpDown className="h-3.5 w-3.5" />
+                                          </button>
+                                        </>
                                       )}
                                       {/* Table row/column quick ops (Insert + tables) */}
                                       {selectedObjs.length === 1 && selected?.type === 'table' && (
@@ -5809,6 +7288,18 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                                           </button>
                                         </>
                                       )}
+                                      {/* FINAL PHASE 11 — crop a single image */}
+                                      {selectedObjs.length === 1 && selected?.type === 'image' && (
+                                        <button
+                                          type="button"
+                                          onClick={startCrop}
+                                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
+                                          title="Crop image"
+                                          aria-label="Crop image"
+                                        >
+                                          <Crop className="h-3.5 w-3.5" />
+                                        </button>
+                                      )}
                                       <button
                                         type="button"
                                         onClick={duplicateSelection}
@@ -5832,6 +7323,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                                 })()}
                               </div>
                             </div>
+                              </div>
                           </div>
                           {/* Scrollable page-thumbnail rail — every page of a
                               multi-page PDF shows as a small, clickable thumbnail
@@ -5874,6 +7366,539 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                             numPages={displayNumPages}
                             onPageChange={(n) => { flushBlocks(); setCurrentPage(n); setSelectedIds([]); }}
                           />
+                        </div>
+
+                        {/* FINAL PHASE 5 — Page operations: delete / rotate /
+                            reorder / duplicate / extract, all undo-able. */}
+                        <div className="py-4 border-b border-border/70">
+                          <SectionLabel>Page operations</SectionLabel>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            <button
+                              type="button"
+                              onClick={deleteCurrentPage}
+                              disabled={isProcessing || displayNumPages <= 1}
+                              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-border px-2 text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 disabled:opacity-40 disabled:pointer-events-none"
+                              title="Delete this page (undo restores it)"
+                              aria-label="Delete current page"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" /> Delete page
+                            </button>
+                            <button
+                              type="button"
+                              onClick={duplicateCurrentPage}
+                              disabled={isProcessing}
+                              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-border px-2 text-xs font-semibold text-foreground hover:bg-muted/60 disabled:opacity-40 disabled:pointer-events-none"
+                              title="Duplicate this page right after it"
+                              aria-label="Duplicate current page"
+                            >
+                              <Copy className="h-3.5 w-3.5" /> Duplicate
+                            </button>
+                          </div>
+                          <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                            {[90, 180, 270].map((deg) => (
+                              <button
+                                key={deg}
+                                type="button"
+                                onClick={() => rotateCurrentPage(deg as 90 | 180 | 270)}
+                                disabled={isProcessing}
+                                className="inline-flex h-9 items-center justify-center gap-1 rounded-md border border-border px-1 text-xs font-semibold text-foreground hover:bg-muted/60 disabled:opacity-40 disabled:pointer-events-none"
+                                title={`Rotate this page ${deg}° clockwise (preview + export)`}
+                                aria-label={`Rotate current page ${deg} degrees`}
+                              >
+                                <RotateCw className="h-3.5 w-3.5" /> {deg}°
+                              </button>
+                            ))}
+                          </div>
+                          <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => reorderPages(currentPage, currentPage - 1)}
+                              disabled={isProcessing || currentPage <= 1}
+                              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-border px-2 text-xs font-semibold text-foreground hover:bg-muted/60 disabled:opacity-40 disabled:pointer-events-none"
+                              title="Move this page one position earlier"
+                              aria-label="Move page earlier"
+                            >
+                              <ArrowUp className="h-3.5 w-3.5" /> Move up
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => reorderPages(currentPage, currentPage + 1)}
+                              disabled={isProcessing || currentPage >= displayNumPages}
+                              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-border px-2 text-xs font-semibold text-foreground hover:bg-muted/60 disabled:opacity-40 disabled:pointer-events-none"
+                              title="Move this page one position later"
+                              aria-label="Move page later"
+                            >
+                              <ArrowDown className="h-3.5 w-3.5" /> Move down
+                            </button>
+                          </div>
+                          <div className="mt-2 flex items-center gap-1.5">
+                            <input
+                              type="text"
+                              value={extractRange}
+                              onChange={(e) => setExtractRange(e.target.value)}
+                              placeholder={`1-${displayNumPages}`}
+                              inputMode="numeric"
+                              className="h-9 w-20 rounded-md border border-border bg-card px-2 text-xs font-semibold tabular-nums text-foreground"
+                              aria-label="Pages to extract, e.g. 2-4"
+                              title="Pages to extract — a single page (3) or a range (2-4)"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => { void extractPages(extractRange); }}
+                              disabled={isProcessing || !extractRange.trim()}
+                              className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md border border-border px-2 text-xs font-semibold text-foreground hover:bg-muted/60 disabled:opacity-40 disabled:pointer-events-none"
+                              title="Extract those pages into a new PDF (all edits included) and download it"
+                              aria-label="Extract pages to a new PDF"
+                            >
+                              <FileDown className="h-3.5 w-3.5" /> Extract to PDF
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* FINAL PHASE 6 — blank page with a chosen size. */}
+                        <div className="py-4 border-b border-border/70">
+                          <SectionLabel>Add blank page</SectionLabel>
+                          <div className="flex items-center gap-1.5">
+                            <select
+                              value={blankSizeId}
+                              onChange={(e) => setBlankSizeId(e.target.value)}
+                              className="h-9 w-full rounded-md border border-border bg-card px-1.5 text-xs font-semibold text-foreground"
+                              aria-label="Blank page size"
+                              title="Size of the new blank page"
+                            >
+                              {PAGE_SIZE_PRESETS.map((p) => (
+                                <option key={p.id} value={p.id}>{p.label}</option>
+                              ))}
+                              <option value="custom">Custom (mm)…</option>
+                            </select>
+                          </div>
+                          {blankSizeId === 'custom' && (
+                            <input
+                              type="text"
+                              value={blankCustom}
+                              onChange={(e) => setBlankCustom(e.target.value)}
+                              placeholder="200x300 (width x height, mm)"
+                              inputMode="numeric"
+                              className="mt-1.5 h-9 w-full rounded-md border border-border bg-card px-2 text-xs font-semibold text-foreground"
+                              aria-label="Custom blank page size in millimeters"
+                            />
+                          )}
+                          <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const size = sizeFromPicker(blankSizeId, blankCustom);
+                                if (blankSizeId === 'custom' && !size) { setError('Enter a custom size like 200x300 (mm, 50–2000).'); return; }
+                                setError(null);
+                                insertBlankPageWithSize(currentPage, size, false);
+                              }}
+                              disabled={isProcessing}
+                              className="inline-flex h-9 items-center justify-center rounded-md border border-border px-2 text-xs font-semibold text-foreground hover:bg-muted/60 disabled:opacity-40 disabled:pointer-events-none"
+                              title="Insert a blank page AFTER the current page"
+                              aria-label="Add blank page after current page"
+                            >
+                              <Plus className="h-3.5 w-3.5" /> After
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const size = sizeFromPicker(blankSizeId, blankCustom);
+                                if (blankSizeId === 'custom' && !size) { setError('Enter a custom size like 200x300 (mm, 50–2000).'); return; }
+                                setError(null);
+                                insertBlankPageWithSize(currentPage, size, true);
+                              }}
+                              disabled={isProcessing}
+                              className="inline-flex h-9 items-center justify-center rounded-md border border-border px-2 text-xs font-semibold text-foreground hover:bg-muted/60 disabled:opacity-40 disabled:pointer-events-none"
+                              title="Insert a blank page BEFORE the current page"
+                              aria-label="Add blank page before current page"
+                            >
+                              <Plus className="h-3.5 w-3.5" /> Before
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* FINAL PHASE 6 — page size (resize modes) + orientation. */}
+                        <div className="py-4 border-b border-border/70">
+                          <SectionLabel>Page size</SectionLabel>
+                          <p className="mb-1.5 text-[10px] font-semibold tabular-nums text-muted-foreground">
+                            Current: {curPageDims ? formatSizeMm(curPageDims.w, curPageDims.h) : '—'}
+                            {' · '}{curPageDims ? `${Math.round(curPageDims.w)} × ${Math.round(curPageDims.h)} pt` : ''}
+                          </p>
+                          <select
+                            value={resizeSizeId}
+                            onChange={(e) => setResizeSizeId(e.target.value)}
+                            className="h-9 w-full rounded-md border border-border bg-card px-1.5 text-xs font-semibold text-foreground"
+                            aria-label="New page size"
+                            title="New page size"
+                          >
+                            {PAGE_SIZE_PRESETS.map((p) => (
+                              <option key={p.id} value={p.id}>{p.label}</option>
+                            ))}
+                            <option value="custom">Custom (mm)…</option>
+                          </select>
+                          {resizeSizeId === 'custom' && (
+                            <input
+                              type="text"
+                              value={resizeCustom}
+                              onChange={(e) => setResizeCustom(e.target.value)}
+                              placeholder="200x300 (width x height, mm)"
+                              inputMode="numeric"
+                              className="mt-1.5 h-9 w-full rounded-md border border-border bg-card px-2 text-xs font-semibold text-foreground"
+                              aria-label="Custom page size in millimeters"
+                            />
+                          )}
+                          <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                            <select
+                              value={resizeScope}
+                              onChange={(e) => setResizeScope(e.target.value as 'current' | 'all' | 'range')}
+                              className="h-9 w-full rounded-md border border-border bg-card px-1.5 text-xs font-semibold text-foreground"
+                              aria-label="Which pages to resize"
+                              title="Which pages to resize"
+                            >
+                              <option value="current">Current page</option>
+                              <option value="all">All pages</option>
+                              <option value="range">Range…</option>
+                            </select>
+                            <select
+                              value={resizeMode}
+                              onChange={(e) => setResizeMode(e.target.value as 'stretch' | 'center' | 'preserve')}
+                              className="h-9 w-full rounded-md border border-border bg-card px-1.5 text-xs font-semibold text-foreground"
+                              aria-label="How existing content fits the new size"
+                              title="Stretch scales content · Center moves it inward · Preserve keeps original scale"
+                            >
+                              <option value="stretch">Stretch content</option>
+                              <option value="center">Center content</option>
+                              <option value="preserve">Preserve scale</option>
+                            </select>
+                          </div>
+                          {resizeScope === 'range' && (
+                            <input
+                              type="text"
+                              value={resizeRange}
+                              onChange={(e) => setResizeRange(e.target.value)}
+                              placeholder={`Pages, e.g. 2-4 (of ${displayNumPages})`}
+                              inputMode="numeric"
+                              className="mt-1.5 h-9 w-full rounded-md border border-border bg-card px-2 text-xs font-semibold text-foreground"
+                              aria-label="Page range to resize"
+                            />
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const targets = resolveTargets(resizeScope, resizeRange);
+                              if (!targets) { setError(`Enter a valid page range within 1–${displayNumPages}.`); return; }
+                              const size = sizeFromPicker(resizeSizeId, resizeCustom);
+                              if (!size) { setError('Enter a custom size like 200x300 (mm, 50–2000).'); return; }
+                              setError(null);
+                              resizePages(size, targets, resizeMode);
+                            }}
+                            disabled={isProcessing}
+                            className="mt-1.5 inline-flex h-9 w-full items-center justify-center rounded-md bg-primary px-2 text-xs font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:pointer-events-none"
+                            aria-label="Apply the new page size"
+                          >
+                            Apply size
+                          </button>
+                          <div className="mt-2 flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const targets = resolveTargets(resizeScope, resizeRange);
+                                if (!targets) { setError(`Enter a valid page range within 1–${displayNumPages}.`); return; }
+                                setError(null);
+                                void setPageOrientation('portrait', targets);
+                              }}
+                              disabled={isProcessing}
+                              aria-pressed={!!curPageDims && curPageDims.h >= curPageDims.w}
+                              className={'inline-flex h-9 flex-1 items-center justify-center rounded-md border px-2 text-xs font-semibold disabled:opacity-40 disabled:pointer-events-none ' + (curPageDims && curPageDims.h >= curPageDims.w ? 'border-primary bg-primary/10 text-primary' : 'border-border text-foreground hover:bg-muted/60')}
+                              title="Swap the page to portrait (already-portrait pages are skipped)"
+                              aria-label="Set portrait orientation"
+                            >
+                              Portrait
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const targets = resolveTargets(resizeScope, resizeRange);
+                                if (!targets) { setError(`Enter a valid page range within 1–${displayNumPages}.`); return; }
+                                setError(null);
+                                void setPageOrientation('landscape', targets);
+                              }}
+                              disabled={isProcessing}
+                              aria-pressed={!!curPageDims && curPageDims.w > curPageDims.h}
+                              className={'inline-flex h-9 flex-1 items-center justify-center rounded-md border px-2 text-xs font-semibold disabled:opacity-40 disabled:pointer-events-none ' + (curPageDims && curPageDims.w > curPageDims.h ? 'border-primary bg-primary/10 text-primary' : 'border-border text-foreground hover:bg-muted/60')}
+                              title="Swap the page to landscape (already-landscape pages are skipped)"
+                              aria-label="Set landscape orientation"
+                            >
+                              Landscape
+                            </button>
+                          </div>
+                          <p className="mt-1.5 text-[10px] text-muted-foreground">
+                            Orientation uses the scope above (Current / All / Range) and swaps each page's current dimensions.
+                          </p>
+                        </div>
+
+                        {/* FINAL PHASE 7 — Add white border: grows the page and
+                            shifts content inward (for print, bleed, framed docs).
+                            NOT text margins — text does not reflow in a PDF. */}
+                        <div className="py-4 border-b border-border/70">
+                          <SectionLabel>Add white border</SectionLabel>
+                          <p className="mb-1.5 text-[10px] text-muted-foreground">
+                            Grows the page and shifts content inward — for print, bleed, framed docs. (Text does not reflow — this is a PDF, not Word.)
+                          </p>
+                          <select
+                            value={marginId}
+                            onChange={(e) => setMarginId(e.target.value)}
+                            className="h-9 w-full rounded-md border border-border bg-card px-1.5 text-xs font-semibold text-foreground"
+                            aria-label="White border width"
+                            title="White border width"
+                          >
+                            <option value="narrow">Narrow (12 mm)</option>
+                            <option value="normal">Normal (25 mm)</option>
+                            <option value="wide">Wide (38 mm)</option>
+                            <option value="custom">Custom (mm)…</option>
+                          </select>
+                          {marginId === 'custom' && (
+                            <input
+                              type="text"
+                              value={marginCustom}
+                              onChange={(e) => setMarginCustom(e.target.value)}
+                              placeholder="Border width in mm, e.g. 15"
+                              inputMode="decimal"
+                              className="mt-1.5 h-9 w-full rounded-md border border-border bg-card px-2 text-xs font-semibold text-foreground"
+                              aria-label="Custom border width in millimeters"
+                            />
+                          )}
+                          <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setMarginScope('current')}
+                              aria-pressed={marginScope === 'current'}
+                              className={'inline-flex h-9 items-center justify-center rounded-md border px-2 text-xs font-semibold ' + (marginScope === 'current' ? 'border-primary bg-primary/10 text-primary' : 'border-border text-foreground hover:bg-muted/60')}
+                              aria-label="Apply border to current page only"
+                            >
+                              Current page
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setMarginScope('all')}
+                              aria-pressed={marginScope === 'all'}
+                              className={'inline-flex h-9 items-center justify-center rounded-md border px-2 text-xs font-semibold ' + (marginScope === 'all' ? 'border-primary bg-primary/10 text-primary' : 'border-border text-foreground hover:bg-muted/60')}
+                              aria-label="Apply border to all pages"
+                            >
+                              All pages
+                            </button>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const mm = marginId === 'custom'
+                                ? parseFloat(marginCustom)
+                                : marginId === 'narrow' ? 12 : marginId === 'wide' ? 38 : 25;
+                              if (!Number.isFinite(mm) || mm <= 0 || mm > 200) { setError('Enter a border width in mm (1–200).'); return; }
+                              setError(null);
+                              void addWhiteMargin(mm, marginScope === 'all'
+                                ? Array.from({ length: displayNumPages }, (_, i) => i + 1)
+                                : [currentPage]);
+                            }}
+                            disabled={isProcessing}
+                            className="mt-1.5 inline-flex h-9 w-full items-center justify-center rounded-md bg-primary px-2 text-xs font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-40 disabled:pointer-events-none"
+                            aria-label="Add the white border"
+                          >
+                            Apply white border
+                          </button>
+                        </div>
+
+                        {/* FINAL PHASE 8 — Page numbers + header + footer. */}
+                        <div className="py-4 border-b border-border/70">
+                          <SectionLabel>Page numbers</SectionLabel>
+                          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
+                            <input
+                              type="checkbox"
+                              checked={pnSettings.enabled}
+                              onChange={(e) => setPnSettings((s0) => ({ ...s0, enabled: e.target.checked }))}
+                              className="h-4 w-4 accent-[var(--color-primary, #7c3aed)]"
+                              aria-label="Add page numbers to the saved PDF"
+                            />
+                            Add page numbers
+                          </label>
+                          {pnSettings.enabled && (
+                            <>
+                              <select
+                                value={pnSettings.format}
+                                onChange={(e) => setPnSettings((s0) => ({ ...s0, format: e.target.value as PageNumberFormat }))}
+                                className="mt-1.5 h-9 w-full rounded-md border border-border bg-card px-1.5 text-xs font-semibold text-foreground"
+                                aria-label="Page number format"
+                                title="Page number format"
+                              >
+                                <option value="x">1</option>
+                                <option value="x-of-y">1 of 10</option>
+                                <option value="x-slash-y">1 / 10</option>
+                                <option value="page-x">Page 1</option>
+                                <option value="page-x-of-y">Page 1 of 10</option>
+                              </select>
+                              <select
+                                value={pnSettings.position}
+                                onChange={(e) => setPnSettings((s0) => ({ ...s0, position: e.target.value as PageNumberSettings['position'] }))}
+                                className="mt-1.5 h-9 w-full rounded-md border border-border bg-card px-1.5 text-xs font-semibold text-foreground"
+                                aria-label="Page number position"
+                              >
+                                <option value="bottom-center">Bottom center</option>
+                                <option value="bottom-left">Bottom left</option>
+                                <option value="bottom-right">Bottom right</option>
+                                <option value="top-center">Top center</option>
+                                <option value="top-left">Top left</option>
+                                <option value="top-right">Top right</option>
+                              </select>
+                              <div className="mt-1.5 flex items-center gap-1.5">
+                                <select
+                                  value={pnSettings.fontId}
+                                  onChange={(e) => setPnSettings((s0) => ({ ...s0, fontId: e.target.value }))}
+                                  className="h-9 w-full rounded-md border border-border bg-card px-1.5 text-xs font-semibold text-foreground"
+                                  aria-label="Page number font"
+                                >
+                                  {PDF_FONTS.map((f) => (
+                                    <option key={f.id} value={f.id}>{f.name}</option>
+                                  ))}
+                                </select>
+                                <input
+                                  type="number"
+                                  min={6}
+                                  max={28}
+                                  value={pnSettings.fontSize}
+                                  onChange={(e) => {
+                                    const n = parseInt(e.target.value, 10);
+                                    if (Number.isFinite(n)) setPnSettings((s0) => ({ ...s0, fontSize: Math.min(28, Math.max(6, n)) }));
+                                  }}
+                                  className="h-9 w-14 rounded-md border border-border bg-card text-center text-xs font-bold tabular-nums text-foreground"
+                                  aria-label="Page number font size"
+                                  title="Font size (pt)"
+                                />
+                                <label className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border cursor-pointer" title="Page number color">
+                                  <span className="h-4 w-4 rounded-sm border border-border" style={{ backgroundColor: pnSettings.color }} />
+                                  <input
+                                    type="color"
+                                    value={pnSettings.color}
+                                    onChange={(e) => setPnSettings((s0) => ({ ...s0, color: e.target.value }))}
+                                    className="absolute inset-0 opacity-0 cursor-pointer"
+                                    aria-label="Pick page number color"
+                                  />
+                                </label>
+                              </div>
+                              <div className="mt-1.5 flex items-center gap-1.5">
+                                <input
+                                  type="number"
+                                  min={6}
+                                  max={72}
+                                  value={pnSettings.marginPt}
+                                  onChange={(e) => {
+                                    const n = parseInt(e.target.value, 10);
+                                    if (Number.isFinite(n)) setPnSettings((s0) => ({ ...s0, marginPt: Math.min(72, Math.max(6, n)) }));
+                                  }}
+                                  className="h-9 w-16 rounded-md border border-border bg-card text-center text-xs font-bold tabular-nums text-foreground"
+                                  aria-label="Page number margin in points"
+                                  title="Distance from the page edge (pt)"
+                                />
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={10000}
+                                  value={pnSettings.startNumber}
+                                  onChange={(e) => {
+                                    const n = parseInt(e.target.value, 10);
+                                    if (Number.isFinite(n)) setPnSettings((s0) => ({ ...s0, startNumber: Math.min(10000, Math.max(1, n)) }));
+                                  }}
+                                  className="h-9 w-16 rounded-md border border-border bg-card text-center text-xs font-bold tabular-nums text-foreground"
+                                  aria-label="First page number"
+                                  title="The number shown on the first page"
+                                />
+                                <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-[11px] font-medium text-foreground">
+                                  <input
+                                    type="checkbox"
+                                    checked={pnSettings.skipFirst}
+                                    onChange={(e) => setPnSettings((s0) => ({ ...s0, skipFirst: e.target.checked }))}
+                                    className="h-4 w-4 accent-[var(--color-primary, #7c3aed)]"
+                                    aria-label="Skip the first page"
+                                  />
+                                  <span className="truncate">Skip first</span>
+                                </label>
+                              </div>
+                            </>
+                          )}
+
+                          <p className="mt-3 text-[11px] font-semibold text-foreground">Header</p>
+                          <input
+                            type="text"
+                            value={pnSettings.headerText}
+                            onChange={(e) => setPnSettings((s0) => ({ ...s0, headerText: e.target.value }))}
+                            placeholder="Report — {date} ({page} of {pages})"
+                            className="mt-1 h-9 w-full rounded-md border border-border bg-card px-2 text-xs font-semibold text-foreground"
+                            aria-label="Header text with placeholders"
+                            title="Placeholders: {page} {pages} {date} {title}"
+                          />
+                          <div className="mt-1 flex items-center gap-1.5">
+                            <select
+                              value={pnSettings.headerPosition}
+                              onChange={(e) => setPnSettings((s0) => ({ ...s0, headerPosition: e.target.value as 'left' | 'center' | 'right' }))}
+                              className="h-9 w-full rounded-md border border-border bg-card px-1.5 text-xs font-semibold text-foreground"
+                              aria-label="Header alignment"
+                            >
+                              <option value="left">Left</option>
+                              <option value="center">Center</option>
+                              <option value="right">Right</option>
+                            </select>
+                            <input
+                              type="number"
+                              min={6}
+                              max={72}
+                              value={pnSettings.headerMarginPt}
+                              onChange={(e) => {
+                                const n = parseInt(e.target.value, 10);
+                                if (Number.isFinite(n)) setPnSettings((s0) => ({ ...s0, headerMarginPt: Math.min(72, Math.max(6, n)) }));
+                              }}
+                              className="h-9 w-16 rounded-md border border-border bg-card text-center text-xs font-bold tabular-nums text-foreground"
+                              aria-label="Header margin in points"
+                              title="Distance from the top edge (pt)"
+                            />
+                          </div>
+
+                          <p className="mt-3 text-[11px] font-semibold text-foreground">Footer</p>
+                          <input
+                            type="text"
+                            value={pnSettings.footerText}
+                            onChange={(e) => setPnSettings((s0) => ({ ...s0, footerText: e.target.value }))}
+                            placeholder="{title} · Confidential"
+                            className="mt-1 h-9 w-full rounded-md border border-border bg-card px-2 text-xs font-semibold text-foreground"
+                            aria-label="Footer text with placeholders"
+                            title="Placeholders: {page} {pages} {date} {title}"
+                          />
+                          <div className="mt-1 flex items-center gap-1.5">
+                            <select
+                              value={pnSettings.footerPosition}
+                              onChange={(e) => setPnSettings((s0) => ({ ...s0, footerPosition: e.target.value as 'left' | 'center' | 'right' }))}
+                              className="h-9 w-full rounded-md border border-border bg-card px-1.5 text-xs font-semibold text-foreground"
+                              aria-label="Footer alignment"
+                            >
+                              <option value="left">Left</option>
+                              <option value="center">Center</option>
+                              <option value="right">Right</option>
+                            </select>
+                            <input
+                              type="number"
+                              min={6}
+                              max={72}
+                              value={pnSettings.footerMarginPt}
+                              onChange={(e) => {
+                                const n = parseInt(e.target.value, 10);
+                                if (Number.isFinite(n)) setPnSettings((s0) => ({ ...s0, footerMarginPt: Math.min(72, Math.max(6, n)) }));
+                              }}
+                              className="h-9 w-16 rounded-md border border-border bg-card text-center text-xs font-bold tabular-nums text-foreground"
+                              aria-label="Footer margin in points"
+                              title="Distance from the bottom edge (pt)"
+                            />
+                          </div>
+                          <p className="mt-1.5 text-[10px] text-muted-foreground">
+                            Placeholders: {'{page}'} {'{pages}'} {'{date}'} {'{title}'}. Everything updates in the preview and exports exactly as shown.
+                          </p>
                         </div>
 
                         {/* Sticky notes: include / exclude from the saved PDF */}
@@ -5968,6 +7993,19 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                     progress={isProcessing ? progress : null}
                     actionHint={isProcessing && progressLabel ? progressLabel : `${totalBlocks + totalObjects} edit${totalBlocks + totalObjects === 1 ? '' : 's'} on ${displayNumPages || '?'} page${displayNumPages === 1 ? '' : 's'}`}
                   />
+                  {/* FINAL PHASE 11 — crop confirm bar */}
+                  {cropState && (
+                    <div
+                      role="dialog"
+                      aria-label="Confirm crop"
+                      className="fixed bottom-6 left-1/2 z-[230] flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-card/95 dark:bg-slate-900/95 px-3 py-2 shadow-xl backdrop-blur"
+                    >
+                      <Crop className="h-4 w-4 text-primary" />
+                      <span className="text-xs font-semibold text-foreground">Drag the frame, then apply the crop.</span>
+                      <Button type="button" size="sm" onClick={() => { void applyImageCrop(); }} disabled={isProcessing} className="rounded-full px-4">Apply crop</Button>
+                      <Button type="button" size="sm" variant="outline" onClick={() => setCropState(null)} className="rounded-full px-4">Cancel</Button>
+                    </div>
+                  )}
                   {shortcuts.modal}
                   {/* ── Equation bar (Insert + menu): common math symbols + smart
                       formatting (sqrt, +/-, <=, >=, !=, ^n, _n) with live preview ── */}
