@@ -80,6 +80,33 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 // (Tool-specific marketing data lives in each tool client — pdf-edit-engine
 //  renders only the interactive editing experience plus the `belowContent` slot.)
 // ─── Editor types ────────────────────────────────────────────────────────────
+// AUDIT E7.1 — upper bound for a single paste: beyond this the synchronous
+// DOM insert plus ~50 JSON snapshots of the result freeze the tab.
+const MAX_PASTE_CHARS = 1_000_000;
+
+// AUDIT A1.1 — these were declared inside the component body: a new identity
+// every render remounted their whole DOM subtrees on unrelated re-renders
+// (hover flicker in open dropdowns). All are stateless → module scope.
+const keepFocus = (e: React.MouseEvent) => e.preventDefault();
+
+const SectionLabel = ({ children }: { children: React.ReactNode }) => (
+  <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">{children}</p>
+);
+
+const MenuItem = ({ label, hint, active, onClick }: { label: React.ReactNode; hint?: string; active?: boolean; onClick: () => void }) => (
+  <button
+    type="button"
+    onMouseDown={keepFocus}
+    onClick={onClick}
+    className={'flex w-full items-center justify-between gap-6 rounded-md px-3 py-1.5 text-left text-xs font-semibold transition-colors ' + (active ? 'bg-primary/15 text-primary' : 'text-foreground hover:bg-muted/60')}
+  >
+    <span className="min-w-0 truncate">{label}</span>
+    {hint && <span className="shrink-0 text-[10px] font-medium text-muted-foreground tabular-nums">{hint}</span>}
+  </button>
+);
+
+const MenuDivider = () => <div className="my-1 h-px bg-border/70" aria-hidden="true" />;
+
 type EditTool = 'select' | 'text' | 'ink' | 'highlight' | 'whiteout';
 
 // Object types placed on the page. 'line' is kept for the Horizontal Rule
@@ -1073,6 +1100,8 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   const pendingInsertRef = useRef<string | null>(null);
   const focusedBlockRef = useRef<string | null>(null);
   const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // AUDIT A6.1 — find-result retry chain timer, cleared on unmount.
+  const findRetryTimerRef = useRef<number | null>(null);
   const builtPagesRef = useRef<Set<number>>(new Set());
   const pxPerPtRef = useRef<number>(1);
 
@@ -1106,6 +1135,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       // the flush timer and the off-screen measuring element on unmount.
       if (resolveRafRef.current != null) { cancelAnimationFrame(resolveRafRef.current); resolveRafRef.current = null; }
       if (flushTimerRef.current) { clearTimeout(flushTimerRef.current); flushTimerRef.current = null; }
+      if (findRetryTimerRef.current != null) { clearTimeout(findRetryTimerRef.current); findRetryTimerRef.current = null; }
       measureLayerRef.current?.remove();
       measureLayerRef.current = null;
     };
@@ -1459,8 +1489,13 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     return v;
   }), []);
 
-  const poolParse = useCallback((snap: string): { o: Record<number, EditObj[]>; b: Record<number, NotepadBlock[]>; ip?: number[]; bg?: Record<number, string>; bp?: number[]; pr?: Record<number, number>; bs?: Record<number, { w: number; h: number }>; rs?: Record<number, { w: number; h: number }>; pm?: Record<number, number>; pn?: PageNumberSettings } => {
+  const poolParse = useCallback((snap: string): { o: Record<number, EditObj[]>; b: Record<number, NotepadBlock[]>; ip?: number[]; bg?: Record<number, string>; bp?: number[]; pr?: Record<number, number>; bs?: Record<number, { w: number; h: number }>; rs?: Record<number, { w: number; h: number }>; rm?: Record<number, 'stretch' | 'center' | 'preserve' | 'fit'>; pm?: Record<number, number>; pn?: PageNumberSettings } => {
     return JSON.parse(snap, (_k, v) => {
+      // AUDIT A8.3 (hardening) — reject dangerous keys. JSON.parse alone
+      // creates __proto__ as a plain own property (no pollution), but the
+      // reviver now guarantees no snapshot content can ever touch
+      // Object.prototype regardless of how the parsed object is spread.
+      if (_k === '__proto__' || _k === 'constructor' || _k === 'prototype') return undefined;
       if (typeof v === 'string' && v.startsWith('\u0000POOL:')) {
         return imgPoolRef.current.get(v.slice(7)) ?? '';
       }
@@ -1495,6 +1530,12 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       pr: pageRotationRef.current,
       bs: blankPageSizeRef.current,
       rs: pageResizeRef.current,
+      // AUDIT A8.1 (P0) — the resize MODE decides how the export transforms
+      // the page (scaleContent vs translateContent vs fit). Without it, undo
+      // of a resize/orientation/white-border op restored the SIZES but kept
+      // the CURRENT mode → the saved PDF silently used the wrong transform
+      // while the preview looked fine. Modes travel with the sizes now.
+      rm: pageResizeModeRef.current,
       pm: pagePdfMapRef.current,
       pn: pnSettingsRef.current,
     });
@@ -1505,7 +1546,31 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     // FINAL PHASE 5 — any edit invalidates the cached export bytes used by
     // Extract pages (it must always split the CURRENT document).
     lastExportBytesRef.current = null;
-    if (h.stack.length > 50) h.stack.shift();
+    if (h.stack.length > 50) {
+      h.stack.shift();
+      // AUDIT A6.2 (P2) — the image pool grew without bound: every cropped,
+      // re-pasted or replaced image kept its full data URL for the whole
+      // session even after no snapshot referenced it. History was capped at
+      // 50 but the pool never was. Evict entries no REMAINING snapshot
+      // references (undo/redo can only ever parse snapshots still in the
+      // stack, so eviction is provably safe). The scan is gated on a large
+      // pool so it cannot run per keystroke.
+      if (imgPoolRef.current.size > 128) {
+        const referenced = new Set<string>();
+        const poolRefRe = /\\u0000POOL:([\w:]+)/g; // the escaped sentinel inside snapshot strings
+        for (const s of h.stack) {
+          let m: RegExpExecArray | null;
+          while ((m = poolRefRe.exec(s))) referenced.add(m[1]);
+        }
+        for (const key of [...imgPoolRef.current.keys()]) {
+          if (!referenced.has(key)) {
+            const url = imgPoolRef.current.get(key);
+            imgPoolRef.current.delete(key);
+            if (url) imgPoolKeysRef.current.delete(url);
+          }
+        }
+      }
+    }
     h.index = h.stack.length - 1;
     setHistoryMeta({ canUndo: h.index > 0, canRedo: false });
   }, [poolStringify]);
@@ -1526,11 +1591,10 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     pageRotationRef.current = parsed.pr ?? pageRotationRef.current;
     blankPageSizeRef.current = parsed.bs ?? blankPageSizeRef.current;
     pageResizeRef.current = parsed.rs ?? pageResizeRef.current;
+    pageResizeModeRef.current = parsed.rm ?? pageResizeModeRef.current;
     // The display→pdf map travels with the snapshot (deletes/duplicates/
     // reorders make it non-derivable). Older snapshots derive it from the
     // blank marks + pdf.js page count.
-    // eslint-disable-next-line no-console
-    console.log('[hist] applySnapshot pmKeys=' + (parsed.pm ? Object.keys(parsed.pm).join(',') : 'none'));
     if (parsed.pm && Object.keys(parsed.pm).length > 0) {
       pagePdfMapRef.current = parsed.pm;
     } else {
@@ -2239,6 +2303,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     pageRotationRef.current = shiftPageKeyedRecord(pageRotationRef.current, at - 1);
     blankPageSizeRef.current = shiftPageKeyedRecord(blankPageSizeRef.current, at - 1);
     pageResizeRef.current = shiftPageKeyedRecord(pageResizeRef.current, at - 1);
+    pageResizeModeRef.current = shiftPageKeyedRecord(pageResizeModeRef.current, at - 1);
     const map = pagePdfMapRef.current;
     const next: Record<number, number> = {};
     for (const [k, v] of Object.entries(map)) {
@@ -2259,6 +2324,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     pageRotationRef.current = removePageKeyedRecord(pageRotationRef.current, page);
     blankPageSizeRef.current = removePageKeyedRecord(blankPageSizeRef.current, page);
     pageResizeRef.current = removePageKeyedRecord(pageResizeRef.current, page);
+    pageResizeModeRef.current = removePageKeyedRecord(pageResizeModeRef.current, page);
     pagePdfMapRef.current = removePageKeyedRecord(pagePdfMapRef.current, page);
   }, []);
 
@@ -2273,6 +2339,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     pageRotationRef.current = reorderPageKeyedRecord(pageRotationRef.current, from, to);
     blankPageSizeRef.current = reorderPageKeyedRecord(blankPageSizeRef.current, from, to);
     pageResizeRef.current = reorderPageKeyedRecord(pageResizeRef.current, from, to);
+    pageResizeModeRef.current = reorderPageKeyedRecord(pageResizeModeRef.current, from, to);
     pagePdfMapRef.current = reorderPageKeyedRecord(pagePdfMapRef.current, from, to);
   }, []);
 
@@ -2328,6 +2395,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     if (pageRotationRef.current[cur]) pageRotationRef.current = { ...pageRotationRef.current, [at]: pageRotationRef.current[cur] };
     if (blankPageSizeRef.current[cur]) blankPageSizeRef.current = { ...blankPageSizeRef.current, [at]: { ...blankPageSizeRef.current[cur] } };
     if (pageResizeRef.current[cur]) pageResizeRef.current = { ...pageResizeRef.current, [at]: { ...pageResizeRef.current[cur] } };
+    if (pageResizeModeRef.current[cur]) pageResizeModeRef.current = { ...pageResizeModeRef.current, [at]: pageResizeModeRef.current[cur] };
     setInsertedPageCount(insertedPagesRef.current.size);
     setObjectsByPage({ ...objectsRef.current });
     setBlocksByPage({ ...blocksRef.current });
@@ -2410,23 +2478,30 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   const setPageOrientation = useCallback(async (orientation: 'portrait' | 'landscape', targets: number[]) => {
     if (!pdfFile || targets.length === 0) return;
     flushBlocks();
-    let changed = false;
-    const next = { ...pageResizeRef.current };
-    for (const p of targets) {
-      const dims = await ensurePageDims(p);
-      const isPortrait = dims.h >= dims.w;
-      const wantPortrait = orientation === 'portrait';
-      if (isPortrait === wantPortrait) continue; // already correct → no-op
-      next[p] = { w: dims.h, h: dims.w };
-      changed = true;
+    // AUDIT A4.2 — ensurePageDims → pdf.getPage can reject (died worker,
+    // unreadable page). Without a catch the button silently did nothing and
+    // the rejection was unhandled. Now: visible error, no half-mutated state.
+    try {
+      let changed = false;
+      const next = { ...pageResizeRef.current };
+      for (const p of targets) {
+        const dims = await ensurePageDims(p);
+        const isPortrait = dims.h >= dims.w;
+        const wantPortrait = orientation === 'portrait';
+        if (isPortrait === wantPortrait) continue; // already correct → no-op
+        next[p] = { w: dims.h, h: dims.w };
+        changed = true;
+      }
+      if (!changed) return;
+      pageResizeRef.current = next;
+      const nextModes = { ...pageResizeModeRef.current };
+      for (const p of targets) nextModes[p] = 'fit'; // uniform scale + center
+      pageResizeModeRef.current = nextModes;
+      bumpPageOps();
+      pushHistory();
+    } catch {
+      setError('Could not read the page size — the PDF may have become unreadable. Try reloading the file.');
     }
-    if (!changed) return;
-    pageResizeRef.current = next;
-    const nextModes = { ...pageResizeModeRef.current };
-    for (const p of targets) nextModes[p] = 'fit'; // uniform scale + center
-    pageResizeModeRef.current = nextModes;
-    bumpPageOps();
-    pushHistory();
   }, [pdfFile, flushBlocks, ensurePageDims, bumpPageOps, pushHistory]);
 
   /** FINAL PHASE 7 — Add white border: grows each target page by 2×margin on
@@ -2436,47 +2511,54 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   const addWhiteMargin = useCallback(async (marginMM: number, targets: number[]) => {
     if (!pdfFile || targets.length === 0 || !(marginMM > 0)) return;
     flushBlocks();
-    const m = marginMM * MM_TO_PT;
-    const next = { ...pageResizeRef.current };
-    const nextModes = { ...pageResizeModeRef.current };
-    for (const p of targets) {
-      const dims = await ensurePageDims(p);
-      const newW = dims.w + 2 * m;
-      const newH = dims.h + 2 * m;
-      next[p] = { w: newW, h: newH };
-      nextModes[p] = 'center'; // export: translateContent(m, m) + setSize — content NEVER scaled
-      // Blocks (pt space) + their original-glyph covers shift by the margin.
-      const arr = blocksRef.current[p] ?? [];
-      blocksRef.current = {
-        ...blocksRef.current,
-        [p]: arr.map((b) => ({
-          ...b,
-          x: b.x + m,
-          y: b.y + m,
-          covers: b.covers.map((c) => ({ ...c, x: c.x + m, y: c.y + m })),
-        })),
-      };
-      // Objects (fractions) re-anchor to the GROWN page.
-      const objs = objectsRef.current[p] ?? [];
-      objectsRef.current = {
-        ...objectsRef.current,
-        [p]: objs.map((o) => ({
-          ...o,
-          x: (o.x * dims.w + m) / newW,
-          y: (o.y * dims.h + m) / newH,
-          x2: o.x2 != null ? (o.x2 * dims.w + m) / newW : undefined,
-          y2: o.y2 != null ? (o.y2 * dims.h + m) / newH : undefined,
-          points: o.points?.map((pt) => ({ x: (pt.x * dims.w + m) / newW, y: (pt.y * dims.h + m) / newH })),
-        })),
-      };
+    // AUDIT A4.3 — same unhandled-rejection hole as setPageOrientation: the
+    // first ensurePageDims await ran outside any catch. Wrapped so a dead
+    // pdf.js worker shows an error instead of silently doing nothing.
+    try {
+      const m = marginMM * MM_TO_PT;
+      const next = { ...pageResizeRef.current };
+      const nextModes = { ...pageResizeModeRef.current };
+      for (const p of targets) {
+        const dims = await ensurePageDims(p);
+        const newW = dims.w + 2 * m;
+        const newH = dims.h + 2 * m;
+        next[p] = { w: newW, h: newH };
+        nextModes[p] = 'center'; // export: translateContent(m, m) + setSize — content NEVER scaled
+        // Blocks (pt space) + their original-glyph covers shift by the margin.
+        const arr = blocksRef.current[p] ?? [];
+        blocksRef.current = {
+          ...blocksRef.current,
+          [p]: arr.map((b) => ({
+            ...b,
+            x: b.x + m,
+            y: b.y + m,
+            covers: b.covers.map((c) => ({ ...c, x: c.x + m, y: c.y + m })),
+          })),
+        };
+        // Objects (fractions) re-anchor to the GROWN page.
+        const objs = objectsRef.current[p] ?? [];
+        objectsRef.current = {
+          ...objectsRef.current,
+          [p]: objs.map((o) => ({
+            ...o,
+            x: (o.x * dims.w + m) / newW,
+            y: (o.y * dims.h + m) / newH,
+            x2: o.x2 != null ? (o.x2 * dims.w + m) / newW : undefined,
+            y2: o.y2 != null ? (o.y2 * dims.h + m) / newH : undefined,
+            points: o.points?.map((pt) => ({ x: (pt.x * dims.w + m) / newW, y: (pt.y * dims.h + m) / newH })),
+          })),
+        };
+      }
+      pageResizeRef.current = next;
+      pageResizeModeRef.current = nextModes;
+      setObjectsByPage({ ...objectsRef.current });
+      setBlocksByPage({ ...blocksRef.current });
+      bumpPageOps();
+      pushHistory();
+      scheduleResolve();
+    } catch {
+      setError('Could not apply the white border — the PDF may have become unreadable. Try reloading the file.');
     }
-    pageResizeRef.current = next;
-    pageResizeModeRef.current = nextModes;
-    setObjectsByPage({ ...objectsRef.current });
-    setBlocksByPage({ ...blocksRef.current });
-    bumpPageOps();
-    pushHistory();
-    scheduleResolve();
   }, [pdfFile, flushBlocks, ensurePageDims, bumpPageOps, pushHistory, scheduleResolve]);
 
 
@@ -4123,6 +4205,11 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         }
         if (!any || cascadeComplete) break;
       }
+    } catch {
+      // AUDIT A4.4 — this loop had try/finally only: a rejected
+      // ensurePageDims / preloadFontkitFont escaped as an unhandled
+      // rejection while the overflow banner stayed up with no explanation.
+      setError('Reflow could not read every page — the PDF may have become unreadable. Try reloading the file.');
     } finally {
       setIsProcessing(false);
     }
@@ -4274,7 +4361,15 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       // Word-like: paste is always plain text — foreign markup can never
       // poison the blocks or the saved PDF.
       ev.preventDefault();
-      const text = ev.clipboardData?.getData('text/plain') ?? '';
+      // AUDIT E7.1 (P2) — a multi-megabyte paste froze the tab twice: the
+      // synchronous execCommand insert, then 50 history snapshots each
+      // carrying the full html. Cap at 1,000,000 characters (~ a 700-page
+      // book); the user gets visible feedback instead of a dead tab.
+      let text = ev.clipboardData?.getData('text/plain') ?? '';
+      if (text.length > MAX_PASTE_CHARS) {
+        text = text.slice(0, MAX_PASTE_CHARS);
+        setError(`Pasted text was truncated to ${Math.round(MAX_PASTE_CHARS / 1000)}k characters — very large pastes can freeze the editor. Split very long documents into parts.`);
+      }
       if (text) document.execCommand('insertText', false, text);
       onInput();
     };
@@ -4834,8 +4929,12 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     focusedBlockRef.current = res.blockId;
     setFocusedBlockId(res.blockId);
     // The block element rebuilds after the page switch — retry briefly.
+    // AUDIT A6.1 — the retry chain is cancellable: the timer lives in a ref
+    // cleared on unmount, so a closed editor never fires stale retries.
+    if (findRetryTimerRef.current != null) { clearTimeout(findRetryTimerRef.current); findRetryTimerRef.current = null; }
     let tries = 0;
     const trySelect = () => {
+      findRetryTimerRef.current = null;
       tries += 1;
       const el = blockElsRef.current.get(res.blockId);
       if (el) {
@@ -4849,9 +4948,9 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         }
         return;
       }
-      if (tries < 20) setTimeout(trySelect, 60);
+      if (tries < 20) findRetryTimerRef.current = window.setTimeout(trySelect, 60);
     };
-    setTimeout(trySelect, 60);
+    findRetryTimerRef.current = window.setTimeout(trySelect, 60);
   }, [flushBlocks]);
 
   const runFind = useCallback((q: string) => {
@@ -5197,7 +5296,10 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
     // whose final bottom (y + solver dy + measured height) passes the
     // printable bottom aborts the save with an actionable error — the red
     // banner's "Reflow automatically" is the one-click fix.
-    {
+    // AUDIT A4.1 — the overflow pre-check runs BEFORE handleSave's main
+    // try/catch, so a rejected ensurePageDims here escaped as an unhandled
+    // rejection: Save silently did nothing with no message and no spinner.
+    try {
       const overflowPageNos: number[] = [];
       const pageKeys = Object.keys(blocksRef.current).map(Number).sort((a, b) => a - b);
       for (const p of pageKeys) {
@@ -5226,6 +5328,9 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
         setError(`Page ${overflowPageNos.join(', ')}: some text no longer fits and would be clipped — use the red banner's "Reflow automatically" (or move/shrink the text), then save again.`);
         return;
       }
+    } catch {
+      setError('Could not check the pages before saving — the PDF may have become unreadable. Try reloading the file, then save again.');
+      return;
     }
     const allBlocks = blocksRef.current;
     const allObjects = objectsRef.current;
@@ -6094,9 +6199,8 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
   // Float Over / Duplicate / Delete) is the toolbar — hide the generic one.
   const imagesOnlySelection = selectedObjs.length > 0 && selectedObjs.every((o) => o.type === 'image');
 
-  const SectionLabel = ({ children }: { children: React.ReactNode }) => (
-    <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">{children}</p>
-  );
+  // (SectionLabel / MenuItem / MenuDivider / keepFocus live at module scope —
+  // AUDIT A1.1: inner declarations remounted their DOM on every re-render.)
 
   // Ribbon (Word/PowerPoint-style toolbar) button style — 44px touch targets
   // on phones, compact on desktop
@@ -6110,9 +6214,6 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
     (activeState
       ? 'bg-primary/15 text-primary'
       : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground');
-  // Keep the block focused + its DOM selection alive when a ribbon button is
-  // tapped (Word behavior) — formatting must apply to the selected words.
-  const keepFocus = (e: React.MouseEvent) => e.preventDefault();
 
   // Values shown in the formatting ribbon: focused block wins, else defaults
   const focusedBlock = focusedBlockId ? (blocksByPage[currentPage] ?? []).find((b) => b.id === focusedBlockId) ?? null : null;
@@ -6212,7 +6313,7 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
   // already own: Ctrl+S save · Ctrl+D duplicate · PageUp/Down page turns ·
   // Home/End · Ctrl+=/-/0/1 zoom · Ctrl+Wheel stage zoom · ? shortcuts modal.
   const shortcuts = usePdfDesktopShortcuts({
-    toolName: branding?.name || 'PDF Editor',
+    toolName: toolTitle,
     handlers: {
       onSave: () => { if (pdfFile && numPages && !isProcessing) void handleSave(); },
       onDuplicate: () => { if (selectedIds.length > 0) duplicateSelection(); },
@@ -6265,18 +6366,7 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
     setGridHover(null);
     setOpenMenu(m);
   };
-  const MenuItem = ({ label, hint, active, onClick }: { label: React.ReactNode; hint?: string; active?: boolean; onClick: () => void }) => (
-    <button
-      type="button"
-      onMouseDown={keepFocus}
-      onClick={onClick}
-      className={'flex w-full items-center justify-between gap-6 rounded-md px-3 py-1.5 text-left text-xs font-semibold transition-colors ' + (active ? 'bg-primary/15 text-primary' : 'text-foreground hover:bg-muted/60')}
-    >
-      <span className="min-w-0 truncate">{label}</span>
-      {hint && <span className="shrink-0 text-[10px] font-medium text-muted-foreground tabular-nums">{hint}</span>}
-    </button>
-  );
-  const MenuDivider = () => <div className="my-1 h-px bg-border/70" aria-hidden="true" />;
+  // (MenuItem / MenuDivider at module scope — AUDIT A1.1.)
   // Fix 7 — detect whether the focused block carries a list and WHICH style,
   // so the Bullets menu can show the active item (and the ribbon trigger can
   // light up while a list is present).

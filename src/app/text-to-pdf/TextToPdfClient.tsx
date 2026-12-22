@@ -868,6 +868,9 @@ export default function TextToPdfClient() {
     // Clickable link annotation over a drawn run (never breaks the save).
     const addLinkAnnot = (p: typeof page, rect: [number, number, number, number], url: string) => {
       try {
+        // AUDIT A5.1 — same sink-side scheme allow-list as doc-stage-export:
+        // never write javascript:/data: URI annotations into the saved PDF.
+        if (!/^(https?:\/\/|mailto:|tel:)/i.test(url)) return;
         const [x1, y1, x2, y2] = rect;
         const annot = doc.context.obj({
           Type: 'Annot',

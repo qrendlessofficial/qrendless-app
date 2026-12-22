@@ -83,6 +83,11 @@ export function addLinkAnnot(
   pageHpt: number,
 ): void {
   try {
+    // AUDIT A5.1 — scheme allow-list at the SINK. The engine's own export
+    // validates before calling, but any future caller passing an unchecked
+    // string could otherwise emit a javascript:/data: URI annotation into
+    // the saved PDF. Only http(s)/mailto/tel links are written.
+    if (!/^(https?:\/\/|mailto:|tel:)/i.test(uri)) return;
     const x1 = rect.x;
     const x2 = rect.x + rect.w;
     const yPdfBottom = pageHpt - rect.y - rect.h;
