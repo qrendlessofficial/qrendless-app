@@ -1708,6 +1708,50 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     pushHistory();
   }, [numPages, insertedPageCount, pushHistory]);
 
+  // FINAL PHASE 7 — story propagation. A story is the head + continuation
+  // chain the reflow splitter stamps with storyId/storyOrder. After any text
+  // flush, same-page story segments re-stack directly below their predecessor
+  // (4 pt gap) so editing the head keeps the tail glued under it — Word-style
+  // flow. The derived-layout solver still owns collisions: segments pushed
+  // past the printable bottom surface in the overflow banner / auto-reflow
+  // instead of being silently hidden. Cross-page continuations stay at the
+  // top of their page (the pull-up path owns moving content backwards).
+  const propagateStory = useCallback((changedBlockId: string) => {
+    const changedBlock = findBlockById(changedBlockId);
+    const storyId = changedBlock?.storyId;
+    if (!changedBlock || !storyId || changedBlock.coverHolder) return;
+    const story: Array<{ page: number; block: NotepadBlock }> = [];
+    for (const [pageStr, arr] of Object.entries(blocksRef.current)) {
+      const p = Number(pageStr);
+      for (const b of arr) {
+        if (b.storyId === storyId && !b.coverHolder) story.push({ page: p, block: b });
+      }
+    }
+    if (story.length < 2) return;
+    story.sort((a, b) => (a.block.storyOrder ?? 0) - (b.block.storyOrder ?? 0) || a.page - b.page);
+    let prevBottomPt: number | null = null;
+    let prevPage = -1;
+    const updatedPages = new Set<number>();
+    for (let i = 0; i < story.length; i++) {
+      const { page: p, block: b } = story[i];
+      if (i > 0 && prevBottomPt != null && prevPage === p) {
+        const newY = Math.max(4, prevBottomPt + 4);
+        if (Math.abs(newY - b.y) > 0.5) {
+          const arr = blocksRef.current[p] ?? [];
+          blocksRef.current = { ...blocksRef.current, [p]: arr.map((x) => (x.id === b.id ? { ...x, y: newY } : x)) };
+          updatedPages.add(p);
+        }
+      }
+      const cur = updatedPages.has(p) ? (blocksRef.current[p] ?? []).find((x) => x.id === b.id) : b;
+      prevBottomPt = (cur?.y ?? b.y) + measuredBlockHpt(b);
+      prevPage = p;
+    }
+    if (updatedPages.size > 0) {
+      setBlocksByPage({ ...blocksRef.current });
+      if (updatedPages.has(currentPageRef.current)) scheduleResolve();
+    }
+  }, [findBlockById, measuredBlockHpt, scheduleResolve]);
+
   // Flush: promote the live DOM state (html + settled positions) into the
   // history snapshot. The DOM stays the source of truth while typing.
   const flushBlocks = useCallback(() => {
@@ -1750,8 +1794,13 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     }
     if (changed) blocksRef.current = next;
     pushHistory();
+    // FINAL PHASE 7 — after the flush synced content + GC'd empties, story
+    // segments re-stack below their (possibly resized) predecessors.
+    for (const b of blocksRef.current[currentPageRef.current] ?? []) {
+      if (b.storyId && !b.coverHolder) propagateStory(b.id);
+    }
     if (changed || htmlChanged) setBlocksByPage({ ...blocksRef.current });
-  }, [pushHistory]);
+  }, [pushHistory, propagateStory]);
 
   const scheduleFlush = useCallback((ms: number) => {
     if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
