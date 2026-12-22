@@ -4130,6 +4130,8 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
 
   const reflowOverflowNow = useCallback(async () => {
     if (!pdfFile || isProcessing) return;
+    // TEMP-DEBUG-REFLOW
+    console.info('[REFLOW] enter');
     flushBlocks();
     setIsProcessing(true);
     let didSplit = false;
@@ -4177,6 +4179,8 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
           }
           const offsets = solveDerivedLayout(solverBlocks, obstacles);
           const overflowing = computeOverflowingBlocks(solverBlocks, offsets, Hpt, 4);
+          // TEMP-DEBUG-REFLOW
+          console.info('[REFLOW] page', p, 'blocks', solverBlocks.length, 'overflowing', overflowing.size);
 
           // A) split the TOPMOST overflowing TEXT block, if any.
           const textTargets = solverBlocks.filter((sb) => overflowing.has(sb.id)).sort((a, b) => a.y - b.y);
@@ -4212,6 +4216,8 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                   measureTextWidthPtFor(b.fontId, b.fontSize, b.bold, b.italic),
                   effWidth,
                 );
+                // TEMP-DEBUG-REFLOW
+                console.info('[REFLOW] target', target.id, 'headCap', Math.round(headCap), 'split', !!split);
                 if (split) {
                   const nextPage = p + 1;
                   splitTargetNext = nextPage;
@@ -4249,6 +4255,16 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                     // Appended after the last page — still machine-created.
                     pagePdfMapRef.current = { ...pagePdfMapRef.current, [nextPage]: 0 };
                     autoCreatedPagesRef.current = new Set([...autoCreatedPagesRef.current, nextPage]);
+                    // FIX (reflow append blank-mark) — mark the machine-created
+                    // page in insertedPagesRef like EVERY other machine page
+                    // (mid-doc split, page break, duplicate). Without the mark
+                    // isBlankDisplayPage(nextPage) stays false, so
+                    // ensurePageDims cannot inherit the source page's size: on
+                    // mixed-size documents the on-screen continuation page fell
+                    // back to page 1's dims while the export used prevRealSize
+                    // — preview and saved PDF disagreed. (setInsertedPageCount
+                    // runs once in the didSplit block below.)
+                    insertedPagesRef.current = new Set([...insertedPagesRef.current, nextPage]);
                   }
                   // Trim the original block to the head (records only — the
                   // live DOM rebuilds from state). Story provenance: head
@@ -4346,6 +4362,10 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
             } else {
               pagePdfMapRef.current = { ...pagePdfMapRef.current, [nextPage]: 0 };
               autoCreatedPagesRef.current = new Set([...autoCreatedPagesRef.current, nextPage]);
+              // FIX (reflow append blank-mark) — same invariant as the text
+              // split: the machine-created page is marked in insertedPagesRef
+              // so dims inherit the source page (preview/export 1:1).
+              insertedPagesRef.current = new Set([...insertedPagesRef.current, nextPage]);
             }
             const arr = objectsRef.current[p] ?? [];
             objectsRef.current = {
@@ -4384,6 +4404,8 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       setIsProcessing(false);
     }
     if (didSplit) {
+      // TEMP-DEBUG-REFLOW
+      console.info('[REFLOW] exit didSplit');
       setObjectsByPage({ ...objectsRef.current });
       setBlocksByPage({ ...blocksRef.current });
       setPageBgByPage({ ...pageBgRef.current });
