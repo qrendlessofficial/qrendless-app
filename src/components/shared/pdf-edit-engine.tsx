@@ -974,6 +974,8 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         canPush: b.origin === 'original',
       });
     }
+    // FIX-MARKER-PHASE0-SOLVER — the one derived-layout solve for the current
+    // page (blocks push/merge/wrap decisions live in solveDerivedLayout).
     reflowOffsetsRef.current = solveDerivedLayout(solverBlocks, obstacles);
     const ppt = pxPerPtRef.current || 1;
     for (const b of pageBlocks) {
