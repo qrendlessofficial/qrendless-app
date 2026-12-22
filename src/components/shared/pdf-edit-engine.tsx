@@ -65,7 +65,7 @@ import {
   removePageRecords, removePageKeyedRecord, removePageSet,
   reorderPageRecords, reorderPageKeyedRecord, reorderPageSet,
   splitTableRows,
-  type SolverBlock, type SolverObstacle, type SolverOffset,
+  type SolverBlock, type SolverObstacle, type SolverOffset, type SolverResult,
   type StageImageObj, type BlockGeom,
 } from '@/lib/doc-stage';
 import {
@@ -1200,13 +1200,152 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     measureBlockHeightPt(b, Math.max(24, b.width - (b.indentPt ?? 0)))
   ), [measureBlockHeightPt]);
 
+  // ─── Page dimensions (handles mixed page sizes + user-inserted blanks) ───
+  // Fix 6 — display page → PDF page mapping. FINAL PHASE 5/6: the explicit
+  // display→pdf map is the source of truth (blanks = 0, duplicates point at
+  // their source); the legacy inserted-marks formula remains as fallback for
+  // states where the map has not been built yet.
+  // (Moved above resolveNow so the virtual-cascade helpers below can reference
+  // these without forward declarations — every consumer below still resolves.)
+  const isBlankDisplayPage = useCallback((d: number): boolean => {
+    const mapped = pagePdfMapRef.current[d];
+    if (mapped != null) return mapped === 0;
+    return insertedPagesRef.current.has(d);
+  }, []);
+
+  const pdfPageOfDisplay = useCallback((d: number): number => {
+    const mapped = pagePdfMapRef.current[d];
+    if (mapped != null && mapped > 0) return mapped;
+    let pdfPage = d;
+    for (const ins of insertedPagesRef.current) {
+      if (ins <= d) pdfPage -= 1;
+    }
+    return Math.max(1, pdfPage);
+  }, []);
+
+  const ensurePageDims = useCallback(async (pageNo: number): Promise<{ w: number; h: number }> => {
+    // FINAL PHASE 6 — an explicit resize override wins over everything.
+    const resized = pageResizeRef.current[pageNo];
+    if (resized) return { w: resized.w, h: resized.h };
+    const pdf = pdfDocRef.current;
+    if (!pdf) return baseWHRef.current;
+    // User-inserted blank pages inherit the PREVIOUS displayed page's size —
+    // unless a size was chosen for them explicitly (FINAL PHASE 6).
+    if (isBlankDisplayPage(pageNo)) {
+      const stored = blankPageSizeRef.current[pageNo];
+      if (stored) return { w: stored.w, h: stored.h };
+      let base = pageNo - 1;
+      while (base > 1 && isBlankDisplayPage(base)) base -= 1;
+      if (base >= 1 && !isBlankDisplayPage(base)) return ensurePageDims(base);
+      return baseWHRef.current;
+    }
+    const key = pdfPageOfDisplay(pageNo);
+    const cached = pageWHCacheRef.current.get(key);
+    if (cached) return cached;
+    if (key > pdf.numPages) return baseWHRef.current;
+    const page = await pdf.getPage(Math.min(Math.max(1, key), pdf.numPages));
+    const vp = page.getViewport({ scale: 1 });
+    const dims = { w: vp.width, h: vp.height };
+    pageWHCacheRef.current.set(key, dims);
+    try { await page.cleanup(); } catch { /* ignore */ }
+    return dims;
+  }, [isBlankDisplayPage, pdfPageOfDisplay]);
+
+  // VIRTUAL CASCADE — Sync page dimensions — used by cascade without awaiting
+  // pdf.js. For same-size PDFs (99% of documents) this returns baseWHRef
+  // accurately. For mixed-size PDFs, unvisited pages fall back to baseWHRef
+  // (approximation — accurate enough for overflow detection since height
+  // usually matches).
+  const getPageDimsSync = useCallback((pageNo: number): { w: number; h: number } => {
+    if (blankPageSizeRef.current[pageNo]) return blankPageSizeRef.current[pageNo];
+    if (pageResizeRef.current[pageNo]) return pageResizeRef.current[pageNo];
+    const pdfPage = pdfPageOfDisplay(pageNo);
+    const cached = pageWHCacheRef.current.get(pdfPage);
+    if (cached) return cached;
+    return baseWHRef.current;
+  }, [pdfPageOfDisplay]);
+
+  // Collect obstacles for ANY page (not just the current one).
+  // Same obstacle rules as resolveNow — extracted for reuse in cascade.
+  const collectObstaclesForPage = useCallback((pageNo: number): SolverObstacle[] => {
+    const { w: Wpt, h: Hpt } = getPageDimsSync(pageNo);
+    const obstacles: SolverObstacle[] = [];
+    for (const o of objectsRef.current[pageNo] ?? []) {
+      if (o.type === 'image' && o.imageSrc) {
+        obstacles.push({
+          x: o.x * Wpt, y: o.y * Hpt,
+          w: (o.w ?? 0) * Wpt, h: (o.h ?? 0) * Hpt,
+          rotation: o.rotation ?? 0, mode: o.layout ?? 'smart',
+        });
+      } else if (o.type === 'table' || o.type === 'note') {
+        obstacles.push({
+          x: o.x * Wpt, y: o.y * Hpt,
+          w: (o.w ?? 0) * Wpt, h: (o.h ?? 0) * Hpt,
+          mode: 'push',
+        });
+      } else if (o.type === 'line' && o.x2 != null && o.y2 != null) {
+        obstacles.push({
+          x: Math.min(o.x, o.x2) * Wpt, y: Math.min(o.y, o.y2) * Hpt,
+          w: Math.abs(o.x2 - o.x) * Wpt,
+          h: Math.max(1, Math.abs(o.y2 - o.y) * Hpt),
+          mode: 'push',
+        });
+      }
+    }
+    return obstacles;
+  }, [getPageDimsSync]);
+
+  // Solve ANY page virtually — returns the solver result without touching
+  // currentPage state or reflowOffsetsRef. Used by the cascade to check if
+  // the next page absorbed the overflow without rendering it.
+  //
+  // Returns null when the solve would rest on GUESSED dimensions (a page
+  // pdf.js has not measured yet): a false "fits" verdict could stop the
+  // cascade early and silently clip content on export, so in that case the
+  // caller falls back to the full rescan instead of trusting an approximation.
+  const solvePageVirtual = useCallback((pageNo: number): SolverResult | null => {
+    const blocks = blocksRef.current[pageNo] ?? [];
+    if (blocks.length === 0) return null;
+    const exact =
+      !!blankPageSizeRef.current[pageNo] ||
+      !!pageResizeRef.current[pageNo] ||
+      (!isBlankDisplayPage(pageNo) && pageWHCacheRef.current.has(pdfPageOfDisplay(pageNo)));
+    if (!exact) return null;
+    const dims = getPageDimsSync(pageNo);
+    const obstacles = collectObstaclesForPage(pageNo);
+    const solverBlocks: SolverBlock[] = blocks
+      .filter((b) => !b.coverHolder)
+      .map((b) => {
+        const h = measuredBlockHpt(b);
+        pageHeightCacheRef.current.set(b.id, h);
+        return {
+          id: b.id, x: b.x, y: b.y, w: b.width, h,
+          h0: Math.max(1, b.baselineHpt ?? h),
+          canPush: b.origin === 'original',
+        };
+      });
+    // NOTE: the task sheet's snippet called solveDerivedLayout(...) typed as
+    // SolverResult; the API that actually returns the full report is
+    // solveDerivedLayoutResult (solveDerivedLayout returns only the Map).
+    return solveDerivedLayoutResult(solverBlocks, obstacles, {
+      pageHeightPt: dims.h,
+      pageWidthPt: dims.w,
+      minGapPt: 4,
+      marginBottomPt: 12,
+      minWrapWidthPt: 90,
+    });
+  }, [getPageDimsSync, collectObstaclesForPage, measuredBlockHpt, isBlankDisplayPage, pdfPageOfDisplay]);
+
   // The one place display offsets are computed. Runs on every change and at
   // export — on the current page and on ANY page when saving — always with
   // the same measurement, so preview and saved PDF agree 1:1.
   const resolveNow = useCallback(() => {
     const page = currentPageRef.current;
     const pageBlocks = blocksRef.current[page] ?? [];
-    const { w: Wpt, h: Hpt } = baseWHRef.current;
+    // VIRTUAL CASCADE parity — the solve uses THIS page's real dims (blank
+    // pages with a chosen size, resized pages), not the document base. For
+    // base-size pages this is identical to the old baseWHRef read.
+    const { w: Wpt, h: Hpt } = getPageDimsSync(page);
     const obstacles: SolverObstacle[] = [];
     for (const o of objectsRef.current[page] ?? []) {
       if (o.type === 'image' && o.imageSrc) {
@@ -1239,8 +1378,10 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       });
     }
     // FINAL PHASE 12b — identical inputs ⇒ identical offsets: skip.
+    // The page dims are part of the identity (a resize with unchanged block
+    // records must still re-run the overflow detection).
     {
-      const inputKey = JSON.stringify([solverBlocks, obstacles]);
+      const inputKey = JSON.stringify([solverBlocks, obstacles, Wpt, Hpt]);
       if (solverHashRef.current.page === page && solverHashRef.current.key === inputKey) return;
       solverHashRef.current = { key: inputKey, page };
     }
@@ -1288,7 +1429,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       const el = blockElsRef.current.get(b.id);
       if (el) styleBlockElement(el, b, reflowOffsetsRef.current.get(b.id), ppt);
     }
-  }, [measuredBlockHpt]);
+  }, [measuredBlockHpt, getPageDimsSync]);
 
   // Frame-throttled: typing, paste and structural edits trigger exactly ONE
   // re-solve per frame, and it only restyles positions — it never touches
@@ -2076,55 +2217,6 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     e.preventDefault();
     setDragOver(false);
   }, []);
-
-  // ─── Page dimensions (handles mixed page sizes + user-inserted blanks) ───
-  // Fix 6 — display page → PDF page mapping. FINAL PHASE 5/6: the explicit
-  // display→pdf map is the source of truth (blanks = 0, duplicates point at
-  // their source); the legacy inserted-marks formula remains as fallback for
-  // states where the map has not been built yet.
-  const isBlankDisplayPage = useCallback((d: number): boolean => {
-    const mapped = pagePdfMapRef.current[d];
-    if (mapped != null) return mapped === 0;
-    return insertedPagesRef.current.has(d);
-  }, []);
-
-  const pdfPageOfDisplay = useCallback((d: number): number => {
-    const mapped = pagePdfMapRef.current[d];
-    if (mapped != null && mapped > 0) return mapped;
-    let pdfPage = d;
-    for (const ins of insertedPagesRef.current) {
-      if (ins <= d) pdfPage -= 1;
-    }
-    return Math.max(1, pdfPage);
-  }, []);
-
-  const ensurePageDims = useCallback(async (pageNo: number): Promise<{ w: number; h: number }> => {
-    // FINAL PHASE 6 — an explicit resize override wins over everything.
-    const resized = pageResizeRef.current[pageNo];
-    if (resized) return { w: resized.w, h: resized.h };
-    const pdf = pdfDocRef.current;
-    if (!pdf) return baseWHRef.current;
-    // User-inserted blank pages inherit the PREVIOUS displayed page's size —
-    // unless a size was chosen for them explicitly (FINAL PHASE 6).
-    if (isBlankDisplayPage(pageNo)) {
-      const stored = blankPageSizeRef.current[pageNo];
-      if (stored) return { w: stored.w, h: stored.h };
-      let base = pageNo - 1;
-      while (base > 1 && isBlankDisplayPage(base)) base -= 1;
-      if (base >= 1 && !isBlankDisplayPage(base)) return ensurePageDims(base);
-      return baseWHRef.current;
-    }
-    const key = pdfPageOfDisplay(pageNo);
-    const cached = pageWHCacheRef.current.get(key);
-    if (cached) return cached;
-    if (key > pdf.numPages) return baseWHRef.current;
-    const page = await pdf.getPage(Math.min(Math.max(1, key), pdf.numPages));
-    const vp = page.getViewport({ scale: 1 });
-    const dims = { w: vp.width, h: vp.height };
-    pageWHCacheRef.current.set(key, dims);
-    try { await page.cleanup(); } catch { /* ignore */ }
-    return dims;
-  }, [isBlankDisplayPage, pdfPageOfDisplay]);
 
   // ─── Page operations (FINAL PHASE 5/6) ────────────────────────────────────
   // Every op renumbers display pages with the pure doc-stage helpers (the
@@ -3829,11 +3921,22 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     flushBlocks();
     setIsProcessing(true);
     let didSplit = false;
+    // VIRTUAL CASCADE — pages before this index are provably unchanged (a
+    // split only mutates records at p and > p), so the next pass resumes
+    // here instead of rescanning the whole document.
+    let resumeFrom = 1;
+    // VIRTUAL CASCADE — set when both the trimmed page and the continuation
+    // page solve clean virtually: no further pass can find anything to split.
+    let cascadeComplete = false;
+    // Display page the last split sent its tail to (null = no tail this pass,
+    // e.g. the font-shrink fallback which only mutates page p itself).
+    let splitTargetNext: number | null = null;
     try {
       for (let pass = 0; pass < 30; pass++) {
         let any = false;
         const pageKeys = Object.keys(blocksRef.current).map(Number).sort((a, b) => a - b);
         for (const p of pageKeys) {
+          if (p < resumeFrom) continue;
           const recBlocks = (blocksRef.current[p] ?? []).filter((b) => !b.coverHolder);
           const recObjs = objectsRef.current[p] ?? [];
           if (recBlocks.length === 0 && recObjs.length === 0) continue;
@@ -3899,6 +4002,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                 );
                 if (split) {
                   const nextPage = p + 1;
+                  splitTargetNext = nextPage;
                   const totalNow = (numPages ?? 0) + insertedPagesRef.current.size;
                   if (nextPage <= totalNow) {
                     // Mid-document insert: shift every page-keyed record down
@@ -3948,7 +4052,24 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
               }
             }
           }
-          if (any) break; // records changed (pages may have shifted) — rebuild on the next pass
+          if (any) { // records changed (pages may have shifted) — rebuild on the next pass
+            resumeFrom = p;
+            // VIRTUAL CASCADE — check without rendering whether the trimmed
+            // page AND the continuation page now fit. Only a verdict built on
+            // exact dims (non-null result) may stop the cascade early; an
+            // unknown dims verdict (null) falls back to the full rescan.
+            const virtP = solvePageVirtual(p);
+            const pClean = virtP != null && virtP.overflowed.size === 0;
+            let nextClean = splitTargetNext == null;
+            if (splitTargetNext != null) {
+              const nextBlocks = blocksRef.current[splitTargetNext] ?? [];
+              const virtNext = solvePageVirtual(splitTargetNext);
+              nextClean = nextBlocks.length === 0 || (virtNext != null && virtNext.overflowed.size === 0);
+            }
+            if (pClean && nextClean) cascadeComplete = true;
+            splitTargetNext = null;
+            break;
+          }
 
           // B) split the first overflowing TABLE (tables are obstacles, not
           // solver blocks — the head keeps the rows that fit, the tail
@@ -3995,9 +4116,12 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
             any = true;
             break;
           }
-          if (any) break;
+          if (any) {
+            resumeFrom = p;
+            break;
+          }
         }
-        if (!any) break;
+        if (!any || cascadeComplete) break;
       }
     } finally {
       setIsProcessing(false);
@@ -4014,7 +4138,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       overflowIdsRef.current = new Set();
       setOverflowIds(new Set());
     }
-  }, [pdfFile, isProcessing, flushBlocks, ensurePageDims, measuredBlockHpt, measureBlockHeightPt, measureTextWidthPtFor, numPages, pushHistory, bumpReflow, scheduleResolve]);
+  }, [pdfFile, isProcessing, flushBlocks, ensurePageDims, measuredBlockHpt, measureBlockHeightPt, measureTextWidthPtFor, numPages, pushHistory, bumpReflow, scheduleResolve, solvePageVirtual]);
 
     const insertTable = useCallback((rows: number, cols: number) => {
     const { w: W, h: H } = baseWHRef.current;

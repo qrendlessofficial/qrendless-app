@@ -229,3 +229,50 @@ describe('FINAL — solver performance (100-block page)', () => {
     expect(dt).toBeLessThan(16);
   });
 });
+
+// ─── VIRTUAL CASCADE — solvePageVirtual contract (snippet integration) ──────
+// The engine's virtual cascade solves any page WITHOUT rendering it, with
+// this exact option set, and reads .overflowed to decide the early bailout:
+//   · overflowed empty  → continuation page absorbed → cascade may stop
+//   · overflowed has ids → cascade must keep splitting
+// These tests lock that contract against the real public API.
+describe('VIRTUAL CASCADE — solvePageVirtual contract', () => {
+  // The exact option set the engine's virtual solve passes (see
+  // solvePageVirtual in pdf-edit-engine.tsx).
+  const VIRT_OPTS = { pageHeightPt: 792, pageWidthPt: 612, minGapPt: 4, marginBottomPt: 12, minWrapWidthPt: 90 };
+
+  test('an absorbed continuation reports overflowed empty → cascade may stop', () => {
+    // Tail lands at y=36 with a modest height — well inside the 792 pt page.
+    const blocks = [blk('tail', 36, 36, 540, 200)];
+    const r = solveDerivedLayoutResult(blocks, [], VIRT_OPTS);
+    expect(r.overflowed.size).toBe(0);
+    expect(r.offsets.get('tail')?.dy).toBe(0);
+  });
+
+  test('a continuation that still overflows reports ids → cascade keeps splitting', () => {
+    // Tail starts low on the page and is taller than the space left.
+    const blocks = [blk('tail', 36, 700, 540, 200)];
+    const r = solveDerivedLayoutResult(blocks, [], VIRT_OPTS);
+    expect(r.overflowed.has('tail')).toBe(true);
+  });
+
+  test('marginBottomPt 12 matches the cascade fits-verdict at the boundary', () => {
+    // Bottom exactly at 792 − 12 = 780 → fits (≤, not <).
+    const atEdge = [blk('t', 36, 720, 540, 60)];
+    expect(solveDerivedLayoutResult(atEdge, [], VIRT_OPTS).overflowed.size).toBe(0);
+    // One point lower → overflowed → the cascade would split again.
+    const pastEdge = [blk('t', 36, 721, 540, 60)];
+    expect(solveDerivedLayoutResult(pastEdge, [], VIRT_OPTS).overflowed.size).toBe(1);
+  });
+
+  test('obstacles on the continuation page affect the virtual verdict (push mode)', () => {
+    // Tail would fit at y=36..236, but a table obstacle occupies 0..300 →
+    // pushed below it (300 + gap) — still fits here, but the offset MUST
+    // reflect the obstacle even in the virtual (no-render) solve.
+    const blocks = [blk('tail', 36, 36, 540, 200)];
+    const obstacles = [obs(36, 0, 540, 300, 'push')];
+    const r = solveDerivedLayoutResult(blocks, obstacles, VIRT_OPTS);
+    expect(r.offsets.get('tail')?.dy).toBeGreaterThanOrEqual(300 + 4 - 36);
+    expect(r.overflowed.size).toBe(0);
+  });
+});
