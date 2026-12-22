@@ -1446,7 +1446,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       if (solverHashRef.current.page === page && solverHashRef.current.key === inputKey) return;
       solverHashRef.current = { key: inputKey, page };
     }
-    // FIX-MARKER-FINAL — ONE solve pass now produces the offsets AND the
+    // FIX-MARKER-FINAL-V3 — ONE solve pass now produces the offsets AND the
     // overflow report (same rule as computeOverflowingBlocks(..., Hpt, 4)).
     // Landed-spec tunables are passed explicitly: 12 pt obstacle clearance
     // (≥ the 4 pt minimum the spec requires) and the 110 pt wrap floor
@@ -4226,6 +4226,19 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                     const shiftedBuilt = new Set<number>();
                     for (const q of builtPagesRef.current) shiftedBuilt.add(q > p ? q + 1 : q);
                     builtPagesRef.current = shiftedBuilt;
+                    // AUDIT FIX (reflow page growth) — the display→pdf map must
+                    // shift with the records and gain the blank continuation
+                    // page (0 = machine-created blank). Without this the UI
+                    // never shows the new page, the ORIGINAL next page's
+                    // content becomes unreachable and would silently drop
+                    // out of the saved PDF.
+                    const nextMap: Record<number, number> = {};
+                    for (const [k, v] of Object.entries(pagePdfMapRef.current)) {
+                      const n = Number(k);
+                      nextMap[n > p ? n + 1 : n] = v;
+                    }
+                    nextMap[nextPage] = 0;
+                    pagePdfMapRef.current = nextMap;
                     // FINAL PHASE 9/10 — the continuation page is machine-
                     // created: existing auto marks shift with their pages.
                     const nextAuto = new Set<number>();
@@ -4234,6 +4247,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                     autoCreatedPagesRef.current = nextAuto;
                   } else {
                     // Appended after the last page — still machine-created.
+                    pagePdfMapRef.current = { ...pagePdfMapRef.current, [nextPage]: 0 };
                     autoCreatedPagesRef.current = new Set([...autoCreatedPagesRef.current, nextPage]);
                   }
                   // Trim the original block to the head (records only — the
@@ -4315,12 +4329,22 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
               const shiftedBuilt = new Set<number>();
               for (const q of builtPagesRef.current) shiftedBuilt.add(q > p ? q + 1 : q);
               builtPagesRef.current = shiftedBuilt;
+              // AUDIT FIX (reflow page growth) — map shifts + gains the blank
+              // continuation page (same invariant as the text-split branch).
+              const nextMap: Record<number, number> = {};
+              for (const [k, v] of Object.entries(pagePdfMapRef.current)) {
+                const n = Number(k);
+                nextMap[n > p ? n + 1 : n] = v;
+              }
+              nextMap[nextPage] = 0;
+              pagePdfMapRef.current = nextMap;
               // FINAL PHASE 9/10 — machine-created continuation page.
               const nextAuto = new Set<number>();
               for (const q of autoCreatedPagesRef.current) nextAuto.add(q > p ? q + 1 : q);
               nextAuto.add(nextPage);
               autoCreatedPagesRef.current = nextAuto;
             } else {
+              pagePdfMapRef.current = { ...pagePdfMapRef.current, [nextPage]: 0 };
               autoCreatedPagesRef.current = new Set([...autoCreatedPagesRef.current, nextPage]);
             }
             const arr = objectsRef.current[p] ?? [];
@@ -4364,6 +4388,9 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       setBlocksByPage({ ...blocksRef.current });
       setPageBgByPage({ ...pageBgRef.current });
       setInsertedPageCount(insertedPagesRef.current.size);
+      // AUDIT FIX (reflow page growth) — the display→pdf map changed, so the
+      // canvas/thumbnail rail must re-render (they watch pageOpsVersion).
+      bumpPageOps();
       pushHistoryAfterPageOp();
       bumpReflow();
       scheduleResolve();
@@ -4371,7 +4398,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       overflowIdsRef.current = new Set();
       setOverflowIds(new Set());
     }
-  }, [pdfFile, isProcessing, flushBlocks, ensurePageDims, measuredBlockHpt, measureBlockHeightPt, measureTextWidthPtFor, numPages, pushHistoryAfterPageOp, bumpReflow, scheduleResolve, solvePageVirtual]);
+  }, [pdfFile, isProcessing, flushBlocks, ensurePageDims, measuredBlockHpt, measureBlockHeightPt, measureTextWidthPtFor, numPages, pushHistoryAfterPageOp, bumpPageOps, bumpReflow, scheduleResolve, solvePageVirtual]);
 
   // FINAL PHASE 5c — debounced auto-reflow trigger. Keyed on the overflow
   // report, the toggle, the processing flag AND the focus state, so a blur
