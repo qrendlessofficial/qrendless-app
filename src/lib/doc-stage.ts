@@ -824,3 +824,96 @@ export function solveDerivedLayout(
   }
   return offsets;
 }
+
+// ─── Page re-keying helpers (mid-document page breaks) ──────────────────────
+// A page break inserted after display page `breakAfter` turns every page
+// AFTER it one page later. Every page-number-keyed structure must follow or
+// the records and their keys desynchronize (silent data loss / corruption).
+// All helpers are PURE: they never mutate the input and never feed the
+// solver's output back into its inputs.
+
+/**
+ * Shift every record array keyed by a page number greater than `breakAfter`
+ * down by one page (key AND each item's own `page` field). Pages at or before
+ * the break keep their key. Returns a NEW record; the input is untouched.
+ */
+export function shiftPageRecords<T extends { page: number }>(
+  rec: Record<number, T[]>,
+  breakAfter: number,
+): Record<number, T[]> {
+  const out: Record<number, T[]> = {};
+  for (const [k, v] of Object.entries(rec)) {
+    const n = Number(k);
+    if (n > breakAfter) {
+      out[n + 1] = v.map((item) => ({ ...item, page: item.page + 1 }));
+    } else {
+      out[n] = v;
+    }
+  }
+  return out;
+}
+
+/**
+ * Shift the inserted-page marks greater than `breakAfter` down by one page
+ * AND register the freshly inserted page (`breakAfter + 1`) as blank.
+ * Returns a NEW set; the input is untouched.
+ */
+export function shiftPageSet(set: Set<number>, breakAfter: number): Set<number> {
+  const out = new Set<number>();
+  for (const p of set) {
+    out.add(p > breakAfter ? p + 1 : p);
+  }
+  out.add(breakAfter + 1);
+  return out;
+}
+
+/**
+ * Shift every string record keyed by a page number greater than `breakAfter`
+ * down by one page (page background colors). Returns a NEW record; the input
+ * is untouched.
+ */
+export function shiftPageStringRecord(
+  rec: Record<number, string>,
+  breakAfter: number,
+): Record<number, string> {
+  const out: Record<number, string> = {};
+  for (const [k, v] of Object.entries(rec)) {
+    const n = Number(k);
+    out[n > breakAfter ? n + 1 : n] = v;
+  }
+  return out;
+}
+
+// ─── Table continuation (tall tables split at a row boundary) ───────────────
+
+export interface SplitTableRowsResult {
+  headRows: number;
+  tailRows: number;
+  /** Row-major cells kept by the head table. */
+  headCells: string[];
+  /** Row-major cells moved to the tail (continuation) table. */
+  tailCells: string[];
+}
+
+/**
+ * Split a uniform-grid table so its head holds at most `maxRows` rows.
+ * Cells are split row-major; concatenating head + tail restores the original
+ * order exactly (no cell is ever dropped). Returns null when the table
+ * already fits (`rows <= maxRows`) or no row can fit (`maxRows <= 0`).
+ */
+export function splitTableRows(
+  table: { rows: number; cols: number; cells?: string[] },
+  maxRows: number,
+): SplitTableRowsResult | null {
+  const rows = Math.max(1, Math.floor(table.rows ?? 1));
+  const cols = Math.max(1, Math.floor(table.cols ?? 1));
+  if (!(maxRows >= 1) || rows <= maxRows) return null;
+  const cells = table.cells ?? Array.from({ length: rows * cols }, () => '');
+  const cut = maxRows * cols;
+  return {
+    headRows: maxRows,
+    tailRows: rows - maxRows,
+    headCells: cells.slice(0, cut),
+    tailCells: cells.slice(cut),
+  };
+}
