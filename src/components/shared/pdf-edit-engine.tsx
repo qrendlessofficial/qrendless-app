@@ -1045,6 +1045,16 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   // Insert + menu state: user-inserted blank pages (Page Break), ribbon
   // dropdowns, equation bar and the sticky-note export toggle.
   const insertedPagesRef = useRef<Set<number>>(new Set());
+  // FINAL PHASE 9/10 — display pages the REFLOW created on its own (split
+  // continuations). Only these may ever be auto-removed by the pull-up
+  // cleanup; pages the user created (Add blank page / Page Break / Duplicate)
+  // are never touched. Travels with the history snapshot.
+  const autoCreatedPagesRef = useRef<Set<number>>(new Set());
+  // FINAL PHASE 9 — pull-up is defined AFTER flushBlocks (it needs the
+  // splitter + measure helpers declared further down); flushBlocks reaches
+  // it through this ref so the hook order stays render-safe.
+  const pullUpStoryRef = useRef<((id: string) => void) | null>(null);
+  const cleanupEmptyAutoPagesRef = useRef<(() => void) | null>(null);
   const [insertedPageCount, setInsertedPageCount] = useState<number>(0);
   // ── FINAL PHASE 5/6 — page operations model ──
   // pagePdfMapRef is THE display→source map: display page d → original pdf.js
@@ -1510,7 +1520,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     return v;
   }), []);
 
-  const poolParse = useCallback((snap: string): { o: Record<number, EditObj[]>; b: Record<number, NotepadBlock[]>; ip?: number[]; bg?: Record<number, string>; bp?: number[]; pr?: Record<number, number>; bs?: Record<number, { w: number; h: number }>; rs?: Record<number, { w: number; h: number }>; rm?: Record<number, 'stretch' | 'center' | 'preserve' | 'fit'>; pm?: Record<number, number>; pn?: PageNumberSettings } => {
+  const poolParse = useCallback((snap: string): { o: Record<number, EditObj[]>; b: Record<number, NotepadBlock[]>; ip?: number[]; bg?: Record<number, string>; bp?: number[]; pr?: Record<number, number>; bs?: Record<number, { w: number; h: number }>; rs?: Record<number, { w: number; h: number }>; rm?: Record<number, 'stretch' | 'center' | 'preserve' | 'fit'>; pm?: Record<number, number>; pn?: PageNumberSettings; ap?: number[] } => {
     return JSON.parse(snap, (_k, v) => {
       // AUDIT A8.3 (hardening) — reject dangerous keys. JSON.parse alone
       // creates __proto__ as a plain own property (no pollution), but the
@@ -1561,6 +1571,10 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       rm: pageResizeModeRef.current,
       pm: pagePdfMapRef.current,
       pn: pnSettingsRef.current,
+      // FINAL PHASE 9/10 — auto-created page marks restore with the layout
+      // (undo of a reflow/pull-up must restore exactly which pages were
+      // machine-created so the cleanup never eats a user page).
+      ap: [...autoCreatedPagesRef.current].sort((a, b) => a - b),
     });
   }, [poolStringify]);
 
@@ -1630,6 +1644,9 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     blankPageSizeRef.current = parsed.bs ?? blankPageSizeRef.current;
     pageResizeRef.current = parsed.rs ?? pageResizeRef.current;
     pageResizeModeRef.current = parsed.rm ?? pageResizeModeRef.current;
+    // FINAL PHASE 9/10 — auto-created page marks (older snapshots predate
+    // the field — keep the live marks then).
+    if (parsed.ap) autoCreatedPagesRef.current = new Set<number>(parsed.ap);
     // The display→pdf map travels with the snapshot (deletes/duplicates/
     // reorders make it non-derivable). Older snapshots derive it from the
     // blank marks + pdf.js page count.
@@ -1794,10 +1811,14 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     }
     if (changed) blocksRef.current = next;
     pushHistory();
-    // FINAL PHASE 7 — after the flush synced content + GC'd empties, story
-    // segments re-stack below their (possibly resized) predecessors.
+    // FINAL PHASE 7 + 9 — after the flush synced content + GC'd empties,
+    // story segments re-stack below their (possibly resized) predecessors
+    // and SHRUNK heads pull their continuation's top lines back up.
     for (const b of blocksRef.current[currentPageRef.current] ?? []) {
-      if (b.storyId && !b.coverHolder) propagateStory(b.id);
+      if (b.storyId && !b.coverHolder) {
+        propagateStory(b.id);
+        pullUpStoryRef.current?.(b.id);
+      }
     }
     if (changed || htmlChanged) setBlocksByPage({ ...blocksRef.current });
   }, [pushHistory, propagateStory]);
@@ -2387,6 +2408,10 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     pageBgRef.current = shiftPageStringRecord(pageBgRef.current, at - 1);
     insertedPagesRef.current = shiftPageSet(insertedPagesRef.current, at - 1);
     builtPagesRef.current = shiftPageSet(builtPagesRef.current, at - 1);
+    // FINAL PHASE 9/10 — auto-created marks follow their pages.
+    const shiftedAuto = new Set<number>();
+    for (const q of autoCreatedPagesRef.current) shiftedAuto.add(q >= at ? q + 1 : q);
+    autoCreatedPagesRef.current = shiftedAuto;
     pageRotationRef.current = shiftPageKeyedRecord(pageRotationRef.current, at - 1);
     blankPageSizeRef.current = shiftPageKeyedRecord(blankPageSizeRef.current, at - 1);
     pageResizeRef.current = shiftPageKeyedRecord(pageResizeRef.current, at - 1);
@@ -2408,6 +2433,13 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     pageBgRef.current = removePageKeyedRecord(pageBgRef.current, page);
     insertedPagesRef.current = removePageSet(insertedPagesRef.current, page);
     builtPagesRef.current = removePageSet(builtPagesRef.current, page);
+    // FINAL PHASE 9/10 — auto-created marks follow their pages.
+    const nextAuto = new Set<number>();
+    for (const q of autoCreatedPagesRef.current) {
+      if (q === page) continue;
+      nextAuto.add(q > page ? q - 1 : q);
+    }
+    autoCreatedPagesRef.current = nextAuto;
     pageRotationRef.current = removePageKeyedRecord(pageRotationRef.current, page);
     blankPageSizeRef.current = removePageKeyedRecord(blankPageSizeRef.current, page);
     pageResizeRef.current = removePageKeyedRecord(pageResizeRef.current, page);
@@ -2423,6 +2455,8 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     pageBgRef.current = reorderPageKeyedRecord(pageBgRef.current, from, to);
     insertedPagesRef.current = reorderPageSet(insertedPagesRef.current, from, to);
     builtPagesRef.current = reorderPageSet(builtPagesRef.current, from, to);
+    // FINAL PHASE 9/10 — auto-created marks follow their pages.
+    autoCreatedPagesRef.current = reorderPageSet(autoCreatedPagesRef.current, from, to);
     pageRotationRef.current = reorderPageKeyedRecord(pageRotationRef.current, from, to);
     blankPageSizeRef.current = reorderPageKeyedRecord(blankPageSizeRef.current, from, to);
     pageResizeRef.current = reorderPageKeyedRecord(pageResizeRef.current, from, to);
@@ -4192,6 +4226,15 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                     const shiftedBuilt = new Set<number>();
                     for (const q of builtPagesRef.current) shiftedBuilt.add(q > p ? q + 1 : q);
                     builtPagesRef.current = shiftedBuilt;
+                    // FINAL PHASE 9/10 — the continuation page is machine-
+                    // created: existing auto marks shift with their pages.
+                    const nextAuto = new Set<number>();
+                    for (const q of autoCreatedPagesRef.current) nextAuto.add(q > p ? q + 1 : q);
+                    nextAuto.add(nextPage);
+                    autoCreatedPagesRef.current = nextAuto;
+                  } else {
+                    // Appended after the last page — still machine-created.
+                    autoCreatedPagesRef.current = new Set([...autoCreatedPagesRef.current, nextPage]);
                   }
                   // Trim the original block to the head (records only — the
                   // live DOM rebuilds from state). Story provenance: head
@@ -4272,6 +4315,13 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
               const shiftedBuilt = new Set<number>();
               for (const q of builtPagesRef.current) shiftedBuilt.add(q > p ? q + 1 : q);
               builtPagesRef.current = shiftedBuilt;
+              // FINAL PHASE 9/10 — machine-created continuation page.
+              const nextAuto = new Set<number>();
+              for (const q of autoCreatedPagesRef.current) nextAuto.add(q > p ? q + 1 : q);
+              nextAuto.add(nextPage);
+              autoCreatedPagesRef.current = nextAuto;
+            } else {
+              autoCreatedPagesRef.current = new Set([...autoCreatedPagesRef.current, nextPage]);
             }
             const arr = objectsRef.current[p] ?? [];
             objectsRef.current = {
@@ -4327,19 +4377,27 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   // report, the toggle, the processing flag AND the focus state, so a blur
   // (focusedBlockId → null) re-arms the timer after a typing session
   // (spec Test 12) while typing itself never triggers a split (Test 11).
+  // Focus is checked LIVE (activeElement inside the contenteditable layer) —
+  // the blur handler deliberately never clears focusedBlockRef, so a stale
+  // ref alone would block the post-blur auto-split forever.
+  const blockLayerFocused = () => {
+    const layer = blocksLayerRef.current;
+    const ae = typeof document !== 'undefined' ? document.activeElement : null;
+    return !!layer && !!ae && (ae === layer || layer.contains(ae));
+  };
   useEffect(() => {
     if (!pdfFile) return;
     if (!autoReflowEnabled) return;
     if (isProcessing) return;
     if (overflowIds.size === 0) return;
-    if (focusedBlockId !== null) return; // caret is inside a block — never split under the user
+    if (blockLayerFocused()) return; // caret is inside a block — never split under the user
     if (autoReflowTimerRef.current) clearTimeout(autoReflowTimerRef.current);
     autoReflowTimerRef.current = setTimeout(() => {
       autoReflowTimerRef.current = null;
       if (!autoReflowEnabledRef.current) return;
       if (autoReflowBusyRef.current) return;
       if (overflowIdsRef.current.size === 0) return;
-      if (focusedBlockRef.current !== null) return;
+      if (blockLayerFocused()) return;
       autoReflowBusyRef.current = true;
       void reflowOverflowNow().finally(() => { autoReflowBusyRef.current = false; });
     }, 500);
@@ -4350,6 +4408,148 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       }
     };
   }, [pdfFile, autoReflowEnabled, isProcessing, overflowIds, focusedBlockId, reflowOverflowNow]);
+
+  // FINAL PHASE 9 — two-way pull-up (Word-style reverse flow). When a story
+  // head SHRINKS (text deleted on the head's page), the continuation on the
+  // next page pulls its top lines back up into the head while space allows;
+  // a fully absorbed continuation is removed, and an emptied AUTO-CREATED
+  // page goes with it (user-inserted blank pages / page breaks / duplicates
+  // are never touched — spec Test 17). Runs only while no block holds a live
+  // caret, folds the whole operation into ONE history entry, and measures
+  // with the SAME splitter the forward reflow uses (no-silent-loss invariant).
+  const pullUpStory = useCallback((changedBlockId: string) => {
+    if (blockLayerFocused()) return; // never restructure under a live caret
+    const head0 = findBlockById(changedBlockId);
+    const storyId0 = head0?.storyId;
+    if (!head0 || !storyId0 || head0.coverHolder) return;
+    let changedAny = false;
+    let pageRemoved = false;
+    const currentId = changedBlockId;
+    let guard = 0;
+    while (guard++ < 40) {
+      const head = findBlockById(currentId);
+      if (!head || head.coverHolder || !head.storyId) break;
+      const story: Array<{ page: number; block: NotepadBlock }> = [];
+      for (const [pageStr, arr] of Object.entries(blocksRef.current)) {
+        const p = Number(pageStr);
+        for (const b of arr) {
+          if (b.storyId === head.storyId && !b.coverHolder) story.push({ page: p, block: b });
+        }
+      }
+      if (story.length < 2) break;
+      story.sort((a, b) => (a.block.storyOrder ?? 0) - (b.block.storyOrder ?? 0) || a.page - b.page);
+      const idx = story.findIndex((s) => s.block.id === currentId);
+      if (idx < 0 || idx >= story.length - 1) break;
+      const tailEntry = story[idx + 1];
+      const nextPageNo = tailEntry.page;
+      if (nextPageNo !== head.page + 1) break; // chains are page+1 by construction
+      const tail = tailEntry.block;
+      const tailHtml = liveHtmlRef.current.get(tail.id) ?? tail.html;
+      const root = document.createElement('div');
+      root.innerHTML = tailHtml;
+      const segs = collectBlockSegments(root);
+      if (!segs.some((s) => s.text.trim())) {
+        // Degenerate: an empty continuation lingers → drop it outright.
+        const arr = blocksRef.current[nextPageNo] ?? [];
+        blocksRef.current = { ...blocksRef.current, [nextPageNo]: arr.filter((x) => x.id !== tail.id) };
+        blockElsRef.current.get(tail.id)?.remove();
+        blockElsRef.current.delete(tail.id);
+        liveHtmlRef.current.delete(tail.id);
+        pageHeightCacheRef.current.delete(tail.id);
+        changedAny = true;
+      } else {
+        const { h: Hpt } = getPageDimsSync(head.page);
+        const headOff = reflowOffsetsRef.current.get(head.id);
+        const headTop = head.y + (headOff?.dy ?? 0);
+        const available = Hpt - 4 - (headTop + measuredBlockHpt(head));
+        if (!(available > 0)) break; // head page has no room
+        // Measure at the HEAD's wrap width — the text is moving INTO the head.
+        const headWidth = Math.max(24, head.width - (head.indentPt ?? 0));
+        const split = splitBlockSegmentsAtLines(
+          segs, tail.fontSize, tail.lineFactor, available,
+          measureTextWidthPtFor(head.fontId, tail.fontSize, tail.bold, tail.italic),
+          headWidth,
+        );
+        const headArr = blocksRef.current[head.page] ?? [];
+        const curHtml = liveHtmlRef.current.get(head.id) ?? head.html;
+        if (!split) {
+          // The whole tail fits into the head's remaining space → absorb it.
+          const merged = curHtml + tailHtml;
+          blocksRef.current = { ...blocksRef.current, [head.page]: headArr.map((x) => (x.id === head.id ? { ...x, html: merged } : x)) };
+          liveHtmlRef.current.set(head.id, merged);
+          const nextArr = blocksRef.current[nextPageNo] ?? [];
+          blocksRef.current = { ...blocksRef.current, [nextPageNo]: nextArr.filter((x) => x.id !== tail.id) };
+          blockElsRef.current.get(tail.id)?.remove();
+          blockElsRef.current.delete(tail.id);
+          liveHtmlRef.current.delete(tail.id);
+          pageHeightCacheRef.current.delete(tail.id);
+          changedAny = true;
+        } else {
+          // Partial pull: the head absorbs the fitted lines; the tail keeps
+          // the rest. Remaining space is exhausted → stop after this one.
+          const merged = curHtml + split.headHtml;
+          blocksRef.current = { ...blocksRef.current, [head.page]: headArr.map((x) => (x.id === head.id ? { ...x, html: merged } : x)) };
+          liveHtmlRef.current.set(head.id, merged);
+          const nextArr = blocksRef.current[nextPageNo] ?? [];
+          blocksRef.current = { ...blocksRef.current, [nextPageNo]: nextArr.map((x) => (x.id === tail.id ? { ...x, html: split.tailHtml } : x)) };
+          liveHtmlRef.current.set(tail.id, split.tailHtml);
+          changedAny = true;
+          break;
+        }
+      }
+      // Tail absorbed → an emptied AUTO-CREATED page goes with it.
+      const stillBlocks = (blocksRef.current[nextPageNo] ?? []).length > 0;
+      const stillObjects = (objectsRef.current[nextPageNo] ?? []).length > 0;
+      if (!stillBlocks && !stillObjects && autoCreatedPagesRef.current.has(nextPageNo) && nextPageNo > 1) {
+        removePageAt(nextPageNo);
+        pageRemoved = true;
+      }
+    }
+    if (changedAny) {
+      setBlocksByPage({ ...blocksRef.current });
+      setObjectsByPage({ ...objectsRef.current });
+      bumpReflow();
+      scheduleResolve();
+      if (pageRemoved) {
+        setInsertedPageCount(insertedPagesRef.current.size);
+        bumpPageOps();
+        setCurrentPage(Math.max(1, Math.min(currentPageRef.current, totalDisplayPages())));
+        pushHistoryAfterPageOp();
+        cleanupEmptyAutoPagesRef.current?.();
+      } else {
+        pushHistory();
+      }
+    }
+  }, [findBlockById, measuredBlockHpt, measureTextWidthPtFor, getPageDimsSync, scheduleResolve, pushHistory, pushHistoryAfterPageOp, bumpReflow, bumpPageOps, removePageAt, totalDisplayPages]);
+  useEffect(() => { pullUpStoryRef.current = pullUpStory; }, [pullUpStory]);
+
+  // FINAL PHASE 10 — empty auto-page cleanup. A display page the REFLOW
+  // created that now holds neither blocks nor objects is removed (Word
+  // deletes the trailing empty page when content shrinks). User-created
+  // pages and page 1 are never touched. Walks from the LAST page down so
+  // the record shifts never invalidate not-yet-checked indices.
+  const cleanupEmptyAutoPages = useCallback(() => {
+    const total = totalDisplayPages();
+    let removedAny = false;
+    for (let pageNo = total; pageNo >= 2; pageNo--) {
+      if (!autoCreatedPagesRef.current.has(pageNo)) continue;
+      const hasBlocks = (blocksRef.current[pageNo] ?? []).length > 0;
+      const hasObjects = (objectsRef.current[pageNo] ?? []).length > 0;
+      if (hasBlocks || hasObjects) continue;
+      removePageAt(pageNo);
+      removedAny = true;
+    }
+    if (removedAny) {
+      setInsertedPageCount(insertedPagesRef.current.size);
+      bumpPageOps();
+      setObjectsByPage({ ...objectsRef.current });
+      setBlocksByPage({ ...blocksRef.current });
+      setPageBgByPage({ ...pageBgRef.current });
+      setCurrentPage(Math.max(1, Math.min(currentPageRef.current, totalDisplayPages())));
+      scheduleResolve();
+    }
+  }, [totalDisplayPages, removePageAt, bumpPageOps, scheduleResolve]);
+  useEffect(() => { cleanupEmptyAutoPagesRef.current = cleanupEmptyAutoPages; }, [cleanupEmptyAutoPages]);
 
     const insertTable = useCallback((rows: number, cols: number) => {
     const { w: W, h: H } = baseWHRef.current;
