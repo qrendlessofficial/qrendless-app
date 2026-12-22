@@ -1635,9 +1635,15 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     const ip = new Set<number>(parsed.ip ?? []);
     insertedPagesRef.current = ip;
     setInsertedPageCount(ip.size);
-    // Restore built-page marks when the snapshot carries them (older
-    // in-session snapshots predate the field — keep the live marks then).
-    if (parsed.bp) builtPagesRef.current = new Set<number>(parsed.bp);
+    // Restore built-page marks when the snapshot carries them. Snapshots
+    // WITHOUT bp (older in-session timelines) hold marks from a dead
+    // timeline — a shifted page could keep a stale 'built' mark and its
+    // lazy text import would never run again (original text stranded as
+    // canvas-only). Clear them so every page re-evaluates on its next
+    // visit; the import merge guard prevents duplicate text on pages whose
+    // restored blocks already manage the original content (upstream
+    // a29c08cf, merged with the bp-carrying snapshot restore).
+    builtPagesRef.current = parsed.bp ? new Set<number>(parsed.bp) : new Set<number>();
     pageBgRef.current = parsed.bg ?? {};
     // FINAL PHASE 5/6 — page-op decorations (older snapshots predate them).
     pageRotationRef.current = parsed.pr ?? pageRotationRef.current;
