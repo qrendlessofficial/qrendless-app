@@ -18,7 +18,7 @@
 
 import { useRef, useState } from 'react';
 import {
-  Copy, Trash2, Layers, Stamp, MoveVertical,
+  Copy, Trash2, Layers, Stamp, MoveVertical, FlipHorizontal, FlipVertical, Lock, Unlock,
 } from '@/components/shared/sprite-icons';
 import {
   type StageImageObj, type BlockGeom, type ResizeHandleId,
@@ -85,6 +85,9 @@ export default function StageImageLayer({
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     e.stopPropagation();
     e.preventDefault();
+    // FINAL PHASE 15c — locked images stay clickable (so the toolbar's
+    // unlock control is reachable) but never start a move gesture.
+    if (img.locked) { onSelect(img.id, e.shiftKey); return; }
     onSelect(img.id, e.shiftKey);
     capturePointer(e);
     dragRef.current = {
@@ -95,6 +98,7 @@ export default function StageImageLayer({
   };
 
   const startResize = (e: React.PointerEvent, img: StageImageObj, handle: ResizeHandleId) => {
+    if (img.locked) return; // FINAL PHASE 15c — locked images cannot resize
     e.stopPropagation();
     e.preventDefault();
     capturePointer(e);
@@ -108,6 +112,7 @@ export default function StageImageLayer({
   };
 
   const startRotate = (e: React.PointerEvent, img: StageImageObj) => {
+    if (img.locked) return; // FINAL PHASE 15c — locked images cannot rotate
     e.stopPropagation();
     e.preventDefault();
     capturePointer(e);
@@ -230,6 +235,16 @@ export default function StageImageLayer({
                 opacity: img.opacity,
                 pointerEvents: 'none',
                 display: 'block',
+                // FINAL PHASE 15b — flip preview mirrors about the box center,
+                // the exact transform the PDF export reproduces with
+                // scale(±1, ±1) in stage-image-export.
+                transform: img.flipH && img.flipV
+                  ? 'scale(-1, -1)'
+                  : img.flipH
+                    ? 'scaleX(-1)'
+                    : img.flipV
+                      ? 'scaleY(-1)'
+                      : undefined,
               }}
             />
             {/* selection ring — hidden the moment the image is deselected */}
@@ -243,6 +258,28 @@ export default function StageImageLayer({
 
             {sel && (
               <>
+                {img.locked ? (
+                  /* FINAL PHASE 15c — a locked image shows only the unlock
+                     control: no resize handles, no rotate stem, no destructive
+                     actions while it is protected. */
+                  <div
+                    role="toolbar"
+                    aria-label="Locked image options"
+                    className="absolute left-1/2 flex items-center gap-0.5 rounded-full border border-slate-200 bg-white px-1.5 py-1"
+                    style={{
+                      top: -44, transform: 'translateX(-50%)',
+                      boxShadow: '0 4px 14px rgba(15,23,42,0.14)', zIndex: 35,
+                      touchAction: 'none',
+                    }}
+                    onPointerDown={(e) => e.stopPropagation()}
+                  >
+                    <span className="px-1 text-[10px] font-semibold text-slate-500">Locked</span>
+                    <PillBtn title="Unlock" onClick={() => patch(img.id, { locked: false }, true)}>
+                      <Unlock className="h-3.5 w-3.5" />
+                    </PillBtn>
+                  </div>
+                ) : (
+                  <>
                 {HANDLES.map((h) => (
                   <div
                     key={h.id}
@@ -300,6 +337,19 @@ export default function StageImageLayer({
                     <Stamp className="h-3.5 w-3.5" />
                   </PillBtn>
                   <div style={{ width: 1, height: 16, background: '#e2e8f0', margin: '0 2px' }} />
+                  {/* FINAL PHASE 15b — flip H/V (preview + export stay 1:1) and
+                      15c — lock (blocks move/resize/rotate/delete/nudge). */}
+                  <PillBtn title="Flip horizontal" active={img.flipH} onClick={() => patch(img.id, { flipH: !img.flipH }, true)}>
+                    <FlipHorizontal className="h-3.5 w-3.5" />
+                  </PillBtn>
+                  <PillBtn title="Flip vertical" active={img.flipV} onClick={() => patch(img.id, { flipV: !img.flipV }, true)}>
+                    <FlipVertical className="h-3.5 w-3.5" />
+                  </PillBtn>
+                  <div style={{ width: 1, height: 16, background: '#e2e8f0', margin: '0 2px' }} />
+                  <PillBtn title="Lock (no move / resize / delete)" active={img.locked} onClick={() => patch(img.id, { locked: true }, true)}>
+                    <Lock className="h-3.5 w-3.5" />
+                  </PillBtn>
+                  <div style={{ width: 1, height: 16, background: '#e2e8f0', margin: '0 2px' }} />
                   <PillBtn title="Duplicate" onClick={() => onDuplicate(img.id)}>
                     <Copy className="h-3.5 w-3.5" />
                   </PillBtn>
@@ -307,6 +357,8 @@ export default function StageImageLayer({
                     <Trash2 className="h-3.5 w-3.5" />
                   </PillBtn>
                 </div>
+              </>
+                )}
               </>
             )}
           </div>

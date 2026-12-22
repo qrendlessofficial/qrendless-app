@@ -9,7 +9,7 @@
 
 import {
   type PDFDocument, type PDFPage, type PDFImage,
-  translate, rotateDegrees, pushGraphicsState, popGraphicsState,
+  translate, rotateDegrees, pushGraphicsState, popGraphicsState, scale,
 } from 'pdf-lib';
 
 export interface EmbedCacheEntry { png?: PDFImage; jpg?: PDFImage }
@@ -26,6 +26,10 @@ export interface StageImageDrawSpec {
   opacity?: number;
   /** PNG or JPEG data URL (normalized on insert). */
   imageSrc?: string;
+  /** Horizontal mirror — mirrored about the box center like the CSS preview. */
+  flipH?: boolean;
+  /** Vertical mirror — mirrored about the box center like the CSS preview. */
+  flipV?: boolean;
 }
 
 // Last-resort export helper: decode any browser-readable image data URL and
@@ -105,15 +109,27 @@ export async function drawStageImageOnPage(
   if (!img) return 'skip';
   const rotation = o.rotation ?? 0;
   const opacity = o.opacity ?? 1;
-  if (rotation === 0 && opacity >= 1) {
+  const flipH = o.flipH ?? false;
+  const flipV = o.flipV ?? false;
+  if (rotation === 0 && opacity >= 1 && !flipH && !flipV) {
     page.drawImage(img, { x, y, width: w, height: hgt });
     return 'ok';
   }
   // Rotation about the box center (CSS convention, clockwise positive) via
-  // PDF operators; opacity rides on drawImage.
+  // PDF operators; opacity rides on drawImage. Flip mirrors about the box
+  // center with a scale(±1, ±1) — the exact transform CSS `scaleX/scaleY(-1)`
+  // produces, so the saved PDF matches the preview 1:1.
   const cx = x + w / 2;
   const cy = y + hgt / 2;
-  page.pushOperators(pushGraphicsState(), translate(cx, cy), rotateDegrees(-rotation), translate(-cx, -cy));
+  const sx = flipH ? -1 : 1;
+  const sy = flipV ? -1 : 1;
+  page.pushOperators(
+    pushGraphicsState(),
+    translate(cx, cy),
+    ...(flipH || flipV ? [scale(sx, sy)] : []),
+    rotateDegrees(-rotation),
+    translate(-cx, -cy),
+  );
   try {
     page.drawImage(img, { x, y, width: w, height: hgt, opacity });
   } finally {

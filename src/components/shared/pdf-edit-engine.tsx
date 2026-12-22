@@ -18,6 +18,7 @@ import {
   AlignHorizontalJustifyStart, AlignHorizontalJustifyCenter, AlignHorizontalJustifyEnd,
   AlignVerticalJustifyStart, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd,
   ArrowLeftRight, ArrowUpDown,
+  FlipHorizontal, FlipVertical, Lock, Unlock,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -142,6 +143,12 @@ interface EditObj {
   // Stage-image fields (images only) — PowerPoint placement / reflow modes
   rotation?: number; // degrees clockwise about the box center
   layout?: 'smart' | 'push' | 'float'; // text reflow mode for images
+  // FINAL PHASE 15b/15c — image mirror + object lock. Flip mirrors about the
+  // box center in BOTH the preview (CSS scale) and the export (scale operator);
+  // locked objects cannot be dragged, resized, rotated, nudged or deleted.
+  flipH?: boolean;
+  flipV?: boolean;
+  locked?: boolean;
   // Table fields (type 'table' — Insert + menu): uniform grid of editable cells
   rows?: number;
   cols?: number;
@@ -2969,7 +2976,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         if (o.type !== 'image') return o;
         const m = next.find((n) => n.id === o.id);
         if (!m) return o;
-        return { ...o, x: m.x / Wpt, y: m.y / Hpt, w: m.w / Wpt, h: m.h / Hpt, rotation: m.rotation, opacity: m.opacity, layout: m.layout };
+        return { ...o, x: m.x / Wpt, y: m.y / Hpt, w: m.w / Wpt, h: m.h / Hpt, rotation: m.rotation, opacity: m.opacity, layout: m.layout, flipH: m.flipH, flipV: m.flipV, locked: m.locked };
       }),
     }), commit);
   }, [currentPage, updateObjects]);
@@ -4866,7 +4873,11 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
 
   const deleteSelection = useCallback(() => {
     if (selectedIds.length === 0) return;
-    const doomed = new Set<string>(selectedIds);
+    const locked = new Set(
+      (objectsByPage[currentPage] ?? []).filter((o) => o.locked).map((o) => o.id),
+    );
+    const doomed = new Set(selectedIds.filter((id) => !locked.has(id)));
+    if (doomed.size === 0) return;
     updateObjects((prev) => {
       const next: Record<number, EditObj[]> = {};
       for (const [k, arr] of Object.entries(prev)) {
@@ -4874,8 +4885,8 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       }
       return next;
     });
-    setSelectedIds([]);
-  }, [selectedIds, updateObjects]);
+    setSelectedIds((cur) => cur.filter((id) => !doomed.has(id)));
+  }, [selectedIds, updateObjects, objectsByPage, currentPage]);
 
   // Derived selection state — hoisted above the Phase 10 callbacks that read it.
   const selected = selectedIds.length
@@ -5216,14 +5227,18 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
   const nudgeSelection = useCallback((dxPt: number, dyPt: number) => {
     if (selectedIds.length === 0) return;
     const { w, h } = baseWHRef.current;
-    const byId = new Set(selectedIds);
+    const locked = new Set(
+      (objectsByPage[currentPage] ?? []).filter((o) => o.locked).map((o) => o.id),
+    );
+    const byId = new Set(selectedIds.filter((id) => !locked.has(id)));
+    if (byId.size === 0) return;
     updateObjects((prev) => ({
       ...prev,
       [currentPage]: (prev[currentPage] ?? []).map((o) => (byId.has(o.id)
         ? { ...o, x: o.x + dxPt / w, y: o.y + dyPt / h, x2: o.x2 != null ? o.x2 + dxPt / w : undefined, y2: o.y2 != null ? o.y2 + dyPt / h : undefined, points: o.points?.map((p) => ({ x: p.x + dxPt / w, y: p.y + dyPt / h })) }
         : o)),
     }));
-  }, [selectedIds, currentPage, updateObjects]);
+  }, [selectedIds, currentPage, updateObjects, objectsByPage]);
 
   useEffect(() => {
     if (!pdfFile) return;
@@ -5856,7 +5871,7 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
             case 'image': {
               await drawStageImageOnPage(
                 page,
-                { x: o.x, y: o.y, w: o.w ?? 0, h: o.h ?? 0, rotation: o.rotation, opacity: o.opacity, imageSrc: o.imageSrc },
+                { x: o.x, y: o.y, w: o.w ?? 0, h: o.h ?? 0, rotation: o.rotation, opacity: o.opacity, imageSrc: o.imageSrc, flipH: o.flipH, flipV: o.flipV },
                 width,
                 height,
                 embedCache,
@@ -6158,6 +6173,9 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
         opacity: o.opacity ?? 1,
         src: o.imageSrc as string,
         layout: o.layout ?? 'smart',
+        flipH: o.flipH,
+        flipV: o.flipV,
+        locked: o.locked,
       }))
   ), [pageObjs, currentPage, BASE_W, BASE_H]);
   // Fix 8 (images) — the picture layer snaps against REAL block heights
@@ -7427,6 +7445,65 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
                                             aria-label="Send selection to back"
                                           >
                                             <ArrowDown className="h-3.5 w-3.5" />
+                                          </button>
+                                        </>
+                                      )}
+                                      {/* FINAL PHASE 15b/15c — flip (images) + lock:
+                                          the same controls the image pill shows,
+                                          surfaced for object selections too. */}
+                                      {selectedObjs.length >= 1 && (
+                                        <>
+                                          {selectedObjs.some((o) => o.type === 'image') && (
+                                            <>
+                                              <span className="mx-0.5 h-5 w-px bg-border" aria-hidden="true" />
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  const ids = new Set(selectedObjs.filter((o) => o.type === 'image').map((o) => o.id));
+                                                  updateObjects((prev) => ({
+                                                    ...prev,
+                                                    [currentPage]: (prev[currentPage] ?? []).map((o) => (ids.has(o.id) ? { ...o, flipH: !o.flipH } : o)),
+                                                  }));
+                                                }}
+                                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
+                                                title="Flip horizontal"
+                                                aria-label="Flip selection horizontally"
+                                              >
+                                                <FlipHorizontal className="h-3.5 w-3.5" />
+                                              </button>
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  const ids = new Set(selectedObjs.filter((o) => o.type === 'image').map((o) => o.id));
+                                                  updateObjects((prev) => ({
+                                                    ...prev,
+                                                    [currentPage]: (prev[currentPage] ?? []).map((o) => (ids.has(o.id) ? { ...o, flipV: !o.flipV } : o)),
+                                                  }));
+                                                }}
+                                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
+                                                title="Flip vertical"
+                                                aria-label="Flip selection vertically"
+                                              >
+                                                <FlipVertical className="h-3.5 w-3.5" />
+                                              </button>
+                                            </>
+                                          )}
+                                          <span className="mx-0.5 h-5 w-px bg-border" aria-hidden="true" />
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              const ids = new Set(selectedIds);
+                                              const anyUnlocked = selectedObjs.some((o) => !o.locked);
+                                              updateObjects((prev) => ({
+                                                ...prev,
+                                                [currentPage]: (prev[currentPage] ?? []).map((o) => (ids.has(o.id) ? { ...o, locked: anyUnlocked } : o)),
+                                              }));
+                                            }}
+                                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
+                                            title={selectedObjs.some((o) => !o.locked) ? 'Lock selection (no move / resize / delete)' : 'Unlock selection'}
+                                            aria-label={selectedObjs.some((o) => !o.locked) ? 'Lock selection' : 'Unlock selection'}
+                                          >
+                                            {selectedObjs.some((o) => !o.locked) ? <Lock className="h-3.5 w-3.5" /> : <Unlock className="h-3.5 w-3.5" />}
                                           </button>
                                         </>
                                       )}

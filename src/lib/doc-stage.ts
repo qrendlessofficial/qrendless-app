@@ -35,6 +35,13 @@ export interface StageImageObj {
   /** PNG or JPEG data URL (normalized on insert). */
   src: string;
   layout: ImageLayoutMode;
+  /** Horizontal mirror (preview CSS + export scale(−1,1) stay 1:1). */
+  flipH?: boolean;
+  /** Vertical mirror (preview CSS + export scale(1,−1) stay 1:1). */
+  flipV?: boolean;
+  /** Locked objects cannot be dragged, resized, rotated, nudged or deleted.
+   *  They stay clickable so the toolbar's unlock control stays reachable. */
+  locked?: boolean;
 }
 
 export interface BlockGeom {
