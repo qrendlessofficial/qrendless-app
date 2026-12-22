@@ -83,11 +83,13 @@ describe('Word-like reflow — mid-doc split grows the document (spec tests 47�
 
     // ── user-spec assertions ──
     expect(Object.keys(map).length).toBe(3);                 // document GREW to 3 pages
-    expect(blocks[2]).toHaveLength(1);                       // continuation ONLY
-    expect(blocks[2]![0].id).toBe('B1~cont');
-    expect(blocks[3]).toHaveLength(2);                       // full original page 2
-    expect(blocks[3]!.map((b) => b.html)).toEqual(['original-A', 'original-B']);
-    expect(blocks[3]!.every((b) => b.page === 3)).toBe(true);
+    const contPage = blocks[2] ?? [];
+    const originalPage = blocks[3] ?? [];
+    expect(contPage).toHaveLength(1);                        // continuation ONLY
+    expect(contPage[0]?.id).toBe('B1~cont');
+    expect(originalPage).toHaveLength(2);                    // full original page 2
+    expect(originalPage.map((b) => b.html)).toEqual(['original-A', 'original-B']);
+    expect(originalPage.every((b) => b.page === 3)).toBe(true);
     expect(map).toEqual({ 1: 1, 2: 0, 3: 2 });               // export: cont blank + shifted original
     expect(inserted.has(2)).toBe(true);                      // machine page marked → dims inherit p1
     expect(auto.has(2)).toBe(true);                          // cleanup knows it is machine-created
@@ -122,10 +124,10 @@ describe('Word-like reflow — mid-doc split grows the document (spec tests 47�
 
     // ── user-spec assertions ──
     expect(Object.keys(map).length).toBe(4);                 // 4 pages
-    expect(blocks[2]!.map((b) => b.html)).toEqual(['cont1-head']);
-    expect(blocks[3]!.map((b) => b.html)).toEqual(['cont2']);
-    expect(blocks[4]!.map((b) => b.html)).toEqual(['original-A', 'original-B']);
-    expect(blocks[4]!.every((b) => b.page === 4)).toBe(true);
+    expect((blocks[2] ?? []).map((b) => b.html)).toEqual(['cont1-head']);
+    expect((blocks[3] ?? []).map((b) => b.html)).toEqual(['cont2']);
+    expect((blocks[4] ?? []).map((b) => b.html)).toEqual(['original-A', 'original-B']);
+    expect((blocks[4] ?? []).every((b) => b.page === 4)).toBe(true);
     expect(map).toEqual({ 1: 1, 2: 0, 3: 0, 4: 2 });
     expect(inserted).toEqual(new Set([2, 3]));
     expect(auto).toEqual(new Set([2, 3]));
@@ -145,12 +147,12 @@ describe('Word-like reflow — records never lose or overlap content (spec tests
     let objects: Record<number, Ro[]> = { 2: [img(2)] };
     // First mid-doc split (p=1) → image moves to p3, x/y/w/h identical.
     objects = shiftPageRecords(objects, 1);
-    expect(objects[3]).toHaveLength(1);
-    expect(objects[3]![0]).toMatchObject({ id: 'IMG', page: 3, x: 0.1, y: 0.2, w: 0.3, h: 0.4 });
+    expect(objects[3] ?? []).toHaveLength(1);
+    expect(objects[3]?.[0]).toMatchObject({ id: 'IMG', page: 3, x: 0.1, y: 0.2, w: 0.3, h: 0.4 });
     expect(objects[2] ?? []).toHaveLength(0); // continuation page starts clean
     // Second cascade split (p=2) → image ends on p4, still intact.
     objects = shiftPageRecords(objects, 2);
-    expect(objects[4]![0]).toMatchObject({ id: 'IMG', page: 4, x: 0.1, y: 0.2, w: 0.3, h: 0.4 });
+    expect(objects[4]?.[0]).toMatchObject({ id: 'IMG', page: 4, x: 0.1, y: 0.2, w: 0.3, h: 0.4 });
   });
 
   test('51: no overlap — original records keep content and geometry; the solver stacks them cleanly', () => {
@@ -163,7 +165,7 @@ describe('Word-like reflow — records never lose or overlap content (spec tests
     expect(originals.every((b) => b.html === 'original-A' || b.html === 'original-B')).toBe(true);
     // …and the solver never stacks the shifted originals into each other
     // (same rule the preview and the export use — one shared solve).
-    const sb: SolverBlock[] = originals.map((b, i) => ({
+    const sb: SolverBlock[] = originals.map((b) => ({
       id: b.id, x: b.x, y: b.y, w: b.width, h: b.heightPt,
       h0: b.heightPt, canPush: true,
     }));
@@ -229,9 +231,9 @@ describe('Word-like reflow — pull-up collapse (spec test 49)', () => {
 
     // ── user-spec assertions ──
     expect(Object.keys(map).length).toBe(2);                 // back to 2 pages
-    expect(blocks[2]!.map((b) => b.html)).toEqual(['original-A', 'original-B']);
-    expect(blocks[2]!.every((b) => b.page === 2)).toBe(true);
-    expect(objects[2]![0]).toMatchObject({ id: 'IMG', page: 2 });
+    expect((blocks[2] ?? []).map((b) => b.html)).toEqual(['original-A', 'original-B']);
+    expect((blocks[2] ?? []).every((b) => b.page === 2)).toBe(true);
+    expect(objects[2]?.[0]).toMatchObject({ id: 'IMG', page: 2 });
     expect(map).toEqual({ 1: 1, 2: 2 });
     expect(inserted.size).toBe(0);                           // no machine pages remain
     expect(auto.size).toBe(0);
