@@ -1031,6 +1031,16 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   // export warning uses (computeOverflowingBlocks, height - 4 convention).
   const [overflowIds, setOverflowIds] = useState<Set<string>>(new Set());
   const overflowIdsRef = useRef<Set<string>>(new Set());
+  // FINAL PHASE 5c/5d — Word-style AUTO reflow. When the solve reports
+  // bottom-overflow and the user is NOT typing, a 500 ms debounce hands the
+  // overflow to the SAME splitter the banner button uses. The toggle restores
+  // banner-only manual behavior (spec Test 8: auto OFF → banner, no split).
+  const [autoReflowEnabled, setAutoReflowEnabled] = useState(true);
+  const autoReflowEnabledRef = useRef(true);
+  useEffect(() => { autoReflowEnabledRef.current = autoReflowEnabled; }, [autoReflowEnabled]);
+  const autoReflowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoReflowBusyRef = useRef(false);
+  useEffect(() => () => { if (autoReflowTimerRef.current) clearTimeout(autoReflowTimerRef.current); }, []);
   const pendingImageClickRef = useRef<{ x: number; y: number } | null>(null);
   // Insert + menu state: user-inserted blank pages (Page Break), ribbon
   // dropdowns, equation bar and the sticky-note export toggle.
@@ -4263,6 +4273,34 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       setOverflowIds(new Set());
     }
   }, [pdfFile, isProcessing, flushBlocks, ensurePageDims, measuredBlockHpt, measureBlockHeightPt, measureTextWidthPtFor, numPages, pushHistoryAfterPageOp, bumpReflow, scheduleResolve, solvePageVirtual]);
+
+  // FINAL PHASE 5c — debounced auto-reflow trigger. Keyed on the overflow
+  // report, the toggle, the processing flag AND the focus state, so a blur
+  // (focusedBlockId → null) re-arms the timer after a typing session
+  // (spec Test 12) while typing itself never triggers a split (Test 11).
+  useEffect(() => {
+    if (!pdfFile) return;
+    if (!autoReflowEnabled) return;
+    if (isProcessing) return;
+    if (overflowIds.size === 0) return;
+    if (focusedBlockId !== null) return; // caret is inside a block — never split under the user
+    if (autoReflowTimerRef.current) clearTimeout(autoReflowTimerRef.current);
+    autoReflowTimerRef.current = setTimeout(() => {
+      autoReflowTimerRef.current = null;
+      if (!autoReflowEnabledRef.current) return;
+      if (autoReflowBusyRef.current) return;
+      if (overflowIdsRef.current.size === 0) return;
+      if (focusedBlockRef.current !== null) return;
+      autoReflowBusyRef.current = true;
+      void reflowOverflowNow().finally(() => { autoReflowBusyRef.current = false; });
+    }, 500);
+    return () => {
+      if (autoReflowTimerRef.current) {
+        clearTimeout(autoReflowTimerRef.current);
+        autoReflowTimerRef.current = null;
+      }
+    };
+  }, [pdfFile, autoReflowEnabled, isProcessing, overflowIds, focusedBlockId, reflowOverflowNow]);
 
     const insertTable = useCallback((rows: number, cols: number) => {
     const { w: W, h: H } = baseWHRef.current;
@@ -7955,6 +7993,28 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
                           </div>
                           <p className="mt-1.5 text-[10px] text-muted-foreground">
                             Orientation uses the scope above (Current / All / Range) and swaps each page's current dimensions.
+                          </p>
+                        </div>
+
+                        {/* FINAL PHASE 5d — auto-reflow toggle. ON (default):
+                            overflowing blocks split across pages automatically
+                            after a short pause when the caret is not in a block.
+                            OFF: the red banner + its button stay as the manual
+                            path (spec Test 8). */}
+                        <div className="py-4 border-b border-border/70">
+                          <SectionLabel>Automatic reflow</SectionLabel>
+                          <label className="mt-1 flex cursor-pointer items-center gap-2 text-xs font-semibold text-foreground">
+                            <input
+                              type="checkbox"
+                              checked={autoReflowEnabled}
+                              onChange={(e) => setAutoReflowEnabled(e.target.checked)}
+                              className="h-4 w-4 shrink-0 accent-[var(--primary)]"
+                              aria-label="Auto-reflow overflowing blocks"
+                            />
+                            Auto-reflow overflowing blocks (Word-style)
+                          </label>
+                          <p className="mt-1 text-[10px] text-muted-foreground">
+                            When ON, text that no longer fits splits onto the next page automatically after a short pause. When OFF, use the red banner's "Reflow automatically" button.
                           </p>
                         </div>
 
