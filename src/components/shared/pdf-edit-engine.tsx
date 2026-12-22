@@ -989,6 +989,10 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   // snapshot — it would truncate the redo stack and make the pre-op state
   // unreachable (every undo re-applied the same post-op state).
   const historyApplyingRef = useRef(false);
+  // AUDIT B2 — set by page ops: the lazy builder's import for the page a
+  // page op REVEALED must fold into the op's own snapshot instead of
+  // pushing its own (which ate the user's first undo as a no-op).
+  const foldNextBuildPushRef = useRef(false);
   const [historyMeta, setHistoryMeta] = useState<{ canUndo: boolean; canRedo: boolean }>({ canUndo: false, canRedo: false });
   // Prompt B — image pool: history snapshots reference image data URLs by a
   // pool key instead of embedding the base64 strings, so 50 undo steps on a
@@ -1503,7 +1507,9 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     });
   }, []);
 
-  const pushHistory = useCallback(() => {
+  // Serialize the CURRENT editor state (with a flush of live DOM html).
+  // Shared by pushHistory and the page-op fold path (AUDIT B2).
+  const buildSnapshot = useCallback((): string => {
     // Fix 4 — a snapshot must include text that was typed but not yet
     // flushed: sync the live DOM content into the records BEFORE stringify,
     // so clicking Bold or moving an image mid-typing can never lose the
@@ -1514,7 +1520,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         if (live != null && live !== b.html) b.html = live;
       }
     }
-    const snap = poolStringify({
+    return poolStringify({
       o: objectsRef.current,
       b: blocksRef.current,
       ip: [...insertedPagesRef.current].sort((a, b) => a - b),
@@ -1539,6 +1545,10 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       pm: pagePdfMapRef.current,
       pn: pnSettingsRef.current,
     });
+  }, [poolStringify]);
+
+  const pushHistory = useCallback(() => {
+    const snap = buildSnapshot();
     const h = historyRef.current;
     if (h.stack[h.index] === snap) return;
     h.stack = h.stack.slice(0, h.index + 1);
@@ -1573,7 +1583,18 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     }
     h.index = h.stack.length - 1;
     setHistoryMeta({ canUndo: h.index > 0, canRedo: false });
-  }, [poolStringify]);
+  }, [buildSnapshot]);
+
+  // AUDIT B2 — page ops push the POST-op snapshot; the lazy builder then
+  // imports the revealed page's text and pushed ITS OWN snapshot on top, so
+  // the user's FIRST undo only undid the invisible import (no visible
+  // change) and they had to press undo twice. Ops mark the next builder
+  // push; the builder folds the import into the op's snapshot instead.
+  const pushHistoryAfterPageOp = useCallback(() => {
+    pushHistory();
+    foldNextBuildPushRef.current = true;
+    window.setTimeout(() => { foldNextBuildPushRef.current = false; }, 1500);
+  }, [pushHistory]);
 
   const applySnapshot = useCallback((snap: string) => {
     historyApplyingRef.current = true;
@@ -2362,9 +2383,9 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     focusedBlockRef.current = null;
     setCurrentPage(Math.max(1, Math.min(cur, total - 1)));
     bumpPageOps();
-    pushHistory();
+    pushHistoryAfterPageOp();
     scheduleResolve();
-  }, [pdfFile, totalDisplayPages, flushBlocks, removePageAt, bumpPageOps, pushHistory, scheduleResolve]);
+  }, [pdfFile, totalDisplayPages, flushBlocks, removePageAt, bumpPageOps, pushHistoryAfterPageOp, scheduleResolve]);
 
   const duplicateCurrentPage = useCallback(() => {
     if (!pdfFile) return;
@@ -2405,9 +2426,9 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     focusedBlockRef.current = null;
     setCurrentPage(at);
     bumpPageOps();
-    pushHistory();
+    pushHistoryAfterPageOp();
     scheduleResolve();
-  }, [pdfFile, flushBlocks, openGapAt, bumpPageOps, pushHistory, scheduleResolve]);
+  }, [pdfFile, flushBlocks, openGapAt, bumpPageOps, pushHistoryAfterPageOp, scheduleResolve]);
 
   const rotateCurrentPage = useCallback((deg: 90 | 180 | 270) => {
     if (!pdfFile) return;
@@ -2419,8 +2440,8 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     };
     setSelectedIds([]);
     bumpPageOps();
-    pushHistory();
-  }, [pdfFile, flushBlocks, bumpPageOps, pushHistory]);
+    pushHistoryAfterPageOp();
+  }, [pdfFile, flushBlocks, bumpPageOps, pushHistoryAfterPageOp]);
 
   const reorderPages = useCallback((from: number, to: number) => {
     if (!pdfFile) return;
@@ -2433,9 +2454,9 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     focusedBlockRef.current = null;
     setCurrentPage(to);
     bumpPageOps();
-    pushHistory();
+    pushHistoryAfterPageOp();
     scheduleResolve();
-  }, [pdfFile, totalDisplayPages, flushBlocks, movePage, bumpPageOps, pushHistory, scheduleResolve]);
+  }, [pdfFile, totalDisplayPages, flushBlocks, movePage, bumpPageOps, pushHistoryAfterPageOp, scheduleResolve]);
 
   /** Insert a blank page (with an optional chosen size) before/after `displayPage`. */
   const insertBlankPageWithSize = useCallback((displayPage: number, size: { w: number; h: number } | null, before: boolean) => {
@@ -2453,9 +2474,9 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     focusedBlockRef.current = null;
     setCurrentPage(at);
     bumpPageOps();
-    pushHistory();
+    pushHistoryAfterPageOp();
     scheduleResolve();
-  }, [pdfFile, flushBlocks, openGapAt, totalDisplayPages, bumpPageOps, pushHistory, scheduleResolve]);
+  }, [pdfFile, flushBlocks, openGapAt, totalDisplayPages, bumpPageOps, pushHistoryAfterPageOp, scheduleResolve]);
 
   /** Resize target pages to an exact pt size (preview + export). */
   const resizePages = useCallback((size: { w: number; h: number }, targets: number[], mode: 'stretch' | 'center' | 'preserve' = 'stretch') => {
@@ -2802,7 +2823,16 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
             // FINAL PHASE 14 fix — NOT while an undo/redo is applying: the
             // builder may re-visit the page an undone page-op revealed; that
             // rebuild belongs to the undo and must not truncate the redo stack.
-            if (!historyApplyingRef.current) pushHistory();
+            if (!historyApplyingRef.current) {
+              // AUDIT B2 — fold op-revealed imports into the op's snapshot
+              // (the op's snapshot must stay the direct undo target).
+              if (foldNextBuildPushRef.current && historyRef.current.stack.length > 0) {
+                foldNextBuildPushRef.current = false;
+                historyRef.current.stack[historyRef.current.index] = buildSnapshot();
+              } else {
+                pushHistory();
+              }
+            }
           }
         }
         // Fix 1 — erase the original glyphs from the canvas so only graphics,
@@ -2847,7 +2877,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       try { renderTaskRef.current?.cancel(); } catch { /* ignore */ }
       renderTaskRef.current = null;
     };
-  }, [pdfFile, currentPage, pxPerPt, pdfReadyTick, sampleCoverColor, isItemInvisible, pageBgByPage, pushHistory, ensurePageDims, isBlankDisplayPage, pdfPageOfDisplay, resultBlobUrl, pageOpsVersion]);
+  }, [pdfFile, currentPage, pxPerPt, pdfReadyTick, sampleCoverColor, isItemInvisible, pageBgByPage, pushHistory, buildSnapshot, ensurePageDims, isBlankDisplayPage, pdfPageOfDisplay, resultBlobUrl, pageOpsVersion]);
 
   // ─── Coordinate helpers ───
   const clientToPt = useCallback((clientX: number, clientY: number) => {
@@ -3955,9 +3985,9 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     setFocusedBlockId(null);
     focusedBlockRef.current = null;
     setOpenMenu(null);
-    pushHistory();
+    pushHistoryAfterPageOp();
     setCurrentPage(nextPage);
-  }, [findBlockById, flushBlocks, pushHistory, measuredBlockHpt]);
+  }, [findBlockById, flushBlocks, pushHistoryAfterPageOp, measuredBlockHpt]);
 
   // ─── Automatic reflow: split overflowing blocks/tables across pages ────────
   // The splitter (notepad-split) cuts a block at a VISUAL LINE boundary and
@@ -4218,14 +4248,14 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       setBlocksByPage({ ...blocksRef.current });
       setPageBgByPage({ ...pageBgRef.current });
       setInsertedPageCount(insertedPagesRef.current.size);
-      pushHistory();
+      pushHistoryAfterPageOp();
       bumpReflow();
       scheduleResolve();
       // Banner clears as soon as the re-solve reports nothing overflowing.
       overflowIdsRef.current = new Set();
       setOverflowIds(new Set());
     }
-  }, [pdfFile, isProcessing, flushBlocks, ensurePageDims, measuredBlockHpt, measureBlockHeightPt, measureTextWidthPtFor, numPages, pushHistory, bumpReflow, scheduleResolve, solvePageVirtual]);
+  }, [pdfFile, isProcessing, flushBlocks, ensurePageDims, measuredBlockHpt, measureBlockHeightPt, measureTextWidthPtFor, numPages, pushHistoryAfterPageOp, bumpReflow, scheduleResolve, solvePageVirtual]);
 
     const insertTable = useCallback((rows: number, cols: number) => {
     const { w: W, h: H } = baseWHRef.current;
