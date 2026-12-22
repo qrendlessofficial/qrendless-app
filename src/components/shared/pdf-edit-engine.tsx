@@ -51,6 +51,7 @@ import {
 } from '@/lib/notepad-blocks';
 import {
   defaultImageRect, readJpegExifOrientation, solveDerivedLayout,
+  shiftPageRecords, shiftPageSet, shiftPageStringRecord,
   type SolverBlock, type SolverObstacle, type SolverOffset,
   type StageImageObj, type BlockGeom,
 } from '@/lib/doc-stage';
@@ -1012,7 +1013,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     return v;
   }), []);
 
-  const poolParse = useCallback((snap: string): { o: Record<number, EditObj[]>; b: Record<number, NotepadBlock[]>; ip?: number[]; bg?: Record<number, string> } => {
+  const poolParse = useCallback((snap: string): { o: Record<number, EditObj[]>; b: Record<number, NotepadBlock[]>; ip?: number[]; bg?: Record<number, string>; bp?: number[] } => {
     return JSON.parse(snap, (_k, v) => {
       if (typeof v === 'string' && v.startsWith('\u0000POOL:')) {
         return imgPoolRef.current.get(v.slice(7)) ?? '';
@@ -1037,6 +1038,11 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       b: blocksRef.current,
       ip: [...insertedPagesRef.current].sort((a, b) => a - b),
       bg: pageBgRef.current,
+      // Built-page marks travel with the snapshot: a page break shifts
+      // display page numbers, so undoing/redoing one must shift the marks
+      // back too — otherwise the builder re-extracts the ORIGINAL text on a
+      // shifted page and silently wipes the user's moved/edited blocks.
+      bp: [...builtPagesRef.current].sort((a, b) => a - b),
     });
     const h = historyRef.current;
     if (h.stack[h.index] === snap) return;
@@ -1054,6 +1060,9 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     const ip = new Set<number>(parsed.ip ?? []);
     insertedPagesRef.current = ip;
     setInsertedPageCount(ip.size);
+    // Restore built-page marks when the snapshot carries them (older
+    // in-session snapshots predate the field — keep the live marks then).
+    if (parsed.bp) builtPagesRef.current = new Set<number>(parsed.bp);
     pageBgRef.current = parsed.bg ?? {};
     setPageBgByPage({ ...pageBgRef.current });
     setObjectsByPage(objectsRef.current);
@@ -2999,29 +3008,23 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     }
 
     // Fix 6 — shift EVERY page-keyed structure on a break: the records
-    // (blocks and objects WITH their page fields), the inserted-page marks
-    // and the per-page background colors. Later breaks shift earlier marks.
-    const shiftRec = <T extends { page: number }>(rec: Record<number, T[]>): Record<number, T[]> => {
-      const out: Record<number, T[]> = {};
-      for (const [k, v] of Object.entries(rec)) {
-        const n = Number(k);
-        out[n > cur ? n + 1 : n] = n > cur ? v.map((item) => ({ ...item, page: item.page + 1 })) : v;
-      }
-      return out;
-    };
-    blocksRef.current = shiftRec(blocksRef.current);
-    objectsRef.current = shiftRec(objectsRef.current);
-    const shiftedInserted = new Set<number>();
-    for (const p of insertedPagesRef.current) shiftedInserted.add(p > cur ? p + 1 : p);
-    insertedPagesRef.current = shiftedInserted;
-    setInsertedPageCount(shiftedInserted.size);
-    const shiftedBg: Record<number, string> = {};
-    for (const [k, v] of Object.entries(pageBgRef.current)) {
-      const n = Number(k);
-      shiftedBg[n > cur ? n + 1 : n] = v;
-    }
-    pageBgRef.current = shiftedBg;
+    // (blocks and objects WITH their page fields), the inserted-page marks,
+    // the per-page background colors AND the built-page marks. Later breaks
+    // shift earlier marks. The pure helpers live in doc-stage and are the
+    // SAME ones the automatic reflow uses — one re-keying rule everywhere.
+    blocksRef.current = shiftPageRecords(blocksRef.current, cur);
+    objectsRef.current = shiftPageRecords(objectsRef.current, cur);
+    insertedPagesRef.current = shiftPageSet(insertedPagesRef.current, cur);
+    setInsertedPageCount(insertedPagesRef.current.size);
+    pageBgRef.current = shiftPageStringRecord(pageBgRef.current, cur);
     setPageBgByPage({ ...pageBgRef.current });
+    // Built-page marks follow their content: an already-built display page
+    // that moves below the break stays "built" at its NEW number, so the
+    // notepad builder never re-extracts the original PDF text over the
+    // user's moved/edited blocks (that wipe was silent data loss).
+    const shiftedBuilt = new Set<number>();
+    for (const p of builtPagesRef.current) shiftedBuilt.add(p > cur ? p + 1 : p);
+    builtPagesRef.current = shiftedBuilt;
 
     // Move blocks below the break onto the new page (y relative to the
     // top). A block that carries whiteout covers leaves an INVISIBLE,
@@ -3066,8 +3069,8 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     }
     objectsRef.current = { ...objectsRef.current, [cur]: keptO, [nextPage]: [...(objectsRef.current[nextPage] ?? []), ...movedO] };
 
-    insertedPagesRef.current.add(nextPage);
-    setInsertedPageCount((c) => c + 1);
+    // (nextPage is already registered by shiftPageSet above — the set holds
+    // the new blank mark; the count was set from its size.)
     setObjectsByPage({ ...objectsRef.current });
     setBlocksByPage({ ...blocksRef.current });
     setSelectedIds([]);
