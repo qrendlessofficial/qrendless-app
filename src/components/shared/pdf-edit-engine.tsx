@@ -56,10 +56,10 @@ import {
   looksLikeUrl, normalizeUrl,
   type NotepadBlock, type BlockSeg, type BulletStyleId, type SegStyleKey,
 } from '@/lib/notepad-blocks';
-import { splitBlockSegmentsAtLines, type SplitBlockResult } from '@/lib/notepad-split';
+import { splitBlockSegmentsAtLines, joinBlockHtml, type SplitBlockResult } from '@/lib/notepad-split';
 import { preloadFontkitFont, fontkitFontLoaded, fontkitMeasureLineCount } from '@/lib/pdf-metrics';
 import {
-  defaultImageRect, readJpegExifOrientation, solveDerivedLayout,
+  defaultImageRect, readJpegExifOrientation,
   solveDerivedLayoutResult, REFLOW_GAP_PT, SMART_WRAP_MIN_PT,
   computeOverflowingBlocks, shiftPageRecords, shiftPageSet, shiftPageStringRecord,
   shiftPageKeyedRecord,
@@ -92,6 +92,35 @@ const MAX_PASTE_CHARS = 1_000_000;
 // head edit can never leave a page-2 segment stranded mid-page.
 const STORY_CONT_TOP_PT = 36;
 
+/**
+ * FIX 1.3 — continuation/story re-seat target. NEVER blindly pin a block to
+ * `STORY_CONT_TOP_PT`: the target is floored below every non-coverHolder
+ * block that starts above the continuation zone (fixpoint — raising the
+ * target can expose more blocks) plus REFLOW_GAP_PT clearance, so multiple
+ * continuations or stories landing on the same page stack cleanly with
+ * >= REFLOW_GAP_PT clearance instead of colliding at y = 36.
+ */
+function continuationTopPt(
+  arr: NotepadBlock[],
+  heightOf: (b: NotepadBlock) => number,
+  excludeStoryId?: string,
+): number {
+  let targetY = STORY_CONT_TOP_PT;
+  for (let guard = 0; guard < 8; guard++) {
+    let maxBottom = 0;
+    for (const nb of arr) {
+      if (nb.coverHolder) continue;
+      if (excludeStoryId && nb.storyId === excludeStoryId) continue;
+      if (nb.y >= targetY) continue; // starts at/below the continuation zone
+      maxBottom = Math.max(maxBottom, nb.y + heightOf(nb));
+    }
+    const next = Math.max(STORY_CONT_TOP_PT, maxBottom + REFLOW_GAP_PT);
+    if (next <= targetY) break;
+    targetY = next;
+  }
+  return targetY;
+}
+
 // FINAL PHASE 5c (audit FIX 4) — live reflow while typing. When TRUE, the
 // debounced auto-reflow may split the block the user is TYPING IN after a
 // typing pause, and the caret follows the text onto the continuation page
@@ -101,8 +130,12 @@ const STORY_CONT_TOP_PT = 36;
 // sync the pre-split content back over the trimmed record. Flip to FALSE to
 // revert to the original click-away-only behavior instantly.
 const ENABLE_LIVE_REFLOW = true;
-const LIVE_REFLOW_ARM_MS = 500;
-const LIVE_REFLOW_RETRY_MS = 350;
+// FIX 2 — instant Word-speed reflow: the cascade arms within one frame
+// burst (60 ms) of typing/pausing and retries at 32 ms — no perceptible
+// delay. Mid-word safety comes from the keydown cancel + the caret-at-end
+// probe, not from a long debounce.
+const LIVE_REFLOW_ARM_MS = 60;
+const LIVE_REFLOW_RETRY_MS = 32;
 
 // AUDIT A1.1 — these were declared inside the component body: a new identity
 // every render remounted their whole DOM subtrees on unrelated re-renders
@@ -756,7 +789,11 @@ function caretAtFocusedBlockEnd(): boolean {
     const probe = document.createRange();
     probe.selectNodeContents(el);
     probe.setEnd(r.endContainer, r.endOffset);
-    return probe.toString().length >= (el.textContent ?? '').length;
+    // FIX 2 — strip trailing newlines and zero-width spaces from BOTH sides:
+    // a trailing <br> / zero-width space at the end of the block must never
+    // read as "mid-paragraph" and block (or worse, mis-judge) a live split.
+    const stripTail = (s: string) => s.replace(/[\n\u200B]+$/, '');
+    return stripTail(probe.toString()).length >= stripTail(el.textContent ?? '').length;
   } catch {
     return false;
   }
@@ -1956,15 +1993,20 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
           // of its page. The head-grew direction is owned by the reflow
           // cascade (it re-splits the head and re-keys pages); head-shrank is
           // owned by pull-up. This branch guarantees the invariant the
-          // splitter establishes: a cross-page continuation always sits at
-          // STORY_CONT_TOP_PT, never stranded at a stale y after an edit.
-          // IMPORT story segments (origin 'original') keep their natural y —
-          // they were placed by the original document's layout and a re-seat
-          // would visibly shift them for no reason.
-          if (b.origin === 'new' && Math.abs(STORY_CONT_TOP_PT - b.y) > 0.5) {
+          // splitter establishes: a cross-page continuation sits at the
+          // continuation top — floored below any non-story content already
+          // occupying the top zone (FIX 1.3: never blindly pin y = 36, so
+          // multiple continuations/stories on one page keep >= REFLOW_GAP_PT
+          // clearance). IMPORT story segments (origin 'original') keep their
+          // natural y — they were placed by the original document's layout
+          // and a re-seat would visibly shift them for no reason.
+          if (b.origin === 'new') {
             const arr = blocksRef.current[p] ?? [];
-            blocksRef.current = { ...blocksRef.current, [p]: arr.map((x) => (x.id === b.id ? { ...x, y: STORY_CONT_TOP_PT } : x)) };
-            updatedPages.add(p);
+            const targetY = continuationTopPt(arr, measuredBlockHpt, storyId);
+            if (Math.abs(targetY - b.y) > 0.5) {
+              blocksRef.current = { ...blocksRef.current, [p]: arr.map((x) => (x.id === b.id ? { ...x, y: targetY } : x)) };
+              updatedPages.add(p);
+            }
           }
         }
       }
@@ -3050,12 +3092,12 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       italic: false,
       underline: false,
       lineFactor: p.lineFactor,
-      html: p.bold
-        ? // AUDIT FIX 5 — a detected-bold paragraph wraps every line in <b>
-          // (plainTextToHtml emits only <div>escaped</div>, so the tag swap
-          // is safe); collectBlockSegments reads the runs on export.
-          plainTextToHtml(p.text).replace(/<div>/g, '<div><b>').replace(/<\/div>/g, '</b></div>')
-        : plainTextToHtml(p.text),
+      // FIX 4.2 — NO redundant <div><b>…</b></div> wrapper: `bold: p.bold`
+      // already carries the block-level flag through the preview CSS
+      // (styleBlockElement), the measure cache and the pdf-lib export
+      // (effBold). Injecting per-line <b> tags double-bolded the text and
+      // bloated every split/pull-up fragment with wrapper noise.
+      html: plainTextToHtml(p.text),
       // Frozen baseline = the ORIGINAL text extent (original line
       // count × leading). If a substitute font wraps the paragraph
       // onto extra lines, the baseline still matches the original
@@ -4448,7 +4490,17 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
             const h = measuredBlockHpt(b);
             solverBlocks.push({ id: b.id, x: b.x, y: b.y, w: b.width, h, h0: Math.max(1, b.baselineHpt ?? h), canPush: b.origin === 'original' });
           }
-          const offsets = solveDerivedLayout(solverBlocks, obstacles);
+          // FIX 1.2 — the SAME 3-arg solver rules as the preview and the
+          // export run here: reflow must never disagree with what the user
+          // sees or what the PDF saves.
+          const solverResult = solveDerivedLayoutResult(solverBlocks, obstacles, {
+            pageHeightPt: Hpt,
+            pageWidthPt: Wpt,
+            minGapPt: REFLOW_GAP_PT,
+            marginBottomPt: 4,
+            minWrapWidthPt: SMART_WRAP_MIN_PT,
+          });
+          const offsets = solverResult.offsets;
           const overflowing = computeOverflowingBlocks(solverBlocks, offsets, Hpt, 4);
 
           // A) fix overflowing TEXT blocks. Walk the overflow report top-down:
@@ -4584,7 +4636,15 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                   // Continuation on the next page: same styling, no covers,
                   // never pushes (origin 'new') — and the SAME story with the
                   // next order, so head→tail chains stay traceable.
-                  const cont: NotepadBlock = { ...b, id: makeObjId(), page: nextPage, y: STORY_CONT_TOP_PT, html: split.tailHtml, covers: [], origin: 'new', baselineHpt: 1, storyId, storyOrder: storyOrder + 1 };
+                  // FIX 1.3 — never blindly pin y = 36: floor the continuation
+                  // below any content already occupying the top of nextPage
+                  // (+ REFLOW_GAP_PT clearance).
+                  const contY = continuationTopPt(
+                    blocksRef.current[nextPage] ?? [],
+                    (nb) => pageHeightCacheRef.current.get(nb.id) ?? measuredBlockHpt(nb),
+                    storyId,
+                  );
+                  const cont: NotepadBlock = { ...b, id: makeObjId(), page: nextPage, y: contY, html: split.tailHtml, covers: [], origin: 'new', baselineHpt: 1, storyId, storyOrder: storyOrder + 1 };
                   blocksRef.current = { ...blocksRef.current, [nextPage]: [...(blocksRef.current[nextPage] ?? []), cont] };
                   liveHtmlRef.current.set(cont.id, cont.html);
                   // AUDIT FIX 3 — the head may already belong to an IMPORT
@@ -4674,13 +4734,15 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                 await ensurePageBuilt(nextPage);
               }
               const nextExisting = blocksRef.current[nextPage] ?? [];
-              let belowTop = STORY_CONT_TOP_PT - 4;
+              let belowTop = 0;
               for (const nb of nextExisting) {
                 if (nb.coverHolder) continue;
                 const nh = pageHeightCacheRef.current.get(nb.id) ?? measuredBlockHpt(nb);
                 belowTop = Math.max(belowTop, nb.y + nh);
               }
-              const moved: NotepadBlock = { ...b, page: nextPage, y: Math.max(STORY_CONT_TOP_PT, belowTop + 4) };
+              // FIX 1.3 — continuation-grade clearance (REFLOW_GAP_PT) below
+              // the deepest non-cover block, never above STORY_CONT_TOP_PT.
+              const moved: NotepadBlock = { ...b, page: nextPage, y: Math.max(STORY_CONT_TOP_PT, belowTop + REFLOW_GAP_PT) };
               blocksRef.current = {
                 ...blocksRef.current,
                 [p]: (blocksRef.current[p] ?? []).filter((x) => x.id !== b.id),
@@ -4902,10 +4964,16 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     if (!head0 || !storyId0 || head0.coverHolder) return;
     let changedAny = false;
     let pageRemoved = false;
-    const currentId = changedBlockId;
+    // FIX 3 — the pull-up CASCADE walks the whole story chain: when the
+    // active block on page P pulls lines from the tail on P + 1, the tail
+    // (still holding remaining lines after a partial pull) becomes the next
+    // active block, so the next iteration immediately pulls from P + 2 up
+    // into P + 1 — Word-style Page 2 ← Page 3 ← Page 4 ← Page 5 — instead of
+    // stopping after a single page.
+    let activeId = changedBlockId;
     let guard = 0;
     while (guard++ < 40) {
-      const head = findBlockById(currentId);
+      const head = findBlockById(activeId);
       if (!head || head.coverHolder || !head.storyId) break;
       const story: Array<{ page: number; block: NotepadBlock }> = [];
       for (const [pageStr, arr] of Object.entries(blocksRef.current)) {
@@ -4916,7 +4984,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       }
       if (story.length < 2) break;
       story.sort((a, b) => (a.block.storyOrder ?? 0) - (b.block.storyOrder ?? 0) || a.page - b.page);
-      const idx = story.findIndex((s) => s.block.id === currentId);
+      const idx = story.findIndex((s) => s.block.id === activeId);
       if (idx < 0 || idx >= story.length - 1) break;
       const tailEntry = story[idx + 1];
       const nextPageNo = tailEntry.page;
@@ -4957,7 +5025,9 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         const lineH = tail.fontSize * Math.max(1, tail.lineFactor);
         const headArr = blocksRef.current[head.page] ?? [];
         const curHtml = liveHtmlRef.current.get(head.id) ?? head.html;
-        const wholeFits = domFits(curHtml + tailHtml);
+        // FIX 4.3 — probes measure the EXACT html that will be committed
+        // (space-restoring join), so capacity math and the commit agree 1:1.
+        const wholeFits = domFits(joinBlockHtml(curHtml, tailHtml));
         // Largest pdf-metrics cap whose pulled lines keep the merged head
         // within the page under the DOM measure. null = nothing fits.
         let pullSplit: SplitBlockResult | null = null;
@@ -4965,13 +5035,14 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         for (let g = 0; g < 80 && cap > 0; g++) {
           const attempt = splitBlockSegmentsAtLines(segs, tail.fontSize, tail.lineFactor, cap, measureForPull, headWidth);
           if (!attempt) break; // whole tail already fits this cap
-          if (domFits(curHtml + attempt.headHtml)) { pullSplit = attempt; break; }
+          if (domFits(joinBlockHtml(curHtml, attempt.headHtml))) { pullSplit = attempt; break; }
           cap -= lineH;
         }
         if (!wholeFits && !pullSplit) break; // head page cannot take even one line
         if (wholeFits) {
           // The whole tail fits into the head's remaining space → absorb it.
-          const merged = curHtml + tailHtml;
+          // FIX 4.3 — restore the inter-word space the wrap boundary ate.
+          const merged = joinBlockHtml(curHtml, tailHtml);
           blocksRef.current = { ...blocksRef.current, [head.page]: headArr.map((x) => (x.id === head.id ? { ...x, html: merged } : x)) };
           liveHtmlRef.current.set(head.id, merged);
           const nextArr = blocksRef.current[nextPageNo] ?? [];
@@ -4983,15 +5054,18 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
           changedAny = true;
         } else if (pullSplit) {
           // Partial pull: the head absorbs the fitted lines; the tail keeps
-          // the rest. Remaining space is exhausted → stop after this one.
-          const merged = curHtml + pullSplit.headHtml;
+          // the rest. FIX 3 — the ACTIVE block advances to the tail so the
+          // next iteration pulls lines from page P + 2 up into P + 1 (the
+          // multi-page backward cascade). FIX 4.3 — the join restores the
+          // inter-word space at the wrap boundary.
+          const merged = joinBlockHtml(curHtml, pullSplit.headHtml);
           blocksRef.current = { ...blocksRef.current, [head.page]: headArr.map((x) => (x.id === head.id ? { ...x, html: merged } : x)) };
           liveHtmlRef.current.set(head.id, merged);
           const nextArr = blocksRef.current[nextPageNo] ?? [];
           blocksRef.current = { ...blocksRef.current, [nextPageNo]: nextArr.map((x) => (x.id === tail.id ? { ...x, html: pullSplit.tailHtml } : x)) };
           liveHtmlRef.current.set(tail.id, pullSplit.tailHtml);
           changedAny = true;
-          break;
+          activeId = tail.id; // cascade continues: P + 1 ← P + 2
         }
       }
       // Tail absorbed → an emptied AUTO-CREATED page goes with it.
@@ -5007,12 +5081,17 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       setObjectsByPage({ ...objectsRef.current });
       bumpReflow();
       scheduleResolve();
-      if (pageRemoved) {
+      // FIX 3 — the cascade may empty ANY trailing auto-created page (its
+      // own loop removes the tail's page; this sweep catches the rest).
+      // The page-op folds into the SAME history entry.
+      const pagesBefore = totalDisplayPages();
+      cleanupEmptyAutoPagesRef.current?.();
+      const pageOpHappened = pageRemoved || totalDisplayPages() !== pagesBefore;
+      if (pageOpHappened) {
         setInsertedPageCount(insertedPagesRef.current.size);
         bumpPageOps();
         setCurrentPage(Math.max(1, Math.min(currentPageRef.current, totalDisplayPages())));
         pushHistoryAfterPageOp();
-        cleanupEmptyAutoPagesRef.current?.();
       } else {
         pushHistory();
       }
@@ -5178,7 +5257,9 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       // One frame-throttled re-solve restyles positions; it never touches
       // content, caret or selection.
       scheduleResolve();
-      scheduleFlush(700);
+      // FIX 2 — Word-speed flush: 120 ms quiet-period (was 700 ms) so the
+      // instant reflow pipeline arms within a frame burst of typing.
+      scheduleFlush(120);
     };
     const onPaste = (ev: ClipboardEvent) => {
       // Word-like: paste is always plain text — foreign markup can never
@@ -5197,6 +5278,13 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       onInput();
     };
     const onKeydown = (ev: KeyboardEvent) => {
+      // FIX 2 — cancel any pending auto-reflow split on EVERY keydown inside
+      // the notepad layer BEFORE re-arming: fast continuous typing must never
+      // split mid-word. The next flush re-arms the cascade via its arm tick.
+      if (autoReflowTimerRef.current != null) {
+        clearTimeout(autoReflowTimerRef.current);
+        autoReflowTimerRef.current = null;
+      }
       const kev = ev as KeyboardEvent;
       const hit = blockOfSelection();
       if (!hit) return;
@@ -5912,11 +6000,38 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   // ─── FINAL PHASE 11 — image crop ─────────────────────────────────────────────
   const [cropState, setCropState] = useState<null | { objId: string; rect: { x1: number; y1: number; x2: number; y2: number } }>(null);
   const cropDragRef = useRef<null | { mode: 'move' | 'nw' | 'ne' | 'sw' | 'se'; startX: number; startY: number; orig: { x1: number; y1: number; x2: number; y2: number } }>(null);
+  // FIX 5 — the scroll position captured when the crop session opened; the
+  // lock effect below pins the viewport so it never jumps away from the image.
+  const cropScrollLockRef = useRef<null | { left: number; top: number }>(null);
 
-  const startCrop = useCallback(() => {
-    if (selectedObjs.length !== 1 || selectedObjs[0].type !== 'image') return;
-    setCropState({ objId: selectedObjs[0].id, rect: { x1: 0, y1: 0, x2: 1, y2: 1 } });
-  }, [selectedObjs]);
+  const startCrop = useCallback((objIdArg?: string) => {
+    const oid = objIdArg ?? selectedObjs[0]?.id;
+    if (!oid || selectedObjs.length > 1) return;
+    const o = (objectsRef.current[currentPage] ?? []).find((q) => q.id === oid);
+    if (!o || o.type !== 'image') return;
+    // FIX 5 — freeze the viewport exactly where the user can see the image.
+    const wrap = canvasWrapRef.current;
+    if (wrap) cropScrollLockRef.current = { left: wrap.scrollLeft, top: wrap.scrollTop };
+    setCropState({ objId: oid, rect: { x1: 0, y1: 0, x2: 1, y2: 1 } });
+  }, [selectedObjs, currentPage]);
+
+  // FIX 5 — while a crop session is open, pin the canvas wrap's scroll
+  // position to where it was when the session started.
+  useEffect(() => {
+    if (!cropState) { cropScrollLockRef.current = null; return; }
+    const wrap = canvasWrapRef.current;
+    if (!wrap) return;
+    const lock = () => {
+      const l = cropScrollLockRef.current;
+      if (l && (wrap.scrollLeft !== l.left || wrap.scrollTop !== l.top)) {
+        wrap.scrollLeft = l.left;
+        wrap.scrollTop = l.top;
+      }
+    };
+    wrap.addEventListener('scroll', lock, { passive: true });
+    lock();
+    return () => wrap.removeEventListener('scroll', lock);
+  }, [cropState]);
 
   const cropPointerDown = useCallback((ev: React.PointerEvent, mode: 'move' | 'nw' | 'ne' | 'sw' | 'se') => {
     if (!cropState) return;
@@ -5995,9 +6110,20 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       const dataUrl = canvas.toDataURL(o.imageSrc.startsWith('data:image/jpeg') ? 'image/jpeg' : 'image/png', 0.92);
       // Re-encode path: the cropped sub-region becomes the image's new src —
       // undo restores the ORIGINAL data URL from the history snapshot.
+      // FIX 5 — the object's geometry follows the crop PROPORTIONALLY (the
+      // sub-rectangle maps 1:1 onto the box), so preview and pdf-lib export
+      // render the cropped pixels at the correct position/size with NO
+      // stretched aspect ratio.
       updateObjects((prev) => ({
         ...prev,
-        [currentPage]: (prev[currentPage] ?? []).map((q) => (q.id === o.id ? { ...q, imageSrc: dataUrl } : q)),
+        [currentPage]: (prev[currentPage] ?? []).map((q) => (q.id === o.id ? {
+          ...q,
+          imageSrc: dataUrl,
+          x: o.x + left * (o.w ?? 0),
+          y: o.y + top * (o.h ?? 0),
+          w: wF * (o.w ?? 0),
+          h: hF * (o.h ?? 0),
+        } : q)),
       }));
       setCropState(null);
     } catch (err) {
@@ -6242,7 +6368,16 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
           const h = measuredBlockHpt(b);
           return { id: b.id, x: b.x, y: b.y, w: b.width, h, h0: Math.max(1, b.baselineHpt ?? h), canPush: b.origin === 'original' };
         });
-        const result = solveDerivedLayoutResult(solverBlocks, obstacles);
+        // FIX 1.2 — the pre-check runs the SAME 3-arg solver rules as the
+        // preview and the reflow (identical gap / wrap / margin tuning), so
+        // the save gate can never disagree with what the editor shows.
+        const result = solveDerivedLayoutResult(solverBlocks, obstacles, {
+          pageHeightPt: Hpt,
+          pageWidthPt: Wpt,
+          minGapPt: REFLOW_GAP_PT,
+          marginBottomPt: 4,
+          minWrapWidthPt: SMART_WRAP_MIN_PT,
+        });
         if (computeOverflowingBlocks(solverBlocks, result.offsets, Hpt, 4).size > 0) overflowPageNos.push(p);
       }
       if (overflowPageNos.length > 0) {
@@ -6708,7 +6843,16 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
           const h = measureBlockHeightPt(b, Math.max(24, b.width - (b.indentPt ?? 0)));
           return { id: b.id, x: b.x, y: b.y, w: b.width, h, h0: Math.max(1, b.baselineHpt ?? h), canPush: b.origin === 'original' && !b.coverHolder };
         });
-        const offs: Map<string, SolverOffset> = solveDerivedLayout(pBlocks, pObs);
+        // FIX 1.2 — export runs the IDENTICAL 3-arg solve as the preview
+        // (12 pt obstacle clearance, 110 pt wrap floor, 4 pt bottom margin)
+        // so preview, reflow and the saved PDF share one solver contract.
+        const offs: Map<string, SolverOffset> = solveDerivedLayoutResult(pBlocks, pObs, {
+          pageHeightPt: height,
+          pageWidthPt: width,
+          minGapPt: REFLOW_GAP_PT,
+          marginBottomPt: 4,
+          minWrapWidthPt: SMART_WRAP_MIN_PT,
+        }).offsets;
         for (const pb of pBlocks) {
           const off = offs.get(pb.id);
           if (pb.y + (off?.dy ?? 0) + pb.h > height - 4) overflowPages.add(p);
@@ -8194,7 +8338,15 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
                                     const H = 6;
                                     return (
                                       <g aria-label="Image crop overlay">
-                                        <rect x={bx} y={by} width={bw} height={bh} fill="#000000" fillOpacity={0.55} style={{ pointerEvents: 'none' }} />
+                                        {/* FIX 5 — INVERTED 4-strip outer mask: dim
+                                            everything OUTSIDE the crop window (top,
+                                            bottom, left, right) so the active crop
+                                            rectangle is 100% clear and the framed
+                                            pixels stay directly visible. */}
+                                        <rect x={bx} y={by} width={bw} height={Math.max(0, ry - by)} fill="#000000" fillOpacity={0.55} style={{ pointerEvents: 'none' }} />
+                                        <rect x={bx} y={ry + rh} width={bw} height={Math.max(0, by + bh - (ry + rh))} fill="#000000" fillOpacity={0.55} style={{ pointerEvents: 'none' }} />
+                                        <rect x={bx} y={ry} width={Math.max(0, rx - bx)} height={rh} fill="#000000" fillOpacity={0.55} style={{ pointerEvents: 'none' }} />
+                                        <rect x={rx + rw} y={ry} width={Math.max(0, bx + bw - (rx + rw))} height={rh} fill="#000000" fillOpacity={0.55} style={{ pointerEvents: 'none' }} />
                                         <rect
                                           x={rx} y={ry} width={rw} height={rh}
                                           fill="#ffffff" fillOpacity={0.06}
@@ -8280,6 +8432,8 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
                                   onReflow={bumpReflow}
                                   onDuplicate={stageDuplicate}
                                   onDelete={stageDelete}
+                                  onCrop={startCrop}
+                                  cropObjId={cropState?.objId ?? null}
                                 />
                                 {/* Insert + objects: editable tables + sticky notes
                                     (click-through root — text blocks below keep working) */}
@@ -8295,9 +8449,11 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
                                   notes={pageNotes}
                                 />
                                 {/* PowerPoint-style floating toolbar above the selection.
-                                    FINAL PHASE 11 — also shown for a SINGLE selected
-                                    image so the Crop action is reachable. */}
-                                {selUnion && (!imagesOnlySelection || selectedObjs.length === 1) && (() => {
+                                    FIX 6 — NEVER rendered for an image-only selection
+                                    (single OR multi): StageImageLayer's own action pill
+                                    owns those actions, so the two toolbars can never
+                                    overlap. */}
+                                {selUnion && !imagesOnlySelection && (() => {
                                   const cx = Math.min(0.9, Math.max(0.1, ((selUnion.x + selUnion.w / 2) / BASE_W) * 100));
                                   const above = selUnion.y / BASE_H > 0.12;
                                   const topPct = above
@@ -8519,11 +8675,14 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
                                           </button>
                                         </>
                                       )}
-                                      {/* FINAL PHASE 11 — crop a single image */}
+                                      {/* FINAL PHASE 11 — crop a single image.
+                                          (Unreachable since FIX 6 — image-only
+                                          selections show StageImageLayer's pill;
+                                          kept as a defensive fallback.) */}
                                       {selectedObjs.length === 1 && selected?.type === 'image' && (
                                         <button
                                           type="button"
-                                          onClick={startCrop}
+                                          onClick={() => startCrop(selected.id)}
                                           className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
                                           title="Crop image"
                                           aria-label="Crop image"

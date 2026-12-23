@@ -18,7 +18,7 @@
 
 import { useRef, useState } from 'react';
 import {
-  Copy, Trash2, Layers, Stamp, MoveVertical, FlipHorizontal, FlipVertical, Lock, Unlock,
+  Copy, Trash2, Layers, Stamp, MoveVertical, FlipHorizontal, FlipVertical, Lock, Unlock, Crop,
 } from '@/components/shared/sprite-icons';
 import {
   type StageImageObj, type BlockGeom, type ResizeHandleId,
@@ -58,6 +58,13 @@ export interface StageImageLayerProps {
   onReflow: () => void;
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
+  /** FIX 6 — Crop action for the single-image action pill (wired to the
+   *  host's startCrop). Absent → the pill omits the Crop button. */
+  onCrop?: (id: string) => void;
+  /** FIX 5 — id of the image currently in crop mode: rendered at FULL
+   *  opacity with pointer-events:none so the host's SVG crop frame is
+   *  directly visible and draggable over it. */
+  cropObjId?: string | null;
 }
 
 type DragState =
@@ -67,12 +74,36 @@ type DragState =
 
 export default function StageImageLayer({
   images, pxPerPt, pageWpt, pageHpt, selectedIds, snapBlocks,
-  marginPt = 36, onSelect, onChange, onReflow, onDuplicate, onDelete,
+  marginPt = 36, onSelect, onChange, onReflow, onDuplicate, onDelete, onCrop, cropObjId,
 }: StageImageLayerProps) {
   const dragRef = useRef<DragState | null>(null);
   const layerRef = useRef<HTMLDivElement | null>(null);
   const [guides, setGuides] = useState<{ xs: number[]; ys: number[] }>({ xs: [], ys: [] });
   const [rotatingId, setRotatingId] = useState<string | null>(null);
+  // FIX 6 — the action pill is clamped inside [8px, containerWidth − pillWidth − 8px]
+  // so it can never clip off the left/right edge of the page. The pill width is
+  // measured after mount (it depends on the active buttons).
+  const [pillW, setPillW] = useState(0);
+  const measurePill = (el: HTMLDivElement | null) => {
+    if (!el) return;
+    const w = el.offsetWidth;
+    if (w > 0 && Math.abs(w - pillW) > 1) setPillW(w);
+  };
+  const containerW = Math.max(1, pageWpt * (pxPerPt || 1));
+  // NOTE — the pill is a child of the IMAGE WRAPPER (position:absolute inside
+  // it), so its CSS `left` is wrapper-relative. The clamp targets PAGE space
+  // [8px, containerWidth − pillWidth − 8px]: clamp the pill's PAGE-relative
+  // center, then convert back to wrapper-relative left (translateX(-50%)
+  // re-centers on the computed value).
+  const pillLeftPx = (img: StageImageObj): number => {
+    const ppt = pxPerPt || 1;
+    const wrapperLeft = img.x * ppt;
+    const center = wrapperLeft + (img.w * ppt) / 2;
+    const half = pillW / 2;
+    const min = 8 + half;
+    const max = Math.max(min, containerW - 8 - half);
+    return Math.min(Math.max(center, min), max) - wrapperLeft;
+  };
 
   const capturePointer = (e: React.PointerEvent) => {
     // Capture on the event target (image wrapper / handle) — it stays
@@ -208,6 +239,10 @@ export default function StageImageLayer({
 
       {images.map((img) => {
         const sel = selectedSet.has(img.id);
+        // FIX 5 — the image in crop mode stays FULLY opaque and click-through:
+        // the host's SVG crop frame (4-strip dimmed mask + draggable rect) must
+        // be directly visible and must receive every pointer event.
+        const cropping = cropObjId === img.id;
         return (
           <div
             key={img.id}
@@ -220,7 +255,7 @@ export default function StageImageLayer({
               height: img.h * pxPerPt,
               transform: img.rotation ? `rotate(${img.rotation}deg)` : undefined,
               touchAction: 'none',
-              pointerEvents: 'auto', // only the images themselves intercept clicks
+              pointerEvents: cropping ? 'none' : 'auto', // only the images themselves intercept clicks
               zIndex: 20,
               cursor: 'move',
             }}
@@ -232,7 +267,7 @@ export default function StageImageLayer({
               draggable={false}
               style={{
                 width: '100%', height: '100%',
-                opacity: img.opacity,
+                opacity: cropping ? 1 : img.opacity,
                 pointerEvents: 'none',
                 display: 'block',
                 // FINAL PHASE 15b — flip preview mirrors about the box center,
@@ -265,12 +300,13 @@ export default function StageImageLayer({
                   <div
                     role="toolbar"
                     aria-label="Locked image options"
-                    className="absolute left-1/2 flex items-center gap-0.5 rounded-full border border-slate-200 bg-white px-1.5 py-1"
+                    className="absolute flex items-center gap-0.5 rounded-full border border-slate-200 bg-white px-1.5 py-1"
                     style={{
-                      top: -44, transform: 'translateX(-50%)',
+                      top: -44, left: pillLeftPx(img), transform: 'translateX(-50%)',
                       boxShadow: '0 4px 14px rgba(15,23,42,0.14)', zIndex: 35,
                       touchAction: 'none',
                     }}
+                    ref={measurePill}
                     onPointerDown={(e) => e.stopPropagation()}
                   >
                     <span className="px-1 text-[10px] font-semibold text-slate-500">Locked</span>
@@ -319,12 +355,13 @@ export default function StageImageLayer({
                 <div
                   role="toolbar"
                   aria-label="Image options"
-                  className="absolute left-1/2 flex items-center gap-0.5 rounded-full border border-slate-200 bg-white px-1.5 py-1"
+                  className="absolute flex items-center gap-0.5 rounded-full border border-slate-200 bg-white px-1.5 py-1"
                   style={{
-                    top: -84, transform: 'translateX(-50%)',
+                    top: -84, left: pillLeftPx(img), transform: 'translateX(-50%)',
                     boxShadow: '0 4px 14px rgba(15,23,42,0.14)', zIndex: 35,
                     touchAction: 'none',
                   }}
+                  ref={measurePill}
                   onPointerDown={(e) => e.stopPropagation()}
                 >
                   <PillBtn title="Auto-adjust text (smart wrap)" active={img.layout === 'smart'} onClick={() => patch(img.id, { layout: 'smart' }, true)}>
@@ -345,6 +382,15 @@ export default function StageImageLayer({
                   <PillBtn title="Flip vertical" active={img.flipV} onClick={() => patch(img.id, { flipV: !img.flipV }, true)}>
                     <FlipVertical className="h-3.5 w-3.5" />
                   </PillBtn>
+                  <div style={{ width: 1, height: 16, background: '#e2e8f0', margin: '0 2px' }} />
+                  {/* FIX 6 — Crop lives in the image's own action pill (the
+                      generic toolbar never renders for an image-only
+                      selection, so this is THE single Crop entry point). */}
+                  {onCrop && (
+                    <PillBtn title="Crop image" onClick={() => onCrop(img.id)}>
+                      <Crop className="h-3.5 w-3.5" />
+                    </PillBtn>
+                  )}
                   <div style={{ width: 1, height: 16, background: '#e2e8f0', margin: '0 2px' }} />
                   <PillBtn title="Lock (no move / resize / delete)" active={img.locked} onClick={() => patch(img.id, { locked: true }, true)}>
                     <Lock className="h-3.5 w-3.5" />

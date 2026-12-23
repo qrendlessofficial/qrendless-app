@@ -85,13 +85,16 @@ describe('solveDerivedLayout — flow rule', () => {
     // The ORIGINAL paragraph's own growth still pushes 'below' by exactly
     // that growth (60) — the user box adds nothing on top of it.
     expect(out.get('below')?.dy).toBeCloseTo(60, 6);
-    // Manual test 3 — typing INSIDE the user box alone (its own growth,
-    // nothing else grew) moves NO other text:
+    // Manual test 3 — typing INSIDE the user box alone. The FLOW rule still
+    // respects canPush (orig/below keep their natural pitch), but FIX 1 —
+    // vertical COLLISION repair applies regardless of canPush: the grown user
+    // box (50 → 160, bottom 272) physically overlaps 'below' (top 170), so
+    // 'below' is floored under it with the 4 pt block gap (never overlap).
     const typing = solveDerivedLayout([blk('orig', 36, 40, 500, 60), { ...userBox, h: 160 }, below], []);
-    expect(typing.get('below')?.dy).toBe(0);
+    expect(typing.get('below')?.dy).not.toBe(0);
+    expect(170 + (typing.get('below')?.dy ?? 0)).toBeCloseTo(112 + 160 + 4, 6);
     expect(typing.get('orig')?.dy).toBe(0);
-    // ...but a user box IS pushed by others
-    expect(out.get('user')?.dy).toBeCloseTo(60, 6);
+    expect(typing.get('user')?.dy).toBe(0);
   });
 });
 

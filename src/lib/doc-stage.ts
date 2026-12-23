@@ -696,6 +696,11 @@ export interface SolverOptions {
    *  Default: SMART_WRAP_MIN_PT (the landed 110 pt spec — never squeezes
    *  text into a column narrower than this). */
   minWrapWidthPt?: number;
+  /** Vertical clearance repaired between TWO TEXT BLOCKS that share a
+   *  horizontal span and collide. FIX 1 — applied to EVERY non-coverHolder
+   *  block regardless of `canPush` (canPush governs only horizontal
+   *  side-wrapping, NEVER vertical overlap). Default 4 pt. */
+  blockGapPt?: number;
 }
 
 /**
@@ -735,7 +740,11 @@ function rotatedBBox(w: number, h: number, deg: number): { w: number; h: number 
  *  · Shrinking never pulls anything up: growth = max(0, h − h0) by
  *    construction (flowMin only ever raises effTop).
  *  · Non-pushing blocks (canPush = false) are moved by others but never
- *    move anyone.
+ *    move anyone via the FLOW rule. FIX 1: vertical COLLISION repair is
+ *    different — every non-coverHolder block sharing a horizontal span
+ *    with an already-placed block is floored below it (+ blockGapPt),
+ *    whatever its origin ('original' vs 'new'): two blocks that share
+ *    X overlap must never occupy the same y or collide vertically.
  *  · Obstacles: "float" is ignored entirely; "push" moves overlapped text
  *    below the obstacle; "smart" wraps the text beside it only when at
  *    least 45% of the block's width (minimum 110 pt) stays free, otherwise
@@ -786,6 +795,11 @@ function solveLayoutCore(
   // Tunables — defaults reproduce the pre-options behavior bit-for-bit.
   const gapPt = Math.max(0, opts?.minGapPt ?? REFLOW_GAP_PT);
   const wrapFloorPt = Math.max(0, opts?.minWrapWidthPt ?? SMART_WRAP_MIN_PT);
+  // FIX 1 — vertical block-to-block clearance (default 4 pt). Distinct from
+  // gapPt (the obstacle clearance): block stacks reproduce their natural
+  // pitch bit-for-bit until they actually COLLIDE, then they are floored
+  // apart with at least this much clearance.
+  const blockGapPt = Math.max(0, opts?.blockGapPt ?? 4);
   const pageHpt = opts?.pageHeightPt ?? Number.POSITIVE_INFINITY;
   const marginBottomPt = opts?.marginBottomPt ?? 4;
 
@@ -825,79 +839,107 @@ function solveLayoutCore(
       if (flowMin > effTop) effTop = flowMin;
     }
 
-    // ── 2 · Obstacle interaction (walk top-down). ──
-    for (const o of obs) {
-      if (effTop >= o.y + o.h + gapPt) continue; // clears below
-      if (effTop + h <= o.y) continue; // entirely above
-      if (effLeft + effW <= o.x || effLeft >= o.x + o.w) continue; // no horizontal overlap
+    // ── 2 + 3 · Obstacle interaction and the no-overlap floor, iterated to
+    // a fixed point. FIX 6: the obstacle vertical-overlap test reads the
+    // block's CURRENT vertical position (curTop = naturalTop + dy so far,
+    // curBottom = curTop + b.h) — never the natural top alone — so a block
+    // floored below a pushed predecessor still clears every obstacle, and
+    // a "smart" wrap decision is made against the position the block will
+    // actually occupy. Every move strictly increases effTop, so the loop
+    // terminates (guard is belt-and-braces for float noise). ──
+    for (let iter = 0, movedAny = true; movedAny && iter < 24; iter++) {
+      movedAny = false;
 
-      if (o.mode === 'push') {
-        effTop = Math.max(effTop, o.y + o.h + gapPt);
-        effLeft = b.x;
-        effW = Math.max(1, b.w);
-        continue;
-      }
+      // ── 2 · Obstacle interaction (walk top-down, CURRENT position). ──
+      for (const o of obs) {
+        if (effTop >= o.y + o.h + gapPt) continue; // clears below
+        if (effTop + h <= o.y) continue; // entirely above
+        if (effLeft + effW <= o.x || effLeft >= o.x + o.w) continue; // no horizontal overlap
 
-      // smart — wrap beside while a readable column remains.
-      const imgCenter = o.x + o.w / 2;
-      const blockCenter = effLeft + effW / 2;
-      const minFree = Math.max(SMART_WRAP_MIN_FRAC * b.w, wrapFloorPt);
-      if (imgCenter <= blockCenter) {
-        const newLeft = o.x + o.w + SIDE_GAP_PT;
-        const shift = newLeft - effLeft;
-        if (shift > 0) {
-          const freeW = effW - shift;
-          if (freeW >= minFree) {
-            effLeft = newLeft;
-            effW = freeW;
-          } else {
-            effTop = Math.max(effTop, o.y + o.h + gapPt);
-            effLeft = b.x;
-            effW = Math.max(1, b.w);
-            wrapFallbacks.add(b.id);
-          }
-        }
-      } else {
-        const newRight = o.x - SIDE_GAP_PT;
-        const shrink = effLeft + effW - newRight;
-        if (shrink > 0) {
-          const freeW = effW - shrink;
-          if (freeW >= minFree) {
-            effW = freeW;
-          } else {
-            effTop = Math.max(effTop, o.y + o.h + gapPt);
-            effLeft = b.x;
-            effW = Math.max(1, b.w);
-            wrapFallbacks.add(b.id);
-          }
-        }
-      }
-    }
-
-    // ── 3 · No-overlap floor vs pushed predecessors (repeat until stable —
-    // flooring below one body can expose another). EVERY pushed body is
-    // collision-repaired here — including a user text box that an image
-    // shoved — while the FLOW rule above still respects canPush, so typing
-    // inside a user box (growth in place, effTop == y → not "pushed")
-    // never moves anything. ──
-    for (;;) {
-      let floored = false;
-      for (const p of placed) {
-        if (p.effTop <= p.y + 0.01) continue; // only PUSHED predecessors
-        if (p.effTop >= effTop + h) continue; // p starts at/below this body's end
-        if (p.effTop + p.h <= effTop) continue; // p ends at/above this top
-        if (p.x >= effLeft + effW || p.x + p.w <= effLeft) continue; // spans never meet
-        effTop = p.effTop + p.h;
-        // Fully clear of every obstacle → a side-wrap shift no longer
-        // applies (the block resumes the full column below them).
-        if ((effLeft !== b.x || effW !== Math.max(1, b.w))
-          && obs.every((o) => effTop >= o.y + o.h + gapPt)) {
+        if (o.mode === 'push') {
+          const target = Math.max(effTop, o.y + o.h + gapPt);
+          if (target > effTop) { effTop = target; movedAny = true; }
           effLeft = b.x;
           effW = Math.max(1, b.w);
+          continue;
         }
-        floored = true;
+
+        // smart — wrap beside while a readable column remains (clearance
+        // SIDE_GAP_PT; when too narrow, degrade to a clean push-below at
+        // obsBottom + gap with ZERO excess blank gap).
+        const imgCenter = o.x + o.w / 2;
+        const blockCenter = effLeft + effW / 2;
+        const minFree = Math.max(SMART_WRAP_MIN_FRAC * b.w, wrapFloorPt);
+        if (imgCenter <= blockCenter) {
+          const newLeft = o.x + o.w + SIDE_GAP_PT;
+          const shift = newLeft - effLeft;
+          if (shift > 0) {
+            const freeW = effW - shift;
+            if (freeW >= minFree) {
+              if (effLeft !== newLeft || effW !== freeW) movedAny = true;
+              effLeft = newLeft;
+              effW = freeW;
+            } else {
+              const target = Math.max(effTop, o.y + o.h + gapPt);
+              if (target > effTop || effLeft !== b.x || effW !== Math.max(1, b.w)) movedAny = true;
+              effTop = target;
+              effLeft = b.x;
+              effW = Math.max(1, b.w);
+              wrapFallbacks.add(b.id);
+            }
+          }
+        } else {
+          const newRight = o.x - SIDE_GAP_PT;
+          const shrink = effLeft + effW - newRight;
+          if (shrink > 0) {
+            const freeW = effW - shrink;
+            if (freeW >= minFree) {
+              if (effW !== freeW) movedAny = true;
+              effW = freeW;
+            } else {
+              const target = Math.max(effTop, o.y + o.h + gapPt);
+              if (target > effTop || effLeft !== b.x || effW !== Math.max(1, b.w)) movedAny = true;
+              effTop = target;
+              effLeft = b.x;
+              effW = Math.max(1, b.w);
+              wrapFallbacks.add(b.id);
+            }
+          }
+        }
       }
-      if (!floored) break;
+
+      // ── 3 · Vertical collision floor vs EVERY placed predecessor
+      // (repeat until stable — flooring below one body can expose another).
+      // FIX 1: regardless of canPush ('original' vs 'new') — canPush only
+      // ever governed horizontal side-wrapping; two blocks sharing a
+      // horizontal span must never occupy the same y or collide vertically.
+      // Blocks that already clear their predecessor keep their exact
+      // natural pitch (flush stacks reproduce bit-for-bit). ──
+      for (;;) {
+        let floored = false;
+        for (const p of placed) {
+          if (p.x >= effLeft + effW || p.x + p.w <= effLeft) continue; // spans never meet
+          if (p.effTop >= effTop + h) continue; // p starts at/below this body's end
+          // FIX 1 — fire on an ACTUAL vertical collision (this block's top
+          // sits strictly above the predecessor's bottom — that includes
+          // "occupying the same y"): repair with >= blockGapPt clearance.
+          // Touching-but-not-overlapping stacks (paragraph lines at pitch 0)
+          // are by design and reproduce bit-for-bit.
+          if (p.effTop + p.h > effTop) {
+            effTop = Math.max(effTop, p.effTop + p.h + blockGapPt);
+            // Fully clear of every obstacle → a side-wrap shift no longer
+            // applies (the block resumes the full column below them).
+            if ((effLeft !== b.x || effW !== Math.max(1, b.w))
+              && obs.every((o) => effTop >= o.y + o.h + gapPt)) {
+              effLeft = b.x;
+              effW = Math.max(1, b.w);
+            }
+            floored = true;
+          }
+        }
+        if (!floored) break;
+        movedAny = true;
+      }
     }
 
     // Overflow: the FINAL bottom (natural y + effective push + measured

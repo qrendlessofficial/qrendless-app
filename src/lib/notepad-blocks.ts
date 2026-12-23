@@ -317,11 +317,23 @@ export function wrapSegmentsToVisualLines(segs: BlockSeg[], maxWidth: number, me
   let cur: WrappedRun[] = [];
   let curW = 0;
 
-  const flush = () => {
-    // Trim trailing whitespace runs so center/right alignment stays honest.
-    while (cur.length > 0 && /^\s+$/.test(cur[cur.length - 1].text)) {
-      curW -= cur[cur.length - 1].width;
-      cur.pop();
+  const flush = (keepBoundarySpace = false) => {
+    // FIX 4.3 — at a SOFT line-wrap boundary (a word moved to the next line)
+    // the inter-word space must survive: keep exactly ONE trailing space run
+    // so re-joining the wrapped halves (pull-up, story merge) never fuses
+    // "the" + "paragraph" into "theparagraph". Hard breaks and end-of-text
+    // flushes still trim trailing whitespace so center/right alignment
+    // stays honest.
+    if (keepBoundarySpace) {
+      while (cur.length > 1 && /^\s+$/.test(cur[cur.length - 1].text) && /^\s+$/.test(cur[cur.length - 2].text)) {
+        curW -= cur[cur.length - 1].width;
+        cur.pop();
+      }
+    } else {
+      while (cur.length > 0 && /^\s+$/.test(cur[cur.length - 1].text)) {
+        curW -= cur[cur.length - 1].width;
+        cur.pop();
+      }
     }
     if (cur.length > 0) lines.push({ runs: cur, width: curW });
     cur = [];
@@ -347,7 +359,7 @@ export function wrapSegmentsToVisualLines(segs: BlockSeg[], maxWidth: number, me
           curW += w;
           continue;
         }
-        if (curW > 0 && curW + w > maxWidth) flush();
+        if (curW > 0 && curW + w > maxWidth) flush(true);
         if (w > maxWidth && cur.length === 0) {
           // Hard-split an oversized word (URLs, long unbroken strings).
           // Grapheme-safe: a ZWJ emoji or an Indic conjunct inside the token
@@ -644,12 +656,27 @@ export function mergeLinesIntoParagraphs(
     // PostScript name is unreachable — so a bold face is detected by
     // comparing each line's REAL width against the width of the same text
     // predicted in the bundled REGULAR face (the same measure the export
-    // draws with). Bold faces run ~5-14% wider. A paragraph is bold when a
-    // majority of its non-trivial lines clear the conservative 1.12 ratio
-    // (wide humanist regulars peak ≈ 1.09; courier is skipped — monospace
-    // widths are meaningless for this test). Italic carries no geometry or
-    // metadata signal and stays flat by design.
+    // draws with).
+    // FIX 4 — a paragraph is bold ONLY with PROOF, never because the
+    // fallback browser font happens to measure wide:
+    //  · explicit bold font metadata in the pdf.js CSS family
+    //    (/bold|black|heavy|demi|semi|700|800|900/i), OR
+    //  · a verified ≥ 1.18× glyph-width ratio vs the regular face for a
+    //    majority of its non-trivial lines (the old 1.12 ratio fired on
+    //    normal body text under fallback-font width variance).
     const fontId = fontFamilyToFontId(g.family);
+    const BOLD_FONTNAME_RE = /bold|black|heavy|demi|semi|700|800|900/i;
+    let metaBoldVotes = 0;
+    let metaChecked = 0;
+    for (const ln of g.lines) {
+      for (const it of ln.items) {
+        const fam = it.fontFamily ?? '';
+        if (!fam) continue;
+        metaChecked += 1;
+        if (BOLD_FONTNAME_RE.test(fam)) metaBoldVotes += 1;
+      }
+    }
+    const metaBold = metaChecked > 0 && metaBoldVotes / metaChecked >= 0.6;
     let boldVotes = 0;
     let boldEligible = 0;
     if (predictWidth && fontId !== 'courier') {
@@ -660,10 +687,11 @@ export function mergeLinesIntoParagraphs(
         const observed = ln.wF * pageWpt;
         if (!(predicted > 0) || !(observed > 0)) continue;
         boldEligible += 1;
-        if (observed / predicted >= 1.12) boldVotes += 1;
+        if (observed / predicted >= 1.18) boldVotes += 1;
       }
     }
-    const bold = boldEligible > 0 && boldVotes / boldEligible >= 0.6;
+    const geoBold = boldEligible > 0 && boldVotes / boldEligible >= 0.6;
+    const bold = metaBold || geoBold;
     paras.push({
       xPt,
       yPt: Math.max(0, firstBaseline - baselineOffset),

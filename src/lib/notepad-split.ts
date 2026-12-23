@@ -56,6 +56,35 @@ export interface SplitBlockResult {
 }
 
 /**
+ * FIX 4.3 — join two block HTML fragments (pull-up: `curHtml + tailHtml`,
+ * `curHtml + attempt.headHtml`) restoring the ONE inter-word space a soft
+ * line-wrap boundary consumed. When the head's plain text ends with a
+ * non-whitespace character and the tail's plain text starts with a
+ * non-whitespace character, a single ' ' is inserted at the boundary —
+ * inside the head's last line box, so the engine's one-<div>-per-line
+ * dialect stays intact and no loose text node ever lands in the editing
+ * host. Adjacent words therefore never merge into "startnew" or
+ * "andhighlight", and a hard break / empty line boundary inserts nothing.
+ */
+export function joinBlockHtml(headHtml: string, tailHtml: string): string {
+  const plainTextOf = (html: string): string => {
+    const el = document.createElement('div');
+    el.innerHTML = html;
+    return el.textContent ?? '';
+  };
+  const headText = plainTextOf(headHtml);
+  const tailText = plainTextOf(tailHtml);
+  const headEndsNonspace = headText.length > 0 && !/[\s\u200B]$/.test(headText);
+  const tailStartsNonspace = tailText.length > 0 && !/^[\s\u200B]/.test(tailText);
+  if (!(headEndsNonspace && tailStartsNonspace)) return headHtml + tailHtml;
+  // Insert the space as the last character of the head's final line box.
+  if (headHtml.endsWith('</div>')) {
+    return `${headHtml.slice(0, -'</div>'.length)} </div>${tailHtml}`;
+  }
+  return `${headHtml} ${tailHtml}`;
+}
+
+/**
  * Split a block's segments at the visual-line boundary where the head
  * reaches `maxHeightPt / (fontSize * lineFactor)` lines. The caller
  * supplies the segments (engine: collectBlockSegments on a detached host —
