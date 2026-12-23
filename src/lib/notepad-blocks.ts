@@ -11,7 +11,7 @@
 // This module is pure (no React) and shared by the Edit PDF and Text to PDF
 // tools.
 
-import { itemFontSize, type PdfTextItem, type PdfTextLine } from '@/lib/pdf-text-items';
+import { groupItemsIntoLines, itemFontSize, splitItemsIntoColumnZones, type PdfTextItem, type PdfTextLine } from '@/lib/pdf-text-items';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -288,6 +288,26 @@ function styleKeyOf(s: BlockSeg): SegStyleKey & { underline: boolean } {
 }
 
 /**
+ * TEST_52/53 — iterate a string by USER-PERCEIVED characters, never raw code
+ * points: emoji ZWJ sequences (👨‍👩‍👧‍👦), flags, and Indic/Arabic conjuncts
+ * are single graphemes built from several code points. Splitting between
+ * those code points corrupts the text visually (broken conjuncts, half an
+ * emoji family). Intl.Segmenter provides the real boundaries; the fallback
+ * (Array.from) is still surrogate-pair safe.
+ */
+function graphemesOf(s: string): string[] {
+  if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+    try {
+      const seg = new Intl.Segmenter('en', { granularity: 'grapheme' });
+      const out: string[] = [];
+      for (const part of seg.segment(s)) out.push(part.segment);
+      return out;
+    } catch { /* fall through */ }
+  }
+  return Array.from(s);
+}
+
+/**
  * Greedy word-wrap of styled segments into visual lines no wider than
  * `maxWidth`. Explicit "\n" segments force hard breaks. Words wider than the
  * whole line are split character-by-character (long URLs never overflow).
@@ -330,9 +350,11 @@ export function wrapSegmentsToVisualLines(segs: BlockSeg[], maxWidth: number, me
         if (curW > 0 && curW + w > maxWidth) flush();
         if (w > maxWidth && cur.length === 0) {
           // Hard-split an oversized word (URLs, long unbroken strings).
+          // Grapheme-safe: a ZWJ emoji or an Indic conjunct inside the token
+          // never loses part of itself to a line boundary (TEST_52/53).
           let buf = '';
           let bufW = 0;
-          for (const ch of Array.from(tok)) {
+          for (const ch of graphemesOf(tok)) {
             const cw = measure(ch, style);
             if (buf && bufW + cw > maxWidth) {
               cur.push({ text: buf, width: bufW, style, underline: style.underline });
@@ -458,6 +480,11 @@ export interface PageParagraph {
   /** Suggested css font id for the paragraph (same class as the original). */
   fontId: string;
   align: 'left' | 'center' | 'right';
+  /** AUDIT FIX 5 — the whole paragraph rendered in a bold face (headings,
+   *  emphasized body text). Detected geometrically (real width vs the
+   *  predicted regular-face width of the same text); italic carries no
+   *  reliable signal through getTextContent and stays flat. */
+  bold: boolean;
 }
 
 /** Median of a numeric array (robust against outliers). */
@@ -491,7 +518,12 @@ export function fontFamilyToFontId(family?: string): string {
  *  3. A line that starts with a bullet glyph or "1." numbering always opens
  *     its own block, and its following indented lines merge into it.
  */
-export function mergeLinesIntoParagraphs(lines: PdfTextLine[], pageWpt: number, pageHpt: number): PageParagraph[] {
+export function mergeLinesIntoParagraphs(
+  lines: PdfTextLine[],
+  pageWpt: number,
+  pageHpt: number,
+  predictWidth?: (text: string, fontId: string, fontSize: number) => number,
+): PageParagraph[] {
   if (lines.length === 0) return [];
   const sorted = [...lines].sort((a, b) => (a.topF - b.topF) || (a.leftF - b.leftF));
 
@@ -607,6 +639,31 @@ export function mergeLinesIntoParagraphs(lines: PdfTextLine[], pageWpt: number, 
       const med = median(centers);
       if (centers.every((c) => Math.abs(c - med) <= 4) && Math.abs(med - pageWpt / 2) <= 10) align = 'center';
     }
+    // AUDIT FIX 5 — geometric bold detection. pdf.js getTextContent exposes
+    // only INTERNAL font ids ("g_d0_f2") and generic CSS families — the real
+    // PostScript name is unreachable — so a bold face is detected by
+    // comparing each line's REAL width against the width of the same text
+    // predicted in the bundled REGULAR face (the same measure the export
+    // draws with). Bold faces run ~5-14% wider. A paragraph is bold when a
+    // majority of its non-trivial lines clear the conservative 1.12 ratio
+    // (wide humanist regulars peak ≈ 1.09; courier is skipped — monospace
+    // widths are meaningless for this test). Italic carries no geometry or
+    // metadata signal and stays flat by design.
+    const fontId = fontFamilyToFontId(g.family);
+    let boldVotes = 0;
+    let boldEligible = 0;
+    if (predictWidth && fontId !== 'courier') {
+      for (const ln of g.lines) {
+        const sample = ln.str.replace(/\s+/g, ' ').trim();
+        if (sample.replace(/\s/g, '').length < 4) continue;
+        const predicted = predictWidth(sample, fontId, fs);
+        const observed = ln.wF * pageWpt;
+        if (!(predicted > 0) || !(observed > 0)) continue;
+        boldEligible += 1;
+        if (observed / predicted >= 1.12) boldVotes += 1;
+      }
+    }
+    const bold = boldEligible > 0 && boldVotes / boldEligible >= 0.6;
     paras.push({
       xPt,
       yPt: Math.max(0, firstBaseline - baselineOffset),
@@ -615,11 +672,40 @@ export function mergeLinesIntoParagraphs(lines: PdfTextLine[], pageWpt: number, 
       text,
       lineFactor,
       items: g.lines.flatMap((l) => l.items),
-      fontId: fontFamilyToFontId(g.family),
+      fontId,
       align,
+      bold,
     });
   }
   return paras;
+}
+
+/**
+ * AUDIT FIX 1 — the import entry the editor uses: split the page's items
+ * into COLUMN ZONES first (vertical XY-cut), then group lines and fuse
+ * paragraphs PER ZONE. Zone-scoped processing is what makes 2-column
+ * documents and tables import correctly:
+ *  - column 1's row and column 2's row never merge into one broken line;
+ *  - table cells never fuse across rows/columns;
+ *  - the paragraph fusion's column-width test (prevLineFull) measures the
+ *    ZONE's width instead of the whole page's right edge.
+ * Zones concatenate left → right (column-major reading order). Pages with
+ * no trustworthy gutter fall back to the exact historical single-zone path.
+ */
+export function buildPageParagraphs(
+  items: PdfTextItem[],
+  pageWpt: number,
+  pageHpt: number,
+  predictWidth?: (text: string, fontId: string, fontSize: number) => number,
+): PageParagraph[] {
+  const zones = splitItemsIntoColumnZones(items);
+  const out: PageParagraph[] = [];
+  for (const zone of zones) {
+    const lines = groupItemsIntoLines(zone);
+    const paras = mergeLinesIntoParagraphs(lines, pageWpt, pageHpt, predictWidth);
+    out.push(...paras);
+  }
+  return out;
 }
 
 /**

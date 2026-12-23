@@ -14,7 +14,7 @@
 import { pdfSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect, useMemo, type ReactNode } from 'react';
 import {
-  RotateCw, ArrowUp, ArrowDown, FileDown, Search, Crop,
+  RotateCw, ArrowUp, ArrowDown, FileDown, Search, Crop, Replace,
   AlignHorizontalJustifyStart, AlignHorizontalJustifyCenter, AlignHorizontalJustifyEnd,
   AlignVerticalJustifyStart, AlignVerticalJustifyCenter, AlignVerticalJustifyEnd,
   ArrowLeftRight, ArrowUpDown,
@@ -46,17 +46,17 @@ import {
 import {
   PDF_FONTS, getFontById, getStandardFontEnum, getPreviewFontCss, FONT_FACE_CSS,
 } from '@/lib/pdf-fonts';
-import { extractPdfTextItems, groupItemsIntoLines } from '@/lib/pdf-text-items';
+import { extractPdfTextItems } from '@/lib/pdf-text-items';
 import { loadPdfjs } from '@/lib/pdfjs';
 import {
   collectBlockSegments, segmentsToPlainText, plainTextToHtml,
-  mergeLinesIntoParagraphs, wrapSegmentsToVisualLines,
+  buildPageParagraphs, wrapSegmentsToVisualLines,
   sanitizeWinAnsi, cssColorToHex, hexToRgb,
   toggleBulletListLines, LIST_MARKER_RE, BULLET_STYLES,
   looksLikeUrl, normalizeUrl,
   type NotepadBlock, type BlockSeg, type BulletStyleId, type SegStyleKey,
 } from '@/lib/notepad-blocks';
-import { splitBlockSegmentsAtLines } from '@/lib/notepad-split';
+import { splitBlockSegmentsAtLines, type SplitBlockResult } from '@/lib/notepad-split';
 import { preloadFontkitFont, fontkitFontLoaded, fontkitMeasureLineCount } from '@/lib/pdf-metrics';
 import {
   defaultImageRect, readJpegExifOrientation, solveDerivedLayout,
@@ -84,6 +84,25 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 // AUDIT E7.1 — upper bound for a single paste: beyond this the synchronous
 // DOM insert plus ~50 JSON snapshots of the result freeze the tab.
 const MAX_PASTE_CHARS = 1_000_000;
+
+// FINAL PHASE 7 (audit FIX 3) — the top margin (pt) where a story
+// continuation block sits on its continuation page. Single source of truth:
+// the reflow splitter places new continuations at exactly this y, and
+// propagateStory re-seats drifted cross-page continuations back to it, so a
+// head edit can never leave a page-2 segment stranded mid-page.
+const STORY_CONT_TOP_PT = 36;
+
+// FINAL PHASE 5c (audit FIX 4) — live reflow while typing. When TRUE, the
+// debounced auto-reflow may split the block the user is TYPING IN after a
+// typing pause, and the caret follows the text onto the continuation page
+// (Word behavior). Safeguards: the user must have paused (no keystroke for
+// the arm window), the caret must sit at the very END of the block (never
+// mid-edit), and the stale head element is discarded so no keystroke can
+// sync the pre-split content back over the trimmed record. Flip to FALSE to
+// revert to the original click-away-only behavior instantly.
+const ENABLE_LIVE_REFLOW = true;
+const LIVE_REFLOW_ARM_MS = 500;
+const LIVE_REFLOW_RETRY_MS = 350;
 
 // AUDIT A1.1 — these were declared inside the component body: a new identity
 // every render remounted their whole DOM subtrees on unrelated re-renders
@@ -640,6 +659,109 @@ function styleBlockElement(el: HTMLDivElement, b: NotepadBlock, off: SolverOffse
 
 // ─── Notepad caret helpers (module level — pure DOM) ─────────────────────────
 
+/** Cover-color sampling core — canvas-parameterized so the OFFSCREEN page
+ *  build (ensurePageBuilt) can sample the right page's pixels: the visible
+ *  canvas belongs to the DISPLAYED page and would answer every probe with
+ *  the wrong page's colors. */
+function sampleCoverColorOnCanvas(
+  ctx: CanvasRenderingContext2D, cw: number, chh: number,
+  rx: number, ry: number, rw: number, rh: number,
+): string {
+  try {
+    const px = (f: number, max: number) => Math.max(0, Math.min(max - 1, Math.round(f * max)));
+    const band = Math.max(2, Math.round(chh * 0.004));
+    const rx0 = px(rx, cw), ry0 = px(ry, chh);
+    const rx1 = px(rx + rw, cw), ry1 = px(ry + rh, chh);
+    const samples: { r: number; g: number; b: number }[] = [];
+    const grab = (x0: number, y0: number, x1: number, y1: number) => {
+      const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
+      if (x0 < 0 || y0 < 0 || x1 > cw || y1 > chh) return;
+      const data = ctx.getImageData(x0, y0, w, h).data;
+      const step = Math.max(4, Math.floor((w * h * 4) / 160 / 4) * 4);
+      for (let i = 0; i < data.length; i += step) {
+        samples.push({ r: data[i], g: data[i + 1], b: data[i + 2] });
+      }
+    };
+    grab(rx0, Math.max(0, ry0 - band), rx1, ry0);              // above
+    grab(rx0, ry1, rx1, Math.min(chh, ry1 + band));            // below
+    grab(Math.max(0, rx0 - band), ry0, rx0, ry1);              // left
+    grab(rx1, ry0, Math.min(cw, rx1 + band), ry1);             // right
+    if (samples.length === 0) return '#ffffff';
+    const chan = (k: 'r' | 'g' | 'b') => {
+      const arr = samples.map((s) => s[k]).sort((a, b) => a - b);
+      return arr[Math.floor(arr.length / 2)];
+    };
+    const r = chan('r'), g = chan('g'), b = chan('b');
+    const hex = (v: number) => v.toString(16).padStart(2, '0');
+    return `#${hex(r)}${hex(g)}${hex(b)}`;
+  } catch {
+    return '#ffffff';
+  }
+}
+
+/** Item-visibility core — canvas-parameterized twin of the probe the visible
+ *  render uses (see sampleCoverColorOnCanvas for why). */
+function isItemInvisibleOnCanvas(
+  ctx: CanvasRenderingContext2D, cw: number, ch: number,
+  it: { leftF: number; topF: number; wF: number; hF: number },
+): boolean {
+  try {
+    const x0 = Math.max(0, Math.round(it.leftF * cw));
+    const y0 = Math.max(0, Math.round(it.topF * ch));
+    const x1 = Math.min(cw, Math.round((it.leftF + it.wF) * cw));
+    const y1 = Math.min(ch, Math.round((it.topF + it.hF) * ch));
+    const w = x1 - x0, h = y1 - y0;
+    if (w < 2 || h < 2) return true;
+    const data = ctx.getImageData(x0, y0, w, h).data;
+    // Background = median of the box's own border pixels (the box may sit
+    // on a solid fill, so sample inside edges rather than outside bands).
+    const edge: number[] = [];
+    const at = (px: number, py: number) => (py * w + px) * 4;
+    for (let px = 0; px < w; px++) { edge.push(at(px, 0), at(px, h - 1)); }
+    for (let py = 0; py < h; py++) { edge.push(at(0, py), at(w - 1, py)); }
+    const chMed = (k: number) => {
+      const arr = edge.filter((_, i) => i % 4 === k).sort((a, b) => a - b);
+      return arr[Math.floor(arr.length / 2)] ?? 255;
+    };
+    const bgR = chMed(0), bgG = chMed(1), bgB = chMed(2);
+    let diff = 0;
+    const total = w * h;
+    const step = Math.max(1, Math.floor(total / 900));
+    let sampled = 0;
+    for (let i = 0; i < total; i += step) {
+      const o = i * 4;
+      const dr = Math.abs(data[o] - bgR);
+      const dg = Math.abs(data[o + 1] - bgG);
+      const db = Math.abs(data[o + 2] - bgB);
+      if (dr > 30 || dg > 30 || db > 30) diff += 1;
+      sampled += 1;
+    }
+    return sampled > 0 && diff / sampled < 0.02;
+  } catch {
+    return false;
+  }
+}
+
+/** Caret-at-end probe for the LIVE reflow safeguard: the split may only
+ *  happen under a live caret when the user is APPENDING text (caret at the
+ *  very end of the focused block) — never mid-edit. */
+function caretAtFocusedBlockEnd(): boolean {
+  try {
+    const sel = window.getSelection();
+    if (!sel || !sel.isCollapsed || sel.rangeCount === 0) return false;
+    const r = sel.getRangeAt(0);
+    const node = r.endContainer;
+    const el = (node.nodeType === Node.TEXT_NODE ? node.parentElement : (node as HTMLElement))?.closest('[data-notepad-block]') as HTMLElement | null;
+    if (!el) return false;
+    const probe = document.createRange();
+    probe.selectNodeContents(el);
+    probe.setEnd(r.endContainer, r.endOffset);
+    return probe.toString().length >= (el.textContent ?? '').length;
+  } catch {
+    return false;
+  }
+}
+
 /** Place the caret at the end of a contenteditable element. */
 function placeCaretEnd(el: HTMLElement): void {
   try {
@@ -929,6 +1051,10 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   const clipboardRef = useRef<{ objects: EditObj[]; blocks: NotepadBlock[]; page: number }>({ objects: [], blocks: [], page: 1 });
   const [findOpen, setFindOpen] = useState(false);
   const [findQuery, setFindQuery] = useState('');
+  // TEST_38 — Replace All: the find bar grows a replace field and a one-shot
+  // "Replace all" action over EVERY block on EVERY page (markup-preserving).
+  const [replaceQuery, setReplaceQuery] = useState('');
+  const [replaceMsg, setReplaceMsg] = useState('');
   const [findResults, setFindResults] = useState<Array<{ page: number; blockId: string; index: number; length: number; snippet: string }>>([]);
   const [findIndex, setFindIndex] = useState(0);
   const findInputRef = useRef<HTMLInputElement | null>(null);
@@ -1040,6 +1166,15 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   useEffect(() => { autoReflowEnabledRef.current = autoReflowEnabled; }, [autoReflowEnabled]);
   const autoReflowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const autoReflowBusyRef = useRef(false);
+  // Audit FIX 1 — re-arm tick. The trigger effect only re-runs when one of
+  // its deps changes, and while the caret is live it early-returns on the
+  // LIVE blockLayerFocused() check WITHOUT scheduling the debounce. Blur
+  // (empty canvas / outside click) fires no dep change at all, so the
+  // overflow detected during typing never re-armed the timer and the
+  // auto-split silently never ran. Every flush (typing quiet period AND the
+  // post-blur flush) bumps this tick so the effect re-evaluates; its own
+  // guards (toggle, processing, focus, busy) still own every decision.
+  const [autoReflowArmTick, setAutoReflowArmTick] = useState(0);
   useEffect(() => () => { if (autoReflowTimerRef.current) clearTimeout(autoReflowTimerRef.current); }, []);
   const pendingImageClickRef = useRef<{ x: number; y: number } | null>(null);
   // Insert + menu state: user-inserted blank pages (Page Break), ribbon
@@ -1130,6 +1265,8 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   const pendingFocusRef = useRef<string | null>(null);
   const pendingInsertRef = useRef<string | null>(null);
   const focusedBlockRef = useRef<string | null>(null);
+  // AUDIT FIX 4 — last user input timestamp for the live-reflow pause guard.
+  const lastUserInputAtRef = useRef<number>(0);
   const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // AUDIT A6.1 — find-result retry chain timer, cleared on unmount.
   const findRetryTimerRef = useRef<number | null>(null);
@@ -1222,9 +1359,12 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     return host;
   }, []);
 
-  const measureBlockHeightPt = useCallback((b: NotepadBlock, widthPt: number): number => {
+  const measureBlockHeightPt = useCallback((b: NotepadBlock, widthPt: number, htmlOverride?: string): number => {
     const ppt = pxPerPtRef.current || 1;
-    const html = liveHtmlRef.current.get(b.id) ?? b.html;
+    // htmlOverride — probes measure HYPOTHETICAL content (split heads, merged
+    // pull-up heads). Without the override the live-html read would measure
+    // the block's OLD content and every capacity probe would be wrong.
+    const html = htmlOverride ?? liveHtmlRef.current.get(b.id) ?? b.html;
     let hash = 5381;
     for (let i = 0; i < html.length; i++) hash = ((hash << 5) + hash + html.charCodeAt(i)) | 0;
     const key = `${hash}|${html.length}|${Math.round(widthPt * 10)}|${b.fontId}|${b.fontSize}|${b.lineFactor}|${b.bold ? 1 : 0}|${b.italic ? 1 : 0}`;
@@ -1260,6 +1400,40 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   const measuredBlockHpt = useCallback((b: NotepadBlock): number => (
     measureBlockHeightPt(b, Math.max(24, b.width - (b.indentPt ?? 0)))
   ), [measureBlockHeightPt]);
+
+  // DOM width measure for the splitter — the SAME font CSS the preview wraps
+  // with; sub/sup at 0.75× exactly like the export's own measure. A per-call
+  // cache keeps a 5,000-character wrap from re-measuring identical tokens.
+  // Lives ABOVE buildBlocksFromItems so the import bold-predictor (audit
+  // FIX 5) can reference it without a temporal-dead-zone crash — the deps
+  // array is evaluated during render, before later consts initialize.
+  const measureTextWidthPtFor = useCallback((fontId: string, sizePt: number, blockBold: boolean, blockItalic: boolean) => {
+    const ppt = pxPerPtRef.current || 1;
+    const cache = new Map<string, number>();
+    const host = ensureMeasureLayer();
+    return (text: string, st: SegStyleKey): number => {
+      const key = `${text}|${st.bold ? 1 : 0}|${st.italic ? 1 : 0}|${st.sub || st.sup ? 1 : 0}`;
+      const hit = cache.get(key);
+      if (hit != null) return hit;
+      const fd = getFontById(fontId);
+      const css = getPreviewFontCss(fd, !!st.bold || blockBold, !!st.italic || blockItalic);
+      const el = document.createElement('span');
+      el.style.cssText = [
+        'position:absolute', 'left:0', 'top:0', 'white-space:pre',
+        `font-size:${sizePt * (st.sub || st.sup ? 0.75 : 1) * ppt}px`,
+        `font-family:${css.fontFamily}`,
+        `font-weight:${css.fontWeight}`,
+        `font-style:${css.fontStyle}`,
+        'margin:0', 'padding:0', 'border:none',
+      ].join(';');
+      el.textContent = text;
+      host.appendChild(el);
+      const w = el.offsetWidth / ppt;
+      el.remove();
+      cache.set(key, w);
+      return w;
+    };
+  }, [ensureMeasureLayer]);
 
   // ─── Page dimensions (handles mixed page sizes + user-inserted blanks) ───
   // Fix 6 — display page → PDF page mapping. FINAL PHASE 5/6: the explicit
@@ -1628,6 +1802,13 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   }, [pushHistory]);
 
   const applySnapshot = useCallback((snap: string) => {
+    // TEST_54 — snapshot restoration cancels all pending frame work: a rAF
+    // resolve / debounced reflow / flush scheduled against the PRE-undo state
+    // must not fire AFTER the restore and re-apply stale offsets on top of
+    // the restored records (the typing/undo race found by the audit).
+    if (resolveRafRef.current != null) { cancelAnimationFrame(resolveRafRef.current); resolveRafRef.current = null; }
+    if (autoReflowTimerRef.current != null) { clearTimeout(autoReflowTimerRef.current); autoReflowTimerRef.current = null; }
+    if (flushTimerRef.current != null) { clearTimeout(flushTimerRef.current); flushTimerRef.current = null; }
     historyApplyingRef.current = true;
     const parsed = poolParse(snap);
     objectsRef.current = parsed.o ?? {};
@@ -1737,8 +1918,12 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   // (4 pt gap) so editing the head keeps the tail glued under it — Word-style
   // flow. The derived-layout solver still owns collisions: segments pushed
   // past the printable bottom surface in the overflow banner / auto-reflow
-  // instead of being silently hidden. Cross-page continuations stay at the
-  // top of their page (the pull-up path owns moving content backwards).
+  // instead of being silently hidden. Cross-page continuations re-seat at
+  // the TOP of their page (STORY_CONT_TOP_PT — the splitter's own margin):
+  // the head's growth is owned by the reflow cascade (which re-splits and
+  // re-keys pages), the pull-up path owns moving content backwards when the
+  // head shrinks, and this propagation only self-heals a drifted continuation
+  // so a page-1 edit can never leave the page-2 segment misaligned.
   const propagateStory = useCallback((changedBlockId: string) => {
     const changedBlock = findBlockById(changedBlockId);
     const storyId = changedBlock?.storyId;
@@ -1757,12 +1942,30 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     const updatedPages = new Set<number>();
     for (let i = 0; i < story.length; i++) {
       const { page: p, block: b } = story[i];
-      if (i > 0 && prevBottomPt != null && prevPage === p) {
-        const newY = Math.max(4, prevBottomPt + 4);
-        if (Math.abs(newY - b.y) > 0.5) {
-          const arr = blocksRef.current[p] ?? [];
-          blocksRef.current = { ...blocksRef.current, [p]: arr.map((x) => (x.id === b.id ? { ...x, y: newY } : x)) };
-          updatedPages.add(p);
+      if (i > 0 && prevBottomPt != null) {
+        if (prevPage === p) {
+          // Same page — stack directly below the predecessor (4 pt gap).
+          const newY = Math.max(4, prevBottomPt + 4);
+          if (Math.abs(newY - b.y) > 0.5) {
+            const arr = blocksRef.current[p] ?? [];
+            blocksRef.current = { ...blocksRef.current, [p]: arr.map((x) => (x.id === b.id ? { ...x, y: newY } : x)) };
+            updatedPages.add(p);
+          }
+        } else {
+          // Cross-page (audit FIX 3) — the continuation re-seats at the TOP
+          // of its page. The head-grew direction is owned by the reflow
+          // cascade (it re-splits the head and re-keys pages); head-shrank is
+          // owned by pull-up. This branch guarantees the invariant the
+          // splitter establishes: a cross-page continuation always sits at
+          // STORY_CONT_TOP_PT, never stranded at a stale y after an edit.
+          // IMPORT story segments (origin 'original') keep their natural y —
+          // they were placed by the original document's layout and a re-seat
+          // would visibly shift them for no reason.
+          if (b.origin === 'new' && Math.abs(STORY_CONT_TOP_PT - b.y) > 0.5) {
+            const arr = blocksRef.current[p] ?? [];
+            blocksRef.current = { ...blocksRef.current, [p]: arr.map((x) => (x.id === b.id ? { ...x, y: STORY_CONT_TOP_PT } : x)) };
+            updatedPages.add(p);
+          }
         }
       }
       const cur = updatedPages.has(p) ? (blocksRef.current[p] ?? []).find((x) => x.id === b.id) : b;
@@ -1827,6 +2030,12 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       }
     }
     if (changed || htmlChanged) setBlocksByPage({ ...blocksRef.current });
+    // Audit FIX 1 — flush marks the auto-reflow trigger for re-evaluation:
+    // the LAST flush of a typing session is the post-blur one, so the
+    // overflow the solve detected mid-typing is handed to the debounced
+    // cascade exactly once the caret is gone (the effect's own guards
+    // suppress scheduling while the user is still in a block).
+    setAutoReflowArmTick((t) => t + 1);
   }, [pushHistory, propagateStory]);
 
   const scheduleFlush = useCallback((ms: number) => {
@@ -2214,6 +2423,11 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   const loadPdf = useCallback(async (file: File) => {
     const sizeErr = pdfSizeRejection(file.size, file.name);
     if (sizeErr) { setError(sizeErr); return; }
+    // TEST_51 — a 0-byte (or header-only) file is never a readable PDF: fail
+    // UPFRONT with an actionable message instead of a cryptic parser error
+    // after the spinner starts.
+    if (file.size === 0) { setError('This PDF is empty (0 bytes). Pick a valid PDF file.'); return; }
+    if (file.size < 100) { setError('Could not read that PDF — the file is too small or corrupt. Pick a valid PDF file.'); return; }
     const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
     if (!isPdf) { setError('Please pick a PDF file (.pdf).'); return; }
     setError(null);
@@ -2723,37 +2937,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     if (!canvas) return '#ffffff';
     const ctx = canvas.getContext('2d');
     if (!ctx) return '#ffffff';
-    try {
-      const cw = canvas.width, chh = canvas.height;
-      const px = (f: number, max: number) => Math.max(0, Math.min(max - 1, Math.round(f * max)));
-      const band = Math.max(2, Math.round(chh * 0.004));
-      const rx0 = px(rx, cw), ry0 = px(ry, chh);
-      const rx1 = px(rx + rw, cw), ry1 = px(ry + rh, chh);
-      const samples: { r: number; g: number; b: number }[] = [];
-      const grab = (x0: number, y0: number, x1: number, y1: number) => {
-        const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0);
-        if (x0 < 0 || y0 < 0 || x1 > cw || y1 > chh) return;
-        const data = ctx.getImageData(x0, y0, w, h).data;
-        const step = Math.max(4, Math.floor((w * h * 4) / 160 / 4) * 4);
-        for (let i = 0; i < data.length; i += step) {
-          samples.push({ r: data[i], g: data[i + 1], b: data[i + 2] });
-        }
-      };
-      grab(rx0, Math.max(0, ry0 - band), rx1, ry0);              // above
-      grab(rx0, ry1, rx1, Math.min(chh, ry1 + band));            // below
-      grab(Math.max(0, rx0 - band), ry0, rx0, ry1);              // left
-      grab(rx1, ry0, Math.min(cw, rx1 + band), ry1);             // right
-      if (samples.length === 0) return '#ffffff';
-      const chan = (k: 'r' | 'g' | 'b') => {
-        const arr = samples.map((s) => s[k]).sort((a, b) => a - b);
-        return arr[Math.floor(arr.length / 2)];
-      };
-      const r = chan('r'), g = chan('g'), b = chan('b');
-      const hex = (v: number) => v.toString(16).padStart(2, '0');
-      return `#${hex(r)}${hex(g)}${hex(b)}`;
-    } catch {
-      return '#ffffff';
-    }
+    return sampleCoverColorOnCanvas(ctx, canvas.width, canvas.height, rx, ry, rw, rh);
   }, []);
 
   // Visibility test for an original text item: sample the item's own pixels —
@@ -2765,43 +2949,209 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     if (!canvas) return false;
     const ctx = canvas.getContext('2d');
     if (!ctx) return false;
-    try {
-      const cw = canvas.width, ch = canvas.height;
-      const x0 = Math.max(0, Math.round(it.leftF * cw));
-      const y0 = Math.max(0, Math.round(it.topF * ch));
-      const x1 = Math.min(cw, Math.round((it.leftF + it.wF) * cw));
-      const y1 = Math.min(ch, Math.round((it.topF + it.hF) * ch));
-      const w = x1 - x0, h = y1 - y0;
-      if (w < 2 || h < 2) return true;
-      const data = ctx.getImageData(x0, y0, w, h).data;
-      // Background = median of the box's own border pixels (the box may sit
-      // on a solid fill, so sample inside edges rather than outside bands).
-      const edge: number[] = [];
-      const at = (px: number, py: number) => (py * w + px) * 4;
-      for (let px = 0; px < w; px++) { edge.push(at(px, 0), at(px, h - 1)); }
-      for (let py = 0; py < h; py++) { edge.push(at(0, py), at(w - 1, py)); }
-      const chMed = (k: number) => {
-        const arr = edge.filter((_, i) => i % 4 === k).sort((a, b) => a - b);
-        return arr[Math.floor(arr.length / 2)] ?? 255;
-      };
-      const bgR = chMed(0), bgG = chMed(1), bgB = chMed(2);
-      let diff = 0;
-      const total = w * h;
-      const step = Math.max(1, Math.floor(total / 900));
-      let sampled = 0;
-      for (let i = 0; i < total; i += step) {
-        const o = i * 4;
-        const dr = Math.abs(data[o] - bgR);
-        const dg = Math.abs(data[o + 1] - bgG);
-        const db = Math.abs(data[o + 2] - bgB);
-        if (dr > 30 || dg > 30 || db > 30) diff += 1;
-        sampled += 1;
-      }
-      return sampled > 0 && diff / sampled < 0.02;
-    } catch {
-      return false;
-    }
+    return isItemInvisibleOnCanvas(ctx, canvas.width, canvas.height, it);
   }, []);
+
+  // ─── AUDIT FIX 2 — one import builder, two callers ──────────────────────────
+  // While a reflow cascade is running, pages it builds must NOT push their
+  // own history entries: the cascade folds EVERYTHING into its final
+  // page-op snapshot (pushHistoryAfterPageOp). The builder consults this
+  // flag; the cascade raises it for its whole run.
+  const suppressBuildHistoryRef = useRef(false);
+
+  /** AUDIT FIX 3 — import-time cross-page story linking. A paragraph the
+   *  ORIGINAL document cut across a page break imports as two unrelated
+   *  blocks (page N's bottom part + page N+1's top part), so editing the
+   *  head never pulled from the continuation and a reflow split of the head
+   *  duplicated the flow. When the cut LOOKS like mid-paragraph flow (the
+   *  upper part ends within ~2.5 lines of the printable bottom, the lower
+   *  part starts within ~3 lines of the page top, both share a column and a
+   *  comparable width), the lower block joins the upper one's story chain
+   *  (storyId + next storyOrder). Chain-aware: page N+1's block may itself
+   *  already carry the story (a 3-page paragraph) — the NEW link always
+   *  appends at the story's max order + 1. Runs after EVERY page build in
+   *  both directions (building page N links N-1→N; building N-1 later links
+   *  N-1→N when N is already built). Same-page flow needs no story: the
+   *  derived-layout solver already pushes neighbours on growth. */
+  const linkImportStoryAt = useCallback((curPageNo: number) => {
+    const prevPageNo = curPageNo - 1;
+    if (prevPageNo < 1) return;
+    const prevArr = (blocksRef.current[prevPageNo] ?? []).filter((b) => !b.coverHolder && b.origin === 'original');
+    const curArrAll = blocksRef.current[curPageNo] ?? [];
+    const curArr = curArrAll.filter((b) => !b.coverHolder && b.origin === 'original');
+    if (prevArr.length === 0 || curArr.length === 0) return;
+    const prevLast = prevArr.reduce((a, b) => (b.y + measuredBlockHpt(b) > a.y + measuredBlockHpt(a) ? b : a));
+    const curFirst = curArr.reduce((a, b) => (b.y < a.y ? b : a));
+    if (curFirst.storyId) return; // already a story segment (chain or split)
+    // Column + width comparability (a footer/heading in another column must
+    // never inherit the previous page's story).
+    const overlap = Math.min(prevLast.x + prevLast.width, curFirst.x + curFirst.width) - Math.max(prevLast.x, curFirst.x);
+    if (!(overlap >= 0.5 * Math.min(prevLast.width, curFirst.width))) return;
+    const { h: HptPrev } = getPageDimsSync(prevPageNo);
+    const lineH = Math.max(6, prevLast.fontSize * Math.max(1, prevLast.lineFactor));
+    const prevBottom = prevLast.y + measuredBlockHpt(prevLast);
+    // The upper part must reach the printable bottom (it was CUT there), and
+    // the lower part must start at the very top of its page.
+    if (!(prevBottom >= HptPrev - 4 - 2.5 * lineH)) return;
+    const lineH2 = Math.max(6, curFirst.fontSize * Math.max(1, curFirst.lineFactor));
+    if (!(curFirst.y <= 3 * lineH2)) return;
+    // Chain-aware order: append at the story's max order + 1. The HEAD is
+    // stamped too — without a storyId on the upper block, flushBlocks'
+    // story walk (and pull-up) never sees it and the chain is inert.
+    const chainId = prevLast.storyId ?? `imp-${prevLast.id}`;
+    if (!prevLast.storyId) {
+      blocksRef.current = {
+        ...blocksRef.current,
+        [prevPageNo]: (blocksRef.current[prevPageNo] ?? []).map((x) => (x.id === prevLast.id ? { ...x, storyId: chainId, storyOrder: x.storyOrder ?? 0 } : x)),
+      };
+    }
+    let maxOrder = -1;
+    for (const arr of Object.values(blocksRef.current)) {
+      for (const sb of arr) {
+        if (sb.storyId === chainId) maxOrder = Math.max(maxOrder, sb.storyOrder ?? 0);
+      }
+    }
+    const nextOrder = maxOrder + 1;
+    blocksRef.current = {
+      ...blocksRef.current,
+      [curPageNo]: curArrAll.map((x) => (x.id === curFirst.id ? { ...x, storyId: chainId, storyOrder: nextOrder } : x)),
+    };
+    setBlocksByPage({ ...blocksRef.current });
+  }, [getPageDimsSync, measuredBlockHpt]);
+
+  /** The import pipeline shared by the visible render and the offscreen
+   *  ensurePageBuilt build: items → lines → paragraphs → NotepadBlocks,
+   *  records + live-html + state sync, then the build-time history push
+   *  (with the undo/redo and op-fold guards renderNow always had). */
+  const buildBlocksFromItems = useCallback((pageNo: number, assignable: Parameters<typeof dedupeOverlappingItems>[0], Wpt: number, Hpt: number, sampleColor: (rx: number, ry: number, rw: number, rh: number) => string) => {
+    if (assignable.length === 0) return;
+    // AUDIT FIX 1 — column-zone split (vertical XY-cut) + zone-scoped line
+    // grouping and paragraph fusion: 2-column pages and tables import with
+    // their structure intact. AUDIT FIX 5 — a real-font width predictor
+    // powers the geometric bold detection (headings arrive bold).
+    const predictWidth = (text: string, fontId: string, fontSize: number): number =>
+      measureTextWidthPtFor(fontId, fontSize, false, false)(text, { bold: false, italic: false, underline: false, strike: false, sub: false, sup: false });
+    const paras = buildPageParagraphs(assignable, Wpt, Hpt, predictWidth);
+    const blocks: NotepadBlock[] = paras.map((p) => ({
+      id: makeObjId(),
+      page: pageNo,
+      // TEST_57 — negative/oversized import coordinates are clamped before the
+      // solver sees them: a hostile/odd PDF with leftPt < 0 or a box wider
+      // than the page previously fed impossible geometry into the derived
+      // layout (text pushed off-page on import).
+      x: Math.max(0, Math.min(Wpt - 24, p.xPt)),
+      y: Math.max(0, Math.min(Hpt - 12, p.yPt)),
+      width: Math.max(24, Math.min(Wpt, p.widthPt)),
+      fontSize: p.fontSize,
+      fontId: p.fontId,
+      color: '#111111',
+      align: p.align,
+      bold: p.bold,
+      italic: false,
+      underline: false,
+      lineFactor: p.lineFactor,
+      html: p.bold
+        ? // AUDIT FIX 5 — a detected-bold paragraph wraps every line in <b>
+          // (plainTextToHtml emits only <div>escaped</div>, so the tag swap
+          // is safe); collectBlockSegments reads the runs on export.
+          plainTextToHtml(p.text).replace(/<div>/g, '<div><b>').replace(/<\/div>/g, '</b></div>')
+        : plainTextToHtml(p.text),
+      // Frozen baseline = the ORIGINAL text extent (original line
+      // count × leading). If a substitute font wraps the paragraph
+      // onto extra lines, the baseline still matches the original
+      // document, so the block pushes its neighbours instead of
+      // overlapping them.
+      baselineHpt: Math.max(
+        1,
+        new Set(p.items.map((it) => it.baselineTopF)).size * p.fontSize * p.lineFactor,
+      ),
+      covers: p.items.map((it) => ({
+        x: Math.max(0, it.leftPt - 1),
+        y: Math.max(0, it.topF * Hpt - 1),
+        w: it.widthPt + 2,
+        h: it.hF * Hpt + 2,
+        color: sampleColor(it.leftF, it.topF, it.wF, it.hF),
+      })),
+      origin: 'original' as const,
+    }));
+    blocksRef.current = { ...blocksRef.current, [pageNo]: blocks };
+    for (const b of blocks) liveHtmlRef.current.set(b.id, b.html);
+    setBlocksByPage({ ...blocksRef.current });
+    // AUDIT FIX 3 — after importing this page, link the page break flow:
+    // this page's first block may continue the previous page's last block.
+    linkImportStoryAt(pageNo);
+    // Fix 4 (bug no6) — record the freshly imported text layer as its
+    // own history snapshot. Without this, the stack only held the
+    // pre-import empty document, so undoing the FIRST user edit
+    // (e.g. a paragraph move) wiped the whole text layer instead of
+    // restoring the unmodified import.
+    // FINAL PHASE 14 fix — NOT while an undo/redo is applying: the
+    // builder may re-visit the page an undone page-op revealed; that
+    // rebuild belongs to the undo and must not truncate the redo stack.
+    // AUDIT FIX 2 — NOT while a reflow cascade is running: the cascade's
+    // final snapshot already carries every page it built.
+    if (!historyApplyingRef.current && !suppressBuildHistoryRef.current) {
+      // AUDIT B2 — fold op-revealed imports into the op's snapshot
+      // (the op's snapshot must stay the direct undo target).
+      if (foldNextBuildPushRef.current && historyRef.current.stack.length > 0) {
+        foldNextBuildPushRef.current = false;
+        historyRef.current.stack[historyRef.current.index] = buildSnapshot();
+      } else {
+        pushHistory();
+      }
+    }
+  }, [pushHistory, buildSnapshot, linkImportStoryAt, measureTextWidthPtFor]);
+
+  /** AUDIT FIX 2 — build a page's notepad blocks WITHOUT the visible canvas.
+   *  The reflow cascade and any cross-page writer must import a page's
+   *  original text BEFORE appending continuation/relocated content to it,
+   *  otherwise the import on first visit REPLACED the page's records and
+   *  wiped the machine-written blocks (the "page 2 shows reflow OR content"
+   *  overlap bug). Renders the page OFFSCREEN at low scale so cover-color
+   *  and item-visibility probes sample THIS page's real pixels. */
+  const ensurePageBuilt = useCallback(async (pageNo: number): Promise<void> => {
+    if (builtPagesRef.current.has(pageNo)) return;
+    const pdf = pdfDocRef.current;
+    if (!pdf) return;
+    // A user-inserted blank page has no original text to import.
+    if (isBlankDisplayPage(pageNo)) {
+      builtPagesRef.current.add(pageNo);
+      return;
+    }
+    // Mark built FIRST so a concurrent visible render can't start a second
+    // build of the same page; a failure un-marks so the visit path retries.
+    builtPagesRef.current.add(pageNo);
+    try {
+      const { w: Wpt, h: Hpt } = await ensurePageDims(pageNo);
+      const off = document.createElement('canvas');
+      const bgCss = pageBgRef.current[pageNo] ?? '#ffffff';
+      const scale = Math.max(0.35, Math.min(1, 700 / Math.max(Wpt, Hpt)));
+      off.width = Math.max(1, Math.floor(Wpt * scale));
+      off.height = Math.max(1, Math.floor(Hpt * scale));
+      const octx = off.getContext('2d', { willReadFrequently: true });
+      if (!octx) return;
+      octx.fillStyle = bgCss;
+      octx.fillRect(0, 0, off.width, off.height);
+      const page = await pdf.getPage(pdfPageOfDisplay(pageNo));
+      const vp = page.getViewport({ scale });
+      await page.render({ canvasContext: octx, viewport: vp, canvas: off, background: bgCss }).promise;
+      const pdfCacheKey = pdfPageOfDisplay(pageNo);
+      if (!textItemsCacheRef.current.has(pdfCacheKey)) {
+        const items = await extractPdfTextItems(page, Wpt, Hpt);
+        textItemsCacheRef.current.set(pdfCacheKey, items);
+      }
+      try { await page.cleanup(); } catch { /* ignore */ }
+      const items = textItemsCacheRef.current.get(pdfCacheKey);
+      const assignable = dedupeOverlappingItems((items ?? [])
+        .filter((it) => it.str.trim() && sanitizeWinAnsi(it.str) === it.str)
+        .filter((it) => !isItemInvisibleOnCanvas(octx, off.width, off.height, it)));
+      buildBlocksFromItems(pageNo, assignable, Wpt, Hpt, (rx, ry, rw, rh) => sampleCoverColorOnCanvas(octx, off.width, off.height, rx, ry, rw, rh));
+    } catch {
+      // Page unreadable — leave it unbuilt so the visible visit path
+      // (renderNow) retries with its own error surface.
+      builtPagesRef.current.delete(pageNo);
+    }
+  }, [ensurePageDims, isBlankDisplayPage, pdfPageOfDisplay, buildBlocksFromItems]);
   useEffect(() => {
     if (!pdfFile || !pdfDocRef.current) return;
     let cancelled = false;
@@ -2880,66 +3230,11 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
           .filter((it) => !isItemInvisible(it)));
         // Build the notepad blocks once per page, BEFORE painting covers
         // (cover colors are sampled from the freshly rendered pixels).
+        // AUDIT FIX 2 — the construction + history rules live in ONE shared
+        // builder (the offscreen ensurePageBuilt path uses the same one).
         if (!builtPagesRef.current.has(currentPage)) {
           builtPagesRef.current.add(currentPage);
-          if (assignable.length > 0) {
-            const lines = groupItemsIntoLines(assignable);
-            const paras = mergeLinesIntoParagraphs(lines, Wpt, Hpt);
-            const blocks: NotepadBlock[] = paras.map((p) => ({
-              id: makeObjId(),
-              page: currentPage,
-              x: p.xPt,
-              y: p.yPt,
-              width: p.widthPt,
-              fontSize: p.fontSize,
-              fontId: p.fontId,
-              color: '#111111',
-              align: p.align,
-              bold: false,
-              italic: false,
-              underline: false,
-              lineFactor: p.lineFactor,
-              html: plainTextToHtml(p.text),
-              // Frozen baseline = the ORIGINAL text extent (original line
-              // count × leading). If a substitute font wraps the paragraph
-              // onto extra lines, the baseline still matches the original
-              // document, so the block pushes its neighbours instead of
-              // overlapping them.
-              baselineHpt: Math.max(
-                1,
-                new Set(p.items.map((it) => it.baselineTopF)).size * p.fontSize * p.lineFactor,
-              ),
-              covers: p.items.map((it) => ({
-                x: Math.max(0, it.leftPt - 1),
-                y: Math.max(0, it.topF * Hpt - 1),
-                w: it.widthPt + 2,
-                h: it.hF * Hpt + 2,
-                color: sampleCoverColor(it.leftF, it.topF, it.wF, it.hF),
-              })),
-              origin: 'original' as const,
-            }));
-            blocksRef.current = { ...blocksRef.current, [currentPage]: blocks };
-            for (const b of blocks) liveHtmlRef.current.set(b.id, b.html);
-            setBlocksByPage({ ...blocksRef.current });
-            // Fix 4 (bug no6) — record the freshly imported text layer as its
-            // own history snapshot. Without this, the stack only held the
-            // pre-import empty document, so undoing the FIRST user edit
-            // (e.g. a paragraph move) wiped the whole text layer instead of
-            // restoring the unmodified import.
-            // FINAL PHASE 14 fix — NOT while an undo/redo is applying: the
-            // builder may re-visit the page an undone page-op revealed; that
-            // rebuild belongs to the undo and must not truncate the redo stack.
-            if (!historyApplyingRef.current) {
-              // AUDIT B2 — fold op-revealed imports into the op's snapshot
-              // (the op's snapshot must stay the direct undo target).
-              if (foldNextBuildPushRef.current && historyRef.current.stack.length > 0) {
-                foldNextBuildPushRef.current = false;
-                historyRef.current.stack[historyRef.current.index] = buildSnapshot();
-              } else {
-                pushHistory();
-              }
-            }
-          }
+          buildBlocksFromItems(currentPage, assignable, Wpt, Hpt, sampleCoverColor);
         }
         // Fix 1 — erase the original glyphs from the canvas so only graphics,
         // borders and images remain. The notepad blocks carry the text.
@@ -2983,7 +3278,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       try { renderTaskRef.current?.cancel(); } catch { /* ignore */ }
       renderTaskRef.current = null;
     };
-  }, [pdfFile, currentPage, pxPerPt, pdfReadyTick, sampleCoverColor, isItemInvisible, pageBgByPage, pushHistory, buildSnapshot, ensurePageDims, isBlankDisplayPage, pdfPageOfDisplay, resultBlobUrl, pageOpsVersion]);
+  }, [pdfFile, currentPage, pxPerPt, pdfReadyTick, sampleCoverColor, isItemInvisible, pageBgByPage, pushHistory, buildSnapshot, buildBlocksFromItems, ensurePageDims, isBlankDisplayPage, pdfPageOfDisplay, resultBlobUrl, pageOpsVersion]);
 
   // ─── Coordinate helpers ───
   const clientToPt = useCallback((clientX: number, clientY: number) => {
@@ -4103,41 +4398,13 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   // per page; passes repeat (guard-capped) until nothing overflows anywhere.
   // History gets ONE snapshot for the whole operation, so undo reverts it all.
 
-  // DOM width measure for the splitter — the SAME font CSS the preview wraps
-  // with; sub/sup at 0.75× exactly like the export's own measure. A per-call
-  // cache keeps a 5,000-character wrap from re-measuring identical tokens.
-  const measureTextWidthPtFor = useCallback((fontId: string, sizePt: number, blockBold: boolean, blockItalic: boolean) => {
-    const ppt = pxPerPtRef.current || 1;
-    const cache = new Map<string, number>();
-    const host = ensureMeasureLayer();
-    return (text: string, st: SegStyleKey): number => {
-      const key = `${text}|${st.bold ? 1 : 0}|${st.italic ? 1 : 0}|${st.sub || st.sup ? 1 : 0}`;
-      const hit = cache.get(key);
-      if (hit != null) return hit;
-      const fd = getFontById(fontId);
-      const css = getPreviewFontCss(fd, !!st.bold || blockBold, !!st.italic || blockItalic);
-      const el = document.createElement('span');
-      el.style.cssText = [
-        'position:absolute', 'left:0', 'top:0', 'white-space:pre',
-        `font-size:${sizePt * (st.sub || st.sup ? 0.75 : 1) * ppt}px`,
-        `font-family:${css.fontFamily}`,
-        `font-weight:${css.fontWeight}`,
-        `font-style:${css.fontStyle}`,
-        'margin:0', 'padding:0', 'border:none',
-      ].join(';');
-      el.textContent = text;
-      host.appendChild(el);
-      const w = el.offsetWidth / ppt;
-      el.remove();
-      cache.set(key, w);
-      return w;
-    };
-  }, [ensureMeasureLayer]);
-
-  const reflowOverflowNow = useCallback(async () => {
+  const reflowOverflowNow = useCallback(async (opts?: { liveCaretBlockId?: string | null }) => {
     if (!pdfFile || isProcessing) return;
     flushBlocks();
     setIsProcessing(true);
+    // AUDIT FIX 2 — pages the cascade builds mid-run must not push their own
+    // history entries; the final page-op snapshot carries everything.
+    suppressBuildHistoryRef.current = true;
     let didSplit = false;
     // VIRTUAL CASCADE — pages before this index are provably unchanged (a
     // split only mutates records at p and > p), so the next pass resumes
@@ -4184,21 +4451,25 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
           const offsets = solveDerivedLayout(solverBlocks, obstacles);
           const overflowing = computeOverflowingBlocks(solverBlocks, offsets, Hpt, 4);
 
-          // A) split the TOPMOST overflowing TEXT block, if any.
+          // A) fix overflowing TEXT blocks. Walk the overflow report top-down:
+          // split the first target that yields a head/tail cut; shrink the
+          // font when the content is unbreakable; and when a target can do
+          // NEITHER — a 1-line push victim with no room for even one line —
+          // move the WHOLE block to the next page (branch C below).
           const textTargets = solverBlocks.filter((sb) => overflowing.has(sb.id)).sort((a, b) => a.y - b.y);
-          const target = textTargets[0];
-          if (target) {
+          for (const target of textTargets) {
             const b = recBlocks.find((x) => x.id === target.id);
             const off = offsets.get(target.id);
-            if (b && off) {
-              const headTop = b.y + off.dy;
-              const headSpace = Hpt - 4 - headTop;
-              const effWidth = Math.max(24, b.width + off.dw - (b.indentPt ?? 0));
-              const html = liveHtmlRef.current.get(b.id) ?? b.html;
-              const root = document.createElement('div');
-              root.innerHTML = html;
-              const segs = collectBlockSegments(root);
-              if (headSpace > 0 && segs.some((s) => s.text.trim())) {
+            if (!b || !off) continue;
+            const headTop = b.y + off.dy;
+            const headSpace = Hpt - 4 - headTop;
+            const effWidth = Math.max(24, b.width + off.dw - (b.indentPt ?? 0));
+            const html = liveHtmlRef.current.get(b.id) ?? b.html;
+            const root = document.createElement('div');
+            root.innerHTML = html;
+            const segs = collectBlockSegments(root);
+            let yielded = false;
+            if (headSpace > 0 && segs.some((s) => s.text.trim())) {
                 // Export-parity head cap: pdf-lib wraps with the REAL TTF —
                 // the head must fit under BOTH measurements, so the fontkit
                 // line count (when the bundled font is available) can only
@@ -4213,16 +4484,51 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                     if (fkLines != null) headCap = Math.min(headCap, fkLines * b.fontSize * b.lineFactor);
                   }
                 }
-                const split = splitBlockSegmentsAtLines(
+                const split0 = splitBlockSegmentsAtLines(
                   segs, b.fontSize, b.lineFactor, headCap,
                   measureTextWidthPtFor(b.fontId, b.fontSize, b.bold, b.italic),
                   effWidth,
                 );
+                // AUDIT FIX (split idempotency) — the head must fit under BOTH
+                // measurements. pdf-metrics plans the wrap; the PREVIEW DOM
+                // (solver heights via measuredBlockHpt) can disagree by ~10%
+                // with fallback fonts. A head that fits pdf-metrics but still
+                // overflows the page under the DOM measure re-overflowed the
+                // solve on the very next cascade pass, so the SAME head was
+                // re-split every pass — duplicating tail fragments onto
+                // successive pages and drifting characters away with every
+                // flush. Shrink the head one line at a time (re-split with a
+                // smaller cap) until the PREVIEW measure fits too; the tail
+                // carries the difference, losslessly.
+                let split = split0;
+                if (split0) {
+                  const lineH = b.fontSize * Math.max(1, b.lineFactor);
+                  let cap = headCap;
+                  for (let guard = 0; guard < 80; guard++) {
+                    const probe = { ...b, html: split.headHtml };
+                    const probeH = measureBlockHeightPt(probe, Math.max(24, probe.width - (probe.indentPt ?? 0)), split.headHtml);
+                    if (headTop + probeH <= Hpt - 4) break; // fits BOTH measures
+                    cap -= lineH;
+                    if (cap <= 0) break; // cannot shrink further
+                    const smaller = splitBlockSegmentsAtLines(
+                      segs, b.fontSize, b.lineFactor, cap,
+                      measureTextWidthPtFor(b.fontId, b.fontSize, b.bold, b.italic),
+                      effWidth,
+                    );
+                    if (!smaller) break; // head already ≤ one line — keep it
+                    split = smaller;
+                  }
+                }
                 if (split) {
                   const nextPage = p + 1;
                   splitTargetNext = nextPage;
                   const totalNow = (numPages ?? 0) + insertedPagesRef.current.size;
                   if (nextPage <= totalNow) {
+                    // AUDIT FIX 2 — the continuation lands on the EXISTING
+                    // next page: import its original text FIRST. Without this
+                    // the page built later (first visit) REPLACED the records
+                    // and wiped the continuation (the page-2 overlap bug).
+                    await ensurePageBuilt(nextPage);
                     // Mid-document insert: shift every page-keyed record down
                     // one page (the SAME pure helpers the page break uses).
                     blocksRef.current = shiftPageRecords(blocksRef.current, p);
@@ -4278,11 +4584,49 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                   // Continuation on the next page: same styling, no covers,
                   // never pushes (origin 'new') — and the SAME story with the
                   // next order, so head→tail chains stay traceable.
-                  const cont: NotepadBlock = { ...b, id: makeObjId(), page: nextPage, y: 36, html: split.tailHtml, covers: [], origin: 'new', baselineHpt: 1, storyId, storyOrder: storyOrder + 1 };
+                  const cont: NotepadBlock = { ...b, id: makeObjId(), page: nextPage, y: STORY_CONT_TOP_PT, html: split.tailHtml, covers: [], origin: 'new', baselineHpt: 1, storyId, storyOrder: storyOrder + 1 };
                   blocksRef.current = { ...blocksRef.current, [nextPage]: [...(blocksRef.current[nextPage] ?? []), cont] };
                   liveHtmlRef.current.set(cont.id, cont.html);
+                  // AUDIT FIX 3 — the head may already belong to an IMPORT
+                  // story (a paragraph the original document cut across the
+                  // page break) with LATER segments: the continuation takes
+                  // headOrder+1, so every existing later segment shifts one
+                  // order to keep storyOrder == reading order (otherwise the
+                  // import continuation and the new continuation tie on the
+                  // same order and the chain sorts ambiguously).
+                  {
+                    const bumped = new Map<string, number>();
+                    for (const arr2 of Object.values(blocksRef.current)) {
+                      for (const sb of arr2) {
+                        if (sb.storyId === storyId && sb.id !== b.id && sb.id !== cont.id && (sb.storyOrder ?? 0) > storyOrder) {
+                          bumped.set(sb.id, (sb.storyOrder ?? 0) + 1);
+                        }
+                      }
+                    }
+                    if (bumped.size > 0) {
+                      const patched: Record<number, NotepadBlock[]> = {};
+                      for (const [pgStr, arr2] of Object.entries(blocksRef.current)) {
+                        patched[Number(pgStr)] = arr2.map((sb) => (bumped.has(sb.id) ? { ...sb, storyOrder: bumped.get(sb.id) ?? (sb.storyOrder ?? 0) } : sb));
+                      }
+                      blocksRef.current = patched;
+                    }
+                  }
                   didSplit = true;
                   any = true;
+                  yielded = true;
+                  // AUDIT FIX 4 — live-caret split: hand the caret to the
+                  // continuation so typing continues exactly where the text
+                  // flowed (Word behavior). The stale head element is
+                  // discarded IMMEDIATELY — a keystroke landing in it before
+                  // the rebuild would sync its FULL pre-split content back
+                  // over the trimmed record. pendingFocus + the page switch
+                  // drive the focus transfer through the layer's rAF path.
+                  if (opts?.liveCaretBlockId && b.id === opts.liveCaretBlockId) {
+                    const staleEl = blockElsRef.current.get(b.id);
+                    if (staleEl) { staleEl.remove(); blockElsRef.current.delete(b.id); }
+                    pendingFocusRef.current = cont.id;
+                    setCurrentPage(nextPage);
+                  }
                 } else {
                   // Unbreakable (single token taller than the space) — shrink
                   // the font until the block fits, floored at 6 pt.
@@ -4296,12 +4640,57 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
                       blocksRef.current = { ...blocksRef.current, [p]: arr.map((x) => (x.id === b.id ? { ...x, fontSize: size } : x)) };
                       didSplit = true;
                       any = true;
+                      yielded = true;
                       break;
                     }
                   }
                 }
               }
-            }
+              if (yielded) break;
+              // C) AUDIT FIX (push-victim flow) — this target can yield
+              // nothing: a 1-line block pushed past the printable bottom has
+              // no room for even one line (headSpace ≤ one line height), so
+              // the splitter returns null and the 6 pt font floor can never
+              // fit either. The old code stopped here — the cascade stalled,
+              // the banner never cleared and the page kept its overflow.
+              // Word behavior: the last lines of a FULL page flow onto the
+              // next page WHOLE. Move the block to page p+1 (created when
+              // missing, same machine-page marks the split append uses),
+              // placed below that page's existing content. Story invariant:
+              // the block always lands on p+1, so head→continuation chains
+              // stay page+1 and pull-up keeps working.
+              const nextPage = p + 1;
+              splitTargetNext = nextPage;
+              const totalNowReloc = (numPages ?? 0) + insertedPagesRef.current.size;
+              if (nextPage > totalNowReloc) {
+                // Appended after the last page — machine-created.
+                pagePdfMapRef.current = { ...pagePdfMapRef.current, [nextPage]: 0 };
+                autoCreatedPagesRef.current = new Set([...autoCreatedPagesRef.current, nextPage]);
+                insertedPagesRef.current = new Set([...insertedPagesRef.current, nextPage]);
+              } else {
+                // AUDIT FIX 2 — import the next page's original text BEFORE
+                // the relocated block joins its records (same overwrite guard
+                // as the split branch).
+                await ensurePageBuilt(nextPage);
+              }
+              const nextExisting = blocksRef.current[nextPage] ?? [];
+              let belowTop = STORY_CONT_TOP_PT - 4;
+              for (const nb of nextExisting) {
+                if (nb.coverHolder) continue;
+                const nh = pageHeightCacheRef.current.get(nb.id) ?? measuredBlockHpt(nb);
+                belowTop = Math.max(belowTop, nb.y + nh);
+              }
+              const moved: NotepadBlock = { ...b, page: nextPage, y: Math.max(STORY_CONT_TOP_PT, belowTop + 4) };
+              blocksRef.current = {
+                ...blocksRef.current,
+                [p]: (blocksRef.current[p] ?? []).filter((x) => x.id !== b.id),
+                [nextPage]: [...nextExisting, moved],
+              };
+              blockElsRef.current.get(b.id)?.remove();
+              blockElsRef.current.delete(b.id);
+              didSplit = true;
+              any = true;
+              break;
           }
           if (any) { // records changed (pages may have shifted) — rebuild on the next pass
             resumeFrom = p;
@@ -4338,6 +4727,10 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
             const nextPage = p + 1;
             const totalNow = (numPages ?? 0) + insertedPagesRef.current.size;
             if (nextPage <= totalNow) {
+              // AUDIT FIX 2 — import the next page's original text before the
+              // table tail joins its records (same overwrite guard as the
+              // text-split branch).
+              await ensurePageBuilt(nextPage);
               blocksRef.current = shiftPageRecords(blocksRef.current, p);
               objectsRef.current = shiftPageRecords(objectsRef.current, p);
               insertedPagesRef.current = shiftPageSet(insertedPagesRef.current, p);
@@ -4401,6 +4794,8 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       // rejection while the overflow banner stayed up with no explanation.
       setError('Reflow could not read every page — the PDF may have become unreadable. Try reloading the file.');
     } finally {
+      // AUDIT FIX 2 — the cascade's snapshot now carries every page it built.
+      suppressBuildHistoryRef.current = false;
       setIsProcessing(false);
     }
     if (didSplit) {
@@ -4418,7 +4813,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       overflowIdsRef.current = new Set();
       setOverflowIds(new Set());
     }
-  }, [pdfFile, isProcessing, flushBlocks, ensurePageDims, measuredBlockHpt, measureBlockHeightPt, measureTextWidthPtFor, numPages, pushHistoryAfterPageOp, bumpPageOps, bumpReflow, scheduleResolve, solvePageVirtual]);
+  }, [pdfFile, isProcessing, flushBlocks, ensurePageBuilt, ensurePageDims, measuredBlockHpt, measureBlockHeightPt, measureTextWidthPtFor, numPages, pushHistoryAfterPageOp, bumpPageOps, bumpReflow, scheduleResolve, solvePageVirtual]);
 
   // FINAL PHASE 5c — debounced auto-reflow trigger. Keyed on the overflow
   // report, the toggle, the processing flag AND the focus state, so a blur
@@ -4426,7 +4821,15 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   // (spec Test 12) while typing itself never triggers a split (Test 11).
   // Focus is checked LIVE (activeElement inside the contenteditable layer) —
   // the blur handler deliberately never clears focusedBlockRef, so a stale
-  // ref alone would block the post-blur auto-split forever.
+  // ref alone would block the post-blur auto-split forever. Audit FIX 1:
+  // autoReflowArmTick re-runs this effect after EVERY flush (the last flush
+  // of a session is the post-blur one), closing the gap where an overflow
+  // detected while focused early-returned and then never re-armed.
+  // AUDIT FIX 4 — with ENABLE_LIVE_REFLOW the timer ALSO fires under a live
+  // caret, but only when the user has PAUSED typing (no keystroke inside the
+  // arm window — the timer re-arms itself while they keep going) AND the
+  // caret sits at the very END of the focused block (appending, never
+  // mid-edit); the cascade then carries the caret onto the continuation.
   const blockLayerFocused = () => {
     const layer = blocksLayerRef.current;
     const ae = typeof document !== 'undefined' ? document.activeElement : null;
@@ -4437,24 +4840,45 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     if (!autoReflowEnabled) return;
     if (isProcessing) return;
     if (overflowIds.size === 0) return;
-    if (blockLayerFocused()) return; // caret is inside a block — never split under the user
+    if (!ENABLE_LIVE_REFLOW && blockLayerFocused()) return;
     if (autoReflowTimerRef.current) clearTimeout(autoReflowTimerRef.current);
-    autoReflowTimerRef.current = setTimeout(() => {
-      autoReflowTimerRef.current = null;
-      if (!autoReflowEnabledRef.current) return;
-      if (autoReflowBusyRef.current) return;
-      if (overflowIdsRef.current.size === 0) return;
-      if (blockLayerFocused()) return;
-      autoReflowBusyRef.current = true;
-      void reflowOverflowNow().finally(() => { autoReflowBusyRef.current = false; });
-    }, 500);
+    let retries = 0;
+    const arm = (delay: number) => {
+      autoReflowTimerRef.current = setTimeout(() => {
+        autoReflowTimerRef.current = null;
+        if (!autoReflowEnabledRef.current) return;
+        if (autoReflowBusyRef.current) return;
+        if (overflowIdsRef.current.size === 0) return;
+        const focused = blockLayerFocused();
+        if (focused && !ENABLE_LIVE_REFLOW) return;
+        if (focused) {
+          // LIVE split safeguards (audit FIX 4):
+          // (a) pause — no keystroke for the arm window; while the user
+          //     keeps typing, re-arm instead of dropping the trigger.
+          if (Date.now() - lastUserInputAtRef.current < LIVE_REFLOW_ARM_MS - 50 && retries < 24) {
+            retries += 1;
+            arm(LIVE_REFLOW_RETRY_MS);
+            return;
+          }
+          // (b) caret at the very end of the focused block — never split
+          //     under a mid-edit caret.
+          if (!caretAtFocusedBlockEnd()) return;
+          autoReflowBusyRef.current = true;
+          void reflowOverflowNow({ liveCaretBlockId: focusedBlockRef.current }).finally(() => { autoReflowBusyRef.current = false; });
+          return;
+        }
+        autoReflowBusyRef.current = true;
+        void reflowOverflowNow().finally(() => { autoReflowBusyRef.current = false; });
+      }, delay);
+    };
+    arm(LIVE_REFLOW_ARM_MS);
     return () => {
       if (autoReflowTimerRef.current) {
         clearTimeout(autoReflowTimerRef.current);
         autoReflowTimerRef.current = null;
       }
     };
-  }, [pdfFile, autoReflowEnabled, isProcessing, overflowIds, focusedBlockId, reflowOverflowNow]);
+  }, [pdfFile, autoReflowEnabled, isProcessing, overflowIds, focusedBlockId, autoReflowArmTick, reflowOverflowNow]);
 
   // FINAL PHASE 9 — two-way pull-up (Word-style reverse flow). When a story
   // head SHRINKS (text deleted on the head's page), the continuation on the
@@ -4466,6 +4890,13 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   // with the SAME splitter the forward reflow uses (no-silent-loss invariant).
   const pullUpStory = useCallback((changedBlockId: string) => {
     if (blockLayerFocused()) return; // never restructure under a live caret
+    // AUDIT FIX 2 — pull-up is SYNCHRONOUS, so it cannot import an unbuilt
+    // tail page (that needs an async pdf.js render/extract). An unbuilt next
+    // page simply has no tail records yet → the loop below no-ops harmlessly
+    // (nothing to pull, nothing written), and the pull opportunity returns
+    // on the next flush after the user visits that page. The dangerous
+    // direction — WRITING to an unbuilt page — is guarded at every write
+    // site in the reflow cascade (ensurePageBuilt before split / relocate).
     const head0 = findBlockById(changedBlockId);
     const storyId0 = head0?.storyId;
     if (!head0 || !storyId0 || head0.coverHolder) return;
@@ -4512,14 +4943,33 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         if (!(available > 0)) break; // head page has no room
         // Measure at the HEAD's wrap width — the text is moving INTO the head.
         const headWidth = Math.max(24, head.width - (head.indentPt ?? 0));
-        const split = splitBlockSegmentsAtLines(
-          segs, tail.fontSize, tail.lineFactor, available,
-          measureTextWidthPtFor(head.fontId, tail.fontSize, tail.bold, tail.italic),
-          headWidth,
-        );
+        const measureForPull = measureTextWidthPtFor(head.fontId, tail.fontSize, tail.bold, tail.italic);
+        // AUDIT FIX (pull-up parity) — capacity is verified with the SAME dual
+        // measure as the forward split: pdf-metrics plans the lines, then the
+        // merged head must ALSO fit by the preview DOM measure (measuredBlockHpt).
+        // Without this, an absorption that fit pdf-metrics but overflowed the
+        // DOM re-overflowed the solve and the auto-reflow pushed the SAME text
+        // back down — the pull-up/split oscillation that duplicated fragments.
+        const domFits = (mergedHtml: string): boolean => {
+          const probe = { ...head, html: mergedHtml };
+          return headTop + measureBlockHeightPt(probe, Math.max(24, probe.width - (probe.indentPt ?? 0)), mergedHtml) <= Hpt - 4;
+        };
+        const lineH = tail.fontSize * Math.max(1, tail.lineFactor);
         const headArr = blocksRef.current[head.page] ?? [];
         const curHtml = liveHtmlRef.current.get(head.id) ?? head.html;
-        if (!split) {
+        const wholeFits = domFits(curHtml + tailHtml);
+        // Largest pdf-metrics cap whose pulled lines keep the merged head
+        // within the page under the DOM measure. null = nothing fits.
+        let pullSplit: SplitBlockResult | null = null;
+        let cap = available;
+        for (let g = 0; g < 80 && cap > 0; g++) {
+          const attempt = splitBlockSegmentsAtLines(segs, tail.fontSize, tail.lineFactor, cap, measureForPull, headWidth);
+          if (!attempt) break; // whole tail already fits this cap
+          if (domFits(curHtml + attempt.headHtml)) { pullSplit = attempt; break; }
+          cap -= lineH;
+        }
+        if (!wholeFits && !pullSplit) break; // head page cannot take even one line
+        if (wholeFits) {
           // The whole tail fits into the head's remaining space → absorb it.
           const merged = curHtml + tailHtml;
           blocksRef.current = { ...blocksRef.current, [head.page]: headArr.map((x) => (x.id === head.id ? { ...x, html: merged } : x)) };
@@ -4531,15 +4981,15 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
           liveHtmlRef.current.delete(tail.id);
           pageHeightCacheRef.current.delete(tail.id);
           changedAny = true;
-        } else {
+        } else if (pullSplit) {
           // Partial pull: the head absorbs the fitted lines; the tail keeps
           // the rest. Remaining space is exhausted → stop after this one.
-          const merged = curHtml + split.headHtml;
+          const merged = curHtml + pullSplit.headHtml;
           blocksRef.current = { ...blocksRef.current, [head.page]: headArr.map((x) => (x.id === head.id ? { ...x, html: merged } : x)) };
           liveHtmlRef.current.set(head.id, merged);
           const nextArr = blocksRef.current[nextPageNo] ?? [];
-          blocksRef.current = { ...blocksRef.current, [nextPageNo]: nextArr.map((x) => (x.id === tail.id ? { ...x, html: split.tailHtml } : x)) };
-          liveHtmlRef.current.set(tail.id, split.tailHtml);
+          blocksRef.current = { ...blocksRef.current, [nextPageNo]: nextArr.map((x) => (x.id === tail.id ? { ...x, html: pullSplit.tailHtml } : x)) };
+          liveHtmlRef.current.set(tail.id, pullSplit.tailHtml);
           changedAny = true;
           break;
         }
@@ -4567,7 +5017,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         pushHistory();
       }
     }
-  }, [findBlockById, measuredBlockHpt, measureTextWidthPtFor, getPageDimsSync, scheduleResolve, pushHistory, pushHistoryAfterPageOp, bumpReflow, bumpPageOps, removePageAt, totalDisplayPages]);
+  }, [findBlockById, measuredBlockHpt, measureBlockHeightPt, measureTextWidthPtFor, getPageDimsSync, scheduleResolve, pushHistory, pushHistoryAfterPageOp, bumpReflow, bumpPageOps, removePageAt, totalDisplayPages]);
   useEffect(() => { pullUpStoryRef.current = pullUpStory; }, [pullUpStory]);
 
   // FINAL PHASE 10 — empty auto-page cleanup. A display page the REFLOW
@@ -4723,6 +5173,8 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       // elements — reconcile records + covers before syncing live HTML.
       reconcileMergedBlocks();
       syncAllLive();
+      // AUDIT FIX 4 — typing timestamp for the live-reflow pause guard.
+      lastUserInputAtRef.current = Date.now();
       // One frame-throttled re-solve restyles positions; it never touches
       // content, caret or selection.
       scheduleResolve();
@@ -4749,6 +5201,40 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       const hit = blockOfSelection();
       if (!hit) return;
       const { el, id } = hit;
+      // F2 — Ctrl/Cmd+A inside the text layer selects only the CURRENT block,
+      // not the entire editing host. Prevents the audit's "select all → type
+      // wipes the whole document" trap. (Outside the layer the window handler
+      // keeps its object select-all — untouched here.)
+      if ((kev.ctrlKey || kev.metaKey) && !kev.altKey && (kev.key === 'a' || kev.key === 'A')) {
+        kev.preventDefault();
+        kev.stopPropagation();
+        try {
+          const sel = window.getSelection();
+          const r = document.createRange();
+          r.selectNodeContents(el);
+          sel?.removeAllRanges();
+          sel?.addRange(r);
+        } catch { /* ignore */ }
+        return;
+      }
+      // F1 — Ctrl/Cmd+B/I/U apply bold/italic/underline to the CURRENT block,
+      // matching the ribbon buttons (previous audit: toolbar-only). Fires only
+      // when the caret lives inside the notepad layer (hit above guarantees it)
+      // and falls through to the browser default otherwise.
+      if ((kev.ctrlKey || kev.metaKey) && !kev.altKey && !kev.shiftKey) {
+        const f1k = kev.key.toLowerCase();
+        if (f1k === 'b' || f1k === 'i' || f1k === 'u') {
+          kev.preventDefault();
+          kev.stopPropagation();
+          const b = findBlockById(id);
+          if (b) {
+            if (f1k === 'b') setBlockProps(id, { bold: !b.bold });
+            else if (f1k === 'i') setBlockProps(id, { italic: !b.italic });
+            else setBlockProps(id, { underline: !b.underline });
+          }
+          return;
+        }
+      }
       if (kev.key === 'Escape') { kev.preventDefault(); layer.blur(); return; }
       // Fix 3 companion — a NON-COLLAPSED selection spanning multiple paragraphs:
       // remove the selected text and merge the fragments (Word behavior) instead
@@ -4852,7 +5338,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       layer.removeEventListener('blur', onBlur);
       document.removeEventListener('selectionchange', onSelectionChange);
     };
-  }, [pdfFile, scheduleFlush, scheduleResolve, mergeBlockBackspace, mergeNextIntoBlock, deleteCrossBlockSelection, reconcileMergedBlocks, resultBlobUrl]);
+  }, [pdfFile, scheduleFlush, scheduleResolve, mergeBlockBackspace, mergeNextIntoBlock, deleteCrossBlockSelection, reconcileMergedBlocks, resultBlobUrl, setBlockProps, findBlockById]);
 
   // ─── Fix 1 (bug no6) — whole-paragraph select + drag as one unit ──────────
   // Word/PowerPoint paragraph behavior layered on the single editing host:
@@ -5366,6 +5852,62 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     setFindIndex(next);
     focusFindResult(findResults[next]);
   }, [findResults, findIndex, focusFindResult]);
+
+  // TEST_38 — Replace All: one operation replaces EVERY case-insensitive
+  // match of the find query across EVERY block on EVERY page. Text-node
+  // replacement inside a detached parse preserves the block's inline markup
+  // (bold/italic/highlight runs survive); records, live html, history and
+  // the derived-layout solve all update in the same flush so the cascade
+  // fires exactly once. Returns the number of replacements made.
+  const replaceAllInDoc = useCallback((): number => {
+    const find = findQuery.trim();
+    if (!find) return 0;
+    flushBlocks();
+    const findLower = find.toLowerCase();
+    const esc = find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(esc, 'gi');
+    let replaced = 0;
+    const pageKeys = Object.keys(blocksRef.current).map(Number).sort((a, b) => a - b);
+    for (const p of pageKeys) {
+      const arr = blocksRef.current[p] ?? [];
+      let pageChanged = false;
+      const nextArr = arr.map((b) => {
+        if (b.coverHolder) return b;
+        const html = liveHtmlRef.current.get(b.id) ?? b.html;
+        if (!html.toLowerCase().includes(findLower)) return b;
+        const temp = document.createElement('div');
+        temp.innerHTML = html;
+        const walker = document.createTreeWalker(temp, NodeFilter.SHOW_TEXT);
+        let node: Node | null;
+        let hits = 0;
+        while ((node = walker.nextNode())) {
+          const tn = node as Text;
+          if (!tn.data.toLowerCase().includes(findLower)) continue;
+          const before = tn.data;
+          tn.data = tn.data.replace(re, replaceQuery);
+          if (tn.data !== before) hits += 1;
+        }
+        if (hits === 0) return b;
+        replaced += hits;
+        pageChanged = true;
+        const newHtml = temp.innerHTML;
+        liveHtmlRef.current.set(b.id, newHtml);
+        return { ...b, html: newHtml };
+      });
+      if (pageChanged) blocksRef.current = { ...blocksRef.current, [p]: nextArr };
+    }
+    if (replaced > 0) {
+      setBlocksByPage({ ...blocksRef.current });
+      pushHistory();
+      scheduleResolve();
+      scheduleFlush(60);
+      setReplaceMsg(`Replaced ${replaced} match${replaced === 1 ? '' : 'es'}`);
+      runFind(findQuery); // refresh the match list against the new text
+    } else {
+      setReplaceMsg('No matches');
+    }
+    return replaced;
+  }, [findQuery, replaceQuery, flushBlocks, pushHistory, scheduleResolve, scheduleFlush, runFind]);
 
   // ─── FINAL PHASE 11 — image crop ─────────────────────────────────────────────
   const [cropState, setCropState] = useState<null | { objId: string; rect: { x1: number; y1: number; x2: number; y2: number } }>(null);
@@ -7424,51 +7966,81 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
                               {findOpen && (
                                 <div
                                   role="search"
-                                  aria-label="Find text in the document"
-                                  className="absolute left-1/2 top-2 z-40 flex w-[min(94%,520px)] -translate-x-1/2 items-center gap-1.5 rounded-xl border border-border bg-card/95 px-2 py-1.5 shadow-lg backdrop-blur dark:bg-slate-900/95"
+                                  aria-label="Find and replace text in the document"
+                                  className="absolute left-1/2 top-2 z-40 flex w-[min(94%,560px)] -translate-x-1/2 flex-col gap-1 rounded-xl border border-border bg-card/95 px-2 py-1.5 shadow-lg backdrop-blur dark:bg-slate-900/95"
                                 >
-                                  <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-                                  <input
-                                    ref={findInputRef}
-                                    value={findQuery}
-                                    onChange={(e) => runFind(e.target.value)}
-                                    onKeyDown={(e) => {
-                                      if (e.key === 'Enter') { e.preventDefault(); findNext(e.shiftKey ? -1 : 1); }
-                                      if (e.key === 'Escape') { e.preventDefault(); setFindOpen(false); }
-                                    }}
-                                    placeholder="Find in document…"
-                                    className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
-                                    aria-label="Search text"
-                                  />
-                                  <span className="shrink-0 text-[11px] font-semibold tabular-nums text-muted-foreground" aria-live="polite">
-                                    {findResults.length > 0 ? `${findIndex + 1} of ${findResults.length}` : '0 of 0'}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    onClick={() => findNext(-1)}
-                                    disabled={findResults.length === 0}
-                                    className="inline-flex h-8 items-center rounded-md border border-border px-2 text-[11px] font-bold text-foreground hover:bg-muted/60 disabled:opacity-40 disabled:pointer-events-none"
-                                    aria-label="Previous match"
-                                  >
-                                    <ArrowUp className="h-3.5 w-3.5" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => findNext(1)}
-                                    disabled={findResults.length === 0}
-                                    className="inline-flex h-8 items-center rounded-md border border-border px-2 text-[11px] font-bold text-foreground hover:bg-muted/60 disabled:opacity-40 disabled:pointer-events-none"
-                                    aria-label="Next match"
-                                  >
-                                    <ArrowDown className="h-3.5 w-3.5" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setFindOpen(false)}
-                                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                                    aria-label="Close find bar"
-                                  >
-                                    <X className="h-3.5 w-3.5" />
-                                  </button>
+                                  <div className="flex items-center gap-1.5">
+                                    <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                    <input
+                                      ref={findInputRef}
+                                      value={findQuery}
+                                      onChange={(e) => runFind(e.target.value)}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter') { e.preventDefault(); findNext(e.shiftKey ? -1 : 1); }
+                                        if (e.key === 'Escape') { e.preventDefault(); setFindOpen(false); }
+                                      }}
+                                      placeholder="Find in document…"
+                                      className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                                      aria-label="Search text"
+                                    />
+                                    <span className="shrink-0 text-[11px] font-semibold tabular-nums text-muted-foreground" aria-live="polite">
+                                      {findResults.length > 0 ? `${findIndex + 1} of ${findResults.length}` : '0 of 0'}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => findNext(-1)}
+                                      disabled={findResults.length === 0}
+                                      className="inline-flex h-8 items-center rounded-md border border-border px-2 text-[11px] font-bold text-foreground hover:bg-muted/60 disabled:opacity-40 disabled:pointer-events-none"
+                                      aria-label="Previous match"
+                                    >
+                                      <ArrowUp className="h-3.5 w-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => findNext(1)}
+                                      disabled={findResults.length === 0}
+                                      className="inline-flex h-8 items-center rounded-md border border-border px-2 text-[11px] font-bold text-foreground hover:bg-muted/60 disabled:opacity-40 disabled:pointer-events-none"
+                                      aria-label="Next match"
+                                    >
+                                      <ArrowDown className="h-3.5 w-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setFindOpen(false)}
+                                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                                      aria-label="Close find bar"
+                                    >
+                                      <X className="h-3.5 w-3.5" />
+                                    </button>
+                                  </div>
+                                  {/* TEST_38 — Replace All row: one-shot replace of
+                                      every case-insensitive match on every page. */}
+                                  <div className="flex items-center gap-1.5">
+                                    <Replace className="h-4 w-4 shrink-0 text-muted-foreground" />
+                                    <input
+                                      value={replaceQuery}
+                                      onChange={(e) => { setReplaceQuery(e.target.value); setReplaceMsg(''); }}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter') { e.preventDefault(); replaceAllInDoc(); }
+                                        if (e.key === 'Escape') { e.preventDefault(); setFindOpen(false); }
+                                      }}
+                                      placeholder="Replace with…"
+                                      className="h-8 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs font-semibold text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+                                      aria-label="Replace text with"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => replaceAllInDoc()}
+                                      disabled={!findQuery.trim()}
+                                      className="inline-flex h-8 shrink-0 items-center rounded-md border border-border px-2.5 text-[11px] font-bold text-foreground hover:bg-muted/60 disabled:opacity-40 disabled:pointer-events-none"
+                                      aria-label="Replace all matches"
+                                    >
+                                      Replace all
+                                    </button>
+                                    <span className="w-24 shrink-0 truncate text-right text-[11px] font-semibold text-muted-foreground" aria-live="polite">
+                                      {replaceMsg}
+                                    </span>
+                                  </div>
                                 </div>
                               )}
                               {isReading && (
@@ -7478,8 +8050,12 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
                               )}
                               {/* Bottom-overflow banner: the derived-layout solve
                                   reports blocks pushed past the printable bottom.
-                                  "Reflow automatically" splits them across pages. */}
-                              {overflowIds.size > 0 && !isReading && (
+                                  "Reflow automatically" splits them across pages.
+                                  Audit FIX 2 — manual-mode only: when auto-reflow
+                                  is ON the 500 ms debounced trigger owns the split
+                                  silently, so the banner never flashes during the
+                                  debounce window (auto OFF restores the banner). */}
+                              {overflowIds.size > 0 && !isReading && !autoReflowEnabled && (
                                 <div
                                   role="alert"
                                   className="absolute left-1/2 top-2 z-30 w-[min(92%,520px)] -translate-x-1/2 rounded-xl border border-red-200 bg-red-50/95 px-3 py-2 text-xs text-red-800 shadow-lg backdrop-blur dark:border-red-900 dark:bg-red-950/90 dark:text-red-200"

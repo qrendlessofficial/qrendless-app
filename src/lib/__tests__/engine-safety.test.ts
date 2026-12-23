@@ -127,11 +127,32 @@ describe('splitBlockSegmentsAtLines — head/tail split at a visual line', () =>
     const text = 'abcdefghijklmnop'; // 16 chars → 4 lines of ≤5
     const r = splitBlockSegmentsAtLines(segsOf(text), 10, 1, 30, monoMeasure, 50);
     expect(r).not.toBeNull();
-    expect(r?.headLines).toBe(3);
-    expect(r?.tailLines).toBe(1);
-    expect(visible(htmlToText(r?.headHtml ?? ''))).toBe('abcdefghijklmno'); // 3 lines × 5
-    expect(visible(htmlToText(r?.tailHtml ?? ''))).toBe('p');       // remainder
+    // TEST_07 — the raw cut (3 head / 1 tail) leaves a WIDOW line on the next
+    // page; the splitter now shifts the cut so both sides hold ≥ 2 lines.
+    expect(r?.headLines).toBe(2);
+    expect(r?.tailLines).toBe(2);
+    expect(visible(htmlToText(r?.headHtml ?? ''))).toBe('abcdefghij'); // 2 lines × 5
+    expect(visible(htmlToText(r?.tailHtml ?? ''))).toBe('klmnop');     // 'klmno' + 'p'
     expect(visible(htmlToText(r?.headHtml ?? '') + '\n' + htmlToText(r?.tailHtml ?? ''))).toBe(text);
+  });
+
+  test('TEST_07 — widow cut shifts so both sides hold ≥ 2 lines', () => {
+    // 6 wrapped lines of exactly 5 chars each (5-char tokens measure exactly
+    // one line at maxWidth 50): raw cut 5/1 is a WIDOW → the splitter gives
+    // one line back (4/2).
+    const six = 'aaaaa bbbbb ccccc ddddd eeeee fffff';
+    const r1 = splitBlockSegmentsAtLines(segsOf(six), 10, 1, 50, monoMeasure, 50);
+    expect(r1).not.toBeNull();
+    expect(r1?.headLines).toBe(4);
+    expect(r1?.tailLines).toBe(2);
+    expect(visible(htmlToText(r1?.headHtml ?? '') + '\n' + htmlToText(r1?.tailHtml ?? ''))).toBe(visible(six));
+    // Raw cut 2/1 (head < 3): the shift would create a 1-line HEAD (an
+    // orphan) — worse than the widow — so the cut stays as asked.
+    const three = 'aaaaa bbbbb ccccc';
+    const r2 = splitBlockSegmentsAtLines(segsOf(three), 10, 1, 20, monoMeasure, 50);
+    expect(r2).not.toBeNull();
+    expect(r2?.headLines).toBe(2);
+    expect(r2?.tailLines).toBe(1);
   });
 
   test('returns null when the block already fits', () => {
@@ -201,6 +222,34 @@ describe('splitBlockSegmentsAtLines — head/tail split at a visual line', () =>
     // the tail starts at 'ccc' — the hard break survived the boundary.
     expect(visible(htmlToText(r?.headHtml ?? ''))).toBe('aaabbb');
     expect(visible(htmlToText(r?.tailHtml ?? ''))).toBe('cccddd');
+  });
+
+  test('TEST_52/53 — grapheme-safe hard split (ZWJ emoji + surrogate pairs never corrupt)', () => {
+    // A token that cannot fit ANY line (each 'grapheme' measures 10 pt, the
+    // line is 50 pt → 5 graphemes/line) forces the character-by-character
+    // hard split. The token mixes: a ZWJ family emoji (7 code points, ONE
+    // grapheme), a surrogate-pair emoji (2 code points, ONE grapheme), a
+    // Devanagari conjunct cluster (3 code points, ONE grapheme) and ASCII.
+    const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}\u200D\u{1F466}'; // 👨‍👩‍👧‍👦
+    const flag = '\u{1F1FA}\u{1F1F8}'; // 🇺🇸
+    const conjunct = '\u0915\u094D\u0937'; // क्ष (ka + virama + sha)
+    const token = family + flag + conjunct + 'XYZ';
+    // 4 graphemes = 40 pt < 50 → the token FITS one line; force the hard
+    // split by shrinking maxWidth so the token itself exceeds the line.
+    const r = splitBlockSegmentsAtLines(segsOf(token), 10, 1, 20, monoMeasure, 30);
+    expect(r).not.toBeNull();
+    // Zero \uFFFD replacement characters anywhere (TEST_53's assert).
+    expect((r?.headHtml ?? '').includes('\uFFFD')).toBe(false);
+    expect((r?.tailHtml ?? '').includes('\uFFFD')).toBe(false);
+    // No grapheme lost or split: head + tail grapheme sequence == original.
+    const joined = visible(htmlToText(r?.headHtml ?? '') + '\n' + htmlToText(r?.tailHtml ?? ''));
+    expect(joined).toBe(visible(token));
+    // The family emoji is never cut between its code points: every ZWJ that
+    // entered the token is still adjacent to its neighbors in the output.
+    const seg = new Intl.Segmenter('en', { granularity: 'grapheme' });
+    const outGraphemes = [...seg.segment(joined)].map((p) => p.segment);
+    const inGraphemes = [...seg.segment(token)].map((p) => p.segment);
+    expect(outGraphemes.join('')).toBe(inGraphemes.join(''));
   });
 });
 

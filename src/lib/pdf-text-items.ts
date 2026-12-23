@@ -243,6 +243,138 @@ export function groupItemsIntoLines(items: PdfTextItem[]): PdfTextLine[] {
   return lines;
 }
 
+// ─── AUDIT FIX 1 — recursive XY-cut (column zones) ───────────────────────────
+
+/**
+ * One vertical pass: partition items by full-height vertical whitespace
+ * gutters. Returns null when no trustworthy gutter exists (any item crossing
+ * a candidate gutter kills it — e.g. a full-width heading over two columns).
+ */
+function tryVerticalColumnCut(items: PdfTextItem[], minGutter: number): PdfTextItem[][] | null {
+  // Sweep over item x-intervals: a gap where NOTHING is open is a gutter.
+  type Edge = { x: number; kind: 0 | 1 }; // 0 = close, 1 = open (closes first)
+  const edges: Edge[] = [];
+  for (const it of items) {
+    const l = it.leftPt;
+    const r = it.leftPt + it.widthPt;
+    if (!(r > l)) continue;
+    edges.push({ x: l, kind: 1 }, { x: r, kind: 0 });
+  }
+  edges.sort((a, b) => (a.x - b.x) || (a.kind - b.kind));
+  const gutters: Array<{ lo: number; hi: number }> = [];
+  let open = 0;
+  let prevX = edges.length > 0 ? edges[0].x : 0;
+  for (const e of edges) {
+    if (open === 0 && e.x - prevX >= minGutter) {
+      gutters.push({ lo: prevX, hi: e.x });
+    }
+    if (e.kind === 1) open += 1; else open = Math.max(0, open - 1);
+    prevX = Math.max(prevX, e.x);
+  }
+  if (gutters.length === 0) return null;
+  const bounds: Array<{ lo: number; hi: number }> = [];
+  let lo = -Infinity;
+  for (const g of gutters) {
+    bounds.push({ lo, hi: g.lo });
+    lo = g.hi;
+  }
+  bounds.push({ lo, hi: Infinity });
+  const zones: PdfTextItem[][] = bounds.map(() => []);
+  for (const it of items) {
+    const cx = it.leftPt + it.widthPt / 2;
+    let placed = false;
+    for (let z = 0; z < bounds.length; z++) {
+      if (cx >= bounds[z].lo && cx < bounds[z].hi) { zones[z].push(it); placed = true; break; }
+    }
+    if (!placed) zones[0].push(it); // never drop an item
+  }
+  const filled = zones.filter((z) => z.length > 0);
+  return filled.length > 1 ? filled : null;
+}
+
+/**
+ * One horizontal pass: full-width horizontal whitespace bands (row gutters).
+ * Returns null when the page is one continuous band.
+ */
+function tryHorizontalRowBands(items: PdfTextItem[], minRowGap: number): PdfTextItem[][] | null {
+  type Edge = { y: number; kind: 0 | 1 };
+  const edges: Edge[] = [];
+  for (const it of items) {
+    // Cover box in pt space, bottom-origin (matches the extraction geometry).
+    const top = it.baselinePt + it.heightPt * 0.85;
+    const bottom = it.baselinePt - it.heightPt * 0.25;
+    if (!(top > bottom)) continue;
+    // An interval OPENS at its bottom and closes at its top (the sweep's
+    // kind 1 = open, kind 0 = close — closes sort before opens at ties so
+    // touching rows never produce a false gap).
+    edges.push({ y: bottom, kind: 1 }, { y: top, kind: 0 });
+  }
+  edges.sort((a, b) => (a.y - b.y) || (a.kind - b.kind));
+  const cuts: number[] = [];
+  let open = 0;
+  let prevY = edges.length > 0 ? edges[0].y : 0;
+  for (const e of edges) {
+    if (open === 0 && e.y - prevY >= minRowGap) {
+      cuts.push((prevY + e.y) / 2);
+    }
+    if (e.kind === 1) open += 1; else open = Math.max(0, open - 1);
+    prevY = Math.max(prevY, e.y);
+  }
+  if (cuts.length === 0) return null;
+  const bands: PdfTextItem[][] = cuts.map(() => []).concat([[]]);
+  for (const it of items) {
+    const midY = it.baselinePt;
+    let idx = 0;
+    while (idx < cuts.length && midY > cuts[idx]) idx += 1;
+    bands[idx].push(it);
+  }
+  // bottom-origin pt: band 0 is the LOWEST band — reverse so the bands come
+  // top → bottom (reading order) for the per-band zone pass.
+  return bands.reverse().filter((b) => b.length > 0);
+}
+
+/**
+ * AUDIT FIX 1 — recursive XY-cut, the import structure pass. Split a page's
+ * text items into COLUMN ZONES so line grouping and paragraph fusion run PER
+ * ZONE. Why: `groupItemsIntoLines` groups by baseline, so on a 2-column page
+ * (or a table) column 1's row and column 2's row sit on the SAME baseline
+ * and used to merge into ONE broken line — "the contract's clause ran into
+ * the next column's text".
+ *
+ * Pass 1 — strict vertical cut: a full-height gutter that NO item crosses.
+ * A gutter must be ≥ 2.5 × space width (space ≈ 0.30 em of the median font
+ * size) so intra-word kerning gaps never split a column.
+ *
+ * Pass 2 (fallback) — a centered heading spanning both columns kills every
+ * full-height gutter, so the cut recurses: horizontal row bands first
+ * (full-width whitespace ≥ 1.2 × median em), then a strict vertical cut
+ * PER BAND. Heading zone → body left zone → body right zone; bands
+ * concatenate top → bottom, zones left → right = reading order.
+ *
+ * @returns zones in reading order; a single zone when no trustworthy cut exists.
+ */
+export function splitItemsIntoColumnZones(items: PdfTextItem[]): PdfTextItem[][] {
+  if (items.length < 4) return [items];
+  // Median em height → robust space-width estimate (spaces ≈ 0.30 em).
+  const sizes = items.map((it) => it.heightPt).sort((a, b) => a - b);
+  const hMed = sizes[Math.floor(sizes.length / 2)] || 10;
+  const minGutter = Math.max(8, 2.5 * 0.30 * hMed);
+  const strict = tryVerticalColumnCut(items, minGutter);
+  if (strict) return strict;
+  const minRowGap = Math.max(6, 1.2 * hMed);
+  const bands = tryHorizontalRowBands(items, minRowGap);
+  if (bands && bands.length > 1) {
+    const out: PdfTextItem[][] = [];
+    for (const band of bands) {
+      const zones = tryVerticalColumnCut(band, minGutter);
+      if (zones) out.push(...zones);
+      else out.push(band);
+    }
+    if (out.length > 1) return out;
+  }
+  return [items];
+}
+
 /** The line whose cover rect contains the point (fraction space). */
 export function findLineAt(
   lines: PdfTextLine[] | null,

@@ -1073,3 +1073,17 @@ article pre,
     margin: -9px -3px;
   }
 }
+
+/* TEST_60 — browser print parity: Ctrl+P must not double-margin. The PDF
+   preview canvas already carries the document's own page geometry, so the
+   print pass removes the @page margin (the browser default would offset the
+   page again) and keeps backgrounds intact for page tints and highlights. */
+@media print {
+  @page {
+    margin: 0;
+  }
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

@@ -209,7 +209,9 @@ describe('FINAL — splitBlockSegmentsAtLines: no character loss (story split ba
     if (!split) throw new Error('expected a split');
     const strip = (html: string) => html.replace(/<[^>]+>/g, '').replace(/\s+/g, '');
     expect(strip(split.headHtml) + strip(split.tailHtml)).toBe('AAAABBBBCCCCDDDDEEEEFFFFGGGGHHHHIIIIJJJJ');
-    expect(split.headLines).toBe(4);
+    // TEST_07 — the raw cut (4 head / 1 tail line) is a widow; the splitter
+    // shifts one line down so the continuation page starts with 2 lines.
+    expect(split.headLines).toBe(3);
     expect(split.tailLines).toBeGreaterThan(0);
   });
 });

@@ -79,10 +79,21 @@ export function splitBlockSegmentsAtLines(
   const maxLines = Math.max(1, Math.floor(maxHeightPt / lineH));
   const lines = wrapSegmentsToVisualLines(segs, Math.max(8, maxWidth), measure);
   if (lines.length <= maxLines) return null; // already fits
-  const headRuns = lines.slice(0, maxLines);
-  const tailRuns = lines.slice(maxLines);
+  // TEST_07 — Word-style widow prevention. If the cut would leave ONE
+  // isolated line at the top of page N+1 (widow tail) and the head holds
+  // enough lines to give one back, shift the cut one line down so both
+  // sides hold >= 2 lines. Pure line arithmetic — head + tail text stays
+  // EXACTLY the original (the no-silent-loss invariant holds).
+  // (The mirrored orphan case — a 1-line HEAD — is unreachable here: a raw
+  // cut of 1 only happens when maxHeightPt cannot hold 2 lines, and bumping
+  // past the caller's head cap would make the engine's fit-probe loop fight
+  // the bump. The engine's push-victim branch relocates that block whole.)
+  let cut = maxLines;
+  if (lines.length - cut === 1 && cut >= 3) cut -= 1; // widow tail → push another line down
+  const headRuns = lines.slice(0, cut);
+  const tailRuns = lines.slice(cut);
   const headHtml = headRuns.map((ln) => lineToHtml(ln.runs)).join('');
   const tailHtml = tailRuns.map((ln) => lineToHtml(ln.runs)).join('');
   if (!headHtml || !tailHtml) return null;
-  return { headHtml, tailHtml, headLines: maxLines, tailLines: tailRuns.length };
+  return { headHtml, tailHtml, headLines: cut, tailLines: tailRuns.length };
 }
