@@ -1,3 +1,12 @@
+/* ZCODE-UPSERT-POLYFILL — ES2025 Map/WeakMap upserts required by pdf.js 6.x
+ * (missing natively in Chrome-for-Testing ≤143 and Firefox ≤144; the modern
+ * worker bundle does not ship core-js). Guarded, no-op where native. */
+if(typeof Map!=="undefined"&&typeof Map.prototype.getOrInsertComputed!=="function"){const P=Map.prototype;
+P.getOrInsert=P.getOrInsert||function(k,v){if(this.has(k))return this.get(k);if(k===0&&1/k===-Infinity)k=0;this.set(k,v);return v};
+P.getOrInsertComputed=function(k,c){if(typeof c!=="function")throw new TypeError(typeof c+" is not a function");if(this.has(k))return this.get(k);if(k===0&&1/k===-Infinity)k=0;const v=c(k);this.set(k,v);return v};}
+if(typeof WeakMap!=="undefined"&&typeof WeakMap.prototype.getOrInsertComputed!=="function"){const P=WeakMap.prototype;
+P.getOrInsert=P.getOrInsert||function(k,v){if(this.has(k))return this.get(k);this.set(k,v);return v};
+P.getOrInsertComputed=function(k,c){if(typeof c!=="function")throw new TypeError(typeof c+" is not a function");if(this.has(k))return this.get(k);const v=c(k);this.set(k,v);return v};}
 /**
  * @licstart The following is the entire license notice for the
  * JavaScript code in this page

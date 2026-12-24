@@ -193,6 +193,72 @@ function ensurePdfCompat(): void {
       writable: true, configurable: true, enumerable: false,
     });
   }
+
+  /* ── Map / WeakMap upserts — ES2025 (Stage 3→4 proposal, pdf.js 6.x hard
+   * requirement) ──
+   * pdf.js 6.x's PDFPageProxy schedules every internal call through
+   *   this.#methodPromises.getOrInsertComputed(name, ...)
+   * (Map.prototype.getOrInsert / getOrInsertComputed + the WeakMap twins).
+   * The core-js LEGACY build polyfills them, but the MODERN build (what this
+   * loader imports) expects them natively — and they are still missing in
+   * several current engines (verified: Chrome-for-Testing 143, Firefox ≤144).
+   * Without them every renderPage/getTextContent call dies with
+   * "getOrInsertComputed is not a function" and PDF tools show empty pages.
+   * Semantics per the upsert proposal: has→get, else set(key, value) and
+   * return it; -0 keys canonicalize to +0 on Map (not WeakMap); the computed
+   * variant validates the callback and passes the key to it. */
+  {
+    const mapProto = Map.prototype as unknown as Record<string, unknown>;
+    const weakMapProto = WeakMap.prototype as unknown as Record<string, unknown>;
+    if (typeof mapProto.getOrInsert !== 'function') {
+      Object.defineProperty(Map.prototype, 'getOrInsert', {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ES2025 method absent from the TS lib target
+        value: function (this: Map<unknown, unknown>, key: any, value: any) {
+          if (this.has(key)) return this.get(key);
+          if (key === 0 && 1 / key === -Infinity) key = 0; // -0 → +0
+          this.set(key, value);
+          return value;
+        },
+        writable: true, configurable: true, enumerable: false,
+      });
+    }
+    if (typeof mapProto.getOrInsertComputed !== 'function') {
+      Object.defineProperty(Map.prototype, 'getOrInsertComputed', {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ES2025 method absent from the TS lib target
+        value: function (this: Map<unknown, unknown>, key: any, callbackfn: (k: any) => any) {
+          if (typeof callbackfn !== 'function') throw new TypeError(`${typeof callbackfn} is not a function`);
+          if (this.has(key)) return this.get(key);
+          if (key === 0 && 1 / key === -Infinity) key = 0; // -0 → +0
+          const value = callbackfn(key);
+          this.set(key, value);
+          return value;
+        },
+        writable: true, configurable: true, enumerable: false,
+      });
+    }
+    if (typeof weakMapProto.getOrInsert !== 'function') {
+      Object.defineProperty(WeakMap.prototype, 'getOrInsert', {
+        value: function (this: WeakMap<object, unknown>, key: object, value: unknown) {
+          if (this.has(key)) return this.get(key);
+          this.set(key, value);
+          return value;
+        },
+        writable: true, configurable: true, enumerable: false,
+      });
+    }
+    if (typeof weakMapProto.getOrInsertComputed !== 'function') {
+      Object.defineProperty(WeakMap.prototype, 'getOrInsertComputed', {
+        value: function (this: WeakMap<object, unknown>, key: object, callbackfn: (k: object) => unknown) {
+          if (typeof callbackfn !== 'function') throw new TypeError(`${typeof callbackfn} is not a function`);
+          if (this.has(key)) return this.get(key);
+          const value = callbackfn(key);
+          this.set(key, value);
+          return value;
+        },
+        writable: true, configurable: true, enumerable: false,
+      });
+    }
+  }
 }
 
 /**

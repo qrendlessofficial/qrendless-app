@@ -47,7 +47,15 @@ import {
   Image as ImageIcon,
   Link as LinkIcon,
   List as ListIcon,
+  ListOrdered,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  AlignJustify,
+  CalendarDays,
+  Sigma,
 } from '@/components/shared/sprite-icons';
+import DOMPurify from 'dompurify';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -76,7 +84,7 @@ const HOW_IT_WORKS = [
 const FAQ_ITEMS = [
   { q: 'Is the text to PDF converter free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Convert one note or a hundred — same free price forever.' },
   { q: 'Can I format the text like in Word?', a: 'Yes. Select any text and make it bold, italic, or underlined, change its color, or highlight it with the marker colors. You can also apply a different font to a selection and insert images anywhere in the text. Everything you format is drawn into the PDF exactly as you see it.' },
-  { q: 'Which characters and languages work?', a: 'The standard PDF fonts (Helvetica, Times Roman, Courier — each with true bold and italic variants) cover English and most European languages (the WinAnsi set); characters they cannot draw are replaced with "?" so the PDF always builds cleanly. Premium fonts (Roboto, Inter, Poppins, Montserrat, Playfair Display, Dancing Script, Great Vibes, Pacifico, Sacramento, Satisfy, Lobster, Bebas Neue, Anton, Oswald) are embedded into the saved file like in PDF Edit, so your text looks right on every device.' },
+  { q: 'Which characters and languages work?', a: 'Every character you type survives. Standard fonts (Helvetica, Times Roman, Courier — each with true bold and italic variants) cover the WinAnsi European set; anything beyond it — bullets, math symbols like √ ∑ π ≤ ≥ ≠, arrows, Hindi, Assamese, Bengali and other regional scripts — is drawn with an embedded DejaVu Sans Unicode fallback, so nothing turns into "?". Premium fonts (Roboto, Inter, Poppins, Montserrat, Playfair Display, Dancing Script, Great Vibes, Pacifico, Sacramento, Satisfy, Lobster, Bebas Neue, Anton, Oswald) are embedded into the saved file like in PDF Edit, so your text looks right on every device.' },
   { q: 'Why does the layout look different from my text editor?', a: 'The PDF uses real fonts and real word wrap. Lines break where they fit on the page for your chosen font, size, margins, and line spacing — not where your editor broke them. That is what makes the text selectable and searchable in the PDF.' },
   { q: 'Is my text uploaded to a server?', a: 'No. Your text never leaves your device. The PDF is built inside your browser with pdf-lib. There is no upload, no server, and no copy saved anywhere. 100% private.' },
 ];
@@ -128,6 +136,10 @@ async function fetchCustomTtf(file: string): Promise<ArrayBuffer> {
 function fontPrimaryCss(id: string): string {
   return getFontById(id).cssFamily.split(',')[0].replace(/['"]/g, '').trim();
 }
+
+// Same-to-same with PdfEditEngine (Fix 10): only http, https, mailto and tel
+// may ever become a link — in the DOM AND in a PDF /URI annotation.
+const SAFE_LINK_SCHEME_RE = /^(https?:\/\/|mailto:|tel:)/i;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -186,6 +198,144 @@ function cssColorToHex(css: string | undefined | null, fallback: string): string
 
 function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// ─── Security: sanitized export name + strict paste sanitizer ───────────────
+
+/** Sanitized export name: strips path separators, illegal filename chars and
+ *  control characters, trims trailing dots/spaces, and returns a clean base
+ *  name (the .pdf suffix is appended by every download site). */
+function sanitizePdfFileName(name: string): string {
+  const base = (name || '')
+    .replace(/[\\/:*?"<>|]/g, '')
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .replace(/\.pdf$/i, '')
+    .trim()
+    .replace(/\.+$/, '');
+  return base || 'text-to-pdf';
+}
+
+// Strict paste sanitizer (same-to-same hardening with PdfEditEngine): external
+// clipboard HTML can never inject <script>/<iframe>/onerror= handlers or
+// javascript:/data:/file: URLs into editorRef. DOMPurify strips everything not
+// on the formatting allow-list; the URI regexp additionally drops unsafe
+// href/src values (inline data:image is kept so pasted screenshots survive).
+function sanitizeExternalHtml(html: string): string {
+  return DOMPurify.sanitize(html, {
+    ALLOWED_TAGS: ['P', 'DIV', 'BR', 'SPAN', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'DEL', 'STRIKE', 'SUB', 'SUP', 'FONT', 'MARK', 'A', 'UL', 'OL', 'LI', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'PRE', 'CODE', 'IMG', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TD', 'TH'],
+    ALLOWED_ATTR: ['style', 'href', 'src', 'color', 'face', 'size', 'bgcolor', 'width', 'height', 'alt'],
+    ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel):|data:image\/(?:png|jpe?g|gif|webp);base64,)/i,
+    KEEP_CONTENT: true,
+  });
+}
+
+// ─── Legacy <font size> mapping + Markdown import ────────────────────────
+
+// Legacy <font size="1..7"> → px (browser legacy mapping), incl. "+1"/"-1".
+const LEGACY_FONT_SIZE_PX: Record<number, number> = { 1: 10, 2: 13, 3: 16, 4: 18, 5: 24, 6: 32, 7: 48 };
+function parseLegacyFontSize(attr: string): number | undefined {
+  const m = attr.trim().match(/^([+-])?(\d)$/);
+  if (!m) return undefined;
+  const n = Math.min(7, Math.max(1, m[1] ? 3 + Number(`${m[1]}${m[2]}`) : Number(m[2])));
+  return LEGACY_FONT_SIZE_PX[n];
+}
+
+/** Minimal Markdown → editor HTML (headings, bold, italic, code, lists, safe
+ *  links) so a .md file opens with its structure intact. Everything is escaped
+ *  first; links only survive the SAFE_LINK_SCHEME_RE allow-list. */
+function markdownToHtml(md: string): string {
+  const lines = md.replace(/\r\n?/g, '\n').split('\n');
+  const out: string[] = [];
+  let inUl = false;
+  let inOl = false;
+  const inline = (s: string): string => escapeHtml(s)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/\*([^*]+)\*/g, '<i>$1</i>')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, t, u) => {
+      const href = String(u).trim();
+      return SAFE_LINK_SCHEME_RE.test(href) ? `<a href="${href}">${t}</a>` : String(t);
+    });
+  const closeLists = () => {
+    if (inUl) { out.push('</ul>'); inUl = false; }
+    if (inOl) { out.push('</ol>'); inOl = false; }
+  };
+  for (const line of lines) {
+    const t = line.trim();
+    const ul = t.match(/^[-*+]\s+(.*)$/);
+    const ol = t.match(/^\d+[.)]\s+(.*)$/);
+    if (ul) {
+      if (inOl) { out.push('</ol>'); inOl = false; }
+      if (!inUl) { out.push('<ul>'); inUl = true; }
+      out.push(`<li>${inline(ul[1])}</li>`);
+      continue;
+    }
+    if (ol) {
+      if (inUl) { out.push('</ul>'); inUl = false; }
+      if (!inOl) { out.push('<ol>'); inOl = true; }
+      out.push(`<li>${inline(ol[1])}</li>`);
+      continue;
+    }
+    closeLists();
+    const h = t.match(/^(#{1,6})\s+(.*)$/);
+    if (h) { out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`); continue; }
+    if (!t) { out.push('<div><br></div>'); continue; }
+    out.push(`<div>${inline(t)}</div>`);
+  }
+  closeLists();
+  return out.join('');
+}
+
+// ─── Equation formatting (Insert menu) — identical to PdfEditEngine ─────
+const EQ_SUP = '\u2070\u00B9\u00B2\u00B3\u2074\u2075\u2076\u2077\u2078\u2079';
+const EQ_SUB = '\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u2087\u2088\u2089';
+const EQ_SYMBOLS = ['\u00B1', '\u00D7', '\u00F7', '\u221A', '\u2211', '\u03C0', '\u2264', '\u2265', '\u2260', '\u00BD', '\u221E', '\u00B0', '\u00B2', '\u00B3'];
+
+/** Turn plain math notation into formatted symbols: sqrt( → √(, +/- → ±,
+ *  <= ≥ ≠, ^n / _n → superscript/subscript digits. */
+function formatEquation(s: string): string {
+  return s
+    .replace(/sqrt\s*\(/g, '\u221A(')
+    .replace(/\bsqrt\b/g, '\u221A')
+    .replace(/\+\/-/g, '\u00B1')
+    .replace(/<=/g, '\u2264')
+    .replace(/>=/g, '\u2265')
+    .replace(/!=/g, '\u2260')
+    .replace(/\^([0-9])/g, (_m, d) => EQ_SUP[Number(d)])
+    .replace(/_([0-9])/g, (_m, d) => EQ_SUB[Number(d)]);
+}
+
+// Word-style inline wrap toggle for Strikethrough / Subscript / Superscript —
+// same-to-same with PdfEditEngine.toggleInlineWrap: a second tap unwraps.
+function toggleInlineWrap(tag: 'del' | 'sub' | 'sup'): boolean {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return false;
+  const range = sel.getRangeAt(0);
+  const elOf = (n: Node): HTMLElement | null => {
+    const base = n.nodeType === Node.TEXT_NODE ? n.parentElement : (n as HTMLElement);
+    return base ?? null;
+  };
+  const wStart = elOf(range.startContainer)?.closest(tag) ?? null;
+  const wEnd = elOf(range.endContainer)?.closest(tag) ?? null;
+  if (wStart && wStart === wEnd) {
+    const parent = wStart.parentNode;
+    if (parent) {
+      while (wStart.firstChild) parent.insertBefore(wStart.firstChild, wStart);
+      parent.removeChild(wStart);
+    }
+    return true;
+  }
+  const frag = range.extractContents();
+  const wrapper = document.createElement(tag);
+  wrapper.appendChild(frag);
+  range.insertNode(wrapper);
+  try {
+    const after = document.createRange();
+    after.selectNodeContents(wrapper);
+    sel.removeAllRanges();
+    sel.addRange(after);
+  } catch { /* ignore */ }
+  return true;
 }
 
 /** Downscale an image file to a data URL capped at 1400px on the long edge. */
@@ -261,6 +411,9 @@ interface TextRun {
   fontCss?: string;
   sizePx?: number;
   link?: string;
+  strike?: boolean;
+  sub?: boolean;
+  sup?: boolean;
 }
 
 interface ImageRun {
@@ -281,6 +434,9 @@ interface RunStyle {
   fontCss?: string;
   sizePx?: number;
   link?: string;
+  strike?: boolean;
+  sub?: boolean;
+  sup?: boolean;
 }
 
 const BLOCK_TAGS = new Set(['DIV', 'P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BLOCKQUOTE', 'PRE', 'UL', 'OL', 'LI', 'SECTION', 'ARTICLE', 'TABLE', 'TR']);
@@ -303,20 +459,46 @@ function mergeStyle(el: HTMLElement, st: RunStyle): RunStyle {
   if (tag === 'U') next.underline = true;
   const td = el.style?.textDecorationLine || el.style?.textDecoration;
   if (td && td.includes('underline')) next.underline = true;
+  // Same-to-same with PdfEditEngine: strikethrough (<del>/<s>/<strike>),
+  // subscript (<sub>) and superscript (<sup>) inline tags.
+  if (tag === 'DEL' || tag === 'S' || tag === 'STRIKE') next.strike = true;
+  if (td && td.includes('line-through')) next.strike = true;
+  if (tag === 'SUB') next.sub = true;
+  if (el.style?.verticalAlign === 'sub') next.sub = true;
+  if (tag === 'SUP') next.sup = true;
+  if (el.style?.verticalAlign === 'super') next.sup = true;
+  // Legacy <font color/face/size> tags (old editors paste these): resolved to
+  // the same run style the modern toolbar controls produce.
+  if (tag === 'FONT') {
+    const fc = el.getAttribute('color');
+    if (fc) next.color = cssColorToHex(fc, next.color ?? INK_COLOR);
+    const face = el.getAttribute('face');
+    if (face) next.fontCss = face;
+    const sizeAttr = el.getAttribute('size');
+    if (sizeAttr) {
+      const legacy = parseLegacyFontSize(sizeAttr);
+      if (legacy) next.sizePx = legacy;
+    }
+  }
   const color = el.style?.color;
-  if (color) next.color = cssColorToHex(color, next.color ?? INK_COLOR);
+  if (color && color !== 'inherit' && color !== 'currentcolor') next.color = cssColorToHex(color, next.color ?? INK_COLOR);
   const bg = el.style?.backgroundColor;
   if (bg) {
     const hex = cssColorToHex(bg, '');
     if (hex) next.highlight = hex;
+  }
+  if (tag === 'MARK') {
+    const mbg = cssColorToHex(el.style?.backgroundColor ?? el.getAttribute('bgcolor'), '');
+    if (mbg) next.highlight = mbg;
   }
   const fam = el.style?.fontFamily;
   if (fam) next.fontCss = fam;
   const px = parsePx(el);
   if (px) next.sizePx = px;
   if (tag === 'A') {
-    const href = el.getAttribute('href');
-    if (href) { next.link = href; next.underline = true; }
+    const href = (el.getAttribute('href') ?? '').trim();
+    // SAFE_LINK_SCHEME_RE — javascript:/data:/file: hrefs never become links.
+    if (href && SAFE_LINK_SCHEME_RE.test(href)) { next.link = href; next.underline = true; }
   }
   return next;
 }
@@ -331,11 +513,12 @@ function collectRuns(node: Node, st: RunStyle, out: Run[]): void {
   const el = node as HTMLElement;
   if (el.tagName === 'BR') { out.push({ kind: 'text', text: '\n', ...st }); return; }
   if (el.tagName === 'IMG') {
+    const img = el as HTMLImageElement;
     out.push({
       kind: 'image',
-      src: el.getAttribute('src') ?? '',
-      wPx: el.naturalWidth || el.clientWidth || 200,
-      hPx: el.naturalHeight || el.clientHeight || 150,
+      src: img.getAttribute('src') ?? '',
+      wPx: img.naturalWidth || img.clientWidth || 200,
+      hPx: img.naturalHeight || img.clientHeight || 150,
     });
     return;
   }
@@ -359,34 +542,50 @@ function runsHaveContent(runs: Run[]): boolean {
   return runs.some((r) => (r.kind === 'image' && r.src) || (r.kind === 'text' && r.text.trim().length > 0));
 }
 
+type ParagraphAlign = 'left' | 'center' | 'right' | 'justify';
+
+interface Paragraph {
+  runs: Run[];
+  align: ParagraphAlign;
+}
+
+const ALIGN_VALUES: ParagraphAlign[] = ['left', 'center', 'right', 'justify'];
+
+/** Block-level text-align of an element, when it carries one the export honors. */
+function blockAlign(el: HTMLElement): ParagraphAlign | null {
+  const a = (el.style?.textAlign ?? '') as ParagraphAlign | '';
+  return a && ALIGN_VALUES.includes(a) ? a : null;
+}
+
 /**
  * Walk the editor DOM into paragraphs of styled runs. Every block element is
  * a paragraph; <br> splits paragraphs; lists produce one paragraph per item;
- * images become image runs inside the flow.
+ * images become image runs inside the flow; block text-align (Alignment
+ * toolbar group) is carried per paragraph so the PDF draws it.
  */
-function collectParagraphs(root: HTMLElement): Run[][] {
-  const paras: Run[][] = [];
-  const pushPara = (runs: Run[]) => {
+function collectParagraphs(root: HTMLElement): Paragraph[] {
+  const paras: Paragraph[] = [];
+  const pushPara = (runs: Run[], align: ParagraphAlign = 'left') => {
     // Split runs on explicit newline markers (from <br> inside inline trees).
     let cur: Run[] = [];
     for (const r of runs) {
       if (r.kind === 'text' && r.text.includes('\n')) {
         const parts = r.text.split('\n');
         parts.forEach((p, i) => {
-          if (i > 0) { paras.push(cur); cur = []; }
+          if (i > 0) { paras.push({ runs: cur, align }); cur = []; }
           if (p.length > 0) cur.push({ ...r, text: p });
         });
       } else {
         cur.push(r);
       }
     }
-    paras.push(cur);
+    paras.push({ runs: cur, align });
   };
   const visit = (parent: Node, st: RunStyle) => {
     let buf: Run[] = [];
     const flush = () => {
       if (runsHaveContent(buf)) pushPara(buf);
-      else paras.push([]);
+      else paras.push({ runs: [], align: 'left' });
       buf = [];
     };
     for (const child of Array.from(parent.childNodes)) {
@@ -400,6 +599,7 @@ function collectParagraphs(root: HTMLElement): Run[][] {
       if (el.tagName === 'BR') { flush(); continue; }
       if (BLOCK_TAGS.has(el.tagName)) {
         flush();
+        const elAlign = blockAlign(el);
         if (el.tagName === 'UL' || el.tagName === 'OL') {
           // List items become plain paragraphs with a real marker glyph so the
           // PDF shows the bullets exactly like the editor does.
@@ -409,13 +609,13 @@ function collectParagraphs(root: HTMLElement): Run[][] {
             const marker = el.tagName === 'UL' ? '\u2022 ' : `${idx}. `;
             runs.push({ kind: 'text', text: marker, ...st });
             collectRuns(li, st, runs);
-            pushPara(runs);
+            pushPara(runs, elAlign ?? 'left');
             idx += 1;
           }
         } else {
           const runs: Run[] = [];
           collectRuns(el, st, runs);
-          pushPara(runs);
+          pushPara(runs, elAlign ?? 'left');
         }
       } else {
         collectRuns(el, st, buf);
@@ -583,9 +783,20 @@ export default function TextToPdfClient() {
     if (!url) {
       const answer = window.prompt('Paste the link for this text (e.g. https://example.com):', 'https://');
       if (answer === null) return;
-      url = normalizeUrl(answer);
+      const raw = answer.trim();
+      // SAFE_LINK_SCHEME_RE — reject unsafe schemes BEFORE normalization:
+      // javascript:, data:, file: (any scheme outside the allow-list) never
+      // becomes a link, in the DOM or in the PDF /URI annotation.
+      if (/^[a-z][a-z0-9+.-]*:/i.test(raw) && !SAFE_LINK_SCHEME_RE.test(raw)) {
+        setError('Only http(s), mailto: and tel: links are allowed.');
+        return;
+      }
+      url = normalizeUrl(raw);
     }
-    if (!url) return;
+    if (!url || !SAFE_LINK_SCHEME_RE.test(url)) {
+      setError('Only http(s), mailto: and tel: links are allowed.');
+      return;
+    }
     const frag = range.extractContents();
     const a = document.createElement('a');
     a.href = url;
@@ -595,6 +806,69 @@ export default function TextToPdfClient() {
     syncFromEditor();
     resetResultRef.current();
   }, [syncFromEditor]);
+
+  // ─── Font size −/+ & numeric input (Word-style) ────────────────────────
+  // Applies to the SELECTED text as a span (exports exactly as displayed);
+  // with no selection it becomes the document default size.
+  const lastSelSizeRef = useRef<number | null>(null);
+  const applyFontSizeToSelection = useCallback((pt: number) => {
+    const v = Math.max(6, Math.min(96, Math.round(pt)));
+    lastSelSizeRef.current = v;
+    const el = editorRef.current;
+    const sel = window.getSelection();
+    if (!el || !sel || sel.rangeCount === 0 || sel.isCollapsed || !el.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+      setFontSize(v);
+      resetResult();
+      return;
+    }
+    const range = sel.getRangeAt(0);
+    const sizePx = Math.max(6, v * EDITOR_PX_PER_PT);
+    const frag = range.extractContents();
+    const span = document.createElement('span');
+    span.style.fontSize = `${sizePx}px`;
+    span.appendChild(frag);
+    range.insertNode(span);
+    try {
+      const r2 = document.createRange();
+      r2.selectNodeContents(span);
+      sel.removeAllRanges();
+      sel.addRange(r2);
+    } catch { /* ignore */ }
+    syncFromEditor();
+    resetResult();
+  }, [resetResult, syncFromEditor]);
+
+  // ─── Strikethrough / Subscript / Superscript (More-Text parity) ────────
+  const selectionStrike = useCallback(() => {
+    if (!toggleInlineWrap('del')) {
+      setError('Select the text first, then tap Strikethrough.');
+      return;
+    }
+    syncFromEditor();
+    resetResultRef.current();
+  }, [syncFromEditor]);
+  const selectionScript = useCallback((kind: 'sub' | 'sup') => {
+    if (!toggleInlineWrap(kind)) {
+      setError(`Select the text first, then tap ${kind === 'sub' ? 'Subscript' : 'Superscript'}.`);
+      return;
+    }
+    syncFromEditor();
+    resetResultRef.current();
+  }, [syncFromEditor]);
+
+  // ─── Insert Date / Equation (Insert-menu parity) ───────────────────────
+  const insertCurrentDate = useCallback(() => {
+    exec('insertText', new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }));
+  }, [exec]);
+  const [eqOpen, setEqOpen] = useState(false);
+  const [eqText, setEqText] = useState('');
+  const insertEquationText = useCallback(() => {
+    const formatted = formatEquation(eqText);
+    if (!formatted.trim()) return;
+    exec('insertText', formatted);
+    setEqText('');
+    setEqOpen(false);
+  }, [eqText, exec]);
 
   // ─── Result reset moved above (resetResultRef) ───
 
@@ -657,7 +931,9 @@ export default function TextToPdfClient() {
       }
       estPages = Math.max(1, Math.ceil(totalLines / linesPerPage));
     }
-    return { characters, words, estPages };
+    // Reading time at ~200 words per minute (Word-style readability stat).
+    const readMin = Math.max(1, Math.round(words / 200));
+    return { characters, words, estPages, readMin };
   }, [docText, pageSize, orientation, font, fontSize, marginKey, spacingKey, addTitle, title]);
 
   // ─── Find & Replace (over the editor's text nodes) ─────────────────────────
@@ -710,8 +986,12 @@ export default function TextToPdfClient() {
   const insertTextIntoEditor = useCallback((plain: string) => {
     const el = editorRef.current;
     if (!el) return;
-    const clean = sanitizeWinAnsi(plain);
-    const html = clean.split('\n').map((line) => (line ? `<div>${escapeHtml(line)}</div>` : '<div><br></div>')).join('');
+    // Unicode parity: no WinAnsi collapse here — non-WinAnsi characters are
+    // drawn with the DejaVu Sans fallback at export time (buildPdf pipeline).
+    const html = plain.replace(/\r\n?/g, '\n')
+      .split('\n')
+      .map((line) => (line ? `<div>${escapeHtml(line)}</div>` : '<div><br></div>'))
+      .join('');
     el.insertAdjacentHTML(el.innerHTML.trim().length > 0 ? 'beforeend' : 'afterbegin', html);
     syncFromEditor();
     resetResultRef.current();
@@ -732,13 +1012,14 @@ export default function TextToPdfClient() {
     }
   }, [insertTextIntoEditor, focusEditor]);
 
-  const handleTxtFile = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleDocFile = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    const isTxt = file.type === 'text/plain' || /\.txt$/i.test(file.name) || file.type === '';
-    if (!isTxt) {
-      setError('Please pick a plain text file (.txt).');
+    const ext = (file.name.match(/\.([a-z0-9]+)$/i)?.[1] ?? '').toLowerCase();
+    const ok = ['txt', 'md', 'markdown', 'html', 'htm'].includes(ext) || file.type === 'text/plain' || file.type === '';
+    if (!ok) {
+      setError('Please pick a .txt, .md or .html file.');
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
@@ -749,13 +1030,29 @@ export default function TextToPdfClient() {
       const content = await file.text();
       if (editorRef.current) editorRef.current.innerHTML = '';
       htmlRef.current = '';
-      insertTextIntoEditor(content);
+      let html: string;
+      if (ext === 'html' || ext === 'htm') {
+        // Strict sanitizer pass — the exact same profile as clipboard HTML.
+        html = sanitizeExternalHtml(content);
+      } else if (ext === 'md' || ext === 'markdown') {
+        html = markdownToHtml(content);
+      } else {
+        html = content
+          .replace(/\r\n?/g, '\n')
+          .split('\n')
+          .map((line) => (line ? `<div>${escapeHtml(line)}</div>` : '<div><br></div>'))
+          .join('');
+      }
+      const el = editorRef.current;
+      if (el && html) el.insertAdjacentHTML('beforeend', html);
+      syncFromEditor();
+      resetResultRef.current();
       setTxtName(file.name);
       setError(null);
     } catch {
-      setError('Could not read file — use plain .txt.');
+      setError('Could not read file — use plain .txt, .md or .html.');
     }
-  }, [insertTextIntoEditor]);
+  }, [syncFromEditor]);
 
   // ─── Image insert at caret ────────────────────────────────────────────────
   const handleImageChosen = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -824,9 +1121,13 @@ export default function TextToPdfClient() {
     const usableH = ph - margin * 2;
 
     const doc = await PDFDocument.create();
+    // Same-to-same with PdfEditEngine: fontkit is registered once so every
+    // custom TTF (premium fonts AND the DejaVu Sans Unicode fallback) embeds
+    // with subsetting.
+    const fontkit = (await import('@pdf-lib/fontkit')).default;
+    doc.registerFontkit(fontkit);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pdf-lib font union type
     const fontCache = new Map<string, any>();
-    let fontkitRegistered = false;
     const getFont = async (family: FontKey, bold: boolean, ital: boolean) => {
       const key = `${family}|${bold ? 1 : 0}|${ital ? 1 : 0}`;
       let f = fontCache.get(key);
@@ -837,12 +1138,8 @@ export default function TextToPdfClient() {
         // Standard font with true bold/italic variant (pdf-lib built-in).
         f = await doc.embedFont(StandardFonts[stdEnum as keyof typeof StandardFonts]);
       } else if (def.ttfFile) {
-        // Premium font — embed the bundled TTF (subset keeps files small).
-        if (!fontkitRegistered) {
-          const fontkit = (await import('@pdf-lib/fontkit')).default;
-          doc.registerFontkit(fontkit);
-          fontkitRegistered = true;
-        }
+        // Premium font — embed the bundled TTF via fetchCustomTtf + fontkit
+        // (subset keeps files small). Same pipeline as PDF Edit.
         const buf = await fetchCustomTtf(def.ttfFile);
         f = await doc.embedFont(buf, { subset: true });
       } else {
@@ -851,15 +1148,48 @@ export default function TextToPdfClient() {
       fontCache.set(key, f);
       return f;
     };
-    // Map a computed/execCommand CSS font-family back to a shared-catalog id.
-    // Primary-token match first, then generic class fallbacks.
+    // Prompt B — Unicode fallback font (bundled DejaVu Sans): bullet symbols
+    // (✓ ➔ ▪ ◦), math (√ ∑ π ≤ ≥ ≠ ∞), arrows and regional scripts (Hindi/
+    // Assamese/Bengali) crash Standard-font WinAnsi encoding. Runs containing
+    // any non-WinAnsi character are drawn/measured with this embedded font —
+    // zero "?" replacement, zero "WinAnsi cannot encode" errors. Lazy: saves
+    // without exotic characters never fetch or embed the fallback.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pdf-lib PDFFont is loosely typed across versions
+    let unicodeFontPromise: Promise<any> | null = null;
+    const getUnicodeFont = async () => {
+      if (!unicodeFontPromise) {
+        unicodeFontPromise = (async () => {
+          try {
+            const buf = await fetchCustomTtf('DejaVuSans.ttf');
+            return await doc.embedFont(buf, { subset: true });
+          } catch {
+            return null;
+          }
+        })();
+      }
+      return unicodeFontPromise;
+    };
+    const needsUni = (t: string): boolean => sanitizeWinAnsi(t) !== t;
+    // Map a computed/execCommand CSS font-family back to a shared-catalog id:
+    // the run's primary family token is compared against the normalized primary
+    // CSS family of every PDF_FONTS entry (fontPrimaryCss(f.id)) so mixed
+    // inline fonts — a Playfair Display heading inside an Inter body — each
+    // embed their own TTF exactly like PDF Edit does. Generic class fallbacks
+    // (mono/serif) come last.
     const cssToFamily = (css?: string): FontKey => {
       if (!css) return font;
-      const s = css.toLowerCase();
-      for (const def of PDF_FONTS) {
-        const primary = def.cssFamily.split(',')[0].replace(/['"]/g, '').trim().toLowerCase();
-        if (primary && s.includes(primary)) return def.id;
+      const norm = (s: string) => s.toLowerCase().replace(/['"]/g, '').trim();
+      const runPrimary = norm(css.split(',')[0]);
+      if (runPrimary) {
+        for (const def of PDF_FONTS) {
+          if (norm(def.cssFamily.split(',')[0]) === runPrimary) return def.id;
+        }
+        for (const def of PDF_FONTS) {
+          const defPrimary = norm(def.cssFamily.split(',')[0]);
+          if (defPrimary && runPrimary.includes(defPrimary)) return def.id;
+        }
       }
+      const s = css.toLowerCase();
       if (s.includes('mono')) return 'courier';
       if (s.includes('serif')) return 'times';
       return font;
@@ -868,9 +1198,10 @@ export default function TextToPdfClient() {
     // Clickable link annotation over a drawn run (never breaks the save).
     const addLinkAnnot = (p: typeof page, rect: [number, number, number, number], url: string) => {
       try {
-        // AUDIT A5.1 — same sink-side scheme allow-list as doc-stage-export:
-        // never write javascript:/data: URI annotations into the saved PDF.
-        if (!/^(https?:\/\/|mailto:|tel:)/i.test(url)) return;
+        // AUDIT A5.1 — same sink-side scheme allow-list as PdfEditEngine
+        // (SAFE_LINK_SCHEME_RE): never write javascript:/data:/file: URI
+        // annotations into the saved PDF.
+        if (!SAFE_LINK_SCHEME_RE.test(url)) return;
         const [x1, y1, x2, y2] = rect;
         const annot = doc.context.obj({
           Type: 'Annot',
@@ -905,9 +1236,14 @@ export default function TextToPdfClient() {
     // Optional title block on the first page (bold, centered, up to 3 lines).
     if (addTitle && title.trim()) {
       const titleSize = Math.min(32, fontSize + 6);
-      const boldFont = await getFont(font, true, false);
+      // Unicode parity: a title containing non-WinAnsi characters is measured
+      // and drawn with the DejaVu Sans fallback instead of collapsing to "?".
+      const uniTitle = needsUni(title.trim());
+      const boldFont = (uniTitle ? await getUnicodeFont() : null) ?? await getFont(font, true, false);
       const tLines: string[] = [];
-      const rawTitle = sanitizeWinAnsi(title.trim());
+      const rawTitle = uniTitle
+        ? title.trim().replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u200B-\u200F\u2028\u2029\uFEFF]/g, '')
+        : sanitizeWinAnsi(title.trim());
       let line = '';
       for (const word of rawTitle.split(/\s+/).filter(Boolean)) {
         const candidate = line ? line + ' ' + word : word;
@@ -941,55 +1277,110 @@ export default function TextToPdfClient() {
       color: string;
       highlight?: string;
       underline: boolean;
+      strike?: boolean;
+      sub?: boolean;
+      sup?: boolean;
+      uni?: boolean;
       link?: string;
       width: number;
     }
     type DrawLine = { parts: Part[]; width: number };
 
-    const drawLine = async (line: DrawLine) => {
+    const drawLine = async (line: DrawLine, align: ParagraphAlign = 'left', justify = false) => {
       ensureSpace(lineHeight);
-      let x = margin;
-      for (const part of line.parts) {
+      // Word-style justify: stretch the leftover width between the parts of a
+      // non-final line (engine parity).
+      const justifyExtra = align === 'justify' && justify && line.parts.length > 1
+        ? Math.max(0, (usableW - line.width) / (line.parts.length - 1))
+        : 0;
+      let x = align === 'center'
+        ? margin + (usableW - line.width) / 2
+        : align === 'right'
+          ? margin + usableW - line.width
+          : margin; // left + justify both start at the left edge
+      for (let pi = 0; pi < line.parts.length; pi++) {
+        const part = line.parts[pi];
+        // Unicode parity: runs containing non-WinAnsi characters draw with the
+        // embedded DejaVu Sans fallback (engine getUnicodeFont pipeline).
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pdf-lib font union
+        let f: any = null;
+        if (part.uni) f = await getUnicodeFont();
+        if (!f) f = await getFont(part.family, part.bold, part.ital);
+        // Sub/sup runs render at 0.75× size with a vertical offset (engine
+        // parity — part.size is already the effective 0.75× size).
+        const runBaseY = y + (part.sup ? part.size * 0.44 : part.sub ? -part.size * 0.2 : 0);
         if (part.highlight) {
           page.drawRectangle({
             x,
-            y: y - part.size * 0.25,
+            y: runBaseY - part.size * 0.22,
             width: Math.max(1, part.width),
-            height: part.size * 1.08,
+            height: part.size * 1.06,
             color: hexRgb(part.highlight),
             opacity: 1,
           });
         }
-        const f = await getFont(part.family, part.bold, part.ital);
-        page.drawText(part.text, { x, y, size: part.size, font: f, color: hexRgb(part.color) });
+        page.drawText(part.text, { x, y: runBaseY, size: part.size, font: f, color: hexRgb(part.color) });
+        if (part.strike) {
+          // Strikethrough: a crisp line through the text midpoint.
+          page.drawRectangle({
+            x,
+            y: runBaseY - part.size * 0.28,
+            width: Math.max(1, part.width),
+            height: Math.max(0.5, part.size * 0.05),
+            color: hexRgb(part.color),
+          });
+        }
         if (part.underline) {
           page.drawRectangle({
             x,
-            y: y - part.size * 0.18,
+            y: runBaseY - part.size * 0.18,
             width: Math.max(1, part.width),
             height: Math.max(0.5, part.size * 0.055),
             color: hexRgb(part.color),
           });
         }
         if (part.link) {
-          addLinkAnnot(page, [x, y - part.size * 0.25, x + Math.max(1, part.width), y + part.size * 0.85], part.link);
+          addLinkAnnot(page, [x, runBaseY - part.size * 0.25, x + Math.max(1, part.width), runBaseY + part.size * 0.85], part.link);
         }
         x += part.width;
+        if (justifyExtra > 0 && pi < line.parts.length - 1) x += justifyExtra;
       }
       y -= lineHeight;
     };
 
-    for (const runs of paras) {
+    for (const para of paras) {
+      const runs = para.runs;
+      const paraAlign: ParagraphAlign = para.align ?? 'left';
       if (!runsHaveContent(runs)) {
         ensureSpace(lineHeight);
         y -= lineHeight;
         continue;
       }
       let line: DrawLine = { parts: [], width: 0 };
-      const flushLine = async () => {
-        if (line.parts.length === 0) return;
-        await drawLine(line);
-        line = { parts: [], width: 0 };
+      // Word-style justify, streaming-friendly: every line except the LAST one
+      // of the paragraph is stretched to the full width. The completed line is
+      // held as `pending` and drawn (justified) when the NEXT line flushes;
+      // the final flush draws it without justification.
+      let pending: DrawLine | null = null;
+      const drawPending = async (justify: boolean) => {
+        if (pending) {
+          await drawLine(pending, paraAlign, justify);
+          pending = null;
+        }
+      };
+      const flushLine = async (final = false) => {
+        if (line.parts.length === 0) {
+          if (final) await drawPending(false);
+          return;
+        }
+        await drawPending(true);
+        if (final) {
+          await drawLine(line, paraAlign, false);
+          line = { parts: [], width: 0 };
+        } else {
+          pending = line;
+          line = { parts: [], width: 0 };
+        }
       };
 
       for (const run of runs) {
@@ -1018,17 +1409,30 @@ export default function TextToPdfClient() {
         if (!run.text) continue;
         const family = cssToFamily(run.fontCss);
         const size = run.sizePx ? Math.max(6, Math.min(96, Math.round((run.sizePx / EDITOR_PX_PER_PT) * 10) / 10)) : fontSize;
-        const runStyle = { family, fontSource: getFontById(family).source, bold: run.bold, ital: run.italic, size, color: run.color ?? INK_COLOR, highlight: run.highlight, underline: run.underline, link: run.link };
+        const subSup = run.sub || run.sup;
+        // Sub/sup render at 0.75× — measurement and drawing share ONE effective
+        // size so wrap metrics and painted glyphs agree (engine parity).
+        const effSize = subSup ? Math.max(4, Math.round(size * 0.75 * 10) / 10) : size;
+        const runStyle = { family, fontSource: getFontById(family).source, bold: run.bold, ital: run.italic, size: effSize, color: run.color ?? INK_COLOR, highlight: run.highlight, underline: run.underline, strike: !!run.strike, sub: !!run.sub, sup: !!run.sup, link: run.link };
         // Tokenize into words + whitespace, keeping styles attached.
         const tokens = run.text.split(/(\s+)/).filter((t) => t.length > 0);
         for (const token of tokens) {
-          // Standard fonts only draw WinAnsi — replace everything else with
-          // "?" so pdf-lib never throws. Premium TTF fonts go through fontkit,
-          // which encodes the glyphs it has (same pipeline as PDF Edit).
-          const clean = runStyle.fontSource === 'standard' ? sanitizeWinAnsi(token) : token.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u200B-\u200F\u2028\u2029\uFEFF]/g, '');
+          // Unicode parity: standard fonts only draw WinAnsi. Tokens containing
+          // ANY non-WinAnsi character (bullets ✓ ➔ ▪ ◦, math √ ∑ π ≤ ≥ ≠ ∞,
+          // arrows, Hindi/Assamese/Bengali scripts) are drawn/measured with the
+          // embedded DejaVu Sans fallback instead of collapsing to "?" — the
+          // exact engine resolveRunFont pipeline.
+          const raw = token.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u200B-\u200F\u2028\u2029\uFEFF]/g, '');
+          if (!raw) continue;
+          const uni = needsUni(raw);
+          let clean = raw;
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any -- pdf-lib font union
+          let f: any = null;
+          if (uni) f = await getUnicodeFont();
+          if (uni && !f) clean = sanitizeWinAnsi(raw); // fallback unavailable — last resort
           if (!clean) continue;
+          if (!f) f = await getFont(runStyle.family, runStyle.bold, runStyle.ital);
           const isSpace = /^\s+$/.test(clean);
-          const f = await getFont(runStyle.family, runStyle.bold, runStyle.ital);
           let width = 0;
           try { width = f.widthOfTextAtSize(clean, runStyle.size); } catch { width = clean.length * runStyle.size * 0.5; }
           if (isSpace && line.parts.length === 0) continue; // no leading space
@@ -1043,8 +1447,9 @@ export default function TextToPdfClient() {
               let w2 = 0;
               try { w2 = f.widthOfTextAtSize(next, runStyle.size); } catch { w2 = next.length * runStyle.size * 0.5; }
               if (chunk && w2 > usableW) {
-                line.parts.push({ text: chunk, ...runStyle, width: (() => { try { return f.widthOfTextAtSize(chunk, runStyle.size); } catch { return chunk.length * runStyle.size * 0.5; } })() });
-                line.width += 0; // recomputed below
+                let wc = 0;
+                try { wc = f.widthOfTextAtSize(chunk, runStyle.size); } catch { wc = chunk.length * runStyle.size * 0.5; }
+                line.parts.push({ text: chunk, ...runStyle, uni, width: wc });
                 await flushLine();
                 chunk = ch;
               } else {
@@ -1054,16 +1459,16 @@ export default function TextToPdfClient() {
             if (chunk) {
               let wc = 0;
               try { wc = f.widthOfTextAtSize(chunk, runStyle.size); } catch { wc = chunk.length * runStyle.size * 0.5; }
-              line.parts.push({ text: chunk, ...runStyle, width: wc });
+              line.parts.push({ text: chunk, ...runStyle, uni, width: wc });
               line.width += wc;
             }
             continue;
           }
-          line.parts.push({ text: clean, ...runStyle, width });
+          line.parts.push({ text: clean, ...runStyle, uni, width });
           line.width += width;
         }
       }
-      await flushLine();
+      await flushLine(true);
     }
 
     // Optional page numbers, bottom center of every page.
@@ -1104,7 +1509,7 @@ export default function TextToPdfClient() {
       // Same-to-same with Edit PDF: hand the generated document to the shared
       // PdfEditEngine — the full editor opens on it (ribbon, notepad blocks,
       // images, undo, thumb rail, settings sidebar, Save PDF pipeline).
-      const safe = (fileName.trim().replace(/[\\/:*?"<>|]/g, '') || 'text-to-pdf').replace(/\.pdf$/i, '');
+      const safe = sanitizePdfFileName(fileName);
       const f = new File([bytes as unknown as BlobPart], `${safe}.pdf`, { type: 'application/pdf' });
       setEngineFile(f);
       closeSettingsNow();
@@ -1115,6 +1520,41 @@ export default function TextToPdfClient() {
       setProgress(0);
     }
   }, [docText, buildPdfBytes, fileName, closeSettingsNow]);
+
+  // Direct Download PDF — builds the exact same document as "Create PDF" but
+  // skips the editor hand-off and downloads immediately (sanitized name).
+  const [isDirectDownloading, setIsDirectDownloading] = useState(false);
+  const handleDirectDownload = useCallback(async () => {
+    if (!docText.trim()) return;
+    if (docText.length > 400000) {
+      setError('Over 400,000 characters — split into smaller parts.');
+      return;
+    }
+    setError(null);
+    setIsDirectDownloading(true);
+    try {
+      const { bytes } = await buildPdfBytes();
+      const blob = new Blob([bytes as unknown as BlobPart], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      resultUrlRef.current = url;
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${sanitizePdfFileName(fileName)}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => {
+        if (resultUrlRef.current === url) {
+          URL.revokeObjectURL(url);
+          resultUrlRef.current = null;
+        }
+      }, 1500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong — try less text.');
+    } finally {
+      setIsDirectDownloading(false);
+    }
+  }, [docText, buildPdfBytes, fileName]);
 
   // ─── Debounced live preview: rebuild the PDF as text/settings change ───────
   const [previewFile, setPreviewFile] = useState<File | null>(null);
@@ -1151,7 +1591,7 @@ export default function TextToPdfClient() {
   // ─── Download ──────────────────────────────────────────────────────────────
   const handleDownload = useCallback(() => {
     if (!resultBytes) return;
-    const safe = (fileName.trim().replace(/[\\/:*?"<>|]/g, '') || 'text-to-pdf').replace(/\.pdf$/i, '');
+    const safe = sanitizePdfFileName(fileName);
     const blob = new Blob([resultBytes as unknown as BlobPart], { type: 'application/pdf' });
     const url = URL.createObjectURL(blob);
     resultUrlRef.current = url;
@@ -1261,6 +1701,17 @@ export default function TextToPdfClient() {
       })();
       return;
     }
+    // Word-style paste: rich HTML goes through the strict DOMPurify profile
+    // (scripts/iframes/event handlers/unsafe URLs stripped) so external
+    // clipboard content can never inject XSS payloads into editorRef; plain
+    // text pastes insert as plain text exactly as typed.
+    const html = dt.getData('text/html');
+    if (html && html.trim()) {
+      e.preventDefault();
+      const clean = sanitizeExternalHtml(html);
+      document.execCommand('insertHTML', false, clean || '');
+      return;
+    }
     const text = dt.getData('text/plain');
     if (text) {
       e.preventDefault();
@@ -1319,6 +1770,40 @@ export default function TextToPdfClient() {
           <option key={p.id} value={p.id}>{p.label}</option>
         ))}
       </select>
+      <button
+        type="button"
+        onMouseDown={keepSelection}
+        onClick={() => applyFontSizeToSelection((lastSelSizeRef.current ?? fontSize) - 1)}
+        className={toolbarBtn(false)}
+        aria-label="Decrease font size"
+        title="Font size − (applies to the selected text, or the whole document)"
+      >
+        −
+      </button>
+      <button
+        type="button"
+        onMouseDown={keepSelection}
+        onClick={() => applyFontSizeToSelection((lastSelSizeRef.current ?? fontSize) + 1)}
+        className={toolbarBtn(false)}
+        aria-label="Increase font size"
+        title="Font size + (applies to the selected text, or the whole document)"
+      >
+        +
+      </button>
+      <input
+        type="number"
+        min={6}
+        max={96}
+        value={fontSize}
+        onChange={(e) => {
+          const n = Number(e.target.value);
+          if (Number.isFinite(n) && n >= 6 && n <= 96) applyFontSizeToSelection(Math.round(n));
+        }}
+        className="h-11 sm:h-8 w-12 rounded-md border border-border bg-card px-1 text-xs font-semibold text-foreground tabular-nums shrink-0"
+        aria-label="Font size in points"
+        title="Font size — applies to the selected text, or the whole document"
+      />
+      <span className="mx-0.5 h-6 w-px bg-border" aria-hidden="true" />
       <button type="button" onMouseDown={keepSelection} onClick={() => exec('bold')} className={toolbarBtn(false)} aria-label="Bold" title="Bold (Ctrl+B)">
         <Bold className="h-4 w-4" />
       </button>
@@ -1327,6 +1812,36 @@ export default function TextToPdfClient() {
       </button>
       <button type="button" onMouseDown={keepSelection} onClick={() => exec('underline')} className={toolbarBtn(false)} aria-label="Underline" title="Underline (Ctrl+U)">
         <Underline className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        onMouseDown={keepSelection}
+        onClick={selectionStrike}
+        className={toolbarBtn(false)}
+        aria-label="Strikethrough"
+        title="Strikethrough — tap again to remove"
+      >
+        <span className="line-through decoration-2">S</span>
+      </button>
+      <button
+        type="button"
+        onMouseDown={keepSelection}
+        onClick={() => selectionScript('sub')}
+        className={toolbarBtn(false)}
+        aria-label="Subscript"
+        title="Subscript — tap again to remove"
+      >
+        <span>X<sub className="text-[9px]">2</sub></span>
+      </button>
+      <button
+        type="button"
+        onMouseDown={keepSelection}
+        onClick={() => selectionScript('sup')}
+        className={toolbarBtn(false)}
+        aria-label="Superscript"
+        title="Superscript — tap again to remove"
+      >
+        <span>X<sup className="text-[9px]">2</sup></span>
       </button>
       <button
         type="button"
@@ -1341,12 +1856,56 @@ export default function TextToPdfClient() {
       <button
         type="button"
         onMouseDown={keepSelection}
+        onClick={() => exec('insertOrderedList')}
+        className={toolbarBtn(false)}
+        aria-label="Numbered list"
+        title="Numbered list — Enter keeps numbering"
+      >
+        <ListOrdered className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        onMouseDown={keepSelection}
         onClick={() => { void applyLinkToSelection(); }}
         className={toolbarBtn(false)}
         aria-label="Make selected text a clickable link"
         title="Link — paste the URL for the selected text"
       >
         <LinkIcon className="h-4 w-4" />
+      </button>
+      <span className="mx-0.5 h-6 w-px bg-border" aria-hidden="true" />
+      <button type="button" onMouseDown={keepSelection} onClick={() => exec('justifyLeft')} className={toolbarBtn(false)} aria-label="Align left" title="Align left">
+        <AlignLeft className="h-4 w-4" />
+      </button>
+      <button type="button" onMouseDown={keepSelection} onClick={() => exec('justifyCenter')} className={toolbarBtn(false)} aria-label="Align center" title="Align center">
+        <AlignCenter className="h-4 w-4" />
+      </button>
+      <button type="button" onMouseDown={keepSelection} onClick={() => exec('justifyRight')} className={toolbarBtn(false)} aria-label="Align right" title="Align right">
+        <AlignRight className="h-4 w-4" />
+      </button>
+      <button type="button" onMouseDown={keepSelection} onClick={() => exec('justifyFull')} className={toolbarBtn(false)} aria-label="Justify" title="Justify">
+        <AlignJustify className="h-4 w-4" />
+      </button>
+      <span className="mx-0.5 h-6 w-px bg-border" aria-hidden="true" />
+      <button
+        type="button"
+        onMouseDown={keepSelection}
+        onClick={insertCurrentDate}
+        className={toolbarBtn(false)}
+        aria-label="Insert today's date"
+        title="Insert today's date at the cursor"
+      >
+        <CalendarDays className="h-4 w-4" />
+      </button>
+      <button
+        type="button"
+        onMouseDown={keepSelection}
+        onClick={() => setEqOpen((o) => !o)}
+        className={'inline-flex h-11 w-11 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-md border transition-colors ' + (eqOpen ? 'border-primary bg-primary/10 text-primary' : 'border-border/60 bg-card text-foreground hover:bg-muted/60')}
+        aria-label="Insert equation"
+        title="Insert equation — sqrt(x), a^2, x_1, +/-, <= — or tap a symbol"
+      >
+        <Sigma className="h-4 w-4" />
       </button>
       <span className="mx-0.5 h-6 w-px bg-border" aria-hidden="true" />
       {HIGHLIGHT_PRESETS.map((c) => (
@@ -1389,7 +1948,7 @@ export default function TextToPdfClient() {
       <button type="button" onMouseDown={keepSelection} onClick={() => exec('undo')} className={toolbarBtn(false)} aria-label="Undo" title="Undo (Ctrl+Z)">
         <Undo2 className="h-4 w-4" />
       </button>
-      <button type="button" onMouseDown={keepSelection} onClick={() => exec('redo')} className={toolbarBtn(false)} aria-label="Redo" title="Redo (Ctrl+Y)">
+      <button type="button" onMouseDown={keepSelection} onClick={() => exec('redo')} className={toolbarBtn(false)} aria-label="Redo" title="Redo (Ctrl+Shift+Z)">
         <Redo2 className="h-4 w-4" />
       </button>
       <button
@@ -1470,21 +2029,82 @@ export default function TextToPdfClient() {
   ) : null;
 
   const statsGrid = (
-    <div className="grid grid-cols-3 gap-2">
-      <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
-        <div className="text-[10px] text-muted-foreground mb-0.5">Characters</div>
-        <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{stats.characters.toLocaleString()}</div>
-      </div>
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
       <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
         <div className="text-[10px] text-muted-foreground mb-0.5">Words</div>
         <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{stats.words.toLocaleString()}</div>
       </div>
       <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+        <div className="text-[10px] text-muted-foreground mb-0.5">Characters</div>
+        <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">{stats.characters.toLocaleString()}</div>
+      </div>
+      <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
         <div className="text-[10px] text-muted-foreground mb-0.5">Est. pages</div>
         <div className="text-xs sm:text-sm font-bold text-primary tabular-nums">{stats.estPages || '—'}</div>
       </div>
+      <div className="text-center p-2 sm:p-3 rounded-lg bg-background/60 border border-border/40">
+        <div className="text-[10px] text-muted-foreground mb-0.5">Reading time</div>
+        <div className="text-xs sm:text-sm font-bold text-foreground tabular-nums">~{stats.readMin} min</div>
+      </div>
     </div>
   );
+
+  // Equation bar (Insert menu parity) — common math symbols + smart
+  // formatting (sqrt, +/-, <=, >=, !=, ^n, _n) with live preview.
+  const eqPanel = eqOpen ? (
+    <div
+      role="dialog"
+      aria-label="Insert equation"
+      className="rounded-lg border border-border/60 bg-card/60 p-2 mb-2 space-y-1.5"
+    >
+      <div className="flex items-center gap-1 flex-wrap">
+        {EQ_SYMBOLS.map((sym) => (
+          <button
+            key={sym}
+            type="button"
+            onMouseDown={keepSelection}
+            onClick={() => setEqText((t) => t + sym)}
+            className="h-7 min-w-7 rounded-md px-1 text-sm font-semibold text-foreground hover:bg-muted/60 transition-colors"
+            aria-label={`Insert ${sym}`}
+          >
+            {sym}
+          </button>
+        ))}
+        <button
+          type="button"
+          onMouseDown={keepSelection}
+          onClick={() => setEqOpen(false)}
+          className="ml-auto inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
+          aria-label="Close equation bar"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+      <div className="flex items-center gap-1.5">
+        <Input
+          value={eqText}
+          onChange={(e) => setEqText(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); insertEquationText(); } }}
+          placeholder="Type an equation — sqrt(x), a^2, x_1, +/-, <= — or tap a symbol"
+          className="h-9 sm:h-8 text-xs"
+          aria-label="Equation input"
+        />
+        <Button
+          type="button"
+          variant="outline"
+          onClick={insertEquationText}
+          disabled={!formatEquation(eqText).trim()}
+          className="h-9 sm:h-8 rounded-md px-2.5 text-[11px] font-semibold"
+          aria-label="Insert equation into text"
+        >
+          Insert
+        </Button>
+      </div>
+      <p className="text-[10px] text-muted-foreground truncate">
+        Preview: <span className="font-semibold text-foreground">{formatEquation(eqText) || '—'}</span>
+      </p>
+    </div>
+  ) : null;
 
   // Same-to-same editor branding (Text to PDF) — the generated document opens
   // in the exact same editing experience as Edit PDF.
@@ -1511,6 +2131,7 @@ export default function TextToPdfClient() {
         branding={engineBranding}
         initialFile={engineFile}
         onExited={() => setEngineFile(null)}
+        defaultImageLayout="smart"
       />
     );
   }
@@ -1540,8 +2161,8 @@ export default function TextToPdfClient() {
         <input
           ref={txtInputRef}
           type="file"
-          accept=".txt,text/plain"
-          onChange={handleTxtFile}
+          accept=".txt,.md,.markdown,.html,.htm,text/plain,text/markdown,text/html"
+          onChange={handleDocFile}
           className="hidden"
           aria-hidden="true"
           tabIndex={-1}
@@ -1578,6 +2199,7 @@ export default function TextToPdfClient() {
                     </div>
                     {fmtBar}
                     {findPanel}
+                    {eqPanel}
                     <div
                       ref={editorRefCb}
                       contentEditable
@@ -1608,9 +2230,9 @@ export default function TextToPdfClient() {
                         variant="outline"
                         onClick={() => txtInputRef.current?.click()}
                         className="h-11 rounded-lg px-4 text-xs font-semibold gap-1.5"
-                        aria-label="Upload a .txt file"
+                        aria-label="Upload a .txt, .md or .html file"
                       >
-                        <FileUp className="h-4 w-4" /> Upload .txt file
+                        <FileUp className="h-4 w-4" /> Upload .txt / .md / .html
                       </Button>
                     </div>
                   </div>
@@ -1619,7 +2241,7 @@ export default function TextToPdfClient() {
                   <div className="flex items-start gap-2 rounded-lg bg-muted/60 border border-border/60 px-3 py-2.5">
                     <Shield className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
                     <p className="text-xs text-muted-foreground leading-snug">
-                      100% browser-based — unsupported characters become &quot;?&quot;.
+                      100% browser-based — bullets, math symbols and Indic scripts embed via the DejaVu Sans Unicode fallback.
                     </p>
                   </div>
                   <p className="text-[11px] sm:text-xs text-muted-foreground text-center">
@@ -1745,7 +2367,7 @@ export default function TextToPdfClient() {
                     isProcessing={isProcessing}
                     actionDisabled={isProcessing || !docText.trim()}
                     actionHint={docText.trim()
-                      ? `About ${stats.estPages} page${stats.estPages === 1 ? '' : 's'} · Unsupported characters become "?".`
+                      ? `About ${stats.estPages} page${stats.estPages === 1 ? '' : 's'} · Unicode scripts embed via the DejaVu Sans fallback.`
                       : 'Type or paste some text first.'}
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto">
@@ -1779,11 +2401,12 @@ export default function TextToPdfClient() {
                           <div className="flex items-center justify-between gap-2 mb-1.5">
                             <div className="text-[11px] font-bold text-foreground uppercase tracking-wider">Your text</div>
                             <span className="text-[10px] text-muted-foreground tabular-nums">
-                              {stats.words.toLocaleString()} word{stats.words === 1 ? '' : 's'}
+                              {stats.words.toLocaleString()} word{stats.words === 1 ? '' : 's'} · {stats.characters.toLocaleString()} character{stats.characters === 1 ? '' : 's'} · ~{stats.estPages} page{stats.estPages === 1 ? '' : 's'} · ~{stats.readMin} min read
                             </span>
                           </div>
                           {fmtBar}
                           {findPanel}
+                          {eqPanel}
                           <div
                             ref={editorRefCb}
                             contentEditable
@@ -1814,9 +2437,19 @@ export default function TextToPdfClient() {
                               variant="outline"
                               onClick={() => txtInputRef.current?.click()}
                               className="h-11 rounded-lg px-4 text-xs font-semibold gap-1.5"
-                              aria-label="Upload a .txt file"
+                              aria-label="Upload a .txt, .md or .html file"
                             >
-                              <FileUp className="h-4 w-4" /> Upload .txt
+                              <FileUp className="h-4 w-4" /> Upload .txt / .md / .html
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => { void handleDirectDownload(); }}
+                              disabled={isDirectDownloading || !docText.trim()}
+                              className="h-11 rounded-lg px-4 text-xs font-semibold gap-1.5"
+                              aria-label="Direct download the PDF without opening the editor"
+                            >
+                              <FileDown className="h-4 w-4" /> {isDirectDownloading ? 'Building…' : 'Direct download PDF'}
                             </Button>
                           </div>
                           {errorBox}
