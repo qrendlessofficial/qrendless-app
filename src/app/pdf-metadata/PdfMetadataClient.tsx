@@ -15,6 +15,8 @@ import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { UploadCloud, Download, Loader2, Shield, Globe, ArrowRight, ArrowLeft, MousePointerClick, Settings2, FileDown, Check, Tag, Calendar, User, Pencil, Info, Lock, Briefcase, CheckCircle2, RotateCw,  } from '@/components/shared/sprite-icons';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { ToolDeepGuide } from '@/components/shared/ToolDeepGuide';
+import { PDF_DEEP_GUIDE } from '@/lib/pdf-deep-guide-content';
 import { loadPdfjs } from '@/lib/pdfjs';
 import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
@@ -1350,6 +1352,9 @@ export default function PdfMetadataClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7.5: A-TO-Z GUIDE (long-form SEO content)
             ═══════════════════════════════════════════════════════════════════ */}
+        {/* SECTION 7.4: DEEP GUIDE — sits ABOVE the Complete Guide */}
+        <ToolDeepGuide content={PDF_DEEP_GUIDE['/pdf-metadata/']} />
+
         <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to viewing and editing PDF metadata">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-4xl mx-auto">

@@ -11,6 +11,8 @@ import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import { PdfToolWorkspace,  } from '@/components/shared/PdfToolWorkspace';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { ToolDeepGuide } from '@/components/shared/ToolDeepGuide';
+import { PDF_DEEP_GUIDE } from '@/lib/pdf-deep-guide-content';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { FileText, UploadCloud, Download, Settings2, Zap, Shield, Globe, ArrowRight, MousePointerClick, FileDown, Eye, Smartphone, Boxes, RotateCw, Code2, Copy, Check, Type as TypeIcon, CheckCircle2, ArrowLeft,  } from '@/components/shared/sprite-icons';
@@ -2109,6 +2111,9 @@ export default function PdfToMarkdownClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7.5: COMPLETE A-TO-Z GUIDE (long-form SEO content)
             ═══════════════════════════════════════════════════════════════════ */}
+        {/* SECTION 7.4: DEEP GUIDE — sits ABOVE the Complete Guide */}
+        <ToolDeepGuide content={PDF_DEEP_GUIDE['/pdf-to-markdown/']} />
+
         <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to PDF to Markdown conversion">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-4xl mx-auto">

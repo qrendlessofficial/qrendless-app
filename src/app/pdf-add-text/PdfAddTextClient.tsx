@@ -14,6 +14,8 @@
 import PdfEditEngine, { type PdfEditEngineBranding } from '@/components/shared/pdf-edit-engine';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { ToolDeepGuide } from '@/components/shared/ToolDeepGuide';
+import { PDF_DEEP_GUIDE } from '@/lib/pdf-deep-guide-content';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import {
   Zap, Shield, Settings2, MousePointerClick, FileText, Eye, Smartphone,
@@ -396,6 +398,9 @@ export default function PdfAddTextClient() {
           <FeatureList title='Why Pick Our Add Text to PDF Tool' sub='Full control, real privacy, click-to-place preview. No signup, no watermark, no limits. 100% browser-based.' features={FEATURE_CARDS} band="light" />
           <HowItWorksSteps title='Add Text to a PDF in 3 Steps' steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
           <UseCaseList title='Add Text to Any PDF Page' sub='From small notes to brand labels — place text precisely on any page.' useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
+          {/* SECTION 7.4: DEEP GUIDE — sits ABOVE the Complete Guide */}
+          <ToolDeepGuide content={PDF_DEEP_GUIDE['/pdf-add-text/']} />
+
           {ADD_TEXT_GUIDE}
           <RelatedPdfTools currentHref="/pdf-add-text/" />
           <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />

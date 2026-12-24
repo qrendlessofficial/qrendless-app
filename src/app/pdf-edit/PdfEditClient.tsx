@@ -12,6 +12,8 @@
 import PdfEditEngine, { type PdfEditEngineBranding } from '@/components/shared/pdf-edit-engine';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { ToolDeepGuide } from '@/components/shared/ToolDeepGuide';
+import { PDF_DEEP_GUIDE } from '@/lib/pdf-deep-guide-content';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import {
   Type as TypeIcon, Undo2, Shield, Eye, PenTool,
@@ -214,6 +216,9 @@ export default function PdfEditClient() {
           <FeatureList title='The Best Free PDF Editor' sub='Notepad-grade text editing, 16 fonts, images, highlight, whiteout, full undo. No signup, no watermark, no limits. 100% browser-based.' features={FEATURE_CARDS} band="light" />
           <HowItWorksSteps title='Edit a PDF in 3 Steps' steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
           <UseCaseList title='Edit PDFs for Every Job' sub='Forms, contracts, brands, homework, and corrections — one editor covers them all.' useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
+          {/* SECTION 7.4: DEEP GUIDE — sits ABOVE the Complete Guide */}
+          <ToolDeepGuide content={PDF_DEEP_GUIDE['/pdf-edit/']} />
+
           {EDIT_GUIDE}
           <ToolFaq title='PDF Edit FAQ' faqs={FAQ_ITEMS} />
           <RelatedPdfTools currentHref="/pdf-edit/" />
