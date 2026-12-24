@@ -194,14 +194,11 @@ function BulkFooter() {
 
   if (step === 'bulk-data') {
     return (
-      <footer className="border-t border-border/40 bg-background/80 backdrop-blur-sm" data-mobile-solid-bg>
-        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-1.5 sm:py-2">
-          <div className="flex items-center justify-center gap-1.5 sm:gap-2">
-            <Shield className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-emerald-500/70" />
-            <p className="text-xs sm:text-xs text-muted-foreground/50">
-              🔒 Your data never leaves your device
-            </p>
-          </div>
+ <footer className="border-t border-border bg-background" data-mobile-solid-bg>
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2.5">
+          <p className="text-center text-xs text-muted-foreground">
+            Your data never leaves your device
+          </p>
         </div>
       </footer>
     );
@@ -211,22 +208,15 @@ function BulkFooter() {
     <footer className="border-t border-border/40 bg-background/50 backdrop-blur-sm" data-mobile-solid-bg>
       <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4">
         <div className="flex flex-col items-center gap-1.5 sm:gap-2.5 text-center">
-          <Badge
-            variant="outline"
-            className="h-5 sm:h-6 gap-1 px-2 sm:px-2.5 text-xs sm:text-xs font-medium text-emerald-600 dark:text-emerald-400 border-emerald-200/50 dark:border-emerald-800/30 bg-emerald-50/50 dark:bg-emerald-950/20"
-          >
-            <Shield className="h-2 w-2 sm:h-2.5 sm:w-2.5" />
-            Privacy First
-          </Badge>
-          <p className="text-[11px] sm:text-xs text-muted-foreground/60 leading-relaxed">
-            🔒 Zero-knowledge · No server processing · Your data never leaves your device
+       <footer className="border-t border-border bg-background" data-mobile-solid-bg>
+      <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4">
+        <div className="flex flex-col items-center gap-1.5 text-center">
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            Privacy First · Zero-knowledge · No server processing · Your data never leaves your device
           </p>
-          <p className="text-xs sm:text-xs text-muted-foreground/40">
+          <p className="text-xs text-muted-foreground/80">
             {BRAND.displayName} BULK &middot; Free Bulk QR Code Generator &middot; No Watermarks &middot; 100% Browser-Based
           </p>
-        </div>
-      </div>
-    </footer>
   );
 }
 
