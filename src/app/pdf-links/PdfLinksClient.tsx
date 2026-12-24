@@ -1,7 +1,7 @@
 'use client';
 
 import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, type RefObject } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
@@ -36,6 +36,8 @@ import {
   Search,
   Move,
   X,
+  Undo2,
+  Redo2,
 } from '@/components/shared/sprite-icons';
 import {
   PdfSettingsSection,
@@ -249,6 +251,9 @@ function autoFixUrl(raw: string): string {
 
 type PageSize = { w: number; h: number; scale: number };
 
+/** Security allowlist — only these URI schemes may ever be written to /A /URI. */
+const SAFE_LINK_SCHEME_RE = /^(https?:\/\/|mailto:|tel:)/i;
+
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 // '#RRGGBB' → [r, g, b] in 0–1, as a link's /C colour array wants.
@@ -386,9 +391,13 @@ export default function PdfLinksClient() {
 
   // Summary of the last save
   const [saveSummary, setSaveSummary] = useState<{ removed: number; added: number } | null>(null);
+  // FEATURE 1: undo/redo snapshots of { links, removeIndividual } (max 40).
+  const undoStackRef = useRef<Array<{ links: LinkEntry[]; removeIndividual: Record<string, boolean> }>>([]);
+  const redoStackRef = useRef<Array<{ links: LinkEntry[]; removeIndividual: Record<string, boolean> }>>([]);
+  const [historyMeta, setHistoryMeta] = useState({ u: 0, r: 0 });
 
   const drawerWsRef = useRef<HTMLDivElement | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null) as RefObject<HTMLInputElement>;
   const resultUrlRef = useRef<string | null>(null);
   const fileBytesRef = useRef<Uint8Array | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -405,6 +414,9 @@ export default function PdfLinksClient() {
   // Mirror of the links list for callbacks that must not re-create on every edit.
   const linksRef = useRef<LinkEntry[]>([]);
   linksRef.current = links;
+  // Mirror of removeIndividual for the undo/redo snapshots.
+  const removeIndividualRef = useRef<Record<string, boolean>>({});
+  removeIndividualRef.current = removeIndividual;
   // Per-page /Annots enumeration (pdf-lib) — maps imported links to their
   // ORIGINAL annotation positions so deletions can remove them on export.
   const existingAnnotsRef = useRef<ExistingLinkAnnot[][] | null>(null);
@@ -412,7 +424,7 @@ export default function PdfLinksClient() {
   const renderTaskRef = useRef<{ cancel: () => void } | null>(null);
   const pageBaseRef = useRef<{ w: number; h: number }>({ w: 612, h: 792 });
   const textItemsRef = useRef<Map<number, PdfTextItem[] | null>>(new Map());
-  const popoverInputRef = useRef<HTMLInputElement | null>(null);
+  const popoverInputRef = useRef<HTMLInputElement>(null) as RefObject<HTMLInputElement>;
 
   const originalFile = files[0] ?? null;
   const selectedLink = selectedLinkId != null ? links.find((l) => l.id === selectedLinkId) ?? null : null;
@@ -432,6 +444,59 @@ export default function PdfLinksClient() {
   useEffect(() => {
     if (files.length === 0 || hasResult) setSettingsOpen(false);
   }, [files.length, hasResult]);
+
+  // ─── FEATURE 1: undo / redo history for link edits ────────────────────────
+  const MAX_HISTORY = 40;
+  const pushLinkHistory = useCallback(() => {
+    undoStackRef.current = [
+      ...undoStackRef.current.slice(-(MAX_HISTORY - 1)),
+      { links: linksRef.current.map((l) => ({ ...l, rect: { ...l.rect }, style: l.style ? { ...l.style } : undefined })), removeIndividual: { ...removeIndividualRef.current } },
+    ];
+    redoStackRef.current = [];
+    setHistoryMeta({ u: undoStackRef.current.length, r: 0 });
+  }, []);
+  const resetLinkHistory = useCallback(() => {
+    undoStackRef.current = [];
+    redoStackRef.current = [];
+    setHistoryMeta({ u: 0, r: 0 });
+  }, []);
+  const undoLinks = useCallback(() => {
+    if (undoStackRef.current.length === 0) return;
+    const prev = undoStackRef.current[undoStackRef.current.length - 1];
+    undoStackRef.current = undoStackRef.current.slice(0, -1);
+    redoStackRef.current = [...redoStackRef.current, { links: linksRef.current.map((l) => ({ ...l, rect: { ...l.rect }, style: l.style ? { ...l.style } : undefined })), removeIndividual: { ...removeIndividualRef.current } }];
+    setLinks(prev.links);
+    setRemoveIndividual(prev.removeIndividual);
+    setHistoryMeta({ u: undoStackRef.current.length, r: redoStackRef.current.length });
+  }, []);
+  const redoLinks = useCallback(() => {
+    if (redoStackRef.current.length === 0) return;
+    const next = redoStackRef.current[redoStackRef.current.length - 1];
+    redoStackRef.current = redoStackRef.current.slice(0, -1);
+    undoStackRef.current = [...undoStackRef.current, { links: linksRef.current.map((l) => ({ ...l, rect: { ...l.rect }, style: l.style ? { ...l.style } : undefined })), removeIndividual: { ...removeIndividualRef.current } }];
+    setLinks(next.links);
+    setRemoveIndividual(next.removeIndividual);
+    setHistoryMeta({ u: undoStackRef.current.length, r: redoStackRef.current.length });
+  }, []);
+  const canUndoLinks = historyMeta.u > 0;
+  const canRedoLinks = historyMeta.r > 0;
+
+  // Ctrl/Cmd+Z / Ctrl/Cmd+Shift+Z / Ctrl/Cmd+Y — skipped while typing.
+  useEffect(() => {
+    if (!originalFile || hasResult) return;
+    const handler = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const k = e.key.toLowerCase();
+      if (k !== 'z' && k !== 'y') return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      e.preventDefault();
+      if (k === 'z' && !e.shiftKey) undoLinks();
+      else redoLinks();
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [originalFile, hasResult, undoLinks, redoLinks]);
 
   // ─── Upload ────────────────────────────────────────────────────────────────
   const resetResult = useCallback(() => {
@@ -482,6 +547,8 @@ export default function PdfLinksClient() {
     setRemoveAll(false);
     setRemovePages([]);
     setMode('add');
+    setRemoveIndividual({});
+    resetLinkHistory();
     textItemsRef.current = new Map();
     existingAnnotsRef.current = null;
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
@@ -539,7 +606,7 @@ export default function PdfLinksClient() {
         setError(err instanceof Error ? err.message : 'That PDF could not be opened. Try a different file.');
       }
     })();
-  }, [resetResult, clearSelection]);
+  }, [resetResult, clearSelection, resetLinkHistory]);
 
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -753,7 +820,7 @@ export default function PdfLinksClient() {
         const ctx = canvas.getContext('2d');
         if (!ctx) throw new Error('Your browser blocked canvas rendering — try Chrome, Edge, or Firefox.');
         const task = page.render({ canvasContext: ctx, viewport: vp, canvas } as never);
-        renderTaskRef.current = task;
+        renderTaskRef.current = task as unknown as { cancel: () => void };
         await task.promise;
         if (cancelled || token !== renderTokenRef.current) {
           page.cleanup();
@@ -926,8 +993,46 @@ export default function PdfLinksClient() {
     // Drag on empty space — area link
     const rect = pxRectToPdf(st.x0, st.y0, st.x1, st.y1, pageSize);
     if (rect.right - rect.left < 2 || rect.top - rect.bottom < 2) return;
+    // FEATURE 2: multi-word phrase snapping. When the drag box crosses
+    // several text items on the same horizontal band, snap the link rect to
+    // the UNION of every intersected item box so one drag links the whole
+    // sentence with clean per-word edges (no clipped glyphs, no dead zones).
+    const items = textItemsRef.current.get(currentPage) ?? null;
+    if (items && items.length > 0) {
+      const pxRect = pdfRectToPx(rect, pageSize);
+      const bandTop = pxRect.top;
+      const bandBottom = pxRect.top + pxRect.height;
+      const bandLeft = pxRect.left;
+      const bandRight = pxRect.left + pxRect.width;
+      const hits = items.filter((it) => {
+        const itTop = it.topF * pageSize.h * pageSize.scale;
+        const itBottom = itTop + it.hF * pageSize.h * pageSize.scale;
+        const itLeft = it.leftF * pageSize.w * pageSize.scale;
+        const itRight = itLeft + it.wF * pageSize.w * pageSize.scale;
+        const vOverlap = Math.min(bandBottom, itBottom) - Math.max(bandTop, itTop);
+        const hOverlap = Math.min(bandRight, itRight) - Math.max(bandLeft, itLeft);
+        return vOverlap > Math.min(bandBottom - bandTop, itBottom - itTop) * 0.5 && hOverlap > 0;
+      });
+      if (hits.length >= 2) {
+        const uL = Math.min(...hits.map((it) => it.leftF)) * pageSize.w;
+        const uT = Math.min(...hits.map((it) => it.topF)) * pageSize.h;
+        const uR = Math.max(...hits.map((it) => it.leftF + it.wF)) * pageSize.w;
+        const uB = Math.max(...hits.map((it) => it.topF + it.hF)) * pageSize.h;
+        const union: PdfRect = {
+          left: round1(Math.max(0, uL - 1)),
+          right: round1(Math.min(pageSize.w, uR + 1)),
+          top: round1(Math.min(pageSize.h, pageSize.h - uT + 1)),
+          bottom: round1(Math.max(0, pageSize.h - uB - 1)),
+        };
+        if (union.right - union.left >= 2 && union.top - union.bottom >= 2) {
+          const label = hits.map((it) => it.str).join(' ');
+          commitSelection(union, 'text', label.length > 40 ? label.slice(0, 40) + '…' : label);
+          return;
+        }
+      }
+    }
     commitSelection(rect, 'area', null);
-  }, [pageSize, currentPage, commitSelection, clearSelection, pxRectToPdf]);
+  }, [pageSize, currentPage, commitSelection, clearSelection, pdfRectToPx, pxRectToPdf]);
 
   // ─── Existing link boxes: select / move / resize ───────────────────────────
   // Mark an IMPORTED link's original /Link annotation for removal. The
@@ -1013,6 +1118,14 @@ export default function PdfLinksClient() {
       if (!raw) return;
       // Smart URL auto-fix: bare domains get https://, bare e-mails mailto:.
       const finalUrl = autoFixUrl(raw);
+      // SECURITY: scheme allowlist — javascript:, data:, vbscript: and every
+      // other dangerous scheme is rejected with a user-facing message and
+      // never written into the PDF.
+      if (!SAFE_LINK_SCHEME_RE.test(finalUrl)) {
+        setError('Only http://, https://, mailto:, and tel: links are supported.');
+        return;
+      }
+      pushLinkHistory();
       const entry: LinkEntry = {
         id: idRef.current++,
         page: currentPage,
@@ -1034,6 +1147,7 @@ export default function PdfLinksClient() {
     } else {
       const n = parseInt(targetPage, 10);
       if (!Number.isFinite(n) || n < 1 || n > pageCount) return;
+      pushLinkHistory();
       const entry: LinkEntry = {
         id: idRef.current++,
         page: currentPage,
@@ -1054,25 +1168,67 @@ export default function PdfLinksClient() {
       setLinks((prev) => [...prev, entry]);
     }
     clearSelection();
-  }, [linkRect, pageSize, linkKind, urlValue, popoverValue, currentPage, targetPage, linkZoom, zoomPercent, linkVisible, linkColor, linkWidth, linkDashed, linkUnderline, linkHighlight, pageCount, clearSelection]);
+  }, [linkRect, pageSize, linkKind, urlValue, popoverValue, currentPage, targetPage, linkZoom, zoomPercent, linkVisible, linkColor, linkWidth, linkDashed, linkUnderline, linkHighlight, pageCount, clearSelection, pushLinkHistory]);
 
   // Update an existing selected link live from the sidebar controls
   const patchSelected = useCallback((patch: Partial<LinkEntry>) => {
     if (selectedLinkId == null) return;
+    // SECURITY: the allowlist also guards the inline URL editor.
+    if (patch.url !== undefined && !SAFE_LINK_SCHEME_RE.test(patch.url.trim())) {
+      setError('Only http://, https://, mailto:, and tel: links are supported.');
+      return;
+    }
+    pushLinkHistory();
     setLinks((prev) => prev.map((l) => (l.id === selectedLinkId ? { ...l, ...patch } : l)));
     // Changing an imported link's target/URL/style replaces the original
     // annotation at export time.
     const cur = linksRef.current.find((x) => x.id === selectedLinkId);
     if (cur?.annKey != null) markExistingRemoved(cur.annKey);
-  }, [selectedLinkId, markExistingRemoved]);
+  }, [selectedLinkId, markExistingRemoved, pushLinkHistory]);
 
   const deleteSelectedLink = useCallback(() => {
     if (selectedLinkId == null) return;
+    pushLinkHistory();
     const cur = linksRef.current.find((x) => x.id === selectedLinkId);
     if (cur?.annKey != null) markExistingRemoved(cur.annKey);
     setLinks((prev) => prev.filter((l) => l.id !== selectedLinkId));
     setSelectedLinkId(null);
-  }, [selectedLinkId, markExistingRemoved]);
+  }, [selectedLinkId, markExistingRemoved, pushLinkHistory]);
+
+  // FEATURE 3: duplicate the selected link's exact rect / kind / target /
+  // zoom / style onto every page that doesn't already carry an identical
+  // link at those coordinates.
+  const copyLinkToAllPages = useCallback(() => {
+    if (selectedLinkId == null || pageCount <= 1) return;
+    const src = linksRef.current.find((x) => x.id === selectedLinkId);
+    if (!src) return;
+    pushLinkHistory();
+    setLinks((prev) => {
+      const out = [...prev];
+      for (let p = 1; p <= pageCount; p += 1) {
+        if (p === src.page) continue;
+        const dup = out.some((l) =>
+          l.page === p && l.kind === src.kind && l.url === src.url && l.targetPage === src.targetPage &&
+          Math.abs(l.rect.left - src.rect.left) < 0.5 &&
+          Math.abs(l.rect.bottom - src.rect.bottom) < 0.5 &&
+          Math.abs(l.rect.right - src.rect.right) < 0.5 &&
+          Math.abs(l.rect.top - src.rect.top) < 0.5
+        );
+        if (dup) continue;
+        out.push({
+          id: idRef.current++,
+          page: p,
+          kind: src.kind,
+          url: src.url,
+          targetPage: src.targetPage,
+          rect: { ...src.rect },
+          zoom: src.zoom,
+          style: src.style ? { ...src.style } : undefined,
+        });
+      }
+      return out;
+    });
+  }, [selectedLinkId, pageCount, pushLinkHistory]);
 
   // Delete key removes the selected link; Escape deselects
   useEffect(() => {
@@ -1251,10 +1407,18 @@ export default function PdfLinksClient() {
         }
       }
 
-      // 2) Adds — standard /Link annotation dicts
+      // 2) Adds — standard /Link annotation dicts. FIX 3: a link imported
+      // from the file whose ORIGINAL annotation is still untouched (annKey
+      // live and NOT ticked for removal) is never rewritten — writing it
+      // again would duplicate the annotation. Modified imports (annKey ticked
+      // by patchSelected / updateLinkRect / delete) and tool-created links
+      // are written normally.
+      let addedCount = 0;
       for (const l of links) {
+        if (l.annKey && !indSet.has(l.annKey)) continue;
         const page = pages[l.page - 1];
         if (!page) continue;
+        addedCount += 1;
         const rect = PDFArray.withContext(ctx);
         rect.push(PDFNumber.of(l.rect.left));
         rect.push(PDFNumber.of(l.rect.bottom));
@@ -1271,13 +1435,19 @@ export default function PdfLinksClient() {
         annot.set(PDFName.of('Border'), border);
         annot.set(PDFName.of('F'), PDFNumber.of(4));
         if (l.kind === 'url') {
+          // SECURITY: final export gate — an unsafe scheme can never reach
+          // the file, no matter which UI path produced it.
+          if (!SAFE_LINK_SCHEME_RE.test(l.url.trim())) continue;
           const action = PDFDict.withContext(ctx);
           action.set(PDFName.of('S'), PDFName.of('URI'));
           action.set(PDFName.of('URI'), PDFString.of(l.url));
           annot.set(PDFName.of('A'), action);
         } else {
+          // FIX 1: the /Dest array must point at the TARGET page's object —
+          // not the page the link lives on. Clamp the index defensively.
+          const destPageObj = pages[Math.min(pages.length - 1, Math.max(0, l.targetPage - 1))] ?? page;
           const dest = PDFArray.withContext(ctx);
-          dest.push(page.ref);
+          dest.push(destPageObj.ref);
           const z = l.zoom ?? 'fit_page';
           if (z === 'fit_width') {
             dest.push(PDFName.of('FitH'));
@@ -1344,7 +1514,7 @@ export default function PdfLinksClient() {
       }
 
       const outBytes = await src.save({ useObjectStreams: true });
-      setSaveSummary({ removed: removedCount, added: links.length });
+      setSaveSummary({ removed: removedCount, added: addedCount });
       setResultBytes(new Uint8Array(outBytes));
       setResultName(
         originalFile.name.replace(/\.pdf$/i, '') + (links.length > 0 ? '-linked.pdf' : '-links-removed.pdf')
@@ -1415,6 +1585,7 @@ export default function PdfLinksClient() {
       if (newLinks.length === 0) {
         setError('No web addresses found in the text.');
       } else {
+        pushLinkHistory();
         setLinks((prev) => [...prev, ...newLinks]);
         setAutoLinkFound(newLinks.length);
       }
@@ -1423,7 +1594,7 @@ export default function PdfLinksClient() {
     } finally {
       setAutoLinkBusy(false);
     }
-  }, [pageCount, links, linkVisible, linkColor, linkWidth, linkDashed, linkUnderline, linkHighlight]);
+  }, [pageCount, links, linkVisible, linkColor, linkWidth, linkDashed, linkUnderline, linkHighlight, pushLinkHistory]);
 
   // ─── Download ──────────────────────────────────────────────────────────────
   const handleDownload = useCallback(() => {
@@ -1464,8 +1635,9 @@ export default function PdfLinksClient() {
     setScanItems(null);
     setRemoveIndividual({});
     setAutoLinkFound(null);
+    resetLinkHistory();
     textItemsRef.current = new Map();
-  }, [resetResult, clearSelection]);
+  }, [resetResult, clearSelection, resetLinkHistory]);
 
   // ─── Desktop shortcuts (additive, shared engine) ────────────────────────────
   // Registers ONLY what this tool genuinely supports. Delete / Backspace
@@ -1996,6 +2168,18 @@ export default function PdfLinksClient() {
                                   </div>
                                 )}
                                 <div className="flex flex-wrap items-center gap-3">
+                                  {/* FEATURE 3: copy this link onto every page */}
+                                  {pageCount > 1 && (
+                                    <button
+                                      type="button"
+                                      onClick={copyLinkToAllPages}
+                                      className="inline-flex h-8 items-center gap-1.5 rounded border border-border bg-background px-2.5 text-[11px] font-bold text-foreground hover:bg-muted transition-colors"
+                                      aria-label="Copy this link to all pages"
+                                      title="Duplicate this link at the same coordinates on every page"
+                                    >
+                                      <Layers className="h-3.5 w-3.5" /> Copy to all pages
+                                    </button>
+                                  )}
                                   <label className="flex items-center gap-1.5 cursor-pointer">
                                     <input
                                       type="checkbox"
@@ -2215,8 +2399,33 @@ export default function PdfLinksClient() {
 
                             {/* LINKS LIST */}
                             <div className="py-4 border-b border-border/70">
-                              <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">
-                                Links ({links.length})
+                              <div className="flex items-center justify-between gap-2 mb-2">
+                                <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                                  Links ({links.length})
+                                </div>
+                                {/* FEATURE 1: undo / redo link edits */}
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    onClick={undoLinks}
+                                    disabled={!canUndoLinks}
+                                    className="inline-flex h-7 w-7 items-center justify-center rounded border border-border text-muted-foreground hover:text-foreground hover:bg-muted/60 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                                    aria-label="Undo last link change"
+                                    title="Undo (Ctrl+Z)"
+                                  >
+                                    <Undo2 className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={redoLinks}
+                                    disabled={!canRedoLinks}
+                                    className="inline-flex h-7 w-7 items-center justify-center rounded border border-border text-muted-foreground hover:text-foreground hover:bg-muted/60 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                                    aria-label="Redo link change"
+                                    title="Redo (Ctrl+Shift+Z)"
+                                  >
+                                    <Redo2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
                               </div>
                               {links.length === 0 ? (
                                 <p className="text-[11px] text-muted-foreground">
@@ -2248,6 +2457,11 @@ export default function PdfLinksClient() {
                                         tabIndex={-1}
                                         onClick={(e) => {
                                           e.stopPropagation();
+                                          // FIX 4: deleting an IMPORTED link from the
+                                          // sidebar also removes its ORIGINAL /Link
+                                          // annotation at export time.
+                                          if (l.annKey) markExistingRemoved(l.annKey);
+                                          pushLinkHistory();
                                           setLinks((prev) => prev.filter((x) => x.id !== l.id));
                                           if (selectedLinkId === l.id) setSelectedLinkId(null);
                                         }}

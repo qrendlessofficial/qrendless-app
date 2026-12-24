@@ -239,6 +239,50 @@ export function collectBlockSegments(root: Node): BlockSeg[] {
     if (INLINE_BLOCK_TAGS.has(el.tagName) && el.childNodes.length === 0) push('\n', st);
   };
   for (const c of Array.from(root.childNodes)) visit(c, {}, 0);
+  // FIX 5 — sibling line elements (<div>/<p> lines inside one block) whose
+  // boundary reads as two WORD fragments carry the ONE inter-word space the
+  // line boundary consumed: when the previous line does not end with
+  // whitespace or '-' and the next line does not start with whitespace, a
+  // single ' ' is emitted at the seam (before the '\n'). Every wrap-based
+  // consumer (wrapSegmentsToVisualLines / export) trims the space at the
+  // hard break, so rendering and measurements are unchanged — but re-joined
+  // plain text (search, fontkit line counting, merged fragments) can never
+  // fuse "the" + "cursor" into "thecursor". The scan crosses SEGMENT
+  // boundaries (a bold run ending a line, then a "\n" run opening the next).
+  const endsWithWordChar = (si: number, pos: number): boolean => {
+    for (let s = si; s >= 0; s--) {
+      const t = out[s].text;
+      const from = s === si ? pos : t.length;
+      for (let c = from - 1; c >= 0; c--) {
+        const ch = t[c];
+        if (ch === '\u200B') continue; // zero-width: invisible, never blocks
+        return /[^\s-]/.test(ch);
+      }
+    }
+    return false;
+  };
+  const startsWithNonWs = (si: number, pos: number): boolean => {
+    for (let s = si; s < out.length; s++) {
+      const t = out[s].text;
+      const from = s === si ? pos : 0;
+      for (let c = from; c < t.length; c++) {
+        const ch = t[c];
+        if (ch === '\u200B') continue;
+        return ch !== '\n' && !/\s/.test(ch);
+      }
+    }
+    return false;
+  };
+  for (let s = 0; s < out.length; s++) {
+    const t = out[s].text;
+    if (!t.includes('\n')) continue;
+    let rebuilt = '';
+    for (let c = 0; c < t.length; c++) {
+      if (t[c] === '\n' && endsWithWordChar(s, c) && startsWithNonWs(s, c + 1)) rebuilt += ' ';
+      rebuilt += t[c];
+    }
+    out[s].text = rebuilt;
+  }
   // A trailing empty line is never meaningful.
   return out;
 }
@@ -511,6 +555,37 @@ function lineFontLine(line: PdfTextLine): number {
   return median(line.items.map((it) => itemFontSize(it)));
 }
 
+/**
+ * FIX 5 — rebuild ONE visual line's text from its member items, emitting the
+ * single inter-word space whenever two adjacent same-line items sit apart by
+ * MORE than 0.16 × spaceWidthPt (`item.leftPt − prevItemRightPt`). The
+ * generic line builder only inserts a space on large gaps (0.15 × item
+ * HEIGHT); tight inter-word kerning gaps (a fraction of the SPACE glyph's
+ * width) used to vanish, fusing "the" + "cursor" into "thecursor" on
+ * import. Zero-width joins (items overlapping or touching) stay fused —
+ * real word gaps always measure positive. A boundary that already carries
+ * whitespace never gains a second space.
+ */
+export function lineTextWithGapSpaces(line: PdfTextLine, pageWpt: number): string {
+  const items = [...line.items].sort((a, b) => a.leftF - b.leftF);
+  let s = '';
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (i > 0) {
+      const prev = items[i - 1];
+      const leftPt = it.leftF * pageWpt;
+      const prevRightPt = (prev.leftF + prev.wF) * pageWpt;
+      // The SPACE glyph is ≈ 0.25 em in every face the import maps to.
+      const spaceWidthPt = Math.max(1, itemFontSize(it) * 0.25);
+      const gap = leftPt - prevRightPt;
+      const boundaryHasSpace = /\s$/.test(s) || /^\s/.test(it.str);
+      if (!boundaryHasSpace && gap > 0.16 * spaceWidthPt) s += ' ';
+    }
+    s += it.str;
+  }
+  return s;
+}
+
 /** Map the pdf.js CSS font family of a run to our closest bundled font. */
 export function fontFamilyToFontId(family?: string): string {
   const f = (family ?? '').toLowerCase();
@@ -615,7 +690,11 @@ export function mergeLinesIntoParagraphs(
     // of the paragraph's FIRST line is kept as-is.
     let text = '';
     for (const ln of g.lines) {
-      const piece = ln.str
+      // FIX 5 — rebuild the line from its items with gap-aware inter-word
+      // spaces (tight kerning gaps used to glue adjacent words), then keep
+      // the historical normalization: collapse multi-space runs, trim the
+      // tail. Intentional indentation of the FIRST line is preserved.
+      const piece = lineTextWithGapSpaces(ln, pageWpt)
         .replace(/\s+$/, '')
         .replace(/\s{2,}/g, ' ');
       if (!piece) continue;

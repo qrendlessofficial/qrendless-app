@@ -267,7 +267,12 @@ export default function StageImageLayer({
               draggable={false}
               style={{
                 width: '100%', height: '100%',
+                // FIX 3 — the image in crop mode is ALWAYS fully visible:
+                // opacity 1, visibility visible, click-through — the host's
+                // SVG crop frame (4-strip dimmed mask + draggable rect) sits
+                // directly over it and receives every pointer event.
                 opacity: cropping ? 1 : img.opacity,
+                visibility: 'visible',
                 pointerEvents: 'none',
                 display: 'block',
                 // FINAL PHASE 15b — flip preview mirrors about the box center,

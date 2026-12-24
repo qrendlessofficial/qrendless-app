@@ -648,8 +648,11 @@ function AnimatedHamburger({ isOpen, onClick }: { isOpen: boolean; onClick: () =
   );
 }
 
-// Category dropdown — AppPageShell's hard-shadow active state (matches footer)
-function CategoryDropdown({ label, icon: Icon, items, currentPath }: { label: string; icon: React.ElementType; items: ToolItem[]; currentPath: string | null }) {
+// Category dropdown — AppPageShell's hard-shadow active state (matches footer).
+// Owner request (header cleanup): triggers are text + chevron only — the icon
+// prop was dropped from the TRIGGER UI only; every dropdown item link keeps its
+// exact href, label, icon and title (ZERO-SEO-HARM contract above unchanged).
+function CategoryDropdown({ label, items, currentPath }: { label: string; items: ToolItem[]; currentPath: string | null }) {
   const isActive = items.some(t => t.href === currentPath);
   return (
     <DropdownMenu>
@@ -659,7 +662,6 @@ function CategoryDropdown({ label, icon: Icon, items, currentPath }: { label: st
             isActive ? 'bg-primary text-primary-foreground ' : 'text-muted-foreground hover:text-foreground hover:bg-accent'
           }`}
         >
-          <Icon className="h-3.5 w-3.5" />
           <span className="whitespace-nowrap">{label}</span>
           <ChevronDown className="h-3 w-3" />
         </button>
@@ -711,8 +713,7 @@ function QrToolsDropdown({ qrMode, currentPath }: { qrMode?: QrModeNav; currentP
             ? 'bg-primary text-primary-foreground '
             : 'text-muted-foreground hover:text-foreground hover:bg-accent'
         }`}>
-          <QrCode className="h-3.5 w-3.5" />
-          <span className="whitespace-nowrap">QR Tools</span>
+          <span className="whitespace-nowrap">QR</span>
           <ChevronDown className="h-3 w-3" />
         </button>
       </DropdownMenuTrigger>
@@ -800,10 +801,10 @@ function SiteMobileDrawer({
 
   const categorySections: { label: string; items: ToolItem[] }[] = [
     { label: 'Barcode', items: BARCODE_TOOLS_NAV },
-    { label: 'Calculators', items: CALCULATOR_TOOLS_NAV },
-    { label: 'Image Tools', items: IMAGE_TOOLS_NAV },
-    { label: 'Generators', items: GENERATOR_TOOLS_NAV },
-    { label: 'PDF Tools', items: PDF_TOOLS_NAV },
+    { label: 'Calculator', items: CALCULATOR_TOOLS_NAV },
+    { label: 'Image', items: IMAGE_TOOLS_NAV },
+    { label: 'Generator', items: GENERATOR_TOOLS_NAV },
+    { label: 'PDF', items: PDF_TOOLS_NAV },
   ];
 
   return (
@@ -852,7 +853,7 @@ function SiteMobileDrawer({
         <div style={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: '12px', flex: 1, overflowY: 'auto' }}>
           {/* QR Tools — 2-column grid */}
           <div>
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">QR Tools</p>
+            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">QR</p>
             <div className="grid grid-cols-2 gap-1.5">
               {QR_TOOLS_NAV.map((tool) => {
                 const ToolIcon = tool.icon;
@@ -949,11 +950,11 @@ function SiteHeaderImpl({ qrMode }: { qrMode?: QrModeNav }) {
             {/* ── Desktop navigation: QR tools + category dropdowns ── */}
             <nav className="hidden lg:flex items-center gap-1 ml-4" role="navigation" aria-label="Tool navigation">
               <QrToolsDropdown qrMode={qrMode} currentPath={currentPath} />
-              <CategoryDropdown label="Barcode" icon={Barcode} items={BARCODE_TOOLS_NAV} currentPath={currentPath} />
-              <CategoryDropdown label="Calculators" icon={Calculator} items={CALCULATOR_TOOLS_NAV} currentPath={currentPath} />
-              <CategoryDropdown label="Image Tools" icon={Maximize} items={IMAGE_TOOLS_NAV} currentPath={currentPath} />
-              <CategoryDropdown label="Generators" icon={KeyRound} items={GENERATOR_TOOLS_NAV} currentPath={currentPath} />
-              <CategoryDropdown label="PDF Tools" icon={FileText} items={PDF_TOOLS_NAV} currentPath={currentPath} />
+              <CategoryDropdown label="Barcode" items={BARCODE_TOOLS_NAV} currentPath={currentPath} />
+              <CategoryDropdown label="Calculator" items={CALCULATOR_TOOLS_NAV} currentPath={currentPath} />
+              <CategoryDropdown label="Image" items={IMAGE_TOOLS_NAV} currentPath={currentPath} />
+              <CategoryDropdown label="Generator" items={GENERATOR_TOOLS_NAV} currentPath={currentPath} />
+              <CategoryDropdown label="PDF" items={PDF_TOOLS_NAV} currentPath={currentPath} />
             </nav>
 
             {/* ── Global tool search (Ctrl/Cmd+K) — desktop pill ── */}

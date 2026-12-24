@@ -75,10 +75,14 @@ const PATTERN_SPACING = 24;
 const PATTERN_MARGIN = 36;
 const PATTERN_STROKE = 0.5;
 const PATTERN_DOT_RADIUS = 0.75;
-const PATTERN_LINE_LIGHT = '#d1d5db'; // soft gray lines on light paper
-const PATTERN_LINE_DARK = '#9ca3af'; // light gray lines on dark paper
-const NUMBER_TEXT_DARK = '#e5e7eb'; // near-white page numbers on dark paper
-const DARK_LUMINANCE_THRESHOLD = 0.5;
+// High-contrast pattern strokes on any paper tint (fix 2): slate-400 lines
+// stay visible on light/custom tints, slate-300 on dark paper.
+const PATTERN_LINE_LIGHT = '#94a3b8'; // pattern lines on light paper
+const PATTERN_LINE_DARK = '#cbd5e1';  // pattern lines on dark paper
+const NUMBER_TEXT_DARK = '#cbd5e1';   // page numbers on dark paper
+const NUMBER_TEXT_LIGHT = '#94a3b8';  // page numbers on light paper
+// Clean relative-luminance split: below this the paper counts as dark.
+const DARK_LUMINANCE_THRESHOLD = 0.45;
 // Blank pages stay at PDFCraft's 10,000 ceiling; patterned paper draws many
 // more vector ops per page, so it is capped lower to keep generation snappy.
 const BLANK_MAX_PAGES = 10000;
@@ -104,6 +108,9 @@ function relativeLuminance(hex: string): number {
 // guarantee the .pdf extension. Falls back to the default when empty.
 function sanitizeFileName(raw: string, fallback: string): string {
   let name = raw.replace(/[\u0000-\u001F\u007F/\\]+/g, '').trim();
+  // Leading dots survive the strip above ("../../evil" → "..evil") — drop
+  // them so no path-traversal residue ever reaches the download name.
+  name = name.replace(/^\.+/, '').trim();
   if (!name) name = fallback;
   if (name.length > 120) name = name.slice(0, 120).trim();
   if (!name) name = fallback;
@@ -219,15 +226,18 @@ export default function BlankPdfClient() {
   const countValid = count >= 1 && count <= maxCount;
   const countHint = maxCount >= BLANK_MAX_PAGES ? '10,000' : String(maxCount);
   const unitFactor = UNIT_TO_PT[customUnit];
-  const customWNum = Math.round((parseFloat(customW) || 0) * unitFactor);
-  const customHNum = Math.round((parseFloat(customH) || 0) * unitFactor);
-  const customPtW = Math.round((parseFloat(customW) || 0) * unitFactor * 10) / 10;
-  const customPtH = Math.round((parseFloat(customH) || 0) * unitFactor * 10) / 10;
+  // FIX 3: keep 2-decimal precision so standard metric sizes survive —
+  // 210 × 297 mm exports at exactly 595.28 × 841.89 pt, not 595 × 842.
+  const customWNum = Math.round((parseFloat(customW) || 0) * unitFactor * 100) / 100;
+  const customHNum = Math.round((parseFloat(customH) || 0) * unitFactor * 100) / 100;
+  const customPtW = Math.round((parseFloat(customW) || 0) * unitFactor * 100) / 100;
+  const customPtH = Math.round((parseFloat(customH) || 0) * unitFactor * 100) / 100;
   const sizeValid = size !== 'custom' || (customWNum >= 3 && customWNum <= 14400 && customHNum >= 3 && customHNum <= 14400);
 
   const paperRgb = useMemo(() => hexToRgb01(paperHex) ?? { r: 1, g: 1, b: 1 }, [paperHex]);
   const paperDark = relativeLuminance(paperHex) < DARK_LUMINANCE_THRESHOLD;
   const patternLineHex = paperDark ? PATTERN_LINE_DARK : PATTERN_LINE_LIGHT;
+  const numberColorHex = paperDark ? NUMBER_TEXT_DARK : NUMBER_TEXT_LIGHT;
   const defaultFileName = `blank-${size === 'custom' ? 'custom' : size}-${count || 1}-${(count || 1) === 1 ? 'page' : 'pages'}.pdf`;
 
   const meta = PAGE_SIZES[size];
@@ -274,7 +284,9 @@ export default function BlankPdfClient() {
       const hasPattern = pattern !== 'blank';
       // The default white blank page is byte-identical to before — no fill.
       const wantsBackground = hasPattern || paperHex.toLowerCase() !== '#ffffff';
-      const numberColor = paperDark ? hexToRgb01(NUMBER_TEXT_DARK) ?? paperRgb : { r: 0.45, g: 0.45, b: 0.45 };
+      // FIX 2: number colour derives from the paper's relative luminance
+      // (0.45 threshold) so custom tints never wash the digits out.
+      const numberColor = hexToRgb01(numberColorHex) ?? paperRgb;
       const lineRgb = hexToRgb01(patternLineHex) ?? paperRgb;
       // Patterned pages draw many more vector ops — yield to the UI thread
       // more often so the browser never freezes during generation.
@@ -310,7 +322,7 @@ export default function BlankPdfClient() {
       setIsProcessing(false);
       setProgress(0);
     }
-  }, [count, countValid, isProcessing, numberPages, orientation, size, sizeValid, customWNum, customHNum, pattern, paperHex, paperRgb, paperDark, patternLineHex, fileName, defaultFileName]);
+  }, [count, countValid, isProcessing, numberPages, orientation, size, sizeValid, customWNum, customHNum, pattern, paperHex, paperRgb, patternLineHex, numberColorHex, fileName, defaultFileName]);
 
   // Normalize the manual pages input on blur: strip non-integers and clamp
   // into 1–maxCount so a stray value can never freeze generation.
@@ -340,7 +352,9 @@ export default function BlankPdfClient() {
   }, [maxCount]);
 
   // Convert the custom width/height values when the unit changes so the
-  // point-dimension hint stays consistent (pt ↔ mm ↔ in).
+  // point-dimension hint stays consistent (pt ↔ mm ↔ in). FIX 3: keep 5
+  // decimals through the conversion chain so mm → in → pt round-trips to
+  // the exact 595.28 × 841.89 pt (210 × 297 mm) instead of drifting.
   const handleUnitChange = useCallback((u: CustomUnitKey) => {
     if (u === customUnit) return;
     const from = UNIT_TO_PT[customUnit];
@@ -350,8 +364,7 @@ export default function BlankPdfClient() {
       const pt = (parseFloat(raw) || 0) * from;
       if (!Number.isFinite(pt) || pt <= 0) return '0';
       const v = pt / to;
-      const p = u === 'pt' ? 1 : u === 'mm' ? 10 : 100;
-      return String(Math.round(v * p) / p);
+      return String(Math.round(v * 100000) / 100000);
     };
     setCustomW(convert(customW));
     setCustomH(convert(customH));
@@ -407,22 +420,32 @@ export default function BlankPdfClient() {
 
   // CSS mirror of the vector pattern — same 24pt spacing scaled into the
   // preview box so the user sees the exact paper style before creating.
+  // FIX 1: backgroundOrigin/Clip = content-box + a matching padding puts the
+  // pattern inside the same 36pt margin inset that drawPaperPattern writes
+  // into the exported PDF, so preview and export are pixel-parity.
   const paperPatternStyle = (boxH: number, minGap: number): CSSProperties => {
     if (pattern === 'blank') return { backgroundColor: paperHex };
     const scale = boxH / ph; // preview px per PDF pt
     const gap = Math.max(minGap, PATTERN_SPACING * scale);
     const dotR = Math.max(1, PATTERN_DOT_RADIUS * scale);
+    const insetPx = `${Math.max(4, Math.round(PATTERN_MARGIN * (boxH / ph)))}px`;
+    const box: CSSProperties = {
+      backgroundColor: paperHex,
+      backgroundOrigin: 'content-box',
+      backgroundClip: 'content-box',
+      padding: insetPx,
+    };
     if (pattern === 'dotted') {
       return {
-        backgroundColor: paperHex,
+        ...box,
         backgroundImage: `radial-gradient(circle, ${patternLineHex} ${dotR}px, transparent ${dotR + 0.4}px)`,
         backgroundSize: `${gap}px ${gap}px`,
       };
     }
     const rows = `repeating-linear-gradient(to bottom, ${patternLineHex} 0px, ${patternLineHex} 1px, transparent 1px, transparent ${gap}px)`;
-    if (pattern === 'ruled') return { backgroundColor: paperHex, backgroundImage: rows };
+    if (pattern === 'ruled') return { ...box, backgroundImage: rows };
     return {
-      backgroundColor: paperHex,
+      ...box,
       backgroundImage: `${rows}, repeating-linear-gradient(to right, ${patternLineHex} 0px, ${patternLineHex} 1px, transparent 1px, transparent ${gap}px)`,
     };
   };
@@ -627,7 +650,7 @@ export default function BlankPdfClient() {
                                 type="number"
                                 min={3}
                                 max={14400}
-                                step={customUnit === 'in' ? 0.1 : 1}
+                                step={customUnit === 'pt' ? 1 : 0.1}
                                 value={customW}
                                 onChange={(e) => setCustomW(e.target.value)}
                                 className="h-10 text-sm"
@@ -641,7 +664,7 @@ export default function BlankPdfClient() {
                                 type="number"
                                 min={3}
                                 max={14400}
-                                step={customUnit === 'in' ? 0.1 : 1}
+                                step={customUnit === 'pt' ? 1 : 0.1}
                                 value={customH}
                                 onChange={(e) => setCustomH(e.target.value)}
                                 className="h-10 text-sm"

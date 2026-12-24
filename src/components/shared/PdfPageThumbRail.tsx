@@ -81,6 +81,14 @@ export type PdfPageThumbRailProps = {
    * renders exactly what the rail rendered before this prop existed.
    */
   badgeFor?: (pageNum: number) => number;
+  /**
+   * FIX 6 — LIVE repaint key. The host bumps it (debounced) whenever the
+   * document's edit state changes (text edits, reflow, image move/crop,
+   * page ops). Any change discards the cached thumbnails and re-renders the
+   * visible ones through the host's live overlay painter, so the rail never
+   * shows a stale page. Leave undefined → cache-once behavior (unchanged).
+   */
+  revision?: number | string;
 };
 
 const THUMB_TARGET_PX = 128; // encode width (crisp at rail sizes, small payload)
@@ -96,6 +104,7 @@ export default function PdfPageThumbRail({
   ariaLabel = 'Page thumbnails',
   className,
   badgeFor,
+  revision,
 }: PdfPageThumbRailProps) {
   // ─── Resolved document (external proxy wins over self-loaded) ───────────────
   const [ownDoc, setOwnDoc] = useState<OwnDoc | null>(null);
@@ -157,14 +166,17 @@ export default function PdfPageThumbRail({
   const pageNumRef = useRef(pageNum);
   pageNumRef.current = pageNum;
 
-  // Reset all cache/work state when the source document changes.
+  // Reset all cache/work state when the source document changes — or when
+  // the host's FIX 6 `revision` key bumps (a text edit / reflow / image
+  // move / page op): cached thumbs must repaint from the LIVE state.
   useEffect(() => {
     genRef.current += 1;
     queueRef.current = [];
     queuedRef.current = new Set();
     orderRef.current = [];
+    thumbsRef.current = {}; // sync the ref too — the pump can run mid-commit
     setThumbs({});
-  }, [docIdentity]);
+  }, [docIdentity, revision]);
 
   const enqueue = useCallback((n: number, front = false) => {
     if (n < 1 || thumbsRef.current[n] || queuedRef.current.has(n)) return;
@@ -262,7 +274,10 @@ export default function PdfPageThumbRail({
       io.disconnect();
       if (observerRef.current === io) observerRef.current = null;
     };
-  }, [doc, numPages, enqueue, pump]);
+    // FIX 6 — `revision` re-creates the observer: a fresh IntersectionObserver
+    // fires immediately with the CURRENT intersection state, so the pages the
+    // user is looking at re-enqueue and repaint after every edit bump.
+  }, [doc, numPages, enqueue, pump, revision]);
 
   // ─── Active page: prioritise its thumbnail + keep it scrolled into view ─────
   useEffect(() => {
@@ -273,7 +288,8 @@ export default function PdfPageThumbRail({
     if (el) {
       try { el.scrollIntoView({ block: 'nearest' }); } catch { /* ignore */ }
     }
-  }, [pageNum, doc, numPages, enqueue, pump]);
+    // FIX 6 — revision bumps re-prioritise the active page's repaint too.
+  }, [pageNum, doc, numPages, enqueue, pump, revision]);
 
   // ─── Render ─────────────────────────────────────────────────────────────────
   if (numPages <= 1 || !doc) return null;

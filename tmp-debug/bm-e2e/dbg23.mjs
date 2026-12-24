@@ -1,0 +1,15 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch({ args: ['--no-sandbox'] });
+const page = await browser.newPage({ acceptDownloads: true, viewport: { width: 1280, height: 800 } });
+await page.goto('http://localhost:3000/pdf-bookmarks/', { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(4000);
+await page.locator('input[type="file"][accept*="pdf"]').first().setInputFiles('/home/z/my-project/tmp-debug/bm-e2e/plain4.pdf');
+await page.locator('button[aria-label="Add bookmark"]').first().waitFor({ timeout: 45000 });
+await page.locator('button[aria-label="Add bookmark"]').first().dispatchEvent('click');
+await page.waitForTimeout(1200);
+const viaArg = await page.evaluate((q) => document.querySelectorAll(q).length, 'input[aria-label="Bookmark title"]');
+const hardcoded = await page.evaluate(() => document.querySelectorAll('input[aria-label="Bookmark title"]').length);
+console.log('viaArg:', viaArg, 'hardcoded:', hardcoded);
+const viaArg2 = await page.evaluate((q) => document.querySelectorAll(q).length, 'input[aria-label="Bookmark title"]');
+console.log('viaArg2:', viaArg2);
+process.exit(0);

@@ -1,0 +1,83 @@
+[
+  {
+    "url": "https://www.cyberdefensemagazine.com/wi-fi-easy-connect-explained-how-dpp-is-revolutionizing-secure-device-onboarding",
+    "name": "Wi-Fi Easy Connect™ Explained: How DPP Is",
+    "snippet": "Dec 25, 2025 — Easy Connect is far more secure in the sense, they use cryptographic authentication instead of sharing a single password among all devices. ...",
+    "host_name": "www.cyberdefensemagazine.com",
+    "rank": 0,
+    "date": "Dec 25, 2025",
+    "favicon": ""
+  },
+  {
+    "url": "https://thinkpalm.com/blogs/what-is-wps-in-wi-fi-a-detailed-look-integrated-with-zero-touch-wi-fi-onboarding",
+    "name": "What Is WPS in Wi-Fi? A Deep Dive with Zero-Touch",
+    "snippet": "Aug 29, 2025 — Wi-Fi Easy Connect facilitates secure, large-scale provisioning of headless IoT devices using a QR code or NFC. A DPP-enabled access point or ... Read more",
+    "host_name": "thinkpalm.com",
+    "rank": 1,
+    "date": "Aug 29, 2025",
+    "favicon": ""
+  },
+  {
+    "url": "https://link.springer.com/article/10.1007/s10207-025-00988-3",
+    "name": "Security analysis of the Wi-Fi Easy Connect - Springer Nature",
+    "snippet": "by G Chatzisofroniou · 2025 · Cited by 10 — Wi-Fi Easy Connect is a protocol introduced by the Wi-Fi Alliance, as the core replacement of the Wi-Fi Protected Setup ( WPS ). Read more",
+    "host_name": "link.springer.com",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.reddit.com/r/Android/comments/bz10ue/wifi_easy_connect_is_android_qs_alternative_to_wps",
+    "name": "Wi-Fi Easy Connect is Android Q's alternative to WPS",
+    "snippet": "Easy Connect uses public key cryptography for security and supports WPA2 and WPA3 networks. Although WPS is deprecated, Android Q introduces ...",
+    "host_name": "www.reddit.com",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.researchgate.net/publication/388801920_Security_analysis_of_the_Wi-Fi_Easy_Connect",
+    "name": "(PDF) Security analysis of the Wi-Fi Easy Connect",
+    "snippet": "Feb 7, 2025 — such as scanning a QR code , compared to its predecessor, WPS . “ DPP ” and “ Wi-Fi Easy Connect ” are used interchangeably throughout this paper.  ...",
+    "host_name": "www.researchgate.net",
+    "rank": 4,
+    "date": "Feb 7, 2025",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.scribd.com/document/1008950167/Wi-Fi-CERTIFIED-Easy-Connect-How-to-Implement",
+    "name": "Wi-Fi CERTIFIED Easy Connect How To Implement | PDF",
+    "snippet": "WiFi Protected Setup (WPS) are outdated, less secure, and impractical . Easy Connect” (based on DPP) allows secure device onboarding of devices without entering ...",
+    "host_name": "www.scribd.com",
+    "rank": 5,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.broadbandbuyer.com/features/4105-how-easy-connect-makes-adding-wifi-devices-to-your-networks-even-easier",
+    "name": "How Easy Connect Makes Adding WiFi Devices to Your",
+    "snippet": "Sep 17, 2019 — Simplified provisioning through use of QR codes and user-chosen device to manage network access - no need to remember and enter passwords into ... Read more",
+    "host_name": "www.broadbandbuyer.com",
+    "rank": 6,
+    "date": "Sep 17, 2019",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.netmaker.io/resources/device-provisioning-protocol-dpp",
+    "name": "Network Access With DPP (Device Provisioning Protocol)",
+    "snippet": "Aug 13, 2024 — The device provisioning protocol ( DPP ) provides a more secure option for accessing WiFi networks than WPS . Read to learn all about it.",
+    "host_name": "www.netmaker.io",
+    "rank": 7,
+    "date": "Aug 13, 2024",
+    "favicon": ""
+  },
+  {
+    "url": "https://community.infineon.com/t5/Knowledge-Base-Articles/Wi-Fi-Easy-Connect-explained-for-Infineon-AIROC-and-Linux-Host/ta-p/1068473",
+    "name": "Wi-Fi Easy Connect explained for Infineon AIROC™ a",
+    "snippet": "Jul 30, 2025 — Using DPP offers multiple benefits , the main one being that it reduces the complexity of connecting devices to modern Wi-Fi networks for both ... Read more",
+    "host_name": "community.infineon.com",
+    "rank": 8,
+    "date": "Jul 30, 2025",
+    "favicon": ""
+  }
+]

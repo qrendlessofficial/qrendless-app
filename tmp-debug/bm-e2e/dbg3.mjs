@@ -1,0 +1,27 @@
+import { chromium } from 'playwright';
+const page = await (await chromium.launch({ args: ['--no-sandbox'] })).newPage({ acceptDownloads: true });
+await page.route('**/cdn-cgi/**', (r) => r.fulfill({ status: 204, body: '' }));
+await page.route('**/*google-analytics*/**', (r) => r.fulfill({ status: 204, body: '' }));
+await page.goto('http://localhost:3000/pdf-bookmarks/', { waitUntil: 'domcontentloaded' });
+await page.locator('button:has-text("Select PDF")').first().waitFor({ timeout: 60000 });
+await page.waitForTimeout(700);
+await page.locator('input[type="file"][accept*="pdf"]').first().setInputFiles('/home/z/my-project/tmp-debug/bm-e2e/plain4.pdf');
+await page.locator('button[aria-label="Add bookmark"]').first().waitFor({ timeout: 30000 });
+await page.waitForTimeout(400);
+await page.locator('button[aria-label="Add bookmark"]').first().click();
+const inp = page.locator('input[aria-label="Bookmark title"]').last();
+await inp.waitFor();
+await inp.fill('Row One');
+await page.keyboard.press('Enter');
+await page.locator('button[aria-label^="Bookmark: Row One"]').waitFor({ timeout: 10000 });
+await page.waitForTimeout(1200);
+const pi = page.locator('input[aria-label="Page for Row One"]');
+console.log('count:', await pi.count(), 'visible:', await pi.isVisible().catch(e=>String(e)), 'editable:', await pi.isEditable().catch(e=>String(e)));
+const box = await pi.boundingBox();
+console.log('box:', JSON.stringify(box));
+await pi.fill('2', { timeout: 8000 }).then(() => console.log('fill ok')).catch(async (e) => {
+  console.log('fill failed:', String(e).split('\n')[0]);
+  await page.screenshot({ path: '/tmp/dbg3.png' });
+});
+console.log('value now:', await pi.inputValue());
+process.exit(0);

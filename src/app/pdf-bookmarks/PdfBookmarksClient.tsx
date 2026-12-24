@@ -1,7 +1,7 @@
 'use client';
 
 import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useMemo, type RefObject } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
@@ -39,6 +39,9 @@ import {
   Layers,
   FolderOpen,
   Search,
+  Undo2,
+  Redo2,
+  X,
 } from '@/components/shared/sprite-icons';
 import { loadPdfjs } from '@/lib/pdfjs';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
@@ -129,6 +132,32 @@ interface OutlineItemLike {
   title?: string;
   dest?: unknown;
   items?: OutlineItemLike[];
+  // pdf.js getOutline() style entries: colour is a 0..255 RGB array
+  // (Uint8ClampedArray or number[]), bold/italic are booleans.
+  color?: unknown;
+  bold?: unknown;
+  italic?: unknown;
+  open?: unknown;
+}
+
+/** pdf.js outline colour (0..255 RGB array) → '#rrggbb', null for default black. */
+function rgb255ToHex(c: unknown): string | null {
+  try {
+    if (!c || typeof c !== 'object') return null;
+    const arr = Array.from(c as ArrayLike<unknown>).map((v) => Number(v));
+    if (arr.length < 3 || arr.slice(0, 3).some((n) => !Number.isFinite(n))) return null;
+    const b = (v: number) => Math.min(255, Math.max(0, Math.round(v)));
+    const r = b(arr[0]);
+    const g = b(arr[1]);
+    const bl = b(arr[2]);
+    // Pure black is the reader's default colour — store null so the row
+    // shows "Default" and the export does not force an explicit /C entry.
+    if (r === 0 && g === 0 && bl === 0) return null;
+    // Uppercase so converted values compare equal to the ROW_COLORS constants.
+    return `#${[r, g, bl].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -138,7 +167,7 @@ interface OutlineItemLike {
  * Every step is try/catch-guarded so a broken outline can never fail the
  * load — unresolvable entries simply show "?" and jump to page 1 on save.
  */
-async function resolveDestPage(doc: PdfjsDoc, item: { dest: unknown }): Promise<number | null> {
+async function resolveDestPage(doc: PdfjsDoc, item: { dest?: unknown }): Promise<number | null> {
   try {
     let dest = item.dest;
     if (typeof dest === 'string') {
@@ -180,6 +209,13 @@ export default function PdfBookmarksClient() {
   const [loadingOutline, setLoadingOutline] = useState(false);
   const [dirty, setDirty] = useState(false);
 
+  // FEATURE 2: real-time search filter + collapsed parent subtrees (UI-only —
+  // distinct from the reader's `open` flag which is saved into the PDF).
+  const [searchQuery, setSearchQuery] = useState('');
+  const [collapsedIds, setCollapsedIds] = useState<Set<number>>(new Set());
+  // FEATURE 3: bulk page offset shifter.
+  const [shiftAmount, setShiftAmount] = useState('');
+
   // Live page preview (right column of the stage) + the bookmark row it
   // currently follows (two-way page sync target).
   const [previewPage, setPreviewPage] = useState(1);
@@ -201,12 +237,22 @@ export default function PdfBookmarksClient() {
   const drawerWsRef = useRef<HTMLDivElement | null>(null);
   const backdropRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null) as RefObject<HTMLInputElement>;
   const resultUrlRef = useRef<string | null>(null);
   const fileBytesRef = useRef<Uint8Array | null>(null);
-  const renameInputRef = useRef<HTMLInputElement | null>(null);
+  const renameInputRef = useRef<HTMLInputElement>(null) as RefObject<HTMLInputElement>;
   const listEndRef = useRef<HTMLDivElement | null>(null);
   const idRef = useRef(1);
+  // BUG 4: upload race guard — each addFiles call bumps the generation; a
+  // stale async parse that finishes after a newer upload discards itself.
+  const loadSeqRef = useRef(0);
+  // FEATURE 1: undo/redo history (max 40 snapshots of the full row list).
+  const undoStackRef = useRef<BookmarkRow[][]>([]);
+  const redoStackRef = useRef<BookmarkRow[][]>([]);
+  const [historyMeta, setHistoryMeta] = useState({ u: 0, r: 0 });
+  // Mirror of rows for history snapshots taken outside setState updaters.
+  const rowsRef = useRef<BookmarkRow[]>([]);
+  rowsRef.current = rows;
 
   const originalFile = files[0] ?? null;
 
@@ -230,6 +276,61 @@ export default function PdfBookmarksClient() {
   useEffect(() => {
     if (editingId !== null) renameInputRef.current?.focus();
   }, [editingId]);
+
+  // ─── FEATURE 1: undo / redo history ───────────────────────────────────────
+  const MAX_HISTORY = 40;
+  const pushHistory = useCallback(() => {
+    undoStackRef.current = [...undoStackRef.current.slice(-(MAX_HISTORY - 1)), rowsRef.current.map((r) => ({ ...r }))];
+    if (undoStackRef.current.length > MAX_HISTORY) undoStackRef.current = undoStackRef.current.slice(-MAX_HISTORY);
+    redoStackRef.current = [];
+    setHistoryMeta({ u: undoStackRef.current.length, r: 0 });
+  }, []);
+  const resetHistory = useCallback(() => {
+    undoStackRef.current = [];
+    redoStackRef.current = [];
+    setHistoryMeta({ u: 0, r: 0 });
+  }, []);
+  const undo = useCallback(() => {
+    if (undoStackRef.current.length === 0) return;
+    const prev = undoStackRef.current[undoStackRef.current.length - 1];
+    undoStackRef.current = undoStackRef.current.slice(0, -1);
+    redoStackRef.current = [...redoStackRef.current, rowsRef.current.map((r) => ({ ...r }))];
+    setRows(prev);
+    setEditingId(null);
+    setEditingValue('');
+    setHistoryMeta({ u: undoStackRef.current.length, r: redoStackRef.current.length });
+    setDirty(true);
+  }, []);
+  const redo = useCallback(() => {
+    if (redoStackRef.current.length === 0) return;
+    const next = redoStackRef.current[redoStackRef.current.length - 1];
+    redoStackRef.current = redoStackRef.current.slice(0, -1);
+    undoStackRef.current = [...undoStackRef.current, rowsRef.current.map((r) => ({ ...r }))];
+    setRows(next);
+    setEditingId(null);
+    setEditingValue('');
+    setHistoryMeta({ u: undoStackRef.current.length, r: redoStackRef.current.length });
+    setDirty(true);
+  }, []);
+  const canUndo = historyMeta.u > 0;
+  const canRedo = historyMeta.r > 0;
+
+  // Ctrl/Cmd+Z (undo), Ctrl/Cmd+Shift+Z / Ctrl/Cmd+Y (redo) — ignored while
+  // typing inside an input, textarea, select or contenteditable element.
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const k = e.key.toLowerCase();
+      if (k !== 'z' && k !== 'y') return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      e.preventDefault();
+      if (k === 'z' && !e.shiftKey) undo();
+      else redo();
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [undo, redo]);
 
   // ─── Upload + outline reading ──────────────────────────────────────────────
   const resetResult = useCallback(() => {
@@ -267,11 +368,16 @@ export default function PdfBookmarksClient() {
     setPreviewPage(1);
     setActiveRowId(null);
     setPageSizePt(null);
+    setSearchQuery('');
+    setCollapsedIds(new Set());
+    resetHistory();
     setLoadingOutline(true);
+    const seq = ++loadSeqRef.current; // BUG 4: invalidate any in-flight parse
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     (async () => {
       try {
         const buf = await pdfs[0].arrayBuffer();
+        if (seq !== loadSeqRef.current) return;
         const bytes = new Uint8Array(buf);
         fileBytesRef.current = bytes;
 
@@ -282,6 +388,10 @@ export default function PdfBookmarksClient() {
           disableStream: true,
         });
         const doc = await task.promise;
+        if (seq !== loadSeqRef.current) {
+          try { void task.destroy(); } catch { /* ignore */ }
+          return;
+        }
         setPageCount(doc.numPages);
 
         const built: BookmarkRow[] = [];
@@ -296,6 +406,9 @@ export default function PdfBookmarksClient() {
             // cap), so outline levels deeper than one nesting level clamp
             // into the indented tier instead of being dropped. Recursion is
             // depth-capped to guard against pathological files.
+            // BUG 1: colour (0..255 RGB), bold, italic and the open/closed
+            // flag are read straight off the outline item so a styled PDF
+            // round-trips its /C and /F entries through an untouched save.
             const walk = async (items: OutlineItemLike[], depth: number): Promise<void> => {
               for (const item of items) {
                 if (built.length >= MAX_ROWS) { truncated = true; return; }
@@ -304,6 +417,10 @@ export default function PdfBookmarksClient() {
                   title: (item.title || 'Untitled').trim(),
                   page: await resolveDestPage(doc, item),
                   level: depth >= 1 ? 1 : 0,
+                  color: rgb255ToHex(item.color),
+                  bold: item.bold === true,
+                  italic: item.italic === true,
+                  open: item.open === false ? false : true,
                 });
                 const kids = Array.isArray(item.items) ? item.items : [];
                 if (kids.length > 0 && depth < 8) await walk(kids, depth + 1);
@@ -316,19 +433,21 @@ export default function PdfBookmarksClient() {
           // unreadable outline — treat as "no bookmarks"
           found = false;
         }
-        task.destroy();
+        try { void task.destroy(); } catch { /* ignore */ }
+        if (seq !== loadSeqRef.current) return;
         setRows(built);
         setOutlineFound(found);
         setOutlineTruncated(truncated);
       } catch (err) {
+        if (seq !== loadSeqRef.current) return;
         fileBytesRef.current = null;
         setPageCount(0);
         setError(err instanceof Error ? err.message : 'That PDF could not be opened. Try a different file.');
       } finally {
-        setLoadingOutline(false);
+        if (seq === loadSeqRef.current) setLoadingOutline(false);
       }
     })();
-  }, [resetResult]);
+  }, [resetResult, resetHistory]);
 
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -387,11 +506,12 @@ export default function PdfBookmarksClient() {
   const commitRename = useCallback(() => {
     if (editingId === null) return;
     const title = editingValue.trim() || 'Untitled';
+    pushHistory();
     setRows((prev) => prev.map((r) => (r.id === editingId ? { ...r, title } : r)));
     setEditingId(null);
     setEditingValue('');
     markDirty();
-  }, [editingId, editingValue, markDirty]);
+  }, [editingId, editingValue, markDirty, pushHistory]);
 
   const cancelRename = useCallback(() => {
     setEditingId(null);
@@ -399,6 +519,7 @@ export default function PdfBookmarksClient() {
   }, []);
 
   const setPage = useCallback((id: number, raw: string) => {
+    pushHistory();
     setRows((prev) =>
       prev.map((r) => {
         if (r.id !== id) return r;
@@ -409,12 +530,26 @@ export default function PdfBookmarksClient() {
       })
     );
     markDirty();
-  }, [pageCount, markDirty]);
+  }, [pageCount, markDirty, pushHistory]);
 
-  const setLevel = useCallback((id: number, level: 0 | 1) => {
-    setRows((prev) => prev.map((r) => (r.id === id ? { ...r, level } : r)));
+  // BUG 3: level validation lives in state too — row 0 (or a row with no
+  // preceding top-level entry) can never become indented, no matter how the
+  // Select is driven.
+  const setLevel = useCallback((id: number, rawLevel: 0 | 1) => {
+    pushHistory();
+    setRows((prev) => {
+      const idx = prev.findIndex((r) => r.id === id);
+      if (idx < 0) return prev;
+      let level: 0 | 1 = rawLevel;
+      if (level === 1) {
+        const hasParent = idx > 0 && prev.slice(0, idx).some((r) => r.level === 0);
+        if (idx === 0 || !hasParent) level = 0;
+      }
+      if (prev[idx].level === level) return prev;
+      return prev.map((r) => (r.id === id ? { ...r, level } : r));
+    });
     markDirty();
-  }, [markDirty]);
+  }, [markDirty, pushHistory]);
 
   // ─── Live preview ↔ bookmark row sync ────────────────────────────────────
   // Clicking a bookmark row (or its title) makes it the active row and jumps
@@ -426,19 +561,22 @@ export default function PdfBookmarksClient() {
     }
   }, [pageCount]);
 
-  // Stepper / preview navigation. Two-way sync: the ACTIVE row's page follows
-  // the preview so wrong targets can be fixed by simply paging through — only
-  // the row the user last clicked/edited is touched, and the change is
-  // immediately visible in its page input.
+  // Stepper / preview navigation. BUG 2: browsing the preview NEVER touches
+  // rows or the active row — page targets only change through explicit row
+  // edits or the per-row "Set p.N" button below.
   const goPreviewPage = useCallback((n: number) => {
     const target = Math.min(Math.max(1, Math.round(n)), Math.max(1, pageCount));
     setPreviewPage(target);
-    const hit = activeRowId !== null ? rows.find((r) => r.id === activeRowId) : undefined;
-    if (hit && hit.page !== target) {
-      setRows((prev) => prev.map((r) => (r.id === activeRowId ? { ...r, page: target } : r)));
-      markDirty();
-    }
-  }, [pageCount, activeRowId, rows, markDirty]);
+  }, [pageCount]);
+
+  // BUG 2: explicit per-row action — assign the page currently shown in the
+  // preview to this bookmark. Always an intentional user click.
+  const assignPreviewPageToRow = useCallback((row: BookmarkRow) => {
+    pushHistory();
+    const target = Math.min(Math.max(1, previewPage), Math.max(1, pageCount));
+    setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, page: target } : r)));
+    markDirty();
+  }, [previewPage, pageCount, markDirty, pushHistory]);
 
   // Page-number input on a row: clamps 1..numPages + marks dirty (setPage)
   // and keeps the preview in step with the typed page.
@@ -451,27 +589,89 @@ export default function PdfBookmarksClient() {
     }
   }, [setPage, pageCount]);
 
+  // BUG 3: subtree-safe reorder. A level-0 row moves together with its whole
+  // contiguous subtree (past the neighbouring chapter block INCLUDING that
+  // neighbour's children) so nested sections never detach into the wrong
+  // chapter. A level-1 child can only swap within its parent chapter's child
+  // range — crossing chapters requires an explicit outdent first.
   const moveRow = useCallback((index: number, dir: -1 | 1) => {
+    pushHistory();
     setRows((prev) => {
       const next = [...prev];
-      const target = index + dir;
-      if (target < 0 || target >= next.length) return prev;
-      const tmp = next[index];
-      next[index] = next[target];
-      next[target] = tmp;
+      if (index < 0 || index >= next.length) return prev;
+      const row = next[index];
+      const blockEnd = (start: number): number => {
+        let e = start;
+        while (e + 1 < next.length && next[e + 1].level === 1) e += 1;
+        return e;
+      };
+      if (row.level === 0) {
+        const end = blockEnd(index); // last row of this subtree
+        const block = next.slice(index, end + 1);
+        if (dir === 1) {
+          const nStart = end + 1;
+          if (nStart >= next.length || next[nStart].level !== 0) return prev;
+          const nEnd = blockEnd(nStart);
+          const nb = next.slice(nStart, nEnd + 1);
+          next.splice(index, block.length + nb.length, ...nb, ...block);
+        } else {
+          let pTop = index - 1;
+          if (pTop < 0) return prev;
+          if (next[pTop].level === 1) {
+            while (pTop - 1 >= 0 && next[pTop - 1].level === 1) pTop -= 1;
+            pTop -= 1; // the level-0 owner of those children
+          }
+          if (pTop < 0 || next[pTop].level !== 0) return prev;
+          const pb = next.slice(pTop, index); // previous chapter block incl. children
+          next.splice(pTop, index - pTop + block.length, ...block, ...pb);
+        }
+        return next;
+      }
+      // level 1: clamp swaps inside the parent chapter's child range
+      let parentIdx = index - 1;
+      while (parentIdx >= 0 && next[parentIdx].level === 1) parentIdx -= 1;
+      const childEnd = blockEnd(index);
+      if (dir === -1) {
+        if (index - 1 <= parentIdx || index - 1 < 0) return prev; // parent / boundary
+        const tmp = next[index];
+        next[index] = next[index - 1];
+        next[index - 1] = tmp;
+      } else {
+        if (index + 1 > childEnd || index + 1 >= next.length) return prev; // next chapter
+        const tmp = next[index];
+        next[index] = next[index + 1];
+        next[index + 1] = tmp;
+      }
       return next;
     });
     markDirty();
-  }, [markDirty]);
+  }, [markDirty, pushHistory]);
 
+  // BUG 3: orphan-safe delete — removing a level-0 parent promotes its
+  // immediate contiguous level-1 children to level 0 so they are never
+  // silently adopted by an unrelated chapter above.
   const deleteRow = useCallback((id: number) => {
-    setRows((prev) => prev.filter((r) => r.id !== id));
+    pushHistory();
+    setRows((prev) => {
+      const idx = prev.findIndex((r) => r.id === id);
+      if (idx < 0) return prev;
+      const out = prev.filter((r) => r.id !== id);
+      if (prev[idx].level === 0) {
+        let j = idx;
+        while (j < out.length && out[j].level === 1) {
+          out[j] = { ...out[j], level: 0 };
+          j += 1;
+        }
+      }
+      return out;
+    });
     if (editingId === id) cancelRename();
     setActiveRowId((cur) => (cur === id ? null : cur));
     markDirty();
-  }, [editingId, cancelRename, markDirty]);
+  }, [editingId, cancelRename, markDirty, pushHistory]);
 
   const addBookmark = useCallback(() => {
+    pushHistory();
     const newId = idRef.current++;
     setRows((prev) => [
       ...prev,
@@ -489,11 +689,12 @@ export default function PdfBookmarksClient() {
       listEndRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }, 60);
     markDirty();
-  }, [markDirty]);
+  }, [markDirty, pushHistory]);
 
   // One-click bookmark from the live preview header: lands at the end of the
   // list carrying the page currently shown in the preview.
   const addBookmarkFromPreview = useCallback(() => {
+    pushHistory();
     const target = Math.min(Math.max(1, previewPage), Math.max(1, pageCount));
     const newId = idRef.current++;
     setRows((prev) => [
@@ -503,23 +704,27 @@ export default function PdfBookmarksClient() {
     setActiveRowId(newId);
     setTimeout(() => listEndRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60);
     markDirty();
-  }, [previewPage, pageCount, markDirty]);
+  }, [previewPage, pageCount, markDirty, pushHistory]);
 
   // Clear All — wipes the list; saving afterwards strips the outline.
   const clearAllBookmarks = useCallback(() => {
     if (rows.length === 0) return;
     if (!window.confirm('Remove every bookmark from the list? Saving afterwards will strip the outline from this PDF.')) return;
+    pushHistory();
     setRows([]);
+    setSearchQuery('');
+    setCollapsedIds(new Set());
     if (editingId !== null) cancelRename();
     setActiveRowId(null);
     markDirty();
-  }, [rows.length, editingId, cancelRename, markDirty]);
+  }, [rows.length, editingId, cancelRename, markDirty, pushHistory]);
 
   // ─── PDFCraft bookmark_set_style / expand-collapse parity ──────────────────
   const updateRow = useCallback((id: number, patch: Partial<Pick<BookmarkRow, 'color' | 'bold' | 'italic' | 'open'>>) => {
+    pushHistory();
     setRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
     markDirty();
-  }, [markDirty]);
+  }, [markDirty, pushHistory]);
 
   // ─── PDFCraft bookmark_export / bookmark_import (JSON) ─────────────────────
   const exportBookmarksJson = useCallback(() => {
@@ -561,14 +766,20 @@ export default function PdfBookmarksClient() {
       const list = Array.isArray(parsed.bookmarks) ? parsed.bookmarks : Array.isArray(parsed) ? parsed : null;
       if (!list) throw new Error('no bookmarks list');
       const out: BookmarkRow[] = [];
+      // BUG 4: imported page targets are clamped into [1, pageCount] (or kept
+      // raw when no document is loaded yet) so a corrupt JSON file can never
+      // inject out-of-bounds or NaN page targets.
+      const pageMax = pageCount > 0 ? Math.max(1, pageCount) : null;
       const walk = (items: unknown[], level: 0 | 1) => {
         for (const item of items) {
           if (out.length >= MAX_ROWS) return;
           if (!item || typeof item !== 'object') continue;
           const o = item as Record<string, unknown>;
           const title = typeof o.title === 'string' && o.title.trim() ? o.title : 'Untitled';
-          const pageRaw = typeof o.page === 'number' ? o.page : null;
-          const page = pageRaw !== null && pageRaw >= 1 ? Math.floor(pageRaw) : null;
+          const pageRaw = typeof o.page === 'number' && Number.isFinite(o.page) ? o.page : null;
+          const page = pageRaw !== null && pageRaw >= 1
+            ? pageMax !== null ? Math.min(Math.floor(pageRaw), pageMax) : Math.floor(pageRaw)
+            : null;
           const color = Array.isArray(o.color) && o.color.length === 3 ? rgbArrToHex(o.color as number[]) : null;
           out.push({
             id: idRef.current++,
@@ -585,35 +796,50 @@ export default function PdfBookmarksClient() {
       };
       walk(list, 0);
       if (out.length === 0) throw new Error('empty bookmark file');
+      pushHistory();
       setRows(out);
+      setSearchQuery('');
+      setCollapsedIds(new Set());
       markDirty();
     } catch {
       setError('Not a bookmark JSON file.');
     }
-  }, [markDirty]);
+  }, [markDirty, pushHistory, pageCount]);
 
   // ─── PDFCraft bookmark_from_text_styles: propose bookmarks from headings ───
   const findHeadingBookmarks = useCallback(async () => {
     if (!originalFile || pageCount <= 0) return;
     setBusyOutline(true);
     setError(null);
+    // BUG 4: a second upload while this scan runs invalidates its result; a
+    // corrupt or empty text layer is skipped instead of throwing.
+    const seq = loadSeqRef.current;
     try {
       const pdfjsLib = await loadPdfjs();
       const buf = new Uint8Array(await originalFile.arrayBuffer());
       const task = pdfjsLib.getDocument({ data: buf, disableRange: true, disableStream: true });
       const doc = await task.promise;
+      if (seq !== loadSeqRef.current || !(doc.numPages > 0)) {
+        try { void task.destroy(); } catch { /* ignore */ }
+        return;
+      }
       // Body size = the most common font size across sampled pages.
       const sizes = new Map<number, number>();
       const samplePages = Math.min(doc.numPages, 40);
       const perPageHeadings: Array<{ page: number; title: string; size: number }> = [];
       for (let p = 1; p <= samplePages; p += 1) {
         const page = await doc.getPage(p);
-        const tc = await page.getTextContent();
-        const items = (tc.items as unknown as Array<{ str?: string; transform?: number[] }>) || [];
+        let tc: { items?: unknown } | null = null;
+        try {
+          tc = (await page.getTextContent()) as { items?: unknown } | null;
+        } catch {
+          tc = null; // unreadable text layer — skip the page
+        }
+        const items = tc && Array.isArray(tc.items) ? (tc.items as Array<{ str?: string; transform?: number[] }>) : [];
         for (const it of items) {
           const s = (it.str || '').trim();
           if (!s) continue;
-          const tr = it.transform || [1, 0, 0, 1, 0, 0];
+          const tr = Array.isArray(it.transform) && it.transform.length >= 6 ? it.transform : [1, 0, 0, 1, 0, 0];
           const size = Math.round(Math.hypot(tr[2] ?? 0, tr[3] ?? 0));
           if (size <= 0 || size > 400) continue;
           sizes.set(size, (sizes.get(size) ?? 0) + s.length);
@@ -621,7 +847,8 @@ export default function PdfBookmarksClient() {
         }
         try { await page.cleanup(); } catch { /* ignore */ }
       }
-      await task.destroy();
+      try { void task.destroy(); } catch { /* ignore */ }
+      if (seq !== loadSeqRef.current) return;
       let bodySize = 0;
       let best = -1;
       for (const [size, weight] of sizes) {
@@ -636,12 +863,13 @@ export default function PdfBookmarksClient() {
         setError('No larger heading text found.');
         return;
       }
+      pushHistory();
       setRows((prev) => {
         const room = Math.max(0, MAX_ROWS - prev.length);
         const additions = picked.slice(0, room).map((h) => ({
           id: idRef.current++,
           title: h.title,
-          page: h.page,
+          page: Math.min(h.page, Math.max(1, pageCount)),
           level: 0 as const,
           open: true,
         }));
@@ -653,7 +881,7 @@ export default function PdfBookmarksClient() {
     } finally {
       setBusyOutline(false);
     }
-  }, [originalFile, pageCount, markDirty]);
+  }, [originalFile, pageCount, markDirty, pushHistory]);
 
   // ─── Save PDF: write a fresh /Outlines tree (pdf-lib low-level) ────────────
   const actionDisabled = isProcessing || !originalFile || pageCount <= 0 || (!dirty && rows.length === 0);
@@ -790,12 +1018,16 @@ export default function PdfBookmarksClient() {
         outlinesDict.set(PDFName.of('Count'), PDFNumber.of(tops.length));
 
         // Parents with children get an open (positive) or closed (negative) /Count,
-        // as PDFCraft's OutlineNode `open` flag writes it.
+        // as PDFCraft's OutlineNode `open` flag writes it — plus the mandatory
+        // /First and /Last pointers to their first and last child. Without
+        // /First//Last the nested subtree is unreachable in every reader.
         tops.forEach((t) => {
-          const kidsCount = parentIdx.filter((p) => p === t).length;
-          if (kidsCount > 0) {
+          const kids = normalized.map((_, i) => i).filter((i) => parentIdx[i] === t);
+          if (kids.length > 0) {
             const open = normalized[t].open !== false;
-            made[t].dict.set(PDFName.of('Count'), PDFNumber.of(open ? kidsCount : -kidsCount));
+            made[t].dict.set(PDFName.of('Count'), PDFNumber.of(open ? kids.length : -kids.length));
+            made[t].dict.set(PDFName.of('First'), made[kids[0]].ref);
+            made[t].dict.set(PDFName.of('Last'), made[kids[kids.length - 1]].ref);
           }
         });
 
@@ -855,6 +1087,47 @@ export default function PdfBookmarksClient() {
   const topLevelCount = rows.filter((r) => r.level === 0).length;
   const indentedCount = rows.length - topLevelCount;
   const unknownCount = rows.filter((r) => r.page === null).length;
+
+  // ─── FEATURE 2: search filter + collapse, computed over the flat row list ─
+  const q = searchQuery.trim().toLowerCase();
+  const searching = q.length > 0;
+  const visibleEntries = useMemo(() => {
+    const match = (r: BookmarkRow) =>
+      !searching || r.title.toLowerCase().includes(q) || (r.page !== null && String(r.page).includes(q));
+    const out: Array<{ row: BookmarkRow; index: number }> = [];
+    for (let i = 0; i < rows.length; i += 1) {
+      const r = rows[i];
+      if (r.level === 1 && !searching) {
+        // Hide children of a collapsed parent chapter.
+        let p = i - 1;
+        while (p >= 0 && rows[p].level === 1) p -= 1;
+        if (p >= 0 && collapsedIds.has(rows[p].id)) continue;
+      }
+      if (!match(r)) continue;
+      out.push({ row: r, index: i });
+    }
+    return out;
+  }, [rows, collapsedIds, searching, q]);
+  const hasChildren = useCallback((index: number) => index + 1 < rows.length && rows[index + 1].level === 1, [rows]);
+  const toggleCollapse = useCallback((id: number) => {
+    setCollapsedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  // ─── FEATURE 3: bulk page offset shifter ──────────────────────────────
+  const applyBulkShift = useCallback(() => {
+    const delta = parseInt(shiftAmount.trim(), 10);
+    if (!Number.isFinite(delta) || delta === 0 || rows.length === 0) return;
+    const max = Math.max(1, pageCount);
+    pushHistory();
+    setRows((prev) => prev.map((r) => (r.page === null ? r : { ...r, page: Math.min(max, Math.max(1, r.page + delta)) })));
+    setShiftAmount('');
+    markDirty();
+  }, [shiftAmount, pageCount, rows.length, pushHistory, markDirty]);
 
   // ─── Desktop keyboard shortcuts (additive shared engine) ───
   // Ctrl/Cmd+S + Ctrl/Cmd+Enter run the Save CTA. Delete is deliberately NOT
@@ -1070,6 +1343,26 @@ export default function PdfBookmarksClient() {
                               Bookmarks ({rows.length})
                             </div>
                             <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={undo}
+                                disabled={!canUndo}
+                                className="inline-flex h-7 w-7 items-center justify-center rounded border border-border text-muted-foreground hover:text-foreground hover:bg-muted/60 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                                aria-label="Undo last change"
+                                title="Undo (Ctrl+Z)"
+                              >
+                                <Undo2 className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={redo}
+                                disabled={!canRedo}
+                                className="inline-flex h-7 w-7 items-center justify-center rounded border border-border text-muted-foreground hover:text-foreground hover:bg-muted/60 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                                aria-label="Redo change"
+                                title="Redo (Ctrl+Shift+Z)"
+                              >
+                                <Redo2 className="h-3.5 w-3.5" />
+                              </button>
                               {rows.length > 0 && (
                                 <button
                                   type="button"
@@ -1112,11 +1405,40 @@ export default function PdfBookmarksClient() {
                               </div>
                             ) : (
                               <div className="max-h-[420px] overflow-y-auto space-y-2 pr-0.5">
-                                {rows.map((row, index) => {
+                                {/* FEATURE 2: real-time search filter */}
+                                {rows.length > 5 && (
+                                  <div className="relative">
+                                    <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                                    <Input
+                                      type="text"
+                                      value={searchQuery}
+                                      onChange={(e) => setSearchQuery(e.target.value)}
+                                      placeholder="Filter by title or page…"
+                                      className="h-9 pl-8 pr-8 text-xs"
+                                      aria-label="Search bookmarks"
+                                    />
+                                    {searchQuery && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setSearchQuery('')}
+                                        className="absolute right-1.5 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                                        aria-label="Clear search"
+                                      >
+                                        <X className="h-3.5 w-3.5" />
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                                {visibleEntries.length === 0 && searching && (
+                                  <p className="py-3 text-center text-[11px] text-muted-foreground">No bookmarks match “{searchQuery}”.</p>
+                                )}
+                                {visibleEntries.map(({ row, index }) => {
                                   const editing = editingId === row.id;
                                   // Indent is only possible when a preceding top-level
                                   // entry exists to nest under.
                                   const canIndent = index > 0 && rows.slice(0, index).some((r) => r.level === 0);
+                                  const kidsHere = row.level === 0 && hasChildren(index);
+                                  const collapsed = collapsedIds.has(row.id);
                                   return (
                                     <div
                                       key={row.id}
@@ -1142,7 +1464,18 @@ export default function PdfBookmarksClient() {
                                     >
                                       {/* Title + actions */}
                                       <div className="flex items-center gap-1.5 min-w-0">
-                                        {row.level === 0 ? (
+                                        {row.level === 0 && kidsHere ? (
+                                          <button
+                                            type="button"
+                                            onClick={(e) => { e.stopPropagation(); toggleCollapse(row.id); }}
+                                            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
+                                            aria-expanded={!collapsed}
+                                            aria-label={`${collapsed ? 'Expand' : 'Collapse'} ${row.title}`}
+                                            title={collapsed ? 'Expand chapter' : 'Collapse chapter'}
+                                          >
+                                            {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                                          </button>
+                                        ) : row.level === 0 ? (
                                           <Bookmark className="h-4 w-4 text-primary shrink-0" />
                                         ) : (
                                           <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -1226,6 +1559,17 @@ export default function PdfBookmarksClient() {
                                             aria-label={`Page for ${row.title}`}
                                           />
                                         </label>
+                                        {/* BUG 2: explicit per-row action — make the
+                                            bookmark target the page shown in the preview. */}
+                                        <button
+                                          type="button"
+                                          onClick={() => assignPreviewPageToRow(row)}
+                                          className="h-9 shrink-0 rounded border border-border bg-background px-2 text-[10px] font-bold text-muted-foreground hover:border-primary/60 hover:text-primary transition-colors"
+                                          aria-label={`Set page ${previewPage} for ${row.title}`}
+                                          title={`Assign the previewed page (${previewPage}) to this bookmark`}
+                                        >
+                                          Set p.{previewPage}
+                                        </button>
                                         <div className="min-w-[110px] flex-1 max-w-[160px]">
                                           <Select
                                             value={row.level === 0 ? 'top' : 'indent'}
@@ -1236,7 +1580,7 @@ export default function PdfBookmarksClient() {
                                             </SelectTrigger>
                                             <SelectContent>
                                               <SelectItem value="top">Top level</SelectItem>
-                                              <SelectItem value="indent">Indented</SelectItem>
+                                              <SelectItem value="indent" disabled={!canIndent || index === 0}>Indented</SelectItem>
                                             </SelectContent>
                                           </Select>
                                         </div>
@@ -1369,6 +1713,39 @@ export default function PdfBookmarksClient() {
                               <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                               <p className="text-[11px] text-muted-foreground leading-relaxed">
                                 {unknownCount} bookmark{unknownCount === 1 ? '' : 's'} without a page number — set one each.
+                              </p>
+                            </div>
+                          )}
+
+                          {/* FEATURE 3: bulk page offset shifter — the fix for
+                              "pages were inserted/deleted, every target is off". */}
+                          {rows.length > 0 && (
+                            <div className="mt-2 rounded border border-border/60 bg-card p-2.5 space-y-1.5">
+                              <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                                Shift pages (±N)
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <Input
+                                  type="number"
+                                  value={shiftAmount}
+                                  onChange={(e) => setShiftAmount(e.target.value)}
+                                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyBulkShift(); } }}
+                                  placeholder="+2 or -1"
+                                  className="h-8 w-24 text-xs"
+                                  aria-label="Shift pages by"
+                                />
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  onClick={applyBulkShift}
+                                  className="h-8 flex-1 rounded-lg text-xs"
+                                  aria-label="Apply page shift"
+                                >
+                                  Apply
+                                </Button>
+                              </div>
+                              <p className="text-[10px] text-muted-foreground">
+                                Moves every page target by N (clamped to 1–{Math.max(1, pageCount)}). Use undo to revert.
                               </p>
                             </div>
                           )}

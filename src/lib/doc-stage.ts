@@ -737,8 +737,14 @@ function rotatedBBox(w: number, h: number, deg: number): { w: number; h: number 
  *    pushed down by exactly that growth. Side-by-side blocks never push
  *    each other, and two columns growing together are counted once — the
  *    full-width block below them takes the MAX of the two pushes.
- *  · Shrinking never pulls anything up: growth = max(0, h − h0) by
- *    construction (flowMin only ever raises effTop).
+ *  · Shrinking historically never pulled anything up; FIX 2 adds the
+ *    exception: a predecessor whose CURRENT height fell below its frozen
+ *    baseline (p.h < p.h0 — a font-size decrease / deleted lines) lets
+ *    same-column successors move UP (dy < 0) so the gap closes to
+ *    max(blockGapPt, min(originalGapPt, 14)) pt — clamped at y >= 12 pt,
+ *    floored below every already-placed body (+ blockGapPt) and rejected
+ *    when it would collide with any obstacle. Growth itself still only
+ *    pushes (flowMin only ever raises effTop for growth).
  *  · Non-pushing blocks (canPush = false) are moved by others but never
  *    move anyone via the FLOW rule. FIX 1: vertical COLLISION repair is
  *    different — every non-coverHolder block sharing a horizontal span
@@ -837,6 +843,56 @@ function solveLayoutCore(
       const pitch = Math.max(0, b.y - (p.y + p.h0));
       const flowMin = p.effTop + p.h + pitch;
       if (flowMin > effTop) effTop = flowMin;
+    }
+
+    // ── 1b · FIX 2 — pull-up: a predecessor that SHRANK below its frozen
+    // baseline (p.h < p.h0 — a font-size decrease, deleted lines) lets
+    // same-column successors move UP (dy < 0) so the vertical gap between
+    // the predecessor's NEW bottom and this block's top closes to
+    // max(blockGapPt, min(originalGapPt, 14)) pt. Guards:
+    //  · clamped at y >= 12 pt;
+    //  · floored below EVERY already-placed body with a horizontal span
+    //    overlap (+ blockGapPt) — a pull can never create a text-on-text
+    //    collision;
+    //  · rejected when the pulled-up rectangle would collide with any
+    //    obstacle (X-overlapping obstacles must clear vertically);
+    //  · a side-wrap offset chosen for the OLD y is dropped when the
+    //    pulled-up position clears every obstacle entirely. ──
+    {
+      let floor = 12; // spec clamp: never pull above 12 pt from the top
+      for (const q of placed) {
+        if (q.x >= effLeft + effW || q.x + q.w <= effLeft) continue;
+        if (floor < q.effTop + q.h + blockGapPt) floor = q.effTop + q.h + blockGapPt;
+      }
+      let pullTarget = effTop;
+      let shrunkAhead = false;
+      for (const p of placed) {
+        if (p.y + p.h0 > b.y + 0.5) continue; // not a natural stack predecessor
+        if (p.x >= effLeft + effW || p.x + p.w <= effLeft) continue; // another column
+        if (p.h >= p.h0 - 0.5) continue; // did not shrink below its baseline
+        const originalGapPt = Math.max(0, b.y - (p.y + p.h0));
+        const targetGap = Math.max(blockGapPt, Math.min(originalGapPt, 14));
+        const cand = p.effTop + p.h + targetGap;
+        if (cand < pullTarget) { pullTarget = cand; shrunkAhead = true; }
+      }
+      if (shrunkAhead) {
+        pullTarget = Math.max(pullTarget, floor, 12);
+        if (pullTarget < effTop - 0.25) {
+          const clear = obs.every((o) =>
+            pullTarget >= o.y + o.h + gapPt
+            || pullTarget + h <= o.y
+            || effLeft + effW <= o.x
+            || effLeft >= o.x + o.w);
+          if (clear) {
+            effTop = pullTarget;
+            if ((effLeft !== b.x || effW !== Math.max(1, b.w))
+              && obs.every((o) => effTop >= o.y + o.h + gapPt)) {
+              effLeft = b.x;
+              effW = Math.max(1, b.w);
+            }
+          }
+        }
+      }
     }
 
     // ── 2 + 3 · Obstacle interaction and the no-overlap floor, iterated to

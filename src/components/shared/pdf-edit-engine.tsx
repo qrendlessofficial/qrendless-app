@@ -67,6 +67,7 @@ import {
   reorderPageRecords, reorderPageKeyedRecord, reorderPageSet,
   splitTableRows,
   type SolverBlock, type SolverObstacle, type SolverOffset, type SolverResult,
+  type SolverOptions,
   type StageImageObj, type BlockGeom,
 } from '@/lib/doc-stage';
 import {
@@ -660,6 +661,29 @@ function removeLeadingChars(root: HTMLElement, count: number): void {
 }
 
 /**
+ * FIX 5 — insert the ONE inter-word space a live DOM merge junction consumed
+ * (Backspace at offset 0 / Forward Delete at the block end / cross-paragraph
+ * delete). When the host's retained text ends with a word character (never
+ * whitespace or '-') and the moved content starts with a word character, a
+ * single ' ' text node goes between them — "the" + "cursor" can never fuse
+ * into "thecursor" in the merged paragraph. Punctuation / hyphen / whitespace
+ * seams join untouched, exactly like joinBlockHtml's seam rule.
+ */
+function insertMergeSpace(host: HTMLElement, movedFirst: Node | null, hostTextBefore: string): void {
+  try {
+    if (!movedFirst) return;
+    const headEndsWord = /[^\s-]$/.test(hostTextBefore);
+    const firstText = movedFirst.nodeType === Node.TEXT_NODE
+      ? (movedFirst.textContent ?? '')
+      : ((movedFirst as HTMLElement).textContent ?? '');
+    const tailStartsWord = /^[^\s\u200B.,;:!?)}]/.test(firstText);
+    if (headEndsWord && tailStartsWord) {
+      host.insertBefore(document.createTextNode(' '), movedFirst);
+    }
+  } catch { /* spacing must never break a merge */ }
+}
+
+/**
  * Apply a block's full display style to its element: natural geometry +
  * the layout solve's additive offset (dx/dy/dw) + paragraph indent. The
  * stored (natural) record is never touched — offsets COMPOSE on top.
@@ -1203,6 +1227,14 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   useEffect(() => { autoReflowEnabledRef.current = autoReflowEnabled; }, [autoReflowEnabled]);
   const autoReflowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const autoReflowBusyRef = useRef(false);
+  // FIX 4 — zero-lag live reflow: typing/paste arm this kick; the scheduled
+  // frame-throttled resolve consumes it IN THE SAME rAF tick and fires the
+  // overflow cascade immediately when the solve reports overflow, auto-reflow
+  // is on, no cascade is busy and the caret sits at the focused block's end.
+  const pendingLiveReflowRef = useRef(false);
+  // Late-bound reflowOverflowNow (declared further down the component body —
+  // a direct reference would be a temporal-dead-zone crash in scheduleResolve).
+  const reflowOverflowNowRef = useRef<((opts?: { liveCaretBlockId?: string | null }) => Promise<void>) | null>(null);
   // Audit FIX 1 — re-arm tick. The trigger effect only re-runs when one of
   // its deps changes, and while the caret is live it early-returns on the
   // LIVE blockLayerFocused() check WITHOUT scheduling the debounce. Blur
@@ -1281,7 +1313,14 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     orig?: EditObj;
     origAll?: EditObj[];
     moved?: boolean;
+    // FIX 7 — TRUE when a notepad TEXT block held the caret when this press
+    // started: the click-off on empty canvas must only blur/flush that block,
+    // never also drop a stray new text block under the release point.
+    wasTextFocusedOnDown?: boolean;
   }>(null);
+  // FIX 6 — cached <img> elements for the thumbnail overlay painter (src →
+  // decoded image). Painted only once complete; loads warm asynchronously.
+  const thumbImgCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const fontBytesCacheRef = useRef<Map<string, ArrayBuffer>>(new Map());
   // Notepad block runtime (DOM is the source of truth while typing)
   const blocksRef = useRef<Record<number, NotepadBlock[]>>({});
@@ -1438,6 +1477,42 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     measureBlockHeightPt(b, Math.max(24, b.width - (b.indentPt ?? 0)))
   ), [measureBlockHeightPt]);
 
+  // ─── FIX 1 — 2-PASS WRAPPED-WIDTH SOLVER ────────────────────────────────────
+  // Pass 1: the deterministic solve. A "smart"-wrapped block (negative dw)
+  // renders at a NARROWER width than the height the solver was given, so
+  // Pass 1 under-reports its true height and everything below can collide.
+  // Re-measure: every block with (off?.dw ?? 0) < -0.5 gets its ACTUAL
+  // wrapped height at wrappedW = max(24, b.width + off.dw − indentPt) via
+  // measureBlockHeightPt. Pass 2: any block whose wrapped height exceeds the
+  // solved height re-runs the solve with the corrected heights so every
+  // block below shifts downward by the true height + REFLOW_GAP_PT — zero
+  // text-on-text collision beside images, preview / reflow / export agree.
+  const solveTwoPass = useCallback((
+    solverBlocks: SolverBlock[],
+    obstacles: SolverObstacle[],
+    opts: SolverOptions,
+    blockOf: (id: string) => NotepadBlock | undefined,
+  ): SolverResult => {
+    const first = solveDerivedLayoutResult(solverBlocks, obstacles, opts);
+    let changed = false;
+    const adjusted = solverBlocks.map((sb) => {
+      const off = first.offsets.get(sb.id);
+      const dw = off?.dw ?? 0;
+      if (dw >= -0.5) return sb;
+      const b = blockOf(sb.id);
+      if (!b) return sb;
+      const wrappedW = Math.max(24, b.width + dw - (b.indentPt ?? 0));
+      const hWrapped = measureBlockHeightPt(b, wrappedW);
+      if (hWrapped > sb.h + 0.5) {
+        changed = true;
+        return { ...sb, h: hWrapped };
+      }
+      return sb;
+    });
+    if (!changed) return first;
+    return solveDerivedLayoutResult(adjusted, obstacles, opts);
+  }, [measureBlockHeightPt]);
+
   // DOM width measure for the splitter — the SAME font CSS the preview wraps
   // with; sub/sup at 0.75× exactly like the export's own measure. A per-call
   // cache keeps a 5,000-character wrap from re-measuring identical tokens.
@@ -1585,8 +1660,8 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     if (!exact) return null;
     const dims = getPageDimsSync(pageNo);
     const obstacles = collectObstaclesForPage(pageNo);
-    const solverBlocks: SolverBlock[] = blocks
-      .filter((b) => !b.coverHolder)
+    const visibleBlocks = blocks.filter((b) => !b.coverHolder);
+    const solverBlocks: SolverBlock[] = visibleBlocks
       .map((b) => {
         const h = measuredBlockHpt(b);
         pageHeightCacheRef.current.set(b.id, h);
@@ -1599,14 +1674,17 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     // NOTE: the task sheet's snippet called solveDerivedLayout(...) typed as
     // SolverResult; the API that actually returns the full report is
     // solveDerivedLayoutResult (solveDerivedLayout returns only the Map).
-    return solveDerivedLayoutResult(solverBlocks, obstacles, {
+    // FIX 1 — the virtual verdict uses the SAME 2-pass wrapped-width rules
+    // as the preview, the reflow and the export, so "the next page absorbed
+    // the overflow" can never rest on an under-measured smart-wrapped block.
+    return solveTwoPass(solverBlocks, obstacles, {
       pageHeightPt: dims.h,
       pageWidthPt: dims.w,
       minGapPt: 4,
       marginBottomPt: 12,
       minWrapWidthPt: 90,
-    });
-  }, [getPageDimsSync, collectObstaclesForPage, measuredBlockHpt, isBlankDisplayPage, pdfPageOfDisplay]);
+    }, (id) => visibleBlocks.find((b) => b.id === id));
+  }, [getPageDimsSync, collectObstaclesForPage, measuredBlockHpt, isBlankDisplayPage, pdfPageOfDisplay, solveTwoPass]);
 
   // The one place display offsets are computed. Runs on every change and at
   // export — on the current page and on ANY page when saving — always with
@@ -1663,13 +1741,16 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     // (≥ the 4 pt minimum the spec requires) and the 110 pt wrap floor
     // (never squeezes text into a <90 pt column). Bare 2-arg calls elsewhere
     // keep the exact pre-options behavior.
-    const solverResult = solveDerivedLayoutResult(solverBlocks, obstacles, {
+    // FIX 1 — 2-pass wrapped-width solve: smart-wrapped blocks (dw < 0) get
+    // re-measured at their ACTUAL narrowed width and the solve re-runs so
+    // everything below shifts by the true wrapped height + REFLOW_GAP_PT.
+    const solverResult = solveTwoPass(solverBlocks, obstacles, {
       pageHeightPt: Hpt,
       pageWidthPt: Wpt,
       minGapPt: REFLOW_GAP_PT,
       marginBottomPt: 4,
       minWrapWidthPt: SMART_WRAP_MIN_PT,
-    });
+    }, (id) => pageBlocks.find((b) => b.id === id));
     reflowOffsetsRef.current = solverResult.offsets;
     // Bottom-overflow detection: one shared pure rule (banner, reflow and the
     // save-time warning can never disagree about what "no longer fits").
@@ -1701,7 +1782,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       const el = blockElsRef.current.get(b.id);
       if (el) styleBlockElement(el, b, reflowOffsetsRef.current.get(b.id), ppt);
     }
-  }, [measuredBlockHpt, getPageDimsSync]);
+  }, [measuredBlockHpt, getPageDimsSync, solveTwoPass]);
 
   // Frame-throttled: typing, paste and structural edits trigger exactly ONE
   // re-solve per frame, and it only restyles positions — it never touches
@@ -1711,6 +1792,27 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     resolveRafRef.current = requestAnimationFrame(() => {
       resolveRafRef.current = null;
       resolveNow();
+      // FIX 4 — ZERO-LAG live reflow: typing/paste armed the kick; the solve
+      // just ran in THIS frame. When it reports overflow, auto-reflow is on,
+      // no cascade is busy and the caret sits at the very END of the focused
+      // block, the cascade fires inside the SAME requestAnimationFrame tick —
+      // overflowing text never becomes visible and the 60/32 ms debounce
+      // timer remains only as the fallback path.
+      if (pendingLiveReflowRef.current) {
+        pendingLiveReflowRef.current = false;
+        if (autoReflowEnabledRef.current
+          && !autoReflowBusyRef.current
+          && overflowIdsRef.current.size > 0
+          && caretAtFocusedBlockEnd()) {
+          const kick = reflowOverflowNowRef.current;
+          if (kick) {
+            autoReflowBusyRef.current = true;
+            kick({ liveCaretBlockId: focusedBlockRef.current })
+              .catch(() => undefined)
+              .finally(() => { autoReflowBusyRef.current = false; });
+          }
+        }
+      }
     });
   }, [resolveNow]);
 
@@ -2126,6 +2228,9 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     const inserted: Node[] = [];
     const firstLineEl = el.firstElementChild;
     const firstLine = firstLineEl && (firstLineEl.tagName === 'DIV' || firstLineEl.tagName === 'P') ? firstLineEl : null;
+    // FIX 5 — the host's retained text BEFORE the move (the merge-junction
+    // seam check reads this, not the post-move content).
+    const hostTextBefore = host.textContent ?? '';
     if (firstLine) {
       while (firstLine.firstChild) {
         const n = firstLine.firstChild;
@@ -2140,6 +2245,8 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         inserted.push(n);
       }
     }
+    // FIX 5 — "the" + "cursor" merges as "the cursor", never "thecursor".
+    insertMergeSpace(host, inserted[0] ?? null, hostTextBefore);
 
     // Caret exactly at the merge junction (before the moved content).
     try {
@@ -2240,11 +2347,16 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     }
 
     const inserted: Node[] = [];
+    // FIX 5 — the host's retained text BEFORE the move (after the trailing
+    // break removal above) drives the merge-junction seam check.
+    const hostTextBeforeNext = host.textContent ?? '';
     while (nextEl.firstChild) {
       const n = nextEl.firstChild;
       host.appendChild(n);
       inserted.push(n);
     }
+    // FIX 5 — "the" + "cursor" merges as "the cursor", never "thecursor".
+    insertMergeSpace(host, inserted[0] ?? null, hostTextBeforeNext);
 
     // Caret exactly at the merge junction (after the moved content's start).
     try {
@@ -2372,7 +2484,13 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       let host: HTMLElement = survivor;
       const lastDiv = survivor.lastElementChild;
       if (lastDiv && (lastDiv.tagName === 'DIV' || lastDiv.tagName === 'P')) host = lastDiv;
+      // FIX 5 — the survivor's retained text BEFORE the move drives the
+      // merge-junction seam check.
+      const hostTextBeforeCut = host.textContent ?? '';
+      const movedFirst = lastBlk.firstChild;
       while (lastBlk.firstChild) host.appendChild(lastBlk.firstChild);
+      // FIX 5 — "the" + "cursor" merges as "the cursor", never "thecursor".
+      insertMergeSpace(host, movedFirst, hostTextBeforeCut);
       blockElsRef.current.delete(lastId);
       liveHtmlRef.current.delete(lastId);
       pageHeightCacheRef.current.delete(lastId);
@@ -2560,6 +2678,25 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       bumpPageOps();
       setNumPages(pdf.numPages);
       setPdfReadyTick((t) => t + 1);
+      // FIX 4 — pre-warm the reflow pipeline INSIDE loadPdf so the first
+      // overflow cascade runs synchronously with no network / pdf.js stalls:
+      //  · ensurePageDims for display pages 1..min(numPages, 20) (viewport
+      //    reads are cached for the solver and the virtual cascade);
+      //  · preloadFontkitFont for every bundled document font with a TTF
+      //    (the export-parity line measure needs the parsed font ready).
+      try {
+        const warmDims: Promise<unknown>[] = [];
+        for (let d = 1, to = Math.min(pdf.numPages, 20); d <= to; d++) {
+          warmDims.push(ensurePageDims(d).catch(() => undefined));
+        }
+        const warmFonts = PDF_FONTS
+          .filter((f) => !!f.ttfFile)
+          .map((f) => preloadFontkitFont(f.id, f.ttfFile as string).catch(() => undefined));
+        await Promise.race([
+          Promise.all([...warmDims, ...warmFonts]),
+          new Promise<void>((r) => setTimeout(r, 1500)),
+        ]);
+      } catch { /* pre-warm is best-effort */ }
       setIsReading(false);
       pushHistory();
     } catch (err) {
@@ -2576,7 +2713,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       setNumPages(null);
       setIsReading(false);
     }
-  }, [pushHistory, setDraftSynced, bumpPageOps]);
+  }, [pushHistory, setDraftSynced, bumpPageOps, ensurePageDims]);
 
     const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -3555,6 +3692,11 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     const pt = clientToPt(e.clientX, e.clientY);
 
     if (activeTool === 'select') {
+      // FIX 7 — capture whether a text block held the caret when the press
+      // started (the click-off decision reads it at pointerup).
+      const aeNow = typeof document !== 'undefined' ? document.activeElement : null;
+      const layerNow = blocksLayerRef.current;
+      const wasTextFocusedOnDown = !!layerNow && !!aeNow && (aeNow === layerNow || layerNow.contains(aeNow));
       const hit = hitTest(pt.x, pt.y);
       if (hit) {
         if (e.shiftKey) {
@@ -3572,13 +3714,15 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         const target = alreadyIn ? selectedIds : expandSelection([hit.id]);
         if (!alreadyIn) setSelectedIds(target);
         const origAll = (objectsRef.current[currentPage] ?? []).filter((o) => target.includes(o.id));
-        dragStateRef.current = { kind: 'move', startX: pt.x, startY: pt.y, origAll, moved: false };
+        dragStateRef.current = { kind: 'move', startX: pt.x, startY: pt.y, origAll, moved: false, wasTextFocusedOnDown };
         setMarqueeSynced(null);
         return;
       }
       // Press on empty space: a click creates a new text block at the spot
       // (Notepad), a drag becomes a marquee multi-select of objects.
-      dragStateRef.current = { kind: 'marquee', startX: pt.x, startY: pt.y, moved: false };
+      // FIX 7 — when a text block was focused, this press may only blur/flush
+      // it (see commitDrag) — never create a stray block.
+      dragStateRef.current = { kind: 'marquee', startX: pt.x, startY: pt.y, moved: false, wasTextFocusedOnDown };
       // Suppress native text selection while rubber-banding objects — the host
       // is hit-testable now (Fix: cross-block selection), so a marquee drag
       // must never also drag-select paragraph text.
@@ -3619,6 +3763,13 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   }, [pdfFile, activeTool, clientToPt, hitTest, currentPage, style, addBlockAt, expandSelection, selectedIds, setMarqueeSynced, setDraftSynced]);
 
   const onOverlayPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    // FIX 3 — a LIVE crop drag: the overlay owns the captured pointer, so the
+    // crop rect is driven here (the SVG handle's own handlers never see
+    // retargeted events).
+    if (cropDragRef.current) {
+      cropPointerMoveRef.current?.(e);
+      return;
+    }
     const pt = clientToPt(e.clientX, e.clientY);
     const { w, h } = baseWHRef.current;
     const st = dragStateRef.current;
@@ -3700,6 +3851,13 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       if (wrap) { try { delete wrap.dataset.marqueeDrag; } catch { /* ignore */ } }
       const m = marqueeRef.current;
       setMarqueeSynced(null);
+      // FIX 7 — a click (no drag) on empty canvas while a TEXT block held the
+      // caret only blurs/flushes that block: it never also drops a stray new
+      // text block. The NEXT empty-canvas click (nothing focused) creates it.
+      if (!st.moved && st.wasTextFocusedOnDown) {
+        blocksLayerRef.current?.blur();
+        scheduleFlush(60);
+      }
       if (m && m.w * pxPerPt > 8 && m.h * pxPerPt > 8) {
         // Select every object intersecting the marquee rect
         const objs = objectsRef.current[currentPage] ?? [];
@@ -3711,7 +3869,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         setSelection(ids);
       } else if (selectedIds.length > 0) {
         setSelection([]);
-      } else {
+      } else if (!st.wasTextFocusedOnDown || st.moved) {
         // Notepad-style: click any empty spot and just start typing.
         addBlockAt(st.startX / w, st.startY / h);
       }
@@ -3767,9 +3925,12 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       // Record history for the completed move/resize (state already updated without record)
       if (st.moved !== false) pushHistory();
     }
-  }, [currentPage, updateObjects, pxPerPt, pushHistory, objBBoxPt, setSelection, setMarqueeSynced, selectedIds, addBlockAt, anchorBlockIdFor]);
+  }, [currentPage, updateObjects, pxPerPt, pushHistory, objBBoxPt, setSelection, setMarqueeSynced, selectedIds, addBlockAt, anchorBlockIdFor, scheduleFlush, blocksLayerRef]);
 
   const onOverlayPointerUp = useCallback(() => {
+    // FIX 3 — end a live crop drag (the captured pointerup lands here, not on
+    // the SVG handle), then run the regular drag commit (no-op for crops).
+    cropPointerUpRef.current?.();
     commitDrag();
   }, [commitDrag]);
 
@@ -4493,13 +4654,17 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
           // FIX 1.2 — the SAME 3-arg solver rules as the preview and the
           // export run here: reflow must never disagree with what the user
           // sees or what the PDF saves.
-          const solverResult = solveDerivedLayoutResult(solverBlocks, obstacles, {
+          // FIX 1 — 2-pass wrapped-width solve: smart-wrapped blocks are
+          // re-measured at their actual narrowed width before the cascade
+          // decides what overflows (an under-measured block would neither
+          // split nor push its neighbours).
+          const solverResult = solveTwoPass(solverBlocks, obstacles, {
             pageHeightPt: Hpt,
             pageWidthPt: Wpt,
             minGapPt: REFLOW_GAP_PT,
             marginBottomPt: 4,
             minWrapWidthPt: SMART_WRAP_MIN_PT,
-          });
+          }, (id) => recBlocks.find((b) => b.id === id));
           const offsets = solverResult.offsets;
           const overflowing = computeOverflowingBlocks(solverBlocks, offsets, Hpt, 4);
 
@@ -4875,7 +5040,11 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       overflowIdsRef.current = new Set();
       setOverflowIds(new Set());
     }
-  }, [pdfFile, isProcessing, flushBlocks, ensurePageBuilt, ensurePageDims, measuredBlockHpt, measureBlockHeightPt, measureTextWidthPtFor, numPages, pushHistoryAfterPageOp, bumpPageOps, bumpReflow, scheduleResolve, solvePageVirtual]);
+  }, [pdfFile, isProcessing, flushBlocks, ensurePageBuilt, ensurePageDims, measuredBlockHpt, measureBlockHeightPt, measureTextWidthPtFor, numPages, pushHistoryAfterPageOp, bumpPageOps, bumpReflow, scheduleResolve, solvePageVirtual, solveTwoPass]);
+  // FIX 4 — late binding: scheduleResolve's rAF kick consumes the cascade
+  // through this ref (a direct reference would be a TDZ crash — the cascade
+  // is declared further down the component body).
+  useEffect(() => { reflowOverflowNowRef.current = reflowOverflowNow; }, [reflowOverflowNow]);
 
   // FINAL PHASE 5c — debounced auto-reflow trigger. Keyed on the overflow
   // report, the toggle, the processing flag AND the focus state, so a blur
@@ -5257,6 +5426,12 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       // One frame-throttled re-solve restyles positions; it never touches
       // content, caret or selection.
       scheduleResolve();
+      // FIX 4 — arm the ZERO-LAG kick: the frame-throttled resolve above runs
+      // in THIS frame; if it reports overflow (and auto-reflow is on, no
+      // cascade busy, caret at the block end) the cascade fires inside the
+      // same requestAnimationFrame tick — overflowing text never becomes
+      // visible while typing or pasting.
+      pendingLiveReflowRef.current = true;
       // FIX 2 — Word-speed flush: 120 ms quiet-period (was 700 ms) so the
       // instant reflow pipeline arms within a frame burst of typing.
       scheduleFlush(120);
@@ -5711,12 +5886,21 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         blocksRef.current = next;
         setBlocksByPage({ ...blocksRef.current });
         pushHistory();
+        // FIX 2 — a font-size / font mutation across multiple blocks re-solves
+        // immediately (the rebuild effect also resolves; this makes it instant).
+        if (size != null || fontId != null) resolveNow();
       }
       return;
     }
     if (bid) {
       const b = findBlockById(bid);
       if (b) {
+        // FIX 2 — a font-size / font mutation re-solves the page IMMEDIATELY
+        // and moves the story in the direction of the height change: SHRANK
+        // → Page 2+ continuation lines pull back onto this page (pull-up);
+        // GREW → the overflow cascade pushes the surplus forward.
+        const sizeOrFontMutated = size != null || fontId != null;
+        const hBefore = sizeOrFontMutated ? measuredBlockHpt(b) : 0;
         const bp: Partial<NotepadBlock> = {};
         if (color != null) bp.color = color;
         if (fontId != null) bp.fontId = fontId;
@@ -5726,6 +5910,19 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
         if (underline != null) bp.underline = underline;
         if (align != null) bp.align = align;
         setBlockProps(bid, bp);
+        if (sizeOrFontMutated) {
+          resolveNow();
+          const bAfter = findBlockById(bid);
+          const hAfter = bAfter ? measuredBlockHpt(bAfter) : hBefore;
+          if (hAfter < hBefore - 0.5) {
+            // pull-up never restructures under a live caret — release it
+            // (the blur's own flush keeps the DOM the source of truth).
+            blocksLayerRef.current?.blur();
+            pullUpStoryRef.current?.(bid);
+          } else if (hAfter > hBefore + 0.5) {
+            void reflowOverflowNow();
+          }
+        }
         return;
       }
     }
@@ -5737,7 +5934,7 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
       [currentPage]: (prev[currentPage] ?? []).map((o) => (selectedIds.includes(o.id) ? { ...o, ...patch } : o)),
     }), false);
     pushHistory();
-  }, [selectedIds, currentPage, updateObjects, pushHistory, findBlockById, setBlockProps]);
+  }, [selectedIds, currentPage, updateObjects, pushHistory, findBlockById, setBlockProps, measuredBlockHpt, resolveNow, reflowOverflowNow]);
 
   const duplicateSelection = useCallback(() => {
     const objs = objectsRef.current[currentPage] ?? [];
@@ -6004,6 +6201,12 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   // lock effect below pins the viewport so it never jumps away from the image.
   const cropScrollLockRef = useRef<null | { left: number; top: number }>(null);
 
+  // FIX 3 — the crop target derives from cropState ALONE (never from the
+  // selectedIds): the mask, the frame and the visible-image state stay
+  // anchored to the object actually being cropped, even if the selection
+  // shifts mid-session.
+  const cropTarget = cropState ? pageObjs.find((o) => o.id === cropState.objId) ?? null : null;
+
   const startCrop = useCallback((objIdArg?: string) => {
     const oid = objIdArg ?? selectedObjs[0]?.id;
     if (!oid || selectedObjs.length > 1) return;
@@ -6041,6 +6244,15 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
     try { (overlayRef.current as HTMLDivElement)?.setPointerCapture?.(ev.pointerId); } catch { /* ignore */ }
   }, [cropState, clientToPt]);
 
+  // FIX 3 — the overlay captures the pointer when a crop drag starts, so
+  // every following pointermove/pointerup is RETARGETED to the overlay div
+  // and the SVG handle's own React handlers never fire. The overlay's
+  // pointer pipeline therefore forwards the live crop drag: move updates the
+  // rect, up ends it. Late-bound refs (the crop callbacks are declared
+  // further down the component body — direct references would TDZ-crash).
+  const cropPointerMoveRef = useRef<((ev: React.PointerEvent) => void) | null>(null);
+  const cropPointerUpRef = useRef<(() => void) | null>(null);
+
   const cropPointerMove = useCallback((ev: React.PointerEvent) => {
     const st = cropDragRef.current;
     if (!st || !cropState) return;
@@ -6072,6 +6284,8 @@ export default function PdfEditEngine({ branding, belowContent, initialFile, ini
   const cropPointerUp = useCallback(() => {
     cropDragRef.current = null;
   }, []);
+  useEffect(() => { cropPointerMoveRef.current = cropPointerMove; }, [cropPointerMove]);
+  useEffect(() => { cropPointerUpRef.current = cropPointerUp; }, [cropPointerUp]);
 
   const applyImageCrop = useCallback(async () => {
     if (!cropState) return;
@@ -6371,13 +6585,16 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
         // FIX 1.2 — the pre-check runs the SAME 3-arg solver rules as the
         // preview and the reflow (identical gap / wrap / margin tuning), so
         // the save gate can never disagree with what the editor shows.
-        const result = solveDerivedLayoutResult(solverBlocks, obstacles, {
+        // FIX 1 — 2-pass wrapped-width solve: smart-wrapped blocks count at
+        // their ACTUAL narrowed width, so a save never passes the gate on an
+        // under-measured height and then clips on export.
+        const result = solveTwoPass(solverBlocks, obstacles, {
           pageHeightPt: Hpt,
           pageWidthPt: Wpt,
           minGapPt: REFLOW_GAP_PT,
           marginBottomPt: 4,
           minWrapWidthPt: SMART_WRAP_MIN_PT,
-        });
+        }, (id) => recBlocks.find((b) => b.id === id));
         if (computeOverflowingBlocks(solverBlocks, result.offsets, Hpt, 4).size > 0) overflowPageNos.push(p);
       }
       if (overflowPageNos.length > 0) {
@@ -7056,7 +7273,7 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
     } finally {
       setIsProcessing(false);
     }
-  }, [pdfFile, numPages, insertedPageCount, flushBlocks, measureBlockHeightPt, ensurePageDims, measuredBlockHpt]);
+  }, [pdfFile, numPages, insertedPageCount, flushBlocks, measureBlockHeightPt, ensurePageDims, measuredBlockHpt, solveTwoPass]);
 
   // FINAL PHASE 5 — Extract pages: splits the FULLY EDITED document (the
   // last export bytes, rebuilt on demand when edits happened since) into a
@@ -7305,31 +7522,234 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
     Object.keys(pagePdfMapRef.current).length || ((numPages ?? 0) + insertedPageCount),
   );
 
+  // ─── FIX 6 — LIVE thumbnail painting ────────────────────────────────────────
+  // Paints the page's LIVE edit state onto a thumbnail canvas with the SAME
+  // geometry rules the main preview uses: page background, whiteout covers,
+  // reflowed text (the derived-layout solve + wrapSegmentsToVisualLines) and
+  // every object (images / highlights / whiteouts / lines / ink / tables /
+  // notes). Runs for BOTH real pages (on top of the pdf.js raster — covers
+  // hide the original glyphs first) and blank/auto-reflow continuation pages.
+  const paintLivePageOverlayToCanvas = useCallback((
+    ctx: CanvasRenderingContext2D,
+    displayPageNo: number,
+    scale: number,
+    Wpt: number,
+    Hpt: number,
+  ) => {
+    try {
+      // Page background (when the user tinted the page).
+      const bg = pageBgRef.current[displayPageNo];
+      if (bg) {
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, Wpt * scale, Hpt * scale);
+      }
+      // Whiteout covers FIRST — they mask the page's original glyphs.
+      for (const b of blocksRef.current[displayPageNo] ?? []) {
+        for (const c of b.covers ?? []) {
+          ctx.fillStyle = bg ?? c.color;
+          ctx.fillRect(c.x * scale, c.y * scale, c.w * scale, c.h * scale);
+        }
+      }
+      // Reflowed text — the SAME derived-layout solve the preview renders.
+      const blocks = (blocksRef.current[displayPageNo] ?? []).filter((b) => !b.coverHolder);
+      if (blocks.length > 0) {
+        const obstacles = collectObstaclesForPage(displayPageNo);
+        const solverBlocks: SolverBlock[] = blocks.map((b) => {
+          const h = measuredBlockHpt(b);
+          return { id: b.id, x: b.x, y: b.y, w: b.width, h, h0: Math.max(1, b.baselineHpt ?? h), canPush: b.origin === 'original' };
+        });
+        const result = solveDerivedLayoutResult(solverBlocks, obstacles, {
+          pageHeightPt: Hpt,
+          pageWidthPt: Wpt,
+          minGapPt: REFLOW_GAP_PT,
+          marginBottomPt: 4,
+          minWrapWidthPt: SMART_WRAP_MIN_PT,
+        });
+        for (const b of blocks) {
+          const off = result.offsets.get(b.id);
+          const html = liveHtmlRef.current.get(b.id) ?? b.html;
+          if (!html) continue;
+          const root = document.createElement('div');
+          root.innerHTML = html;
+          const segs = collectBlockSegments(root);
+          if (!segs.some((s) => s.text.trim())) continue;
+          const effW = Math.max(24, b.width + (off?.dw ?? 0) - (b.indentPt ?? 0));
+          const fd = getFontById(b.fontId);
+          const family = getPreviewFontCss(fd, b.bold, b.italic).fontFamily;
+          const boldOf = (st: { bold?: boolean }) => ((st.bold || b.bold) ? '700 ' : '400 ');
+          // Measure at SCALE 1 (pt widths) — positions are scaled at draw time.
+          const measure = (text: string, st: SegStyleKey): number => {
+            ctx.font = `${st.italic ? 'italic ' : ''}${boldOf(st)}${b.fontSize}px ${family}`;
+            return ctx.measureText(text).width;
+          };
+          const lines = wrapSegmentsToVisualLines(segs, effW, measure);
+          const lineH = b.fontSize * Math.max(1, b.lineFactor) * scale;
+          const leftPx = (b.x + (off?.dx ?? 0) + (b.indentPt ?? 0)) * scale;
+          const topPx = (b.y + (off?.dy ?? 0)) * scale;
+          const ascentPx = ((Math.max(1, b.lineFactor) - 1) / 2 + 0.8) * b.fontSize * scale;
+          let li = 0;
+          for (const ln of lines) {
+            const lineW = ln.width * scale;
+            let x = leftPx;
+            if (b.align === 'center') x = leftPx + (effW * scale - lineW) / 2;
+            else if (b.align === 'right') x = leftPx + (effW * scale - lineW);
+            const baseY = topPx + li * lineH + ascentPx;
+            for (const run of ln.runs) {
+              const fs = b.fontSize * (run.style.sub || run.style.sup ? 0.75 : 1) * scale;
+              ctx.font = `${run.style.italic ? 'italic ' : ''}${boldOf(run.style)}${fs}px ${family}`;
+              ctx.fillStyle = run.style.color ?? b.color;
+              const dy = run.style.sub
+                ? b.fontSize * 0.2 * scale
+                : run.style.sup
+                  ? -b.fontSize * 0.35 * scale
+                  : 0;
+              ctx.fillText(run.text, x, baseY + dy);
+              if (run.underline) {
+                ctx.fillRect(x, baseY + b.fontSize * 0.12 * scale, run.width * scale, Math.max(1, b.fontSize * 0.06 * scale));
+              }
+              x += run.width * scale;
+            }
+            li += 1;
+          }
+        }
+      }
+      // Objects — images / highlights / whiteouts / lines / ink / tables / notes.
+      for (const o of objectsRef.current[displayPageNo] ?? []) {
+        const x = o.x * Wpt * scale;
+        const y = o.y * Hpt * scale;
+        const w = (o.w ?? 0) * Wpt * scale;
+        const h = (o.h ?? 0) * Hpt * scale;
+        if (o.type === 'image' && o.imageSrc) {
+          const src = o.imageSrc;
+          const img = thumbImgCacheRef.current.get(src);
+          if (img && img.complete && img.naturalWidth > 0) {
+            ctx.save();
+            ctx.globalAlpha = o.opacity ?? 1;
+            ctx.drawImage(img, x, y, Math.max(1, w), Math.max(1, h));
+            ctx.restore();
+          } else if (!img) {
+            // Warm the decode — the NEXT revision repaint draws it.
+            const el = new window.Image();
+            el.onload = () => { /* cached; next paint draws */ };
+            el.src = src;
+            thumbImgCacheRef.current.set(src, el);
+          }
+        } else if (o.type === 'highlight') {
+          ctx.save();
+          ctx.globalAlpha = o.opacity ?? 0.35;
+          ctx.fillStyle = o.color;
+          ctx.fillRect(x, y, Math.max(1, w), Math.max(1, h));
+          ctx.restore();
+        } else if (o.type === 'whiteout') {
+          ctx.fillStyle = o.color;
+          ctx.fillRect(x, y, Math.max(1, w), Math.max(1, h));
+        } else if (o.type === 'line' && o.x2 != null && o.y2 != null) {
+          ctx.save();
+          ctx.strokeStyle = o.color;
+          ctx.lineWidth = Math.max(0.5, (o.strokeW ?? 1) * scale);
+          ctx.beginPath();
+          ctx.moveTo(o.x * Wpt * scale, o.y * Hpt * scale);
+          ctx.lineTo(o.x2 * Wpt * scale, o.y2 * Hpt * scale);
+          ctx.stroke();
+          ctx.restore();
+        } else if (o.type === 'ink') {
+          const pts = o.points ?? [];
+          if (pts.length >= 2) {
+            ctx.save();
+            ctx.strokeStyle = o.color;
+            ctx.lineWidth = Math.max(0.5, (o.strokeW ?? 1) * scale);
+            ctx.beginPath();
+            pts.forEach((p, i) => {
+              const px = p.x * Wpt * scale;
+              const py = p.y * Hpt * scale;
+              if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            });
+            ctx.stroke();
+            ctx.restore();
+          }
+        } else if (o.type === 'table') {
+          ctx.save();
+          ctx.strokeStyle = o.color ?? '#475569';
+          ctx.lineWidth = Math.max(0.5, 1 * scale);
+          const rows = Math.max(1, o.rows ?? 1);
+          const cols = Math.max(1, o.cols ?? 1);
+          ctx.strokeRect(x, y, Math.max(1, w), Math.max(1, h));
+          for (let r = 1; r < rows; r++) {
+            const yy = y + (h * r) / rows;
+            ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + w, yy); ctx.stroke();
+          }
+          for (let c = 1; c < cols; c++) {
+            const xx = x + (w * c) / cols;
+            ctx.beginPath(); ctx.moveTo(xx, y); ctx.lineTo(xx, y + h); ctx.stroke();
+          }
+          ctx.restore();
+        } else if (o.type === 'note') {
+          ctx.save();
+          ctx.fillStyle = o.color ?? '#fde047';
+          ctx.fillRect(x, y, Math.max(4, w), Math.max(4, h));
+          ctx.restore();
+        }
+      }
+    } catch { /* a thumbnail must never break the editor */ }
+  }, [collectObstaclesForPage, measuredBlockHpt]);
+
   // Thumbnail rail document: the same display→PDF page mapping the editor
   // uses (Fix 6 + FINAL PHASE 5 map). A blank page paints as a clean white
   // thumbnail; every real/duplicated page reads through the map, so deletes,
   // blanks and reorders all show the RIGHT page in the rail too.
+  // FIX 6 — BOTH real and blank pages paint the LIVE edit overlay on top:
+  // real pages via a render proxy that paints after the pdf.js raster
+  // resolves, blank shims via the painter inside their render.
   const thumbRailDoc = useMemo(() => {
     const pdf = pdfDocRef.current;
     if (!pdf) return null;
-    const blankShim = (dims: { w: number; h: number }) => ({
+    type RailViewport = { width: number; height: number; scale?: number };
+    type RailPage = {
+      cleanup: () => Promise<void> | void;
+      getViewport: (o: { scale: number }) => RailViewport;
+      render: (o: { canvasContext: CanvasRenderingContext2D; viewport: RailViewport; canvas?: HTMLCanvasElement }) => { promise: Promise<void>; cancel: () => void };
+    };
+    const blankShim = (dims: { w: number; h: number }, d: number): RailPage => ({
       cleanup: async () => undefined,
-      getViewport: ({ scale }: { scale: number }) => ({ width: dims.w * scale, height: dims.h * scale }),
-      render: (opts: { canvasContext: CanvasRenderingContext2D; viewport: { width: number; height: number } }) => {
+      getViewport: ({ scale }: { scale: number }) => ({ width: dims.w * scale, height: dims.h * scale, scale }),
+      render: (opts: { canvasContext: CanvasRenderingContext2D; viewport: RailViewport }) => {
         const cctx = opts.canvasContext;
         cctx.fillStyle = '#ffffff';
         cctx.fillRect(0, 0, opts.viewport.width, opts.viewport.height);
+        const sc = dims.w > 0 ? opts.viewport.width / dims.w : 1;
+        paintLivePageOverlayToCanvas(cctx, d, sc, dims.w, dims.h);
         return { promise: Promise.resolve(), cancel: () => undefined };
       },
     });
+    const realPageProxy = (page: RailPage, d: number): RailPage => ({
+      cleanup: () => page.cleanup(),
+      getViewport: (o: { scale: number }) => page.getViewport(o),
+      render: (opts: { canvasContext: CanvasRenderingContext2D; viewport: RailViewport; canvas?: HTMLCanvasElement }) => {
+        const task = page.render(opts);
+        return {
+          cancel: () => task.cancel(),
+          promise: task.promise.then(() => {
+            // FIX 6 — the live overlay paints AFTER the raster: covers hide
+            // the original glyphs, then the reflowed text + objects draw.
+            const dims = getPageDimsSync(d);
+            const sc = opts.viewport.scale ?? (dims.w > 0 ? opts.viewport.width / dims.w : 1);
+            paintLivePageOverlayToCanvas(opts.canvasContext, d, sc, dims.w, dims.h);
+          }),
+        };
+      },
+    });
+    const asRailPage = (page: unknown): RailPage => page as RailPage;
     const map = pagePdfMapRef.current;
     if (Object.keys(map).length > 0) {
       return {
         numPages: displayNumPages,
         getPage: async (d: number) => {
           const src = map[d];
-          if (src != null && src > 0) return pdf.getPage(Math.min(src, pdf.numPages));
-          return blankShim(blankPageSizeRef.current[d] ?? baseWHRef.current);
+          if (src != null && src > 0) {
+            const page = await pdf.getPage(Math.min(src, pdf.numPages));
+            return realPageProxy(asRailPage(page), d);
+          }
+          return blankShim(blankPageSizeRef.current[d] ?? baseWHRef.current, d);
         },
       };
     }
@@ -7343,13 +7763,27 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
     return {
       numPages: displayNumPages,
       getPage: async (d: number) => {
-        if (!inserted.has(d)) return pdf.getPage(mapPage(d));
+        if (!inserted.has(d)) {
+          const page = await pdf.getPage(mapPage(d));
+          return realPageProxy(asRailPage(page), d);
+        }
         const dims = blankPageSizeRef.current[d] ?? baseWHRef.current;
-        return blankShim(dims);
+        return blankShim(dims, d);
       },
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refs are read intentionally; identity follows the doc + page count
-  }, [pdfReadyTick, numPages, insertedPageCount, displayNumPages, pageOpsVersion]);
+  }, [pdfReadyTick, numPages, insertedPageCount, displayNumPages, pageOpsVersion, getPageDimsSync, paintLivePageOverlayToCanvas]);
+
+  // FIX 6 — debounced LIVE revision key for the thumbnail rail: derived from
+  // every state that changes what a page looks like (block records, objects,
+  // page backgrounds, the reflow tick, page operations and the current page's
+  // build). 150 ms quiet-period keeps a typing burst from re-rendering the
+  // rail on every keystroke while still repainting well under a blink.
+  const [thumbRevision, setThumbRevision] = useState(0);
+  useEffect(() => {
+    const t = window.setTimeout(() => setThumbRevision((v) => v + 1), 150);
+    return () => window.clearTimeout(t);
+  }, [blocksByPage, objectsByPage, pageBgByPage, reflowTick, pageOpsVersion, currentPage]);
 
   // FINAL PHASE 6 — current page's effective dims (drives the size label and
   // the orientation toggle's active state). Re-syncs on page ops.
@@ -8096,7 +8530,7 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
                         <div className="flex-1 min-h-0 flex">
                           <div
                             ref={canvasWrapRef}
-                            className={'flex-1 min-w-0 flex h-full w-full min-h-0 items-center justify-center overflow-auto p-4 transition-shadow ' + (imageDragOver ? 'ring-2 ring-inset ring-primary' : '')}
+                            className={'flex-1 min-w-0 grid h-full w-full min-h-0 place-items-center overflow-auto p-4 transition-shadow ' + (imageDragOver ? 'ring-2 ring-inset ring-primary' : '')}
                             onDragOver={(e) => {
                               const hasFile = Array.from(e.dataTransfer.types).includes('Files');
                               if (hasFile) { e.preventDefault(); setImageDragOver(true); }
@@ -8104,7 +8538,10 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
                             onDragLeave={(e) => { e.preventDefault(); setImageDragOver(false); }}
                             onDrop={handleCanvasFileDrop}
                           >
-                            <div className="relative m-auto shadow-[0_4px_24px_rgba(0,0,0,0.35)]" style={{ lineHeight: 0, flex: '0 0 auto', width: previewBoxW, height: previewBoxH }}>
+                            {/* FIX 4 — overflow-hidden: reflowed text can never
+                                visually bleed outside the page sheet while the
+                                cascade (same-frame kick) trims it. */}
+                            <div className="relative m-auto overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.35)]" style={{ lineHeight: 0, flex: '0 0 auto', width: previewBoxW, height: previewBoxH }}>
                               {/* FINAL PHASE 9c — find bar (Ctrl+F), floating over
                                   the page top; Enter/Next jump through matches. */}
                               {findOpen && (
@@ -8324,12 +8761,14 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
                                     />
                                   )}
                                   {/* FINAL PHASE 11 — crop overlay: mask +
-                                      draggable rect + corner handles (pt space). */}
-                                  {cropState && selected && selected.id === cropState.objId && (() => {
-                                    const bx = selected.x * BASE_W;
-                                    const by = selected.y * BASE_H;
-                                    const bw = Math.max(1, (selected.w ?? 0) * BASE_W);
-                                    const bh = Math.max(1, (selected.h ?? 0) * BASE_H);
+                                      draggable rect + corner handles (pt space).
+                                      FIX 3 — gated on cropTarget (cropState ALONE),
+                                      never on the live selection. */}
+                                  {cropState && cropTarget && (() => {
+                                    const bx = cropTarget.x * BASE_W;
+                                    const by = cropTarget.y * BASE_H;
+                                    const bw = Math.max(1, (cropTarget.w ?? 0) * BASE_W);
+                                    const bh = Math.max(1, (cropTarget.h ?? 0) * BASE_H);
                                     const r = cropState.rect;
                                     const rx = bx + Math.min(r.x1, r.x2) * bw;
                                     const ry = by + Math.min(r.y1, r.y2) * bh;
@@ -8726,6 +9165,7 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
                             pageNum={currentPage}
                             onSelect={(n) => { flushBlocks(); setCurrentPage(n); setSelectedIds([]); }}
                             ariaLabel="PDF pages"
+                            revision={thumbRevision}
                           />
                         </div>
                       </div>
@@ -9410,12 +9850,16 @@ function shiftObjByFraction(o: EditObj, dxF: number, dyF: number): EditObj {
                     <div
                       role="dialog"
                       aria-label="Confirm crop"
-                      className="fixed bottom-6 left-1/2 z-[230] flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-card/95 dark:bg-slate-900/95 px-3 py-2 shadow-xl backdrop-blur"
+                      className="fixed bottom-6 left-1/2 z-[230] flex -translate-x-1/2 items-center gap-2 rounded-xl border border-border bg-card/95 dark:bg-slate-900/95 px-3 py-2 shadow-xl backdrop-blur pointer-events-none"
                     >
                       <Crop className="h-4 w-4 text-primary" />
                       <span className="text-xs font-semibold text-foreground">Drag the frame, then apply the crop.</span>
-                      <Button type="button" size="sm" onClick={() => { void applyImageCrop(); }} disabled={isProcessing} className="rounded-full px-4">Apply crop</Button>
-                      <Button type="button" size="sm" variant="outline" onClick={() => setCropState(null)} className="rounded-full px-4">Cancel</Button>
+                      {/* FIX 3 — the bar's root is click-through (its fixed
+                          position can land over the crop handles inside the
+                          transformed workspace shell): only the action buttons
+                          capture the pointer. */}
+                      <Button type="button" size="sm" onClick={() => { void applyImageCrop(); }} disabled={isProcessing} className="rounded-full px-4 pointer-events-auto">Apply crop</Button>
+                      <Button type="button" size="sm" variant="outline" onClick={() => setCropState(null)} className="rounded-full px-4 pointer-events-auto">Cancel</Button>
                     </div>
                   )}
                   {shortcuts.modal}
