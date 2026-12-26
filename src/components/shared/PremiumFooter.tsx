@@ -329,10 +329,10 @@ export default function PremiumFooter() {
             {/* ── Column 1: Brand & About (spans 2) ── */}
             <div className="col-span-2 sm:col-span-2 lg:col-span-2">
               <div className="flex items-center gap-2.5 mb-4">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
-                  <QrCode className="h-4 w-4 text-primary-foreground" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-primary-700 shadow-md shadow-primary-500/20">
+                  <QrCode className="h-4 w-4 text-white" />
                 </div>
-                <span className="text-base font-bold tracking-[-0.03em] text-foreground">QREndless</span>
+                <span className="text-base font-black uppercase tracking-tighter text-foreground">QREndless<span className="text-primary-500">.</span></span>
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed max-w-xs sm:max-w-sm mb-4">
                 The most comprehensive free QR code toolkit on the web. Generate, customize, scan,
@@ -340,15 +340,15 @@ export default function PremiumFooter() {
               </p>
               {/* Trust badges */}
               <div className="flex flex-wrap gap-2 mb-4">
-                <div className="flex items-center gap-1.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2.5 py-1.5 sm:py-1 border border-emerald-200/50 dark:border-emerald-800/50 min-h-[44px] sm:min-h-[28px]">
+                <div className="flex items-center gap-1.5 text-[10px] font-black text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/30 rounded-full px-2.5 py-1.5 sm:py-1 border border-primary-100 dark:border-primary-800 min-h-[44px] sm:min-h-[28px]">
                   <Shield className="h-3 w-3" />
                   Zero-Upload
                 </div>
-                <div className="flex items-center gap-1.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2.5 py-1.5 sm:py-1 border border-emerald-200/50 dark:border-emerald-800/50 min-h-[44px] sm:min-h-[28px]">
+                <div className="flex items-center gap-1.5 text-[10px] font-black text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/30 rounded-full px-2.5 py-1.5 sm:py-1 border border-primary-100 dark:border-primary-800 min-h-[44px] sm:min-h-[28px]">
                   <Lock className="h-3 w-3" />
                   Client-Side
                 </div>
-                <div className="flex items-center gap-1.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 rounded-full px-2.5 py-1.5 sm:py-1 border border-emerald-200/50 dark:border-emerald-800/50 min-h-[44px] sm:min-h-[28px]">
+                <div className="flex items-center gap-1.5 text-[10px] font-black text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/30 rounded-full px-2.5 py-1.5 sm:py-1 border border-primary-100 dark:border-primary-800 min-h-[44px] sm:min-h-[28px]">
                   <Globe className="h-3 w-3" />
                   Runs Locally
                 </div>
@@ -374,7 +374,7 @@ export default function PremiumFooter() {
             {/* ── Column 2: Tools ── */}
             {/* ── Column 2: Tools ── */}
             <div>
-              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+              <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground mb-3">
                 Tools
               </h3>
               <ul className="space-y-1.5 sm:space-y-2" role="list">
@@ -395,7 +395,7 @@ export default function PremiumFooter() {
             {/* ── Column 3: QR Categories ── */}
             {/* ── Column 3: QR Categories ── */}
             <div>
-              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+              <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground mb-3">
                 Categories
               </h3>
               <ul className="space-y-1.5 sm:space-y-2" role="list">
@@ -429,7 +429,7 @@ export default function PremiumFooter() {
             {/* ── Column 4: Blog & Resources ── */}
             {/* ── Column 4: Blog & Resources ── */}
             <div>
-              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+              <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground mb-3">
                 Blog & Resources
               </h3>
               <ul className="space-y-2.5 sm:space-y-3" role="list">
@@ -486,7 +486,7 @@ export default function PremiumFooter() {
                 floated in whitespace next to the tall PDF/Calculator columns) ── */}
             {/* ── Column 5: Services (NEW) ── */}
             <div>
-              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+              <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground mb-3">
                 Services
               </h3>
               <ul className="space-y-1.5 sm:space-y-2" role="list">
@@ -509,7 +509,7 @@ export default function PremiumFooter() {
                   </Link>
                 </li>
               </ul>
-              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3 mt-5">
+              <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground mb-3 mt-5">
                 About & Legal
               </h3>
               <ul className="space-y-1.5 sm:space-y-2" role="list">
@@ -601,7 +601,7 @@ export default function PremiumFooter() {
             {/* ── Column: Barcode Tools ── */}
             {/* ── Column 5b: Barcode Tools (SEPARATE from QR Tools) ── */}
             <div>
-              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+              <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground mb-3">
                 Barcode Tools
               </h3>
               <ExpandableUl groupKey="barcode" cap={10} unit="barcode tools">
@@ -738,7 +738,7 @@ export default function PremiumFooter() {
             {/* ── Column: Generators ── */}
             {/* ── Column 5c: Generators ── */}
             <div>
-              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+              <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground mb-3">
                 Generators
               </h3>
               <ExpandableUl groupKey="generators" cap={10} unit="generators">
@@ -838,7 +838,7 @@ export default function PremiumFooter() {
             {/* ── Column: PDF Tools ── */}
             {/* ── Column 5c: PDF Tools ── */}
             <div>
-              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+              <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground mb-3">
                 PDF Tools
               </h3>
               <ExpandableUl groupKey="pdf" cap={10} unit="PDF tools">
@@ -1050,7 +1050,7 @@ export default function PremiumFooter() {
             {/* ── Column: Calculators ── */}
             {/* ── Column 5d: Calculators ── */}
             <div>
-              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+              <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground mb-3">
                 Calculators
               </h3>
               <ExpandableUl groupKey="calculators" cap={10} unit="calculators">
@@ -1223,7 +1223,7 @@ export default function PremiumFooter() {
             {/* ── Column: Image Tools ── */}
             {/* ── Column 5b: Image Tools ── */}
             <div>
-              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground mb-3">
+              <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground mb-3">
                 Image Tools
               </h3>
               <ExpandableUl groupKey="image" cap={10} unit="image tools">

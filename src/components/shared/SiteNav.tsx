@@ -658,23 +658,25 @@ function CategoryDropdown({ label, items, currentPath }: { label: string; items:
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] ${
-            isActive ? 'bg-primary text-primary-foreground ' : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+          className={`flex items-center gap-1 shrink-0 rounded-xl px-2.5 py-2 text-[10px] font-black uppercase tracking-widest whitespace-nowrap transition-colors duration-100 active:scale-[0.97] ${
+            isActive
+              ? 'bg-gradient-to-br from-primary-500 to-primary-700 text-white shadow-md shadow-primary-500/20'
+              : 'text-muted-foreground hover:text-primary-500 hover:bg-accent'
           }`}
         >
-          <span className="whitespace-nowrap">{label}</span>
+          <span>{label}</span>
           <ChevronDown className="h-3 w-3" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-56 max-h-[60vh] overflow-y-auto">
+      <DropdownMenuContent align="start" className="w-64 max-h-[62vh] overflow-y-auto rounded-2xl shadow-2xl p-1.5">
         {items.map((tool) => {
           const ToolIcon = tool.icon;
           const active = currentPath === tool.href;
           return (
-            <DropdownMenuItem key={tool.href} asChild className="gap-2 cursor-pointer">
+            <DropdownMenuItem key={tool.href} asChild className="gap-2.5 cursor-pointer rounded-xl text-xs font-bold uppercase tracking-wider">
               <Link href={tool.href} title={tool.title}>
-                <ToolIcon className="h-4 w-4 shrink-0" />
-                <span className="flex-1">{tool.label}</span>
+                <ToolIcon className="h-3.5 w-3.5 shrink-0" />
+                <span className="flex-1 truncate">{tool.label}</span>
                 {active && <Check className="h-3.5 w-3.5 text-primary" />}
               </Link>
             </DropdownMenuItem>
@@ -708,26 +710,26 @@ function QrToolsDropdown({ qrMode, currentPath }: { qrMode?: QrModeNav; currentP
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button className={`flex items-center gap-1.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition-transform duration-100 active:scale-[0.97] ${
+        <button className={`flex items-center gap-1 shrink-0 rounded-xl px-2.5 py-2 text-[10px] font-black uppercase tracking-widest whitespace-nowrap transition-colors duration-100 active:scale-[0.97] ${
           isActive
-            ? 'bg-primary text-primary-foreground '
-            : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+            ? 'bg-gradient-to-br from-primary-500 to-primary-700 text-white shadow-md shadow-primary-500/20'
+            : 'text-muted-foreground hover:text-primary-500 hover:bg-accent'
         }`}>
-          <span className="whitespace-nowrap">QR</span>
+          <span>QR</span>
           <ChevronDown className="h-3 w-3" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-56 max-h-[60vh] overflow-y-auto">
+      <DropdownMenuContent align="start" className="w-64 max-h-[62vh] overflow-y-auto rounded-2xl shadow-2xl p-1.5">
         {QR_TOOLS_NAV.map((tool) => {
           const ToolIcon = tool.icon;
           const active = qrMode
             ? QR_HREF_TO_MODE[tool.href] === qrMode.mode
             : currentPath === tool.href;
           return (
-            <DropdownMenuItem key={tool.href} asChild className="gap-2 cursor-pointer">
+            <DropdownMenuItem key={tool.href} asChild className="gap-2.5 cursor-pointer rounded-xl text-xs font-bold uppercase tracking-wider">
               <Link href={tool.href} title={tool.title} onClick={(e) => handleItemClick(e, tool.href)}>
-                <ToolIcon className="h-4 w-4 shrink-0" />
-                <span className="flex-1">{tool.label}</span>
+                <ToolIcon className="h-3.5 w-3.5 shrink-0" />
+                <span className="flex-1 truncate">{tool.label}</span>
                 {active && <Check className="h-3.5 w-3.5 text-primary" />}
               </Link>
             </DropdownMenuItem>
@@ -930,7 +932,7 @@ function SiteHeaderImpl({ qrMode }: { qrMode?: QrModeNav }) {
     <TooltipProvider delayDuration={300}>
       <Fragment>
         {/* Header stays above the nav overlay (zIndex 300) + drawer (z-[310]) so the hamburger remains tappable to close, but below viewer fullscreen (z-[330]). */}
-        <header className="sticky top-0 shrink-0 w-full bg-background/95 backdrop-blur-sm border-b border-border/70 z-[320] pt-[max(0px,env(safe-area-inset-top))]" style={{ contain: 'style paint' }}>
+        <header className="sticky top-0 shrink-0 w-full bg-background border-b border-border z-[320] pt-[max(0px,env(safe-area-inset-top))]" style={{ contain: 'style paint' }}>
           <div className="flex h-14 sm:h-14 w-full items-center px-2 sm:px-4 lg:px-6 xl:px-8 gap-1 sm:gap-3">
             {/* Brand / Home link */}
             <Link
@@ -938,13 +940,13 @@ function SiteHeaderImpl({ qrMode }: { qrMode?: QrModeNav }) {
               onClick={qrMode?.onHomeClick}
               className="flex items-center gap-2 sm:gap-2.5 shrink-0 rounded-lg px-1.5 sm:px-2 py-1.5 sm:py-1 hover:bg-accent/50 active:scale-[0.97] transition-transform duration-100 touch-manipulation min-h-[44px] sm:min-h-[36px] no-underline"
             >
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary shrink-0">
-                <QrCode className="h-4 w-4 text-primary-foreground" />
+              <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-primary-700 shadow-md shadow-primary-500/20 shrink-0">
+                <QrCode className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
               </div>
               {/* Mobile-first: wordmark hidden below 360px so the 44px control row
                   (Bookmarks · History · Theme · Menu) can never overflow the
                   viewport on the smallest phones (320px). Icon logo stays. */}
-              <span className="hidden min-[360px]:inline text-xs sm:text-sm font-bold tracking-[-0.03em] text-foreground leading-none">QREndless</span>
+              <span className="hidden min-[360px]:inline text-sm sm:text-lg font-black uppercase tracking-tighter text-foreground leading-none whitespace-nowrap">QREndless<span className="text-primary-500">.</span></span>
             </Link>
 
             {/* ── Desktop navigation: QR tools + category dropdowns ── */}

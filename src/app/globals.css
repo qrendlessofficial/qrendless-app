@@ -16,12 +16,13 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  /* ─── UI Redesign 2026: type system ───
-     Display: Bricolage Grotesque (headings) · Body: IBM Plex Sans · Mono: JetBrains Mono.
-     next/font variables are wired in src/app/layout.tsx (--font-geist-sans / --font-geist-mono). */
-  --font-sans: var(--font-geist-sans);
-  --font-display: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* ─── WAVE THEME (locked): system-ui font stack per FONT_LOCK ───
+     system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Oxygen, Ubuntu,
+     Cantarell, Open Sans, Helvetica Neue, sans-serif. Geist next/font vars remain
+     loaded in layout.tsx but are no longer referenced by the theme. */
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+  --font-display: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+  --font-mono: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -48,61 +49,73 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  /* ─── WAVE THEME: locked sky primary scale (designTokens.ts COLOR_LOCK) ───
+     Registers primary-50..900 so Wave utility classes (bg-primary-600,
+     text-primary-400, border-primary-100, bg-primary-900/30 ...) work natively. */
+  --color-primary-50: #f0f9ff;
+  --color-primary-100: #e0f2fe;
+  --color-primary-200: #bae6fd;
+  --color-primary-300: #7dd3fc;
+  --color-primary-400: #38bdf8;
+  --color-primary-500: #0ea5e9;
+  --color-primary-600: #0284c7;
+  --color-primary-700: #0369a1;
+  --color-primary-800: #075985;
+  --color-primary-900: #0c4a6e;
 }
 
 :root {
-  --radius: 0.5rem;
-  /* ─── Light Mode: Indigo ink on blueprint paper (brand #2224d4 kept as primary) ─── */
-  --background: oklch(0.984 0.004 269);
-  --foreground: oklch(0.16 0.03 269);
-  --card: oklch(0.997 0.002 269);
-  --card-foreground: oklch(0.16 0.03 269);
-  --popover: oklch(0.997 0.002 269);
-  --popover-foreground: oklch(0.16 0.03 269);
-  --primary: oklch(0.42 0.251 269);
-  --primary-foreground: oklch(0.99 0 0);
-  --primary-gradient-from: oklch(0.42 0.251 269);
-  --primary-gradient-via: oklch(0.42 0.251 269);
-  --primary-gradient-to: oklch(0.42 0.251 269);
-  --secondary: oklch(0.96 0.012 269);
-  --secondary-foreground: oklch(0.20 0.025 269);
-  --muted: oklch(0.96 0.01 269);
-  --muted-foreground: oklch(0.47 0.03 269);
-  --accent: oklch(0.94 0.025 269);
-  --accent-foreground: oklch(0.20 0.025 269);
+  --radius: 1rem;
+  /* ─── WAVE THEME Light Mode: sky primary on slate-50 paper (COLOR_LOCK) ─── */
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+  --primary: #0284c7;
+  --primary-foreground: #ffffff;
+  --primary-gradient-from: #0ea5e9;
+  --primary-gradient-via: #0284c7;
+  --primary-gradient-to: #0369a1;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #f1f5f9;
+  --accent-foreground: #0f172a;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.9 0.015 269);
-  --input: oklch(0.9 0.015 269);
-  --ring: oklch(0.42 0.251 269);
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: #0ea5e9;
   --signal: oklch(0.63 0.21 40);
   --signal-foreground: oklch(0.99 0 0);
   --header-height: 57px; /* h-14 (56px) + 1px border-b */
 }
 
 .dark {
-  /* ─── Dark Mode: Deep indigo-navy surfaces (brand indigo stays recognisable) ─── */
-  /* Gradient colors stay dark for hero/CTA sections that use text-white */
-  --background: oklch(0.15 0.025 269);
-  --foreground: oklch(0.965 0.008 269);
-  --card: oklch(0.19 0.03 269);
-  --card-foreground: oklch(0.965 0.008 269);
-  --popover: oklch(0.19 0.03 269);
-  --popover-foreground: oklch(0.965 0.008 269);
-  --primary: oklch(0.68 0.19 269);
-  --primary-foreground: oklch(0.15 0.025 269);
-  --primary-gradient-from: oklch(0.42 0.251 269);
-  --primary-gradient-via: oklch(0.42 0.251 269);
-  --primary-gradient-to: oklch(0.42 0.251 269);
-  --secondary: oklch(0.25 0.03 269);
-  --secondary-foreground: oklch(0.965 0.008 269);
-  --muted: oklch(0.25 0.03 269);
-  --muted-foreground: oklch(0.72 0.02 269);
-  --accent: oklch(0.27 0.035 269);
-  --accent-foreground: oklch(0.965 0.008 269);
+  /* ─── WAVE THEME Dark Mode: slate-900 page, slate-800 cards (COLOR_LOCK.surface) ─── */
+  --background: #0f172a;
+  --foreground: #f1f5f9;
+  --card: #1e293b;
+  --card-foreground: #f1f5f9;
+  --popover: #1e293b;
+  --popover-foreground: #f1f5f9;
+  --primary: #0284c7;
+  --primary-foreground: #ffffff;
+  --primary-gradient-from: #0ea5e9;
+  --primary-gradient-via: #0284c7;
+  --primary-gradient-to: #0369a1;
+  --secondary: #1e293b;
+  --secondary-foreground: #f1f5f9;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --accent: #334155;
+  --accent-foreground: #f1f5f9;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 16%);
-  --ring: oklch(0.68 0.19 269);
+  --border: #334155;
+  --input: #334155;
+  --ring: #0ea5e9;
   --signal: oklch(0.7 0.17 45);
   --signal-foreground: oklch(0.15 0.025 269);
   --header-height: 57px;
@@ -137,10 +150,10 @@
     background-size: auto, auto;
     background-attachment: fixed;
   }
-  /* ─── UI Redesign 2026: display face for all headings (biggest single upgrade) ─── */
+  /* ─── WAVE THEME: headings inherit the locked system-ui stack ─── */
   h1, h2, h3, h4 {
-    font-family: var(--font-geist-sans);
-    letter-spacing: -0.02em;
+    font-family: var(--font-sans);
+    letter-spacing: inherit;
   }
   ::selection {
     background: var(--primary);
@@ -1085,5 +1098,78 @@ article pre,
   body {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+}
+
+/* ─── WAVE THEME: locked global CSS (ported from AI Studio index.html) ─────────
+   View-transition theme cross-fade, theme-switching fallback transitions,
+   pulse-glow accent, overflow-x clip, and touch-action manipulation.
+   Zero layout/logic impact — visual polish only. */
+
+html, body {
+  overflow-x: clip;
+}
+
+button, a, summary, [role="button"], [role="tab"] {
+  touch-action: manipulation;
+}
+
+.will-change-transform {
+  will-change: transform, opacity;
+}
+
+.pulse-glow {
+  animation: pulse-glow 2s infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.4); }
+  50% { box-shadow: 0 0 20px 10px rgba(14, 165, 233, 0); }
+}
+
+/* GPU View Transition cross-fade for theme switches (Wave THEME_TRANSITION_LOCK) */
+::view-transition-group(root) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  animation: wave-theme-hold 320ms linear both;
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  animation: wave-theme-reveal 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  z-index: 2;
+}
+
+@keyframes wave-theme-hold {
+  from { opacity: 1; }
+  to { opacity: 1; }
+}
+
+@keyframes wave-theme-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Freeze per-element transitions strictly during VT snapshot capture */
+html.theme-vt *,
+html.theme-vt *::before,
+html.theme-vt *::after {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
   }
 }
