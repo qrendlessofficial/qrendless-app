@@ -11,6 +11,7 @@ import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { useQRStore } from '@/lib/qr-store';
 import { searchResultVariants } from '@/lib/animation-variants';
 import { getCategorySlugById } from '@/lib/category-seo-config';
+import { searchTools, type SearchableTool } from '@/lib/tools-search';
 import {
   CATEGORIES,
   getActivePopularTypes,
@@ -154,6 +155,42 @@ const SearchResultItem = memo(function SearchResultItem({
   );
 });
 
+// ─── Cross-category Tool Result Item (ADD-ONLY: QR results stay untouched) ──
+
+const TOOL_CATEGORY_LABEL: Record<string, string> = {
+  qr: 'QR',
+  barcode: 'Barcode',
+  calculators: 'Calculator',
+  image: 'Image',
+  generators: 'Generator',
+  pdf: 'PDF',
+  design: 'Design',
+  more: 'More',
+};
+
+const ToolResultItem = memo(function ToolResultItem({ tool }: { tool: SearchableTool }) {
+  return (
+    <a
+      href={tool.path}
+      className="group flex w-full items-center gap-2.5 sm:gap-3 rounded-lg border bg-background p-2.5 sm:p-3 text-left shadow-xs transition-all hover:border-primary/40 hover:bg-primary/5 active:scale-[0.98] dark:hover:bg-primary/10 min-h-[52px] sm:min-h-[48px] no-underline"
+    >
+      <span className="flex size-8 sm:size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-[9px] sm:text-[10px] font-bold tracking-wide text-muted-foreground" aria-hidden="true">
+        {TOOL_CATEGORY_LABEL[tool.category] || 'TOOL'}
+      </span>
+      <div className="min-w-0 flex-1 overflow-hidden">
+        <div className="truncate text-[13px] sm:text-sm font-semibold text-foreground">
+          {tool.name}
+        </div>
+        {tool.blurb && (
+          <p className="mt-0.5 truncate text-[11px] sm:text-xs text-muted-foreground">
+            {tool.blurb}
+          </p>
+        )}
+      </div>
+    </a>
+  );
+});
+
 // ─── Main Component ─────────────────────────────────────────────────────────
 
 export default function SingleCategoryGrid() {
@@ -168,6 +205,14 @@ export default function SingleCategoryGrid() {
   const searchResults = useMemo(() => {
     if (!searchQuery.trim() || searchQuery.trim().length < 2) return [];
     return searchTypes(searchQuery).filter(t => isCategoryActive(t.categoryId));
+  }, [searchQuery]);
+
+  // Smart cross-category matches — the SAME search box also finds any tool on
+  // the site (PDF, calculators, image, barcode, generators). QR results above
+  // stay 100% unchanged; this section is purely additive.
+  const otherToolMatches = useMemo(() => {
+    if (!searchQuery.trim() || searchQuery.trim().length < 2) return [];
+    return searchTools(searchQuery, 4);
   }, [searchQuery]);
 
   // Filter categories when searching (show matching categories in grid)
@@ -264,7 +309,7 @@ export default function SingleCategoryGrid() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search QR type... (wifi, vcard, upi)"
+              placeholder="Search QR types & tools… (wifi, merge pdf, bmi)"
               className="h-11 sm:h-10 w-full rounded-full pl-10 pr-9 text-[15px] sm:text-sm"
               data-search-input
               aria-label="Search QR types"
@@ -352,7 +397,25 @@ export default function SingleCategoryGrid() {
                 />
               ))}
             </div>
-          ) : (
+          ) : null}
+
+          {/* ── ADD-ONLY: tools from every other category ── */}
+          {otherToolMatches.length > 0 && (
+            <div className="mt-4">
+              <h3 className="mb-1.5 sm:mb-2 text-[11px] sm:text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {searchResults.length > 0 || filteredCategories.length > 0
+                  ? 'Tools from other categories'
+                  : 'Matching tools on QREndless'}
+              </h3>
+              <div className="flex flex-col gap-1.5 sm:gap-2">
+                {otherToolMatches.map((tool) => (
+                  <ToolResultItem key={tool.path} tool={tool} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {searchResults.length === 0 && filteredCategories.length === 0 && otherToolMatches.length === 0 && (
             <div className="flex flex-col items-center justify-center py-10 sm:py-12 text-center">
               <span className="text-3xl sm:text-4xl">🔍</span>
               <p className="mt-2 sm:mt-3 text-sm font-medium text-foreground">

@@ -16,6 +16,12 @@
  */
 
 import { BLOG_POST_CONTENT } from './blog-post-content';
+// 2026-12 expansion: Calculator / Generator / Image / PDF category posts.
+// These are SERVER-ONLY content modules (same contract as blog-post-content).
+import { CALCULATOR_POSTS_CONTENT } from './blog-posts-extra/calculator-posts';
+import { GENERATOR_POSTS_CONTENT } from './blog-posts-extra/generator-posts';
+import { IMAGE_POSTS_CONTENT } from './blog-posts-extra/image-posts';
+import { PDF_POSTS_CONTENT } from './blog-posts-extra/pdf-posts';
 import {
   BLOG_POSTS_META,
   type BlogPostMeta,
@@ -23,9 +29,19 @@ import {
 
 export type BlogPost = BlogPostMeta & { content: string };
 
+// Combined content map — original QR/Barcode corpus plus the new category
+// modules. Lookup order is irrelevant: slugs are unique across all modules.
+const ALL_POST_CONTENT: Record<string, string> = {
+  ...BLOG_POST_CONTENT,
+  ...CALCULATOR_POSTS_CONTENT,
+  ...GENERATOR_POSTS_CONTENT,
+  ...IMAGE_POSTS_CONTENT,
+  ...PDF_POSTS_CONTENT,
+};
+
 export const BLOG_POSTS: BlogPost[] = BLOG_POSTS_META.map((m) => ({
   ...m,
-  content: BLOG_POST_CONTENT[m.slug] ?? '',
+  content: ALL_POST_CONTENT[m.slug] ?? '',
 }));
 
 // Re-exported for backward compatibility with existing importers.
@@ -33,6 +49,10 @@ export {
   BLOG_CATEGORIES,
   QR_CATEGORIES,
   BARCODE_CATEGORIES,
+  CALCULATOR_CATEGORIES,
+  GENERATOR_CATEGORIES,
+  IMAGE_CATEGORIES,
+  PDF_CATEGORIES,
 } from './blog-data-meta';
 
 export function getBlogPost(slug: string): BlogPost | undefined {

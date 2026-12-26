@@ -244,7 +244,6 @@ const guideContent = (
 
           <h3>Ready to Generate a Hash?</h3>
           <p>You know which algorithm to trust, why MD5 survives only as a checksum, how to verify a download properly, and what the avalanche effect proves. Scroll back up, drop your file, and get a SHA-256 digest in seconds — computed entirely on your device.</p>
-          <p><a href="#tool">Jump back to the hash generator above ↑</a></p>
 
         </article>
       </div>

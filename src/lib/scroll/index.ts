@@ -6,5 +6,6 @@
 
 export { ScrollContainerProvider, useScrollContainer, useResolveScrollEl } from './scroll-container-context';
 export { useScrollLock, useScrollLockOn } from './use-scroll-lock';
+export { scrollToSection } from './scroll-to-section';
 export { useScrollRestoration, saveScrollPosition, getScrollPosition } from './use-scroll-restoration';
 export { isNestedScrollBlocker, setupBlockerCacheInvalidation, invalidateBlockerCache } from './is-nested-scroll-blocker';

@@ -7,8 +7,8 @@
  * dates of birth, companies, job titles, and UUID v4 — exported as JSON, CSV,
  * or SQL INSERT statements. All randomness uses `crypto.getRandomValues` from
  * the Web Crypto API (never Math.random). 100% browser-based: no server calls,
- * no npm faker library — every word list is inlined below so the tool works
- * fully offline.
+ * no npm faker library — every word list is inlined below so the tool runs
+ * entirely in your browser.
  *
  * Pattern mirrors the Password Generator reference implementation: GeneratorToolShell
  * layout, `useState`/`useCallback`/`useEffect` flow, clipboard write with
@@ -30,7 +30,7 @@ import {
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 /* ------------------------------------------------------------------ */
-/* Inline data arrays (so the tool works 100% offline)                 */
+/* Inline data arrays (so the tool runs 100% locally)                 */
 /* ------------------------------------------------------------------ */
 
 const FIRST_NAMES = [
@@ -386,7 +386,6 @@ const guideContent = (
 
           <h3>Ready to Generate Test Data?</h3>
           <p>You know why generated data beats copied production data, what each of the 12 fields produces, which format fits which workflow, and how to think about uniqueness and volume. Scroll back up, pick your fields, and seed your tests in one click.</p>
-          <p><a href="#tool">Jump back to the dummy data generator above ↑</a></p>
 
         </article>
       </div>
@@ -490,7 +489,7 @@ export default function DummyDataGeneratorClient() {
         { q: 'Can I download the generated data as a file?', a: 'Yes. The Download button saves the current output as a `.json`, `.csv`, or `.sql` file depending on the selected format, ready to import into your project or database. The Copy Output button also copies the same content to the clipboard.' },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
           {/* ── Controls panel ── */}
           <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
             <div className="space-y-3.5">

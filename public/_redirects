@@ -22,8 +22,19 @@
 # FIX3 — duplicate barcode tree resolution: parent /barcode/ was a 404 hub.
 # Children /barcode/<type>/ remain live (200) but canonicalize to the
 # /barcode-generator/<type>/ tool pages (see src/app/barcode/[type]/page.tsx).
-/barcode  /barcode-generator/  301
-/barcode/ /barcode-generator/  301
+# UPDATE 2026-12-10: /barcode/ is now a real, SEO-complete category hub page
+# (src/app/barcode/page.tsx — ItemList + FAQ JSON-LD, already in sitemap.xml).
+# The old 301 to /barcode-generator/ shadowed it — removed so the hub serves
+# 200. Child /barcode/<type>/ canonicals are unaffected (meta tags, not
+# redirects).
+
+# Category hub aliases — /image/ and /generator/ are common typed/guessed
+# URLs (also how users describe the site). 301 to the canonical hubs so no
+# visitor or crawler ever dead-ends on a 404.
+/image      /image-tools/  301
+/image/     /image-tools/  301
+/generator  /generators/   301
+/generator/ /generators/   301
 
 # Utility pages
 /about         /about/         301
@@ -35,6 +46,18 @@
 
 # HTML sitemap
 /sitemap-page  /sitemap-page/  301
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Homepage aliases — /home (and the capitalized /Home) are common typed /
+# guessed URLs (also how users describe the site). 301 to the canonical
+# homepage so no visitor or crawler ever dead-ends on a 404 (same policy as
+# the /image and /generator hub aliases above). No sitemap entry ever
+# existed for /home — purely additive, zero SEO impact.
+# ═══════════════════════════════════════════════════════════════════════════
+/home          /               301
+/home/         /               301
+/Home          /               301
+/Home/         /               301
 
 # ═══════════════════════════════════════════════════════════════════════════
 # SEO slug migrations (301 permanent redirects)
@@ -94,3 +117,25 @@
 # /cookie-policy/ -> the live cookies page
 /cookie-policy        /cookies/               301
 /cookie-policy/       /cookies/               301
+
+# Retired pages removed from the software (folders deleted) -> nearest live hub
+/bra-size-calculator      /calculators/     301
+/bra-size-calculator/     /calculators/     301
+/love-calculator          /calculators/     301
+/love-calculator/         /calculators/     301
+/marriage-tax-calculator  /calculators/     301
+/marriage-tax-calculator/ /calculators/     301
+/bulk-barcode-scanner     /bulk-barcode/    301
+/bulk-barcode-scanner/    /bulk-barcode/    301
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Discontinued QR Code API — FULLY RETIRED (2026-12-12). No developer API is
+# offered. The public endpoint (functions/api/qr.ts), its /api-docs page and
+# the /blog/free-qr-code-api-developers/ post were all permanently deleted.
+# VERIFIED: /api/qr, /api-docs and /blog/free-qr-code-api-developers each
+# return ZERO results on site: Google searches (never indexed / deindexed),
+# so per final policy they are completely removed — no 301, no 404 handler,
+# no trace. They behave exactly like URLs that never existed.
+# NOTE: /api/qr/share and /api/qr/share/[id] are INTERNAL site features
+# (QR Customizer share links) and remain live — never redirect or block them.
+# ═══════════════════════════════════════════════════════════════════════════

@@ -15,15 +15,15 @@
  * attributes while preserving safe prose content.
  */
 
-import { useMemo, useCallback } from 'react';
+import { useMemo, useCallback, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { BLOG_POSTS_META as BLOG_POSTS, getBlogPostMeta } from '@/lib/blog-data-meta';
+import { filterBlogPosts } from '@/lib/blog-search';
 import { sanitizeHtmlSync } from '@/lib/secure-utils';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
   ArrowLeft,
   Clock,
@@ -36,9 +36,9 @@ import {
   Linkedin,
   Link2,
   Check,
+  Search,
 } from '@/components/shared/sprite-icons';
 import { notFound } from 'next/navigation';
-import { useState } from 'react';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { ContentPageHeader } from '@/components/shared/ContentPageShell';
 
@@ -171,6 +171,24 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
   // Content is provided by the server component (this article only).
   const safeContent = useMemo(() => sanitizeHtmlSync(contentHtml ?? ''), [contentHtml]);
 
+  // ─── Clean-URL policy: intercept in-article hash anchors ───
+  // Article HTML (TOC jump links like <a href="#problem">) is static string
+  // content — clicking it would append /blog/<slug>/#problem to the URL bar.
+  // This delegated handler smooth-scrolls to the section WITHOUT ever writing
+  // a fragment into the URL (fragments are never indexed separately by search
+  // engines, so removing them costs zero SEO — verified 2026-12). Links whose
+  // target id does not exist fall through to default behavior harmlessly.
+  const handleArticleClick = useCallback((e: React.MouseEvent<HTMLElement>) => {
+    const anchor = (e.target as HTMLElement | null)?.closest('a[href^="#"]');
+    if (!anchor) return;
+    const id = anchor.getAttribute('href')?.slice(1);
+    if (!id) return;
+    const target = document.getElementById(id);
+    if (!target) return;
+    e.preventDefault();
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+
   // Get related posts — same category first, then fallback to other categories
   const relatedPosts = useMemo(() => {
     const sameCategory = BLOG_POSTS.filter(
@@ -184,10 +202,29 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
     return [...sameCategory, ...otherCategory].slice(0, 3);
   }, [meta.category, meta.slug]);
 
+  // ─── Sidebar (owner request: fill the blank right side of article pages) ───
+  // Small client-side search over the meta-only list + every article as a
+  // compact box for direct access. Meta-only module — no article HTML shipped.
+  // BUGFIX (search accuracy): the old raw `includes(query)` match failed on
+  // word order and multi-word queries ("restaurant qr", "wifi code"). The
+  // shared helper matches EVERY query word across title + description +
+  // category + slug in any order. Client-side only — zero SEO impact.
+  const [query, setQuery] = useState('');
+  const sidebarPosts = filterBlogPosts(
+    BLOG_POSTS.filter((p) => p.slug !== meta.slug),
+    query
+  );
+
   return (
     <div className="min-h-dvh bg-background">
       <ContentPageHeader />
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 pb-[max(5rem,env(safe-area-inset-bottom)+5rem)]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 pb-[max(5rem,env(safe-area-inset-bottom)+5rem)]">
+        {/* Owner request: article left + sidebar right (small search + all-post
+            boxes) so the blank space on both sides of the article is used.
+            Mobile: sidebar stacks below the article. Same article content, same
+            route, same metadata — zero URL/SEO/security change. */}
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-8 lg:gap-10 items-start">
+        <div className="min-w-0 max-w-3xl">
         {/* Breadcrumb */}
         <nav className="flex items-center gap-1.5 text-xs text-muted-foreground mb-6" aria-label="Breadcrumb">
           <Link href="/" className="hover:text-foreground transition-colors">
@@ -227,8 +264,17 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
             </span>
             <span className="inline-flex items-center gap-1">
               <Calendar className="h-3.5 w-3.5" />
-              {new Date(meta.publishedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+              {/* Published date (matches JSON-LD datePublished). When the meta
+                  carries a real revision date, show it too so the visible
+                  dates match schema dateModified. */}
+              Published {new Date(meta.publishedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
             </span>
+            {meta.updatedAt && meta.updatedAt !== meta.publishedAt && (
+              <span className="inline-flex items-center gap-1">
+                <Calendar className="h-3.5 w-3.5" />
+                Updated {new Date(meta.updatedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+              </span>
+            )}
           </div>
         </header>
 
@@ -255,6 +301,7 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
         {/* Article content — premium blog prose styling */}
         <article
           className="blog-prose max-w-none"
+          onClick={handleArticleClick}
           dangerouslySetInnerHTML={{ __html: safeContent }}
         />
 
@@ -320,6 +367,72 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
             </div>
           </section>
         )}
+        </div>
+
+        {/* ─── Sidebar: small search + every article as a small box (direct access) ─── */}
+        <aside className="lg:sticky lg:top-24 space-y-3" aria-label="Blog search and all articles">
+          {/* Search — small, filters the list below instantly */}
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search articles…"
+              aria-label="Search blog articles"
+              className="w-full h-9 rounded-lg border border-border/50 bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/40 transition-colors"
+            />
+          </div>
+
+          {/* All posts — compact boxes with cover thumbnail + title */}
+          <nav aria-label="All blog articles">
+            <div className="flex items-center justify-between mb-2">
+              <h2 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground">
+                All Articles
+              </h2>
+              <Link
+                href="/blog/"
+                className="text-[11px] font-medium text-primary hover:text-primary/80 transition-colors no-underline"
+              >
+                View all
+              </Link>
+            </div>
+            <div className="max-h-[420px] overflow-y-auto custom-scrollbar space-y-2 pr-1 -mr-1">
+              {sidebarPosts.map((p) => (
+                <Link
+                  key={p.slug}
+                  href={`/blog/${p.slug}/`}
+                  className="group flex items-center gap-2.5 rounded-lg border border-border/50 bg-card p-2 hover:border-primary/25 hover:bg-accent/5 transition-all no-underline"
+                >
+                  <span className="relative h-11 w-16 shrink-0 rounded-md overflow-hidden bg-muted/30">
+                    <Image
+                      src={p.coverImage}
+                      alt={p.coverImageAlt}
+                      fill
+                      sizes="64px"
+                      className="object-cover"
+                      loading="lazy"
+                    />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-xs font-semibold text-foreground group-hover:text-primary transition-colors leading-snug line-clamp-2">
+                      {p.title}
+                    </span>
+                    <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                      {p.readTime}
+                    </span>
+                  </span>
+                </Link>
+              ))}
+              {sidebarPosts.length === 0 && (
+                <p className="text-xs text-muted-foreground py-4 text-center">
+                  No articles match your search.
+                </p>
+              )}
+            </div>
+          </nav>
+        </aside>
+        </div>
       </div>
       <PremiumFooter />
     </div>

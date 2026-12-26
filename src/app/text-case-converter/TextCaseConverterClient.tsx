@@ -286,7 +286,6 @@ const guideContent = (
 
           <h3>Ready to Convert Your Text?</h3>
           <p>You now know all 9 formats, where each one belongs — camelCase for JS variables, PascalCase for components, snake_case for Python, kebab-case for URLs, CONSTANT_CASE for env vars — and how the word splitter handles acronyms and digits. Scroll back up, paste your text, and convert it in one click.</p>
-          <p><a href="#tool">Jump back to the text case converter above ↑</a></p>
 
         </article>
       </div>
@@ -353,7 +352,7 @@ export default function TextCaseConverterClient() {
       bareTool
       icon={Type}
       statusNote="100% on-device"
-      tagline="12 case styles — camel, snake, kebab, Title and more."
+      tagline="9 case styles — camel, snake, kebab, Title and more."
       inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/text-case-converter/" family="Generators" />}
       features={[
         {
@@ -369,7 +368,7 @@ export default function TextCaseConverterClient() {
         {
           icon: Shield,
           title: '100% Private',
-          desc: 'All conversion happens entirely in your browser. Your text is never uploaded, logged, or sent to any server. No signup, no tracking, no rate limits — works offline.',
+          desc: 'All conversion happens entirely in your browser. Your text is never uploaded, logged, or sent to any server. No signup, no tracking, no rate limits — everything stays on your device.',
         },
         {
           icon: Star,

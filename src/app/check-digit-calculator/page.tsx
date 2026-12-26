@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import CheckDigitCalculatorClient from './CheckDigitCalculatorClient';
 
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
@@ -124,7 +125,7 @@ const faqSchema = {
       name: 'Is my data private when I use the check digit calculator?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes. All computation happens entirely in your browser using pure JavaScript arithmetic. No data is sent to any server, no API is called, no logging, no tracking, no cookies. The digits you type never leave your device. You can use this tool offline once the page is loaded.',
+        text: 'Yes. All computation happens entirely in your browser using pure JavaScript arithmetic. No data is sent to any server, no API is called, no logging, no tracking, no cookies. The digits you type never leave your device. Everything runs locally in your browser once the page is loaded.',
       },
     },
     {
@@ -203,7 +204,10 @@ export default function CheckDigitCalculatorPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(imageSchema) }}
       />
-      <CheckDigitCalculatorClient />
+      {/* Suspense boundary required: CheckDigitCalculatorClient reads ?payload= via useSearchParams */}
+      <Suspense fallback={null}>
+        <CheckDigitCalculatorClient />
+      </Suspense>
     </>
   );
 }

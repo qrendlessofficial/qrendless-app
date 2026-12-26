@@ -1,43 +1,27 @@
 'use client';
 
+import { pdfSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import { Reorder } from 'framer-motion';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  PdfToolWorkspace,
-} from '@/components/shared/PdfToolWorkspace';
+import { PdfToolWorkspace,  } from '@/components/shared/PdfToolWorkspace';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { ToolDeepGuide } from '@/components/shared/ToolDeepGuide';
+import { PDF_DEEP_GUIDE } from '@/lib/pdf-deep-guide-content';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
-import {
-  MoveVertical,
-  Download,
-  Loader2,
-  Settings2,
-  Zap,
-  Shield,
-  ArrowRight,
-  ArrowLeft,
-  MousePointerClick,
-  FileDown,
-  FileText,
-  Eye,
-  Smartphone,
-  Boxes,
-  FileType,
-  FlipHorizontal,
-  GripVertical,
-  RotateCcw,
-  CheckCircle2,
-  RotateCw,
-} from '@/components/shared/sprite-icons';
+import ReorderableGrid from '@/components/shared/ReorderableGrid';
+import { usePdfPageThumbs } from '@/lib/pdf-thumb-grid';
+import { MoveVertical, Download, Loader2, Settings2, Zap, Shield, ArrowRight, ArrowLeft, MousePointerClick, FileDown, FileText, Eye, Smartphone, Boxes, FileType, FlipHorizontal, GripVertical, RotateCcw, CheckCircle2, RotateCw,  } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -80,21 +64,13 @@ const FAQ_ITEMS = [
   { q: 'Can I reorder pages from a password-protected PDF?', a: 'No. The tool cannot open password-protected PDFs. Remove the password in your PDF reader first, save a copy without a password, then reorder pages from that copy here.' },
 ];
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
+// ─── Helpers ─────────────────────────────────────────────────────────
 function formatBytes(bytes: number): string {
   if (!bytes || bytes <= 0) return '—';
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
-
-interface Thumb {
-  url: string;
-  pageNum: number; // 1-based page number in the source PDF
-}
-
-// Cap how many thumbnails we render (more is slow on big PDFs).
-const MAX_THUMBS = 30;
 
 // PDFCraft page_move / page_reverse take a page list ("1-3, 5"). Parser: single
 // pages and inclusive forward ranges, in the order given; returns the first bad
@@ -128,8 +104,10 @@ function parseReorderPages(input: string, total: number): { pages: number[]; pro
 export default function PdfPageReorderClient() {
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [numPages, setNumPages] = useState<number | null>(null);
-  const [thumbs, setThumbs] = useState<Thumb[]>([]);
   // order[] holds source page numbers in the user's chosen order (1-based).
+  // EVERY page is in the grid from the start (no 30-page cap): thumbnails are
+  // lazy — a page renders its preview only when it scrolls into view, through
+  // one sequential queue with a capped cache, so 1000-page files stay fast.
   const [order, setOrder] = useState<number[]>([]);
   // PDFCraft page_move parity: move a typed page list so its first page lands at
   // a chosen position (1-based, counted before the move).
@@ -139,7 +117,6 @@ export default function PdfPageReorderClient() {
   // positions they occupy (at least two), leaving every other page in place.
   const [reverseRange, setReverseRange] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
-  const [isGeneratingThumbs, setIsGeneratingThumbs] = useState<boolean>(false);
   const [isReading, setIsReading] = useState<boolean>(false);
   const [progress, setProgress] = useState<number>(0);
   const [resultBlobUrl, setResultBlobUrl] = useState<string | null>(null);
@@ -168,23 +145,31 @@ export default function PdfPageReorderClient() {
   };
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultBlobUrlRef = useRef<string | null>(null);
-  const thumbUrlsRef = useRef<string[]>([]);
 
   useEffect(() => { resultBlobUrlRef.current = resultBlobUrl; }, [resultBlobUrl]);
   // Auto-close the mobile settings drawer whenever the workspace leaves the files state
   useEffect(() => {
     if (!pdfFile || resultBlobUrl) setSettingsOpen(false);
   }, [pdfFile, resultBlobUrl]);
-  useEffect(() => { thumbUrlsRef.current = thumbs.map((t) => t.url); }, [thumbs]);
   useEffect(() => {
     return () => {
       if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
-      thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     };
   }, []);
 
-  // ─── Load PDF + render thumbnails ───
+  // ─── Lazy page thumbnails (unlimited pages, sequential queue, capped cache) ──
+  const { thumbs, refFor } = usePdfPageThumbs({ file: pdfFile, numPages: numPages ?? 0 });
+
+  // ─── Load PDF: read the page count and build the order instantly ───
+  // Thumbnails are NOT rendered here — the lazy grid (usePdfPageThumbs) renders
+  // each page's preview only when it scrolls into view, so even a 1000-page PDF
+  // is ready the moment the page count is known (super fast, no queue wait).
   const loadPdf = useCallback(async (file: File) => {
+    const sizeErr = pdfSizeRejection(file.size, file.name);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
     if (!isPdf) {
       setError('Please pick a PDF file (.pdf).');
@@ -192,11 +177,8 @@ export default function PdfPageReorderClient() {
     }
     setError(null);
     setIsReading(true);
-    setIsGeneratingThumbs(false);
     // clear previous
-    thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
-    setThumbs([]);
     setNumPages(null);
     setOrder([]);
     setResultBlobUrl(null);
@@ -205,59 +187,24 @@ export default function PdfPageReorderClient() {
     setPdfFile(file);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const buf = await file.arrayBuffer();
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
-      setNumPages(pdf.numPages);
+      const total = pdf.numPages;
+      setNumPages(total);
+      setOrder(Array.from({ length: total }, (_, i) => i + 1));
       setIsReading(false);
-      setIsGeneratingThumbs(true);
-      // Render thumbnails for first N pages
-      const total = Math.min(pdf.numPages, MAX_THUMBS);
-      const newThumbs: Thumb[] = [];
-      const newOrder: number[] = [];
-      for (let i = 1; i <= total; i++) {
-        const page = await pdf.getPage(i);
-        const viewport = page.getViewport({ scale: 0.4 });
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.floor(viewport.width));
-        canvas.height = Math.max(1, Math.floor(viewport.height));
-        const ctx = canvas.getContext('2d');
-        if (!ctx) throw new Error('Could not get canvas context.');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        await page.render({ canvasContext: ctx, viewport, canvas }).promise;
-        const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.7));
-        if (blob) {
-          const url = URL.createObjectURL(blob);
-          newThumbs.push({ url, pageNum: i });
-          newOrder.push(i);
-        }
-        try { await page.cleanup(); } catch { /* ignore */ }
-        setThumbs([...newThumbs]);
-        setOrder([...newOrder]);
-      }
-      // If PDF has more pages than we rendered, still include them in the order list
-      // (page numbers only — they'll be moved but won't show a thumbnail).
-      if (pdf.numPages > MAX_THUMBS) {
-        for (let i = MAX_THUMBS + 1; i <= pdf.numPages; i++) {
-          newOrder.push(i);
-        }
-        setOrder([...newOrder]);
-      }
-      try { await pdf.cleanup(); } catch { /* ignore */ }
+      // The parse task is done — terminate the worker (the lazy thumb hook
+      // opens its own document from the file when thumbnails are needed).
+      try { await loadingTask.destroy(); } catch { /* ignore */ }
     } catch {
       setError('Could not read that PDF. It may be damaged or password-protected.');
       setPdfFile(null);
       setNumPages(null);
-      setThumbs([]);
       setOrder([]);
     } finally {
       setIsReading(false);
-      setIsGeneratingThumbs(false);
     }
   }, []);
 
@@ -452,11 +399,9 @@ export default function PdfPageReorderClient() {
 
   // ─── Reset ───
   const handleReset = useCallback(() => {
-    thumbUrlsRef.current.forEach((u) => { if (u.startsWith('blob:')) URL.revokeObjectURL(u); });
     if (resultBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(resultBlobUrlRef.current);
     setPdfFile(null);
     setNumPages(null);
-    setThumbs([]);
     setOrder([]);
     setMoveRange('');
     setMoveTo(1);
@@ -467,12 +412,18 @@ export default function PdfPageReorderClient() {
     setError(null);
   }, []);
 
-  // Build a lookup of thumb by page number
-  const thumbByPage = new Map<number, Thumb>();
-  thumbs.forEach((t) => thumbByPage.set(t.pageNum, t));
-
   // Detect if order matches the original (1..N)
   const isOriginalOrder = numPages !== null && order.length === numPages && order.every((p, i) => p === i + 1);
+
+  // ─── Desktop shortcuts (shared engine) ───
+  // A drag-driven reorder tool has no selection/rotate/delete semantics —
+  // only the primary CTA is wired (Ctrl+S → Reorder Pages).
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Reorder Pages',
+    handlers: {
+      onSave: handleReorder,
+    },
+  });
 
   return (
     <ContentPageShell>
@@ -498,7 +449,7 @@ export default function PdfPageReorderClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={pdfFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!pdfFile ? (
-                <div className="max-w-2xl mx-auto">
+                <div className="w-full">
                   {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
                   <PdfUploadDropzone
                     fileInputRef={fileInputRef}
@@ -619,13 +570,13 @@ export default function PdfPageReorderClient() {
                     <PdfToolWorkspace
                       title="Reorder Pages"
                       icon={<MoveVertical className="h-5 w-5" />}
-                      className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                      className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                       actionLabel="Reorder Pages"
                       onAction={handleReorder}
                       isProcessing={isProcessing}
                       progress={isProcessing ? progress : null}
                       actionDisabled={!numPages || order.length === 0}
-                      actionHint={numPages ? `${order.length} of ${numPages} page${numPages === 1 ? '' : 's'} ready · ${formatBytes(pdfFile.size)} · Drag thumbnails to reorder.` : 'Reading PDF…'}
+                      actionHint={numPages ? `${order.length} of ${numPages} page${numPages === 1 ? '' : 's'} ready · ${formatBytes(pdfFile.size)}` : 'Reading PDF…'}
                       headerBadge={
                         <button
                           type="button"
@@ -636,13 +587,14 @@ export default function PdfPageReorderClient() {
                           Back
                         </button>
                       }
+                      leftPaneExtras={shortcuts.button}
                   leftPane={
                     <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                       {order.length === 0 ? (
                         <div className="flex-1 flex items-center justify-center py-12 text-muted-foreground">
-                          {isGeneratingThumbs ? (
+                          {isReading ? (
                             <div className="flex items-center gap-2 text-xs">
-                              <Loader2 className="h-4 w-4 animate-spin" /> Generating thumbnails...
+                              <Loader2 className="h-4 w-4 animate-spin" /> Reading PDF…
                             </div>
                           ) : (
                             <span className="text-xs">No pages.</span>
@@ -650,50 +602,42 @@ export default function PdfPageReorderClient() {
                         </div>
                       ) : (
                         <div className="flex-1 overflow-y-auto pr-1 -mr-1">
-                          <Reorder.Group
-                            axis="y"
-                            values={order}
+                          <ReorderableGrid
+                            items={order}
                             onReorder={setOrder}
-                            as="div"
-                            className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3"
-                          >
-                            {order.map((pageNum, index) => {
-                              const thumb = thumbByPage.get(pageNum);
+                            getKey={(pageNum) => String(pageNum)}
+                            disabled={isProcessing}
+                            ariaLabel="PDF pages — drag a page to a new spot, or tap two pages to swap them"
+                            renderItem={(pageNum, index) => {
+                              const thumb = thumbs[pageNum];
                               return (
-                                <Reorder.Item
-                                  key={`slot-${index}`}
-                                  value={pageNum}
-                                  as="div"
-                                  className="shrink-0 cursor-grab active:cursor-grabbing"
-                                  style={{ touchAction: 'none' }}
-                                  drag={!isProcessing}
-                                >
-                                  <div className="relative rounded-lg border border-border/60 bg-card p-1.5 transition-shadow hover:shadow-md">
-                                    <div className="absolute top-1.5 left-1.5 z-10 inline-flex h-6 w-6 items-center justify-center rounded-md bg-black/60 text-white text-[10px] font-bold tabular-nums">
-                                      {index + 1}
-                                    </div>
-                                    <div className="absolute top-1.5 right-1.5 z-10 text-muted-foreground/70">
-                                      <GripVertical className="h-4 w-4" />
-                                    </div>
-                                    <div className="aspect-[3/4] bg-muted/30 rounded-md overflow-hidden border border-border/40 flex items-center justify-center p-1">
-                                      {thumb ? (
-                                        <img src={thumb.url} alt={`Source page ${pageNum}`} className="max-w-full max-h-full object-contain" />
-                                      ) : (
-                                        <FileText className="h-6 w-6 text-muted-foreground/60" />
-                                      )}
-                                    </div>
-                                    <div className="mt-1 text-[10px] text-center font-semibold text-foreground tabular-nums">
-                                      Page {pageNum}
-                                    </div>
+                                <div className="relative rounded-lg border border-border/60 bg-card p-1.5 transition-shadow hover:shadow-md">
+                                  {/* Position badge (top-left) — always shows the
+                                      CURRENT position, renumbering live as pages move */}
+                                  <div className="absolute top-1.5 left-1.5 z-10 inline-flex h-6 w-6 items-center justify-center rounded-md bg-black/60 text-white text-[10px] font-bold tabular-nums">
+                                    {index + 1}
                                   </div>
-                                </Reorder.Item>
+                                  <div className="absolute top-1.5 right-1.5 z-10 text-muted-foreground/70">
+                                    <GripVertical className="h-4 w-4" />
+                                  </div>
+                                  <div ref={refFor(pageNum)} className="aspect-[3/4] bg-muted/30 rounded-md overflow-hidden border border-border/40 flex items-center justify-center p-1">
+                                    {thumb ? (
+                                      <img src={thumb} alt={`Source page ${pageNum}`} className="w-full h-full object-contain" draggable={false} />
+                                    ) : (
+                                      <div className="w-full h-full rounded-sm bg-slate-200/70 dark:bg-slate-700/50 animate-pulse" aria-hidden="true" />
+                                    )}
+                                  </div>
+                                  <div className="mt-1 text-[10px] text-center font-semibold text-foreground tabular-nums">
+                                    Page {pageNum}
+                                  </div>
+                                </div>
                               );
-                            })}
-                          </Reorder.Group>
+                            }}
+                          />
 
-                          {numPages && numPages > MAX_THUMBS && (
+                          {numPages && numPages > 4 && (
                             <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-3 leading-relaxed">
-                              Showing thumbnails for the first {MAX_THUMBS} pages. Pages {MAX_THUMBS + 1} to {numPages} appear in the grid without a thumbnail — drag them the same way. Page numbers shown are source page numbers.
+                              Page numbers shown are source page numbers.
                             </p>
                           )}
                         </div>
@@ -706,7 +650,7 @@ export default function PdfPageReorderClient() {
                       <button
                         type="button"
                         onClick={() => {}}
-                        className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 bg-primary/5"
+                        className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors hover:bg-primary/5 -mx-1 bg-primary/5"
                         aria-pressed
                       >
                         <div className="min-w-0 flex-1">
@@ -723,11 +667,11 @@ export default function PdfPageReorderClient() {
                         type="button"
                         onClick={handleReverse}
                         disabled={isProcessing || order.length === 0}
-                        className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 disabled:opacity-50 disabled:pointer-events-none"
+                        className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors hover:bg-primary/5 -mx-1 disabled:opacity-50 disabled:pointer-events-none"
                       >
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-bold uppercase tracking-wide text-foreground">Reverse order</p>
-                          <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Flip every page end-to-end — great for reversed slide decks</p>
+                          <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Flip every page end-to-end</p>
                         </div>
                         <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border opacity-0 group-hover:opacity-40 scale-90">
                           <FlipHorizontal className="h-3.5 w-3.5" />
@@ -739,7 +683,7 @@ export default function PdfPageReorderClient() {
                         type="button"
                         onClick={handleResetOrder}
                         disabled={isProcessing || isOriginalOrder}
-                        className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 disabled:opacity-50 disabled:pointer-events-none last:border-b-0"
+                        className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors hover:bg-primary/5 -mx-1 disabled:opacity-50 disabled:pointer-events-none last:border-b-0"
                       >
                         <div className="min-w-0 flex-1">
                           <p className="text-sm font-bold uppercase tracking-wide text-foreground">Reset to original</p>
@@ -751,7 +695,7 @@ export default function PdfPageReorderClient() {
                       </button>
 
                       {/* Move pages to a position — PDFCraft page_move parity */}
-                      <div className="py-4 px-3 -mx-1 space-y-2 border-b border-border/70">
+                      <div className="py-4 space-y-2 border-b border-border/70">
                         <p className="text-sm font-bold uppercase tracking-wide text-foreground">Move pages to a position</p>
                         <div className="flex items-end gap-2">
                           <div className="flex-1 min-w-0">
@@ -791,12 +735,12 @@ export default function PdfPageReorderClient() {
                           </Button>
                         </div>
                         <p className="text-[10px] text-muted-foreground leading-snug">
-                          The moved pages keep their own order. Position 1 puts them at the very front; every other page shifts around them.
+                          Moved pages keep their order; others shift around.
                         </p>
                       </div>
 
                       {/* Reverse only some pages — PDFCraft page_reverse parity */}
-                      <div className="py-4 px-3 -mx-1 space-y-2">
+                      <div className="py-4 space-y-2">
                         <p className="text-sm font-bold uppercase tracking-wide text-foreground">Reverse only some pages</p>
                         <div className="flex items-end gap-2">
                           <div className="flex-1 min-w-0">
@@ -824,12 +768,13 @@ export default function PdfPageReorderClient() {
                           </Button>
                         </div>
                         <p className="text-[10px] text-muted-foreground leading-snug">
-                          The listed pages swap among the positions they occupy — every other page stays where it is. Needs at least two pages.
+                          Listed pages swap positions — others stay.
                         </p>
                       </div>
                     </div>
                   }
                 />
+                  {shortcuts.modal}
                   {error && !resultBlobUrl && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}
@@ -865,7 +810,7 @@ export default function PdfPageReorderClient() {
                     onClick={openSettingsNow}
                     aria-expanded={settingsOpen}
                     aria-label="Open settings panel"
-                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-[3px_3px_0_0_rgba(25,28,35,0.5)] active:scale-95 transition-transform"
+                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg active:scale-95 transition-transform"
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
                     Settings
@@ -887,106 +832,24 @@ export default function PdfPageReorderClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Free PDF Page Reorder
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Drag and drop, one-click reverse. No signup, no watermark, no limits. 100% browser-based.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}>
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList title='The Best Free PDF Page Reorder' sub='Drag and drop, one-click reverse. No signup, no watermark, no limits. 100% browser-based.' features={FEATURE_CARDS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5: HOW IT WORKS
             ═══════════════════════════════════════════════════════════════════ */}
-        <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Reorder Pages in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <HowItWorksSteps title='Reorder Pages in 3 Steps' steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: USE CASES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Reorder PDFs for Every Job
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From reports to slide decks to phone scans — fix the page order fast.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UseCaseList title='Reorder PDFs for Every Job' sub='From reports to slide decks to phone scans — fix the page order fast.' useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7.5: A-TO-Z GUIDE (long-form SEO content)
             ═══════════════════════════════════════════════════════════════════ */}
+        {/* SECTION 7.4: DEEP GUIDE — sits ABOVE the Complete Guide */}
+        <ToolDeepGuide content={PDF_DEEP_GUIDE['/pdf-page-reorder/']} />
+
         <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to reordering pages in a PDF">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-4xl mx-auto">
@@ -1278,9 +1141,6 @@ export default function PdfPageReorderClient() {
                   you will have a new PDF with the pages in your chosen order. It is free,
                   private, and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF Page Reorder tool above ↑</a>
-                </p>
 
               </article>
             </div>
@@ -1295,29 +1155,7 @@ export default function PdfPageReorderClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Common Questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
@@ -1332,7 +1170,7 @@ export default function PdfPageReorderClient() {
             </p>
             <a
               href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <MoveVertical className="h-4 w-4" /> Start Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />

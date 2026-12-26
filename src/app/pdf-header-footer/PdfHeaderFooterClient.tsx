@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -11,8 +12,10 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { ToolDeepGuide } from '@/components/shared/ToolDeepGuide';
+import { PDF_DEEP_GUIDE } from '@/lib/pdf-deep-guide-content';
 import {
-  UploadCloud,
   Download,
   Zap,
   Shield,
@@ -41,6 +44,8 @@ import {
   getPreviewFontCss,
   type FontDef,
 } from '@/lib/pdf-fonts';
+import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -318,6 +323,11 @@ export default function PdfHeaderFooterClient() {
     const pdfs = Array.from(newFiles).filter(
       (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
     );
+    const sizeErr = pdfBatchSizeRejection(pdfs);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (pdfs.length === 0) {
       setError('Please pick PDF files (.pdf).');
       return;
@@ -399,8 +409,7 @@ export default function PdfHeaderFooterClient() {
     async function renderPreview() {
       if (!originalFile || hasResult) return;
       try {
-        const pdfjs = await import('pdfjs-dist');
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const pdfjs = await loadPdfjs();
         const buf = await originalFile.arrayBuffer();
         const doc = await pdfjs.getDocument({ data: new Uint8Array(buf) }).promise;
         if (cancelled) return;
@@ -474,7 +483,7 @@ export default function PdfHeaderFooterClient() {
   const handleApplyHeaderFooter = useCallback(async () => {
     if (!originalFile) return;
     if (activeSlotCount === 0) {
-      setError('Type text in at least one slot — header or footer, left / center / right.');
+      setError('Type text in at least one slot.');
       return;
     }
     setError(null);
@@ -638,7 +647,7 @@ export default function PdfHeaderFooterClient() {
       setResultIsZip(false);
       setHasResult(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong while adding the header and footer. Try a different PDF.');
+      setError(err instanceof Error ? err.message : 'Could not add header/footer — try a different PDF.');
     } finally {
       setIsProcessing(false);
       setProgress(0);
@@ -739,7 +748,7 @@ export default function PdfHeaderFooterClient() {
       }
       setHasResult(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong while stamping Bates numbers. Try different PDFs.');
+      setError(err instanceof Error ? err.message : 'Could not stamp Bates numbers — try different PDFs.');
     } finally {
       setIsProcessing(false);
       setProgress(0);
@@ -875,6 +884,13 @@ export default function PdfHeaderFooterClient() {
 
   const actionDisabled = isProcessing || (isBates ? files.length === 0 : !originalFile);
 
+  // Shared desktop shortcuts: Ctrl+S / Ctrl+Enter fires the mode's primary
+  // CTA (Add Header & Footer, or Stamp Bates Numbers in Bates mode).
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: isBates ? 'Bates Numbering' : 'Header & Footer',
+    handlers: { onSave: isBates ? handleApplyBates : handleApplyHeaderFooter },
+  });
+
   return (
     <ContentPageShell>
       <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -889,7 +905,7 @@ export default function PdfHeaderFooterClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
             {!originalFile ? (
-              <div className="max-w-2xl mx-auto">
+              <div className="w-full">
                 <PdfUploadDropzone
                   fileInputRef={fileInputRef}
                   onDrop={handleDrop}
@@ -989,15 +1005,16 @@ export default function PdfHeaderFooterClient() {
                         Back
                       </button>
                     }
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
+                    leftPaneExtras={shortcuts.button}
                     progress={isProcessing ? progress : null}
                     actionLabel={isBates ? 'Stamp Bates Numbers' : 'Add Header & Footer'}
                     onAction={isBates ? handleApplyBates : handleApplyHeaderFooter}
                     isProcessing={isProcessing}
                     actionDisabled={actionDisabled}
                     actionHint={isBates
-                      ? (files.length > 1 ? `${files.length} PDFs — the number runs continuously across all files.` : undefined)
-                      : (activeSlotCount > 0 ? `${activeSlotCount} slot${activeSlotCount === 1 ? '' : 's'} will be stamped on every page.` : 'Type text in at least one slot.')}
+                      ? (files.length > 1 ? `${files.length} PDFs — numbers run continuously.` : undefined)
+                      : (activeSlotCount > 0 ? `${activeSlotCount} slot${activeSlotCount === 1 ? '' : 's'} on every page.` : 'Type text in at least one slot.')}
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                         <div className="flex flex-col items-center justify-center flex-1 py-4">
@@ -1025,7 +1042,7 @@ export default function PdfHeaderFooterClient() {
                             </div>
                           </div>
                           <p className="mt-3 text-[11px] sm:text-xs text-muted-foreground text-center max-w-md">
-                            Live preview of page 1 — the exact text, font, size, position, and margin you picked. Slots with text are stamped on every page.
+                            Live preview of page 1.
                           </p>
                         </div>
                       </div>
@@ -1177,7 +1194,7 @@ export default function PdfHeaderFooterClient() {
                               </select>
                             </div>
                           </div>
-                          <p className="text-[11px] text-muted-foreground">Margin keeps the text clear of the page edge so it never gets cut off in print.</p>
+                          <p className="text-[11px] text-muted-foreground">Keeps text clear of the page edge.</p>
 
                           {/* ─── Per-side margins (PDFCraft margins [top, bottom,
                               left, right], default 36 / 36 / 72 / 72 pt) ─── */}
@@ -1219,7 +1236,7 @@ export default function PdfHeaderFooterClient() {
                                     />
                                   </div>
                                 ))}
-                                <p className="col-span-2 text-[10px] text-muted-foreground">PDFCraft default: 36 top, 36 bottom, 72 left, 72 right. Overrides the preset above.</p>
+                                <p className="col-span-2 text-[10px] text-muted-foreground">Default: 36 top/bottom, 72 left/right. Overrides the preset.</p>
                               </div>
                             )}
                           </div>
@@ -1244,7 +1261,7 @@ export default function PdfHeaderFooterClient() {
                               />
                             )}
                             {hfScope !== 'all' && (
-                              <p className="text-[10px] text-muted-foreground mt-1">{'{n}'} counts up across the stamped pages only; {'{total}'} stays the document's page count (PDFCraft behavior).</p>
+                              <p className="text-[10px] text-muted-foreground mt-1">{'{n}'} counts stamped pages; {'{total}'} is all pages.</p>
                             )}
                           </div>
 
@@ -1259,7 +1276,7 @@ export default function PdfHeaderFooterClient() {
                               onChange={(e) => setStartNumber(Math.max(1, parseInt(e.target.value || '1', 10) || 1))}
                               className="h-9 text-sm"
                             />
-                            <p className="text-[11px] text-muted-foreground mt-1">The first stamped page shows this number in {'{n}'}.</p>
+                            <p className="text-[11px] text-muted-foreground mt-1">First stamped page shows this number in {'{n}'}.</p>
                           </div>
 
                           {/* ─── Date format for {date} (PDFCraft date tokens) ─── */}
@@ -1302,20 +1319,42 @@ export default function PdfHeaderFooterClient() {
                                 <span className={`keep-rounded inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${shrinkPage ? 'translate-x-5' : 'translate-x-1'}`} />
                               </button>
                             </div>
-                            <p className="text-[11px] text-muted-foreground mt-1">Scales the page content down into the band the header and footer leave free, so they never cover it (Acrobat's appearance option).</p>
+                            <p className="text-[11px] text-muted-foreground mt-1">Shrinks page content so headers never cover it.</p>
                           </div>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={openSettingsNow}
-                          className="lg:hidden fixed bottom-20 right-4 z-[180] inline-flex items-center gap-1.5 rounded-full bg-primary text-primary-foreground px-4 py-2.5 text-sm font-semibold shadow-lg"
-                        >
-                          <Settings2 className="h-4 w-4" /> Settings
-                        </button>
                       </div>
                     }
                   />
+                  {/* ── Mobile-only settings drawer controls (desktop lg+ uses inline sidebar) ── */}
+                  <div
+                    ref={backdropRef}
+                    className="pdf-drawer-backdrop lg:hidden fixed inset-0 top-[57px] z-[180] bg-black/45"
+                    style={{ display: settingsOpen ? 'block' : 'none' }}
+                    onClick={closeSettingsNow}
+                    aria-hidden="true"
+                  />
+                  <button
+                    ref={closeBtnRef}
+                    type="button"
+                    onClick={closeSettingsNow}
+                    className="lg:hidden fixed top-[68px] right-3 z-[200] inline-flex h-9 w-9 items-center justify-center rounded-full bg-card/95 dark:bg-slate-800/95 text-foreground dark:text-slate-200 shadow-lg border border-border dark:border-slate-700"
+                    style={{ display: settingsOpen ? 'inline-flex' : 'none' }}
+                    aria-label="Close settings panel"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openSettingsNow}
+                    aria-expanded={settingsOpen}
+                    aria-label="Open settings panel"
+                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg active:scale-95 transition-transform"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
+                    Settings
+                  </button>
+                  {shortcuts.modal}
                 </div>
               </div>
             )}
@@ -1324,87 +1363,22 @@ export default function PdfHeaderFooterClient() {
 
         {!originalFile && (
           <>
-            <section className="bg-background">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto">
-                  {FEATURE_CARDS.map((f, i) => (
-                    <Card key={i} className="border-border/40">
-                      <CardContent className="p-4 sm:p-5">
-                        <div className={`inline-flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br ${f.color} text-white mb-3`}>
-                          <f.icon className="h-5 w-5" />
-                        </div>
-                        <h3 className="text-sm font-bold text-foreground mb-1">{f.title}</h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            </section>
+            {/* SECTION: FEATURES — unified ToolLanding kit */}
+            <FeatureList title="The Best Free PDF Header & Footer" features={FEATURE_CARDS} band="light" />
 
-            <section className="bg-muted/20">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-6xl mx-auto">
-                  <div className="text-center mb-6 sm:mb-10">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Three Steps, Ten Seconds</h2>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {HOW_IT_WORKS.map((s, i) => (
-                      <div key={i} className="rounded-lg border border-border/40 bg-card p-4 sm:p-5">
-                        <s.icon className="h-6 w-6 text-primary mb-3" />
-                        <h3 className="text-sm font-bold text-foreground mb-1.5">{s.title}</h3>
-                        <p className="text-xs sm:text-[13px] text-muted-foreground leading-relaxed">{s.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            {/* SECTION: HOW IT WORKS — unified ToolLanding kit */}
+            <HowItWorksSteps title="Three Steps, Ten Seconds" steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
-            <section className="bg-background">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-6xl mx-auto">
-                  <div className="text-center mb-6 sm:mb-10">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Who Stamps Headers, Footers & Bates Numbers?</h2>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {USE_CASES.map((u, i) => (
-                      <div key={i} className="rounded-lg border border-border/40 bg-card p-4">
-                        <u.icon className="h-5 w-5 text-primary mb-2" />
-                        <h3 className="text-sm font-bold text-foreground mb-1">{u.name}</h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{u.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            {/* SECTION: USE CASES — unified ToolLanding kit */}
+            <UseCaseList title="Who Stamps Headers, Footers & Bates Numbers?" useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
           </>
         )}
 
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Common Questions</h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* SECTION: FAQ — unified ToolLanding kit */}
+        {/* SECTION: DEEP GUIDE — six-part capability block, sits ABOVE the FAQ (guide/FAQ/More-Tools untouched) */}
+        <ToolDeepGuide content={PDF_DEEP_GUIDE['/pdf-header-footer/']} />
+
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
@@ -1412,7 +1386,7 @@ export default function PdfHeaderFooterClient() {
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
               Free, no signup, no watermark. Six slots, live tokens, Bates numbering. 100% browser-based.
             </p>
-            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline">
+            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline">
               <Stamp className="h-4 w-4" /> Start Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />
             </a>

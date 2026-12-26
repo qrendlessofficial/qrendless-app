@@ -3,34 +3,19 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { isUrlSafe } from '@/lib/url-validator';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
-import {
-  PdfToolWorkspace,
-} from '@/components/shared/PdfToolWorkspace';
+import { PdfToolWorkspace,  } from '@/components/shared/PdfToolWorkspace';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { ToolDeepGuide } from '@/components/shared/ToolDeepGuide';
+import { PDF_DEEP_GUIDE } from '@/lib/pdf-deep-guide-content';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import {
-  FileText,
-  Code2,
-  Download,
-  Settings2,
-  Zap,
-  Shield,
-  Globe,
-  ArrowRight,
-  MousePointerClick,
-  FileDown,
-  Eye,
-  Smartphone,
-  Boxes,
-  RotateCw,
-  CheckCircle2,
-  ArrowLeft,
-} from '@/components/shared/sprite-icons';
+import { FileText, Code2, Download, Settings2, Zap, Shield, Globe, ArrowRight, MousePointerClick, FileDown, Eye, Smartphone, Boxes, RotateCw, CheckCircle2, ArrowLeft,  } from '@/components/shared/sprite-icons';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -572,6 +557,14 @@ export default function HtmlToPdfClient() {
     setIsProcessing(false);
   }, []);
 
+  // ─── Desktop shortcut engine (opt-in handlers only) ───
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'HTML to PDF',
+    handlers: {
+      onSave: () => { if ((htmlInput.trim() || urlInput.trim()) && !isProcessing) void handleConvert(); },
+    },
+  });
+
   return (
     <ContentPageShell>
       <div className={hasInput ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -655,7 +648,7 @@ export default function HtmlToPdfClient() {
                           aria-label="Enter a web page URL to fetch and convert"
                         />
                         <p className="mt-1.5 text-[10px] text-muted-foreground">
-                          Most sites block cross-origin (CORS). If URL fails, copy the page source and paste it instead.
+                          If URL fails (CORS), paste the page source instead.
                         </p>
                       </div>
                     )}
@@ -796,7 +789,7 @@ export default function HtmlToPdfClient() {
                         Back
                       </button>
                     }
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                         <div className="flex items-center justify-between mb-2">
@@ -843,7 +836,7 @@ export default function HtmlToPdfClient() {
                               key={opt.value}
                               type="button"
                               onClick={() => onModeChange(opt.value)}
-                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
                               aria-pressed={active}
                             >
                               <div className="min-w-0 flex-1">
@@ -860,7 +853,7 @@ export default function HtmlToPdfClient() {
                         })}
                         {/* Textarea (paste mode) OR URL input (url mode) */}
                         {mode === 'paste' ? (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <div className="flex items-center justify-between gap-2 mb-1.5">
                               <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">HTML code</span>
                               <button
@@ -882,7 +875,7 @@ export default function HtmlToPdfClient() {
                             />
                           </div>
                         ) : (
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Web page URL</span>
                             <input
                               type="url"
@@ -895,7 +888,7 @@ export default function HtmlToPdfClient() {
                               aria-label="Enter a web page URL to fetch and convert"
                             />
                             <p className="mt-1.5 text-[10px] text-muted-foreground">
-                              Most sites block cross-origin (CORS). If URL fails, copy the page source and paste it instead.
+                              If URL fails (CORS), paste the page source instead.
                             </p>
                           </div>
                         )}
@@ -912,7 +905,7 @@ export default function HtmlToPdfClient() {
                               key={opt.value}
                               type="button"
                               onClick={() => onPageSizeChange(opt.value)}
-                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
                               aria-pressed={active}
                             >
                               <div className="min-w-0 flex-1">
@@ -939,7 +932,7 @@ export default function HtmlToPdfClient() {
                               key={opt.value}
                               type="button"
                               onClick={() => onOrientationChange(opt.value)}
-                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
                               aria-pressed={active}
                             >
                               <div className="min-w-0 flex-1">
@@ -967,7 +960,7 @@ export default function HtmlToPdfClient() {
                               key={opt.value}
                               type="button"
                               onClick={() => onMarginChange(opt.value)}
-                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
                               aria-pressed={active}
                             >
                               <div className="min-w-0 flex-1">
@@ -986,7 +979,7 @@ export default function HtmlToPdfClient() {
                         <button
                           type="button"
                           onClick={() => onImagesChange(!imagesOn)}
-                          className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${imagesOn ? 'bg-primary/5' : ''}`}
+                          className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${imagesOn ? 'bg-primary/5' : ''}`}
                           aria-pressed={imagesOn}
                         >
                           <div className="min-w-0 flex-1">
@@ -1006,7 +999,9 @@ export default function HtmlToPdfClient() {
                     isProcessing={isProcessing}
                     progress={isProcessing ? progress : null}
                     actionHint={isProcessing && progressLabel ? progressLabel : '100% browser-based · No upload to server'}
+                    leftPaneExtras={shortcuts.button}
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}
@@ -1042,7 +1037,7 @@ export default function HtmlToPdfClient() {
                     onClick={openSettingsNow}
                     aria-expanded={settingsOpen}
                     aria-label="Open settings panel"
-                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-[3px_3px_0_0_rgba(25,28,35,0.5)] active:scale-95 transition-transform"
+                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg active:scale-95 transition-transform"
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
                     Settings
@@ -1064,106 +1059,24 @@ export default function HtmlToPdfClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Free HTML to PDF Converter
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Paste HTML or enter a URL. Pick page size, orientation, and margins. Get a clean PDF in one click. 100% browser-based.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}>
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList title='The Best Free HTML to PDF Converter' sub='Paste HTML or enter a URL. Pick page size, orientation, and margins. Get a clean PDF in one click. 100% browser-based.' features={FEATURE_CARDS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5: HOW IT WORKS
             ═══════════════════════════════════════════════════════════════════ */}
-        <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Convert HTML to PDF in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <HowItWorksSteps title='Convert HTML to PDF in 3 Steps' steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: USE CASES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Convert HTML for Every Job
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From offline reading to email-friendly PDFs — convert any HTML on the go.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UseCaseList title='Convert HTML for Every Job' sub='From offline reading to email-friendly PDFs — convert any HTML on the go.' useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7.5: COMPLETE A-TO-Z GUIDE (long-form SEO content)
             ═══════════════════════════════════════════════════════════════════ */}
+        {/* SECTION 7.4: DEEP GUIDE — sits ABOVE the Complete Guide */}
+        <ToolDeepGuide content={PDF_DEEP_GUIDE['/html-to-pdf/']} />
+
         <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to HTML to PDF conversion">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-4xl mx-auto">
@@ -1471,9 +1384,6 @@ export default function HtmlToPdfClient() {
                   the text content of your HTML laid out on standard pages. It is free,
                   private, and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the HTML to PDF converter above ↑</a>
-                </p>
 
               </article>
             </div>
@@ -1488,29 +1398,7 @@ export default function HtmlToPdfClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Common Questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
@@ -1525,7 +1413,7 @@ export default function HtmlToPdfClient() {
             </p>
             <a
               href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <FileText className="h-4 w-4" /> Start Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />

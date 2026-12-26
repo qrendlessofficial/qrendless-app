@@ -270,9 +270,14 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
   }, [downloadSize]);
 
   // ── Viewport width tracking for responsive 2K/4K scaling ──
-  const [viewportWidth, setViewportWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth : 1920);
+  // HYDRATION FIX: start from the same constant on server + client first
+  // render (styles derived from this were mismatching during hydration on
+  // pages where the tool UI is server-rendered). The effect applies the real
+  // width right after mount.
+  const [viewportWidth, setViewportWidth] = useState(1920);
   const viewportRafRef = useRef<number>(0);
   useEffect(() => {
+    viewportRafRef.current = requestAnimationFrame(() => setViewportWidth(window.innerWidth));
     const handleResize = () => {
       cancelAnimationFrame(viewportRafRef.current);
       viewportRafRef.current = requestAnimationFrame(() => {
@@ -1050,7 +1055,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                     {scanDist}
                   </span>
                   <span className="text-white/50">|</span>
-                  <span className="tabular-nums">{qrModuleCount ? `${qrModuleCount}&times;${qrModuleCount}` : 'QR'}</span>
+                  <span className="tabular-nums">{qrModuleCount ? `${qrModuleCount}\u00d7${qrModuleCount}` : 'QR'}</span>
                   <span className="text-white/50">|</span>
                   <span>ECC {errorCorrectionLevel}</span>
                   <span className="text-white/50">|</span>
@@ -1097,7 +1102,7 @@ export default function CustomizeQRPreview({ compact = false, showcase = false }
                     {scanDist}
                   </span>
                   <span className="text-white/50">|</span>
-                  <span>{qrModuleCount ? `${qrModuleCount}&times;${qrModuleCount}` : 'QR'}</span>
+                  <span>{qrModuleCount ? `${qrModuleCount}\u00d7${qrModuleCount}` : 'QR'}</span>
                   <span className="text-white/50">|</span>
                   <span>ECC {errorCorrectionLevel}</span>
                   <span className="text-white/50">|</span>

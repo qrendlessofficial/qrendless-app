@@ -113,9 +113,18 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
   const selectedType = useMemo(() => selectedTypeId ? getTypeById(selectedTypeId) : null, [selectedTypeId]);
 
   // ── Viewport width tracking for responsive 2K/4K scaling ──
-  const [viewportWidth, setViewportWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth : 1920);
+  // HYDRATION FIX: the initial value MUST be identical on the server and the
+  // client's first render (it was `window.innerWidth` on the client — every
+  // style derived from it, e.g. the sidebar maxWidth, mismatched during
+  // hydration on pages where the tool UI is server-rendered). Start from the
+  // same constant everywhere; the effect below applies the real width right
+  // after mount.
+  const [viewportWidth, setViewportWidth] = useState(1920);
   useEffect(() => {
+    // Apply the REAL viewport width right after mount (also covers the
+    // window !== server-default case on first load, not just resizes).
     let rafId: number | null = null;
+    rafId = requestAnimationFrame(() => setViewportWidth(window.innerWidth));
     const handleResize = () => {
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(() => setViewportWidth(window.innerWidth));
@@ -770,7 +779,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                     {scanDist}
                   </span>
                   <span className="text-white/50">|</span>
-                  <span className="tabular-nums">{qrModuleCount ? `${qrModuleCount}&times;${qrModuleCount}` : 'QR'}</span>
+                  <span className="tabular-nums">{qrModuleCount ? `${qrModuleCount}\u00d7${qrModuleCount}` : 'QR'}</span>
                   <span className="text-white/50">|</span>
                   <span>ECC {errorCorrectionLevel}</span>
                   <span className="text-white/50">|</span>
@@ -817,7 +826,7 @@ export default function QRPreview({ compact = false, showcase = false }: { compa
                     {scanDist}
                   </span>
                   <span className="text-white/50">|</span>
-                  <span>{qrModuleCount ? `${qrModuleCount}&times;${qrModuleCount}` : 'QR'}</span>
+                  <span>{qrModuleCount ? `${qrModuleCount}\u00d7${qrModuleCount}` : 'QR'}</span>
                   <span className="text-white/50">|</span>
                   <span>ECC {errorCorrectionLevel}</span>
                   <span className="text-white/50">|</span>

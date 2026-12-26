@@ -1,39 +1,24 @@
 'use client';
 
+import { pdfSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { ToolDeepGuide } from '@/components/shared/ToolDeepGuide';
+import { PDF_DEEP_GUIDE } from '@/lib/pdf-deep-guide-content';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
-import {
-  GitCompareArrows,
-  Download,
-  Shield,
-  ArrowRight,
-  ArrowLeft,
-  MousePointerClick,
-  FileDown,
-  FileText,
-  Smartphone,
-  Briefcase,
-  Search,
-  FileCheck2,
-  Plus,
-  Minus,
-  Equal,
-  X,
-  Scale,
-  FileDiff,
-  CheckCircle2,
-  RotateCw,
-} from '@/components/shared/sprite-icons';
+import { GitCompareArrows, Download, Shield, ArrowRight, ArrowLeft, MousePointerClick, FileDown, FileText, Smartphone, Briefcase, Search, FileCheck2, Plus, Minus, Equal, X, Scale, FileDiff, CheckCircle2, RotateCw,  } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -458,9 +443,7 @@ export default function PdfCompareClient() {
     async function renderOne(file: File, canvas: HTMLCanvasElement | null) {
       if (!canvas) return;
       try {
-        const pdfjs = await import('pdfjs-dist');
-        // @ts-expect-error – worker URL is fine at runtime
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const pdfjs = await loadPdfjs();
         const buf = await file.arrayBuffer();
         const doc = await pdfjs.getDocument({ data: buf }).promise;
         if (cancelled) return;
@@ -494,6 +477,11 @@ export default function PdfCompareClient() {
 
   // ─── Load PDF (read page count) ───
   const loadPdfA = useCallback(async (file: File) => {
+    const sizeErr = pdfSizeRejection(file.size, file.name);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
     if (!isPdf) {
       setError('The original must be a PDF file (.pdf).');
@@ -514,17 +502,14 @@ export default function PdfCompareClient() {
     setTotalLinesA(0);
     setTotalLinesB(0);
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const buf = await file.arrayBuffer();
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
       setNumPagesA(pdf.numPages);
       try { await pdf.cleanup(); } catch { /* ignore */ }
     } catch {
-      setError('Could not read the original PDF. It may be damaged or password-protected.');
+      setError('Could not read PDF — damaged or password-protected.');
       setFileA(null);
       setNumPagesA(null);
     } finally {
@@ -533,6 +518,11 @@ export default function PdfCompareClient() {
   }, []);
 
   const loadPdfB = useCallback(async (file: File) => {
+    const sizeErr = pdfSizeRejection(file.size, file.name);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
     if (!isPdf) {
       setError('The modified must be a PDF file (.pdf).');
@@ -553,17 +543,14 @@ export default function PdfCompareClient() {
     setTotalLinesA(0);
     setTotalLinesB(0);
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const buf = await file.arrayBuffer();
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
       setNumPagesB(pdf.numPages);
       try { await pdf.cleanup(); } catch { /* ignore */ }
     } catch {
-      setError('Could not read the modified PDF. It may be damaged or password-protected.');
+      setError('Could not read PDF — damaged or password-protected.');
       setFileB(null);
       setNumPagesB(null);
     } finally {
@@ -662,10 +649,7 @@ export default function PdfCompareClient() {
     const TOLERANCE = 24; // PDFCraft compare_visual tolerance
     const SCALE = 1; // 72 dpi render, like PDFCraft's low-end visual compare
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       setProgress(10);
       setProgressLabel('Rendering original PDF...');
       const bufA = await fileA.arrayBuffer();
@@ -723,7 +707,12 @@ export default function PdfCompareClient() {
               for (const b of boxes) {
                 c.strokeRect(b[0], b[1], b[2] - b[0], b[3] - b[1]);
               }
-              return out.toDataURL('image/png');
+              const url = out.toDataURL('image/png');
+              // Detach the overlay canvas backing store right away (mobile
+              // memory safety — canvases are native/GPU memory, not GC heap).
+              out.width = 0;
+              out.height = 0;
+              return url;
             };
             const urlA = drawBoxes(ra.canvas, []);
             const urlB = drawBoxes(rb.canvas, regions);
@@ -739,6 +728,13 @@ export default function PdfCompareClient() {
         }
         setProgress(40 + Math.round((p / Math.max(total, 1)) * 55));
         setProgressLabel(`Comparing page ${p} of ${total}...`);
+        // Both page canvases are fully consumed at this point (pixels extracted,
+        // first-diff preview drawn) — detach their backing stores immediately so
+        // a long compare never accumulates canvas memory on mobile.
+        ra.canvas.width = 0;
+        ra.canvas.height = 0;
+        rb.canvas.width = 0;
+        rb.canvas.height = 0;
       }
       try { await pdfA.cleanup(); } catch { /* ignore */ }
       try { await pdfB.cleanup(); } catch { /* ignore */ }
@@ -750,7 +746,7 @@ export default function PdfCompareClient() {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (/encrypted|password/i.test(message)) {
-        setError('One of the PDFs looks password-protected. Remove the password in your PDF reader first, then try again.');
+        setError('Password-protected PDF — remove the password first.');
       } else {
         setError(`Could not compare those PDFs: ${message}`);
       }
@@ -796,10 +792,7 @@ export default function PdfCompareClient() {
     visualPreviewRef.current = [];
 
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       setProgress(10);
 
       setProgressLabel('Reading original PDF...');
@@ -897,7 +890,7 @@ export default function PdfCompareClient() {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (/encrypted|password/i.test(message)) {
-        setError('One of the PDFs looks password-protected. Remove the password in your PDF reader first, then try again.');
+        setError('Password-protected PDF — remove the password first.');
       } else {
         setError(`Could not compare those PDFs: ${message}`);
       }
@@ -957,6 +950,13 @@ export default function PdfCompareClient() {
     setIsReadingA(false);
     setIsReadingB(false);
   }, []);
+
+  // Shared desktop shortcuts: Ctrl+S / Ctrl+Enter fires the Compare CTA.
+  // (No onOpen — the B-file input has no reusable visible trigger to borrow.)
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Compare PDFs',
+    handlers: { onSave: handleCompare },
+  });
 
   const handleResetResult = useCallback(() => {
     if (reportBlobUrlRef.current?.startsWith('blob:')) URL.revokeObjectURL(reportBlobUrlRef.current);
@@ -1202,7 +1202,7 @@ export default function PdfCompareClient() {
                           )}
                           {visualPreview && (
                             <div>
-                              <p className="text-[10px] font-bold text-foreground uppercase tracking-wider mb-2">First difference — page {visualPreview.page} (boxes drawn on the modified copy)</p>
+                              <p className="text-[10px] font-bold text-foreground uppercase tracking-wider mb-2">First difference — page {visualPreview.page}</p>
                               <div className="grid grid-cols-2 gap-3">
                                 <figure className="text-center">
                                   <img src={visualPreview.urlA} alt={`Original page ${visualPreview.page}`} className="w-full border border-border/40 bg-white" />
@@ -1379,7 +1379,8 @@ export default function PdfCompareClient() {
                         Back
                       </button>
                     }
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
+                    leftPaneExtras={shortcuts.button}
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-3">
                         {/* Two file cards side by side */}
@@ -1433,7 +1434,7 @@ export default function PdfCompareClient() {
                               style={{ maxWidth: '100%', maxHeight: '100%' }}
                             />
                             {!fileA && (
-                              <span className="absolute inset-0 flex items-center justify-center text-[10px] text-muted-foreground text-center px-3">Load the original PDF to preview its first page</span>
+                              <span className="absolute inset-0 flex items-center justify-center text-[10px] text-muted-foreground text-center px-3">Load the original PDF</span>
                             )}
                           </div>
                           <div className="relative bg-muted/60 dark:bg-slate-800 border border-border/40 flex items-center justify-center p-2 overflow-hidden" style={{ aspectRatio: '1/1.414' }}>
@@ -1444,7 +1445,7 @@ export default function PdfCompareClient() {
                               style={{ maxWidth: '100%', maxHeight: '100%' }}
                             />
                             {!fileB && (
-                              <span className="absolute inset-0 flex items-center justify-center text-[10px] text-muted-foreground text-center px-3">Load the modified PDF to preview its first page</span>
+                              <span className="absolute inset-0 flex items-center justify-center text-[10px] text-muted-foreground text-center px-3">Load the modified PDF</span>
                             )}
                           </div>
                         </div>
@@ -1458,7 +1459,7 @@ export default function PdfCompareClient() {
                     rightPane={
                       <div className="w-full">
                         {/* ── COMPARE MODE + PAGES (PDFCraft parity) ── */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <label htmlFor="pc-mode" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
                             Compare mode
                           </label>
@@ -1497,20 +1498,17 @@ export default function PdfCompareClient() {
                           ) : (
                             <p className="text-[11px] text-muted-foreground mt-1">
                               {compareMode === 'text'
-                                ? 'Only these pages of both PDFs are compared. Leave empty for every page.'
-                                : 'Pages are compared one by one, original against modified, at 72 DPI.'}
+                                ? 'Leave empty for every page.'
+                                : 'Compared one by one at 72 DPI.'}
                             </p>
                           )}
                         </div>
                         {/* Summary placeholder */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <p className="text-sm font-bold uppercase tracking-wide text-foreground mb-1.5">Diff summary</p>
-                          <p className="text-xs text-muted-foreground leading-snug">
-                            Click "Compare PDFs" below to extract text from both PDFs and run the LCS line diff. The summary (added, removed, unchanged counts) will appear here.
-                          </p>
                         </div>
                         {/* Swap files button */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <button
                             type="button"
                             onClick={handleSwap}
@@ -1524,7 +1522,7 @@ export default function PdfCompareClient() {
                         <button
                           type="button"
                           onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 -mx-1 bg-primary/5"
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 -mx-1 bg-primary/5"
                           aria-pressed={true}
                         >
                           <div className="min-w-0 flex-1">
@@ -1538,7 +1536,7 @@ export default function PdfCompareClient() {
                         <button
                           type="button"
                           onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 -mx-1 bg-primary/5"
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 -mx-1 bg-primary/5"
                           aria-pressed={true}
                         >
                           <div className="min-w-0 flex-1">
@@ -1555,8 +1553,9 @@ export default function PdfCompareClient() {
                     onAction={handleCompare}
                     isProcessing={isProcessing}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : 'Compares text content only — visual layout and images are not diffed'}
+                    actionHint={isProcessing && progressLabel ? progressLabel : 'Compares text content only'}
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}
@@ -1592,7 +1591,7 @@ export default function PdfCompareClient() {
                     onClick={openSettingsNow}
                     aria-expanded={settingsOpen}
                     aria-label="Open settings panel"
-                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-[3px_3px_0_0_rgba(25,28,35,0.5)] active:scale-95 transition-transform"
+                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg active:scale-95 transition-transform"
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
                     Settings
@@ -1614,106 +1613,24 @@ export default function PdfCompareClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Free PDF Compare Tool
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Side-by-side diff, color-coded lines, downloadable report. No signup, no watermark, no limits. 100% browser-based.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}>
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList title='The Best Free PDF Compare Tool' sub='Side-by-side diff, color-coded lines, downloadable report. No signup, no watermark, no limits. 100% browser-based.' features={FEATURE_CARDS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5: HOW IT WORKS
             ═══════════════════════════════════════════════════════════════════ */}
-        <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Compare Two PDFs in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <HowItWorksSteps title='Compare Two PDFs in 3 Steps' steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: USE CASES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Compare PDFs for Every Job
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From contract edits to version compare — see every change at a glance.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UseCaseList title='Compare PDFs for Every Job' sub='From contract edits to version compare — see every change at a glance.' useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7.5: COMPLETE A-TO-Z GUIDE (long-form SEO content)
             ═══════════════════════════════════════════════════════════════════ */}
+        {/* SECTION 7.4: DEEP GUIDE — sits ABOVE the Complete Guide */}
+        <ToolDeepGuide content={PDF_DEEP_GUIDE['/pdf-compare/']} />
+
         <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to PDF comparison">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-4xl mx-auto">
@@ -2012,9 +1929,6 @@ export default function PdfCompareClient() {
                   unchanged line at a glance — and you can download the full report as a single
                   HTML file. It is free, private, and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF compare tool above ↑</a>
-                </p>
 
               </article>
             </div>
@@ -2029,29 +1943,7 @@ export default function PdfCompareClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Common Questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
@@ -2066,7 +1958,7 @@ export default function PdfCompareClient() {
             </p>
             <a
               href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <GitCompareArrows className="h-4 w-4" /> Start Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />

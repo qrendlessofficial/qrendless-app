@@ -1,6 +1,6 @@
 # QREndlessPro
 
-> Free QR Code Generator, Scanner, and Bulk Creator — 100% browser-based, no signup, no server processing. Create custom QR codes with logos, colors, and frames. Scan QR/barcodes from camera or images. Bulk-generate up to 100 QR codes at once. All tools work offline after load.
+> Free QR Code Generator, Scanner, and Bulk Creator — 100% browser-based, no signup, no server processing. Create custom QR codes with logos, colors, and frames. Scan QR/barcodes from camera or images. Bulk-generate up to 100 QR codes at once. All tools run entirely on your device.
 
 QREndlessPro is a privacy-first QR code platform that runs entirely in your browser. No accounts, no data collection, no server-side processing — your data never leaves your device. Generate QR codes for URLs, WiFi, vCards, SMS, email, phone, locations, and 1400+ specialized types. Customize with dot styles, colors, logos, and frames. Scan any QR or barcode format. Bulk-process 100 images at once with parallel web workers.
 
@@ -15,13 +15,13 @@ QREndlessPro is a privacy-first QR code platform that runs entirely in your brow
 
 ## Key Features
 
-- **100% Browser-Based**: All processing happens in your browser. No data sent to servers. Works offline after first load.
+- **100% Browser-Based**: All processing happens in your browser. No data sent to servers. Nothing is uploaded.
 - **No Signup Required**: Use every tool without creating an account.
 - **Privacy First**: Uploaded images never leave your device. PII masking in scan results.
 - **1400+ QR Types**: URLs, WiFi, vCards, SMS, email, phone, locations, crypto wallets, app store links, and hundreds of industry-specific types.
 - **Bulk Processing**: Generate or scan up to 100 QR codes simultaneously with parallel web workers.
 - **Export Formats**: PNG, SVG, PDF, CSV, JSON. UTF-8 BOM for Excel compatibility.
-- **PWA Installable**: Add to home screen on mobile or desktop. Works offline.
+- **PWA Installable**: Add to home screen on mobile or desktop for one-tap access.
 - **13+ Barcode Formats**: QR, Micro QR, Data Matrix, Aztec, PDF417, Code 128/39/93, EAN-13/8, UPC-A/E, ITF, Codabar.
 
 ## Popular Guides

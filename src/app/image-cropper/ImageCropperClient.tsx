@@ -23,19 +23,28 @@
  *   - Marketing sections hidden when image loaded (zero-harm to landing SEO).
  */
 
-import { useState, useCallback, useRef, useEffect, useDeferredValue, type PointerEvent as ReactPointerEvent } from 'react';
+import { useState, useCallback, useRef, useEffect, useDeferredValue, useLayoutEffect, type PointerEvent as ReactPointerEvent } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
+import {
+  exitDashboardMode,
+  getImageDashboard,
+  IMAGE_DASH_EVENT,
+  markDashboardEntry,
+  peekRailArrival,
+  resolveDashboardArrival,
+  setImageDashboard,
+} from '@/lib/image-dashboard';
+import { setImageHandoff, useAdoptImageHandoff, clearImageHandoff, getImageHandoffSync, type HandoffPreview } from '@/lib/image-handoff';
+import ImageCarryOverWorkspace from '@/components/shared/ImageCarryOverWorkspace';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
-import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import {
   Download,
   Loader2,
   Shield,
-  Zap,
   Globe,
   Star,
   Layers,
@@ -43,7 +52,6 @@ import {
   ArrowLeft,
   Users,
   Crop,
-  Circle,
   Square,
   Upload,
   Smartphone,
@@ -51,20 +59,14 @@ import {
   Settings2,
   Lock,
   FileImage,
-  RefreshCw,
-  // ── Icons for the 6 new sibling image tools ──
-  Grid3x3,
-  Contrast,
-  Aperture,
-  ZoomIn,
-  Brush,
+  // ── Icons for the sibling image tools ──
   Check,
-  ChevronDown,
-  FileText,
   Image as ImageIcon,
 } from '@/components/shared/sprite-icons';
 import { toast } from 'sonner';
 import { jsPDF } from 'jspdf';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList, RelatedToolGrid } from '@/components/shared/ToolLanding';
+import { DEFAULT_RELATED_TOOLS } from '@/components/shared/ImageToolShell';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -160,23 +162,33 @@ const FAQ_ITEMS = [
   },
 ];
 
-const ASPECT_PRESETS: { key: AspectKey; label: string; ratio: number | null }[] = [
-  { key: 'free', label: 'Free — Custom', ratio: null },
-  { key: '1:1', label: '1:1 — Instagram, Etsy, Amazon', ratio: 1 },
-  { key: '4:5', label: '4:5 — Instagram Portrait', ratio: 4 / 5 },
-  { key: '5:4', label: '5:4 — Print 8×10', ratio: 5 / 4 },
-  { key: '4:3', label: '4:3 — Photos, eBay', ratio: 4 / 3 },
-  { key: '3:2', label: '3:2 — DSLR, Print', ratio: 3 / 2 },
-  { key: '16:9', label: '16:9 — YouTube, Web', ratio: 16 / 9 },
-  { key: '21:9', label: '21:9 — Cinematic', ratio: 21 / 9 },
-  { key: '9:16', label: '9:16 — Stories, TikTok, Reels', ratio: 9 / 16 },
-  { key: '3:4', label: '3:4 — Portrait Photo', ratio: 3 / 4 },
-  { key: '2:3', label: '2:3 — Pinterest Pin', ratio: 2 / 3 },
-  { key: '5:7', label: '5:7 — Blog Image', ratio: 5 / 7 },
+const ASPECT_PRESETS: { key: AspectKey; label: string; short: string; ratio: number | null }[] = [
+  { key: 'free', label: 'Free — any shape', short: 'Any', ratio: null },
+  { key: '1:1', label: '1:1 — Instagram, Etsy, Amazon', short: 'Instagram', ratio: 1 },
+  { key: '4:5', label: '4:5 — Instagram Portrait', short: 'IG Portrait', ratio: 4 / 5 },
+  { key: '5:4', label: '5:4 — Print 8×10', short: 'Print', ratio: 5 / 4 },
+  { key: '4:3', label: '4:3 — Photos, eBay', short: 'Photo', ratio: 4 / 3 },
+  { key: '3:2', label: '3:2 — DSLR, Print', short: 'DSLR', ratio: 3 / 2 },
+  { key: '16:9', label: '16:9 — YouTube, Web', short: 'YouTube', ratio: 16 / 9 },
+  { key: '21:9', label: '21:9 — Cinematic', short: 'Cinema', ratio: 21 / 9 },
+  { key: '9:16', label: '9:16 — Stories, TikTok, Reels', short: 'Story', ratio: 9 / 16 },
+  { key: '3:4', label: '3:4 — Portrait Photo', short: 'Portrait', ratio: 3 / 4 },
+  { key: '2:3', label: '2:3 — Pinterest Pin', short: 'Pinterest', ratio: 2 / 3 },
+  { key: '5:7', label: '5:7 — Blog Image', short: 'Blog', ratio: 5 / 7 },
+];
+
+// Crop shapes — rendered in the same horizontal box-row UI as Aspect Ratio.
+const CROP_SHAPES: { key: CropShape; label: string; short: string; title: string }[] = [
+  { key: 'rect', label: 'Rectangle', short: 'Any box', title: 'Rectangle crop — clean rectangular cut' },
+  { key: 'circle', label: 'Circle', short: 'Round cut', title: 'Circle crop — perfect round cut with transparent corners (use PNG/WebP for transparency)' },
+  { key: 'square', label: 'Square', short: '1:1 box', title: 'Square crop — perfect 1:1 square cut' },
+  { key: 'rounded', label: 'Rounded', short: 'Soft corners', title: 'Rounded crop — rectangle with soft rounded corners' },
+  { key: 'ellipse', label: 'Ellipse', short: 'Oval cut', title: 'Ellipse crop — smooth oval cut with transparent corners (use PNG/WebP)' },
+  { key: 'pill', label: 'Pill', short: 'Stadium', title: 'Pill crop — stadium/capsule shape with fully rounded ends (use PNG/WebP)' },
 ];
 
 type AspectKey = 'free' | '1:1' | '4:5' | '5:4' | '4:3' | '3:2' | '16:9' | '21:9' | '9:16' | '3:4' | '2:3' | '5:7';
-type CropShape = 'rect' | 'circle';
+type CropShape = 'rect' | 'circle' | 'square' | 'rounded' | 'ellipse' | 'pill';
 type OutputFormat = 'png' | 'jpg' | 'webp' | 'pdf' | 'bmp' | 'original';
 interface CropFrac { x: number; y: number; w: number; h: number }
 interface Dims { w: number; h: number }
@@ -205,28 +217,51 @@ const FORMAT_DESCRIPTIONS: Record<OutputFormat, string> = {
   webp: 'Modern, small, transparent',
   pdf: 'Document — single page',
   bmp: 'Uncompressed, opaque',
-  original: 'Download the un-cropped source file',
+  original: 'Same format as your image — no format change',
 };
 
-function mimeForFormat(format: OutputFormat): string {
+// Short sub-labels for the Output Format boxes
+const FORMAT_SHORT: Record<OutputFormat, string> = {
+  original: 'Keep source',
+  png: 'Lossless',
+  jpg: 'Smallest',
+  webp: 'Modern',
+  pdf: 'Document',
+  bmp: 'Archive',
+};
+
+function mimeForFormat(format: OutputFormat, originalMime: string | null): string {
   switch (format) {
     case 'png': return 'image/png';
     case 'jpg': return 'image/jpeg';
     case 'webp': return 'image/webp';
     case 'bmp': return 'image/bmp';
     case 'pdf': return 'image/png'; // preview only
-    case 'original': return 'image/png'; // preview only
+    case 'original': {
+      // "Original" = keep the uploaded file's own format — no format change.
+      if (originalMime === 'image/jpeg') return 'image/jpeg';
+      if (originalMime === 'image/webp') return 'image/webp';
+      if (originalMime === 'image/bmp') return 'image/bmp';
+      if (originalMime === 'image/png') return 'image/png';
+      return 'image/png'; // GIF & unknown → PNG fallback (canvas cannot encode GIF)
+    }
   }
 }
 
-function extForFormat(format: OutputFormat): string {
+function extForFormat(format: OutputFormat, originalMime: string | null): string {
   switch (format) {
     case 'png': return 'png';
     case 'jpg': return 'jpg';
     case 'webp': return 'webp';
     case 'bmp': return 'bmp';
     case 'pdf': return 'pdf';
-    case 'original': return 'original';
+    case 'original': {
+      if (originalMime === 'image/jpeg') return 'jpg';
+      if (originalMime === 'image/webp') return 'webp';
+      if (originalMime === 'image/bmp') return 'bmp';
+      if (originalMime === 'image/png') return 'png';
+      return 'png'; // GIF & unknown → PNG fallback
+    }
   }
 }
 
@@ -246,7 +281,7 @@ function cropRectangle(
   srcY: number,
   srcW: number,
   srcH: number,
-  format: OutputFormat,
+  mime: string,
   quality: number,
   maxDim?: number, // NEW — caps output canvas to prevent crash on very large images
 ): string {
@@ -265,15 +300,14 @@ function cropRectangle(
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D context not available in this browser.');
   // White background for JPG/BMP (no alpha) — keeps dark PNG/WebP from turning black.
-  if (format === 'jpg' || format === 'bmp') {
+  if (mime === 'image/jpeg' || mime === 'image/bmp') {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, w, h);
   }
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, w, h);
-  const mime = mimeForFormat(format);
-  const q = (format === 'jpg' || format === 'webp') ? 1 : undefined; // 100% quality — no compression
+  const q = (mime === 'image/jpeg' || mime === 'image/webp') ? 1 : undefined; // 100% quality — no compression
   try {
     return canvas.toDataURL(mime, q);
   } catch (e) {
@@ -287,71 +321,86 @@ function cropRectangle(
     }
     // Canvas too large — retry with a smaller cap (half the current max).
     if (maxDim && maxDim > 1000) {
-      return cropRectangle(img, srcX, srcY, srcW, srcH, format, quality, Math.floor(maxDim / 2));
+      return cropRectangle(img, srcX, srcY, srcW, srcH, mime, quality, Math.floor(maxDim / 2));
     }
     throw e;
   }
 }
 
-function cropCircle(
+/**
+ * Crop with any shape mask. rect = plain box; square = min-side square box;
+ * circle = inscribed circle; ellipse = inscribed ellipse; rounded = rectangle
+ * with corner radius 14% of min side; pill = stadium (radius = half min side).
+ */
+function cropWithShape(
   img: HTMLImageElement,
   srcX: number,
   srcY: number,
   srcW: number,
   srcH: number,
-  format: OutputFormat,
+  mime: string,
   quality: number,
-  maxDim?: number, // NEW — caps output canvas to prevent crash on very large images
+  maxDim: number | undefined,
+  shape: CropShape,
 ): string {
-  const rawSide = Math.max(1, Math.round(Math.min(srcW, srcH)));
+  // Plain rectangle → reuse the existing rectangle cropper.
+  if (shape === 'rect') return cropRectangle(img, srcX, srcY, srcW, srcH, mime, quality, maxDim);
   const cap = maxDim || MAX_DOWNLOAD_DIM;
-  const side = Math.min(rawSide, cap);
+  const minSide = Math.min(srcW, srcH);
+  // Square keeps a square box; every other masked shape keeps the full box.
+  const boxW = shape === 'square' ? minSide : srcW;
+  const boxH = shape === 'square' ? minSide : srcH;
+  const side = Math.min(boxW, cap);        // width cap
+  const sideH = Math.min(boxH, cap);       // height cap
   const canvas = document.createElement('canvas');
-  canvas.width = side;
-  canvas.height = side;
+  canvas.width = Math.max(1, Math.round(shape === 'square' ? Math.min(minSide, cap) : side));
+  canvas.height = Math.max(1, Math.round(shape === 'square' ? Math.min(minSide, cap) : sideH));
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D context not available in this browser.');
   // White background for JPG/BMP (no alpha) — keeps dark PNG/WebP from turning black.
-  if (format === 'jpg' || format === 'bmp') {
+  if (mime === 'image/jpeg' || mime === 'image/bmp') {
     ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, side, side);
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
+  const cw = canvas.width;
+  const ch = canvas.height;
   ctx.save();
   ctx.beginPath();
-  ctx.arc(side / 2, side / 2, side / 2, 0, Math.PI * 2);
-  ctx.closePath();
+  if (shape === 'circle' || shape === 'ellipse') {
+    ctx.ellipse(cw / 2, ch / 2, cw / 2, ch / 2, 0, 0, Math.PI * 2);
+  } else {
+    // rounded + pill + square (all shapes with corners)
+    const r = shape === 'pill' ? Math.min(cw, ch) / 2 : shape === 'rounded' ? Math.min(cw, ch) * 0.14 : 0;
+    const x0 = 0, y0 = 0, x1 = cw, y1 = ch;
+    ctx.moveTo(x0 + r, y0);
+    ctx.lineTo(x1 - r, y0); ctx.arcTo(x1, y0, x1, y0 + r, r);
+    ctx.lineTo(x1, y1 - r); ctx.arcTo(x1, y1, x1 - r, y1, r);
+    ctx.lineTo(x0 + r, y1); ctx.arcTo(x0, y1, x0, y1 - r, r);
+    ctx.lineTo(x0, y0 + r); ctx.arcTo(x0, y0, x0 + r, y0, r);
+    ctx.closePath();
+  }
   ctx.clip();
-  // Center the source box inside the square (inscribed circle of the box).
-  // For circle crop the inscribed circle always uses side = min(srcW, srcH),
-  // but if rawSide > cap we cap side and the drawImage call scales accordingly.
-  const srcSide = Math.min(srcW, srcH);
-  const srcOffX = srcX + (srcW - srcSide) / 2;
-  const srcOffY = srcY + (srcH - srcSide) / 2;
-  ctx.drawImage(img, srcOffX, srcOffY, srcSide, srcSide, 0, 0, side, side);
+  // Source box (square shifts to the centered min-side square).
+  const sOffX = shape === 'square' ? srcX + (srcW - minSide) / 2 : srcX;
+  const sOffY = shape === 'square' ? srcY + (srcH - minSide) / 2 : srcY;
+  ctx.drawImage(img, sOffX, sOffY, boxW, boxH, 0, 0, cw, ch);
   ctx.restore();
-  const mime = mimeForFormat(format);
-  const q = (format === 'jpg' || format === 'webp') ? 1 : undefined; // 100% quality — no compression
+  const q = (mime === 'image/jpeg' || mime === 'image/webp') ? 1 : undefined; // 100% quality — no compression
   try {
     return canvas.toDataURL(mime, q);
   } catch (e) {
-    // BMP fallback to PNG if browser doesn't support image/bmp
     if (mime === 'image/bmp') {
-      try {
-        return canvas.toDataURL('image/png');
-      } catch {
-        // fall through to retry logic below
-      }
+      try { return canvas.toDataURL('image/png'); } catch { /* fall through */ }
     }
-    // Canvas too large — retry with a smaller cap (half the current max).
     if (maxDim && maxDim > 1000) {
-      return cropCircle(img, srcX, srcY, srcW, srcH, format, quality, Math.floor(maxDim / 2));
+      return cropWithShape(img, srcX, srcY, srcW, srcH, mime, quality, Math.floor(maxDim / 2), shape);
     }
     throw e;
   }
 }
 
 function aspectFor(shape: CropShape, key: AspectKey): number | null {
-  if (shape === 'circle') return 1; // circle crop always uses a square box
+  if (shape === 'circle' || shape === 'square') return 1; // circle & square crops always use a square box
   const preset = ASPECT_PRESETS.find((p) => p.key === key);
   return preset ? preset.ratio : null;
 }
@@ -485,15 +534,6 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-function dataUrlBytes(dataUrl: string): number {
-  const idx = dataUrl.indexOf(',');
-  if (idx < 0) return 0;
-  // base64 → bytes length ≈ (chars * 3) / 4 minus padding
-  const b64 = dataUrl.slice(idx + 1);
-  const pad = b64.endsWith('==') ? 2 : b64.endsWith('=') ? 1 : 0;
-  return Math.floor((b64.length * 3) / 4) - pad;
-}
-
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function ImageCropperClient() {
   // Upload + image state
@@ -507,7 +547,10 @@ export default function ImageCropperClient() {
   // Tool state
   const [cropShape, setCropShape] = useState<CropShape>('rect');
   const [aspectKey, setAspectKey] = useState<AspectKey>('free');
-  const [outputFormat, setOutputFormat] = useState<OutputFormat>('png');
+  // Default format = "Original": a JPG upload crops to a JPG download —
+  // no silent format change. Converting happens only when the user picks
+  // another format on purpose.
+  const [outputFormat, setOutputFormat] = useState<OutputFormat>('original');
   // Quality at 100% — best quality, no visible compression. PNG/BMP are lossless.
   const QUALITY = 100;
 
@@ -539,6 +582,14 @@ export default function ImageCropperClient() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const imageUrlRef = useRef<string | null>(null);
   const originalFileRef = useRef<File | null>(null);
+  // Uploaded file's MIME type — drives the "Original" output format so the
+  // crop keeps the source format (JPG stays JPG, PNG stays PNG).
+  const originalMimeRef = useRef<string | null>(null);
+  // Effective export mime for the chosen output format (resolves 'original').
+  const effectiveMime = useCallback((): string => {
+    if (outputFormat === 'pdf') return 'image/png'; // PDF preview/encode uses PNG
+    return mimeForFormat(outputFormat, originalMimeRef.current);
+  }, [outputFormat]);
 
   // keep image URL ref in sync for cleanup on unmount
   useEffect(() => { imageUrlRef.current = imageSrc; }, [imageSrc]);
@@ -563,10 +614,12 @@ export default function ImageCropperClient() {
     setCroppedDataUrl(null);
     setCroppedDims(null);
     setCropError(null);
+    setImageHandoff(file);
     setOriginalSize(file.size);
     setImageName(file.name || 'pasted-image');
     setImageDims(null);
     originalFileRef.current = file;
+    originalMimeRef.current = file.type || null;
     const url = URL.createObjectURL(file);
     imageUrlRef.current = url;
     setImageSrc(url);
@@ -591,6 +644,9 @@ export default function ImageCropperClient() {
     },
     [loadImageFile],
   );
+  // Dashboard carry-over: adopt the image the user brought from another
+  // image tool (arrived via the sidebar rail — imgDash flag set).
+  useAdoptImageHandoff(loadImageFile);
 
   // ── Drag & drop on the upload area ──
   const handleDrop = useCallback(
@@ -810,14 +866,15 @@ export default function ImageCropperClient() {
       try {
         const srcX = Math.round(cf.x * imageDims.w);
         const srcY = Math.round(cf.y * imageDims.h);
-        const srcW = Math.round(cf.w * imageDims.w);
-        const srcH = Math.round(cf.h * imageDims.h);
-        const dataUrl =
-          cropShape === 'circle'
-            ? cropCircle(img, srcX, srcY, srcW, srcH, outputFormat, QUALITY, MAX_PREVIEW_DIM)
-            : cropRectangle(img, srcX, srcY, srcW, srcH, outputFormat, QUALITY, MAX_PREVIEW_DIM);
+        // Clamp the rounded source rect to the image bounds — rounding can push
+        // it 1px past the edge (e.g. x*W=100.5→101, w*W=899.5→900 on W=1000),
+        // which drawImage would sample as transparent (1px fringe on PNG/WebP).
+        const srcW = Math.min(Math.round(cf.w * imageDims.w), imageDims.w - srcX);
+        const srcH = Math.min(Math.round(cf.h * imageDims.h), imageDims.h - srcY);
+        const mime = effectiveMime();
+        const dataUrl = cropWithShape(img, srcX, srcY, srcW, srcH, mime, QUALITY, MAX_PREVIEW_DIM, cropShape);
         setCroppedDataUrl(dataUrl);
-        const outSide = cropShape === 'circle' ? Math.min(srcW, srcH) : null;
+        const outSide = (cropShape === 'circle' || cropShape === 'square') ? Math.min(srcW, srcH) : null;
         setCroppedDims(outSide ? { w: outSide, h: outSide } : { w: srcW, h: srcH });
         setCropError(null);
       } catch (err) {
@@ -830,7 +887,7 @@ export default function ImageCropperClient() {
       }
     }, 150);
     return () => clearTimeout(timer);
-  }, [imageSrc, imageDims, deferredCropFrac, cropShape, outputFormat]);
+  }, [imageSrc, imageDims, deferredCropFrac, cropShape, outputFormat, effectiveMime]);
 
   // ── Download the cropped result (re-renders at the download cap for quality) ──
   // The live preview is capped at MAX_PREVIEW_DIM (2000px) for fast dragging.
@@ -840,34 +897,6 @@ export default function ImageCropperClient() {
   // high-res render fails (extremely large image + low memory).
   const handleDownload = useCallback(() => {
     const baseName = imageName.replace(/\.[^.]+$/, '') || 'image';
-
-    // Original format — download the actual original file bytes (no re-encode).
-    if (outputFormat === 'original') {
-      const file = originalFileRef.current;
-      if (!file) {
-        setCropError('No original file loaded.');
-        toast.error('No original file loaded.');
-        return;
-      }
-      setIsDownloading(true);
-      try {
-        const url = URL.createObjectURL(file);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = file.name;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        toast.success(`Downloaded ${file.name} (original — no re-encoding)`);
-      } catch (err) {
-        console.error('Download failed', err);
-        toast.error('Download failed. Please try again.');
-      } finally {
-        setTimeout(() => setIsDownloading(false), 300);
-      }
-      return;
-    }
 
     if (!croppedDataUrl || !imageName) {
       setCropError('Draw a crop box on the image first.');
@@ -885,11 +914,12 @@ export default function ImageCropperClient() {
         try {
           const srcX = Math.round(cropFrac.x * imageDims.w);
           const srcY = Math.round(cropFrac.y * imageDims.h);
-          const srcW = Math.round(cropFrac.w * imageDims.w);
-          const srcH = Math.round(cropFrac.h * imageDims.h);
-          downloadDataUrl = cropShape === 'circle'
-            ? cropCircle(img, srcX, srcY, srcW, srcH, outputFormat, QUALITY)
-            : cropRectangle(img, srcX, srcY, srcW, srcH, outputFormat, QUALITY);
+          // Same 1px rounding clamp as the live preview — keeps the download
+          // pixel-identical to the preview and free of transparent fringe.
+          const srcW = Math.min(Math.round(cropFrac.w * imageDims.w), imageDims.w - srcX);
+          const srcH = Math.min(Math.round(cropFrac.h * imageDims.h), imageDims.h - srcY);
+          const mime = effectiveMime();
+          downloadDataUrl = cropWithShape(img, srcX, srcY, srcW, srcH, mime, QUALITY, undefined, cropShape);
         } catch (err) {
           console.error('High-res download render failed, using preview data URL', err);
           // downloadDataUrl stays as the preview (2000px-capped) version —
@@ -912,11 +942,13 @@ export default function ImageCropperClient() {
         return;
       }
 
-      // PNG / JPG / WebP / BMP — download the data URL directly. Detect
-      // BMP→PNG fallback (canvas.toDataURL('image/bmp') may emit PNG).
+      // PNG / JPG / WebP / BMP / Original — download the data URL directly.
+      // "Original" exports in the uploaded file's own format (JPG upload → JPG
+      // download, no format change). Detect BMP→PNG fallback
+      // (canvas.toDataURL('image/bmp') may emit PNG).
       const isBmpFallback =
         outputFormat === 'bmp' && downloadDataUrl.startsWith('data:image/png');
-      const ext = isBmpFallback ? 'png' : extForFormat(outputFormat);
+      const ext = isBmpFallback ? 'png' : extForFormat(outputFormat, originalMimeRef.current);
       const a = document.createElement('a');
       a.href = downloadDataUrl;
       a.download = `${baseName}-crop-${Date.now()}.${ext}`;
@@ -931,7 +963,7 @@ export default function ImageCropperClient() {
       // Brief delay so the spinner is visible even on instant downloads
       setTimeout(() => setIsDownloading(false), 300);
     }
-  }, [croppedDataUrl, croppedDims, imageName, outputFormat, imageDims, cropFrac, cropShape]);
+  }, [croppedDataUrl, croppedDims, imageName, outputFormat, imageDims, cropFrac, cropShape, effectiveMime]);
 
   // ── Mobile-only settings drawer — same-to-same pattern as ImageToolShell
   // (Settings pill → right drawer slides in; ✕ button or backdrop tap closes).
@@ -957,6 +989,12 @@ export default function ImageCropperClient() {
 
   // ── Reset everything (Back button) ──
   const handleReset = useCallback(() => {
+    // Back/reset = the user is DONE with the carried image: drop the handoff
+    // AND the whole dashboard session (flag + history-entry marker) so no
+    // other image tool re-adopts it afterwards and the next visit shows the
+    // normal full landing (ImageToolShell parity).
+    clearImageHandoff();
+    exitDashboardMode();
     if (imageUrlRef.current && imageUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(imageUrlRef.current);
     }
@@ -977,7 +1015,8 @@ export default function ImageCropperClient() {
     setSettingsOpen(false);
     setCropShape('rect');
     setAspectKey('free');
-    setOutputFormat('png');
+    setOutputFormat('original');
+    originalMimeRef.current = null;
     dragModeRef.current = null;
     dragStartRef.current = null;
     dragStartCropRef.current = null;
@@ -996,9 +1035,58 @@ export default function ImageCropperClient() {
 
   // ── Derived display state ──
   const hasImage = !!imageSrc && !!imageDims;
+  // ── Dashboard mode ('imgDash' sessionStorage flag — session-gated, same
+  // rules as ImageToolShell): arriving via the nav rail keeps the dashboard
+  // open with a SMALL "add image" upload box instead of the full landing.
+  // Direct URL access / hub links / crawlers always render the landing
+  // (stale flags cleared, SSR untouched). Closing the rail without a carried
+  // image exits the session.
+  const [dashMode, setDashMode] = useState(false);
+  const useDashSync = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+  useDashSync(() => {
+    // Mount-time session resolution; event re-syncs read the flag only.
+    const arrived = resolveDashboardArrival();
+    const sync = () => {
+      if (!hasImage) setDashMode(getImageDashboard());
+    };
+    if (!hasImage) setDashMode(arrived);
+    window.addEventListener(IMAGE_DASH_EVENT, sync);
+    return () => window.removeEventListener(IMAGE_DASH_EVENT, sync);
+  }, [hasImage]);
+  // A workspace with a loaded image IS the dashboard: publish that state so
+  // EVERY tool-switch affordance keeps the dashboard + carried image alive
+  // (ImageToolShell parity).
+  useEffect(() => {
+    if (hasImage) {
+      setImageDashboard(true);
+      markDashboardEntry();
+    }
+  }, [hasImage]);
+  // ── Carry-over frame (dashboard rail hop — ImageCarryOverWorkspace) ──
+  // While this tool re-adopts the carried image after a sidebar switch, the
+  // frame keeps the workspace visually OPEN (rail + carried image + settings
+  // skeleton) instead of flashing the upload box — the page reads as "only
+  // the settings section changed" (ImageToolShell parity). Rail hops only:
+  // peekRailArrival() is an in-memory stamp the nav rail sets at click time;
+  // reloads / direct visits get a fresh module, so they never take this path.
+  const [carryOver, setCarryOver] = useState<HandoffPreview | null>(null);
+  useDashSync(() => {
+    if (!hasImage && peekRailArrival()) {
+      const p = getImageHandoffSync();
+      if (p) setCarryOver(p);
+    }
+    // (deps intentionally empty: one-shot mount-time read)
+  }, []);
+  // Failsafes — never a stuck skeleton: adoption completes (hasImage flips
+  // and the real workspace branch takes over), the blob fails to render
+  // (img onError), or adoption stalls (timeout → normal dashboard upload box).
+  useEffect(() => {
+    if (!carryOver) return;
+    const t = window.setTimeout(() => setCarryOver(null), 3000);
+    return () => window.clearTimeout(t);
+  }, [carryOver]);
   const hasCrop = !!cropFrac && cropFrac.w > 0.005 && cropFrac.h > 0.005;
   const hasResult = !!croppedDataUrl;
-  const croppedBytes = croppedDataUrl ? dataUrlBytes(croppedDataUrl) : 0;
 
   return (
     <ContentPageShell>
@@ -1010,7 +1098,79 @@ export default function ImageCropperClient() {
              thing users see, matching ImageResizerClient.tsx commits efbfdc01
              + b62dd54e)
             ═══════════════════════════════════════════════════════════════════ */}
-        {!hasImage ? (
+        {!hasImage && carryOver && dashMode ? (
+          /* ═══════════════════════════════════════════════════════════
+              CARRY-OVER (dashboard rail hop): the workspace frame renders
+              instantly with the carried image — nothing closes while
+              switching tools; only the settings section swaps once this
+              tool's validated adoption lands (hasImage flips → real
+              workspace below). Rail hops only; every other path untouched.
+              ═══════════════════════════════════════════════════════════ */
+          <ImageCarryOverWorkspace
+            activeHref="/image-cropper/"
+            title="Image Cropper"
+            handoff={carryOver}
+            onImageError={() => setCarryOver(null)}
+            onBack={handleReset}
+          />
+        ) : !hasImage && dashMode ? (
+          /* ═══════════════════════════════════════════════════════════
+              DASHBOARD MODE ('imgDash' — arrived via the nav rail): rail stays
+              open + a SMALL "add image" upload box (PDF add-more-box parity).
+              Same handlers/engine as the big dropzone — zero behavior change.
+              ═══════════════════════════════════════════════════════════ */
+          <div className="flex w-full flex-1 min-h-0" style={{ height: 'calc(100dvh - 57px)' }}>
+            <ImageToolNavRail activeHref="/image-cropper/" />
+            <section className="min-w-0 flex-1 overflow-y-auto bg-background" id="tool">
+              <div className="px-4 py-6 sm:px-6 sm:py-8">
+                <div className="mb-4 flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                    <Crop className="h-5 w-5" />
+                  </div>
+                  <h1 className="text-xl font-bold tracking-[-0.025em] text-foreground sm:text-2xl">Crop Your Image Now</h1>
+                </div>
+                <div className="mx-auto w-full max-w-xl">
+                  <div
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed transition-colors duration-200 px-6 py-10 text-center ${isDragOver ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-border bg-white dark:bg-card shadow-sm hover:border-primary/60'}`}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
+                    }}
+                    aria-label="Upload image: click, drag and drop, or paste from clipboard"
+                  >
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFileInputChange}
+                      className="hidden"
+                    />
+                    <div className="inline-flex items-center justify-center rounded-xl border border-border bg-background p-3.5 transition-transform duration-200 group-hover:scale-105">
+                      <ImageIcon className="h-7 w-7 text-signal" />
+                    </div>
+                    <h3 className="mt-3 mb-2 text-base font-bold leading-snug tracking-[-0.01em] text-foreground sm:text-lg">
+                      {isDragOver ? 'Drop your image here' : 'Click to upload, or drag & drop'}
+                    </h3>
+                    <p className="font-mono text-[11px] text-muted-foreground sm:text-xs">
+                      PNG · JPEG · WebP · GIF · BMP · processed locally, never uploaded
+                    </p>
+                  </div>
+                  <p className="mt-3 text-center text-[11px] text-muted-foreground">
+                    Pick any tool from the sidebar — the dashboard stays open while you switch.
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+        ) : !hasImage ? (
           <>
             {/* SECTION 3A: PREMIUM UPLOAD DROPZONE (custom SVG icon + clean border) */}
             <section id="tool" className="bg-background scroll-mt-14">
@@ -1029,13 +1189,13 @@ export default function ImageCropperClient() {
                   </div>
                 </div>
 
-                <div className="max-w-3xl mx-auto">
+                <div className="w-full">
                   <div
                     onDrop={handleDrop}
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
                     onClick={() => fileInputRef.current?.click()}
-                    className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed transition-colors duration-200 px-6 py-14 text-center sm:px-10 sm:py-16 ${isDragOver ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-border bg-card hover:border-primary/60'}`}
+                    className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed transition-colors duration-200 px-6 py-14 text-center sm:px-10 sm:py-16 ${isDragOver ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-border bg-white dark:bg-card shadow-sm hover:border-primary/60'}`}
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => {
@@ -1086,103 +1246,29 @@ export default function ImageCropperClient() {
               eager={false}
             />
 
-            {/* SECTION 4: FEATURES */}
-            <section className="bg-background scroll-mt-14">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
-                  <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                    The Best Free Image Cropper
-                  </h2>
-                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                    Rectangle or circle. Any aspect ratio. Any output format. All in your browser — fast, free,
-                    and private.
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                  {FEATURE_CARDS.map((card) => {
-                    const Icon = card.icon;
-                    return (
-                      <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                        <CardContent className="p-3 sm:p-5">
-                          <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}>
-                            <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                          </div>
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
-                </div>
-              </div>
-            </section>
+            {/* SECTION 4: FEATURES — unified "Why Choose Us" rows (ToolLanding kit) */}
+            <FeatureList
+              title="The Best Free Image Cropper"
+              sub="Rectangle or circle. Any aspect ratio. Any output format. All in your browser — fast, free, and private."
+              features={FEATURE_CARDS.map((f) => ({ icon: f.icon, title: f.title, desc: f.desc }))}
+              band="light"
+            />
 
-            {/* SECTION 5: HOW IT WORKS */}
-            <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-                  <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                    Crop in 3 Easy Steps
-                  </h2>
-                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                    From upload to download in seconds. No accounts, no installs, no waiting.
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-                  {HOW_IT_WORKS.map((step) => {
-                    const Icon = step.icon;
-                    return (
-                      <Card key={step.title} className="border-border/40 hover:border-border/80 transition-all">
-                        <CardContent className="p-4 sm:p-5">
-                          <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary/10 text-primary mb-2 sm:mb-3">
-                            <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                          </div>
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
-                </div>
-              </div>
-            </section>
+            {/* SECTION 5: HOW IT WORKS — unified numbered user-guide steps (ToolLanding kit) */}
+            <HowItWorksSteps
+              title="Crop in 3 Easy Steps"
+              sub="From upload to download in seconds. No accounts, no installs, no waiting."
+              steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))}
+              band="muted"
+            />
 
-            {/* SECTION 6: USE CASES */}
-            <section className="bg-background scroll-mt-14">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-                  <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                    Cropping for Every Project
-                  </h2>
-                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                    Social media, websites, profile pictures, product photos, and private pictures — one tool, every use.
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-                  {USE_CASES.map((uc) => {
-                    const Icon = uc.icon;
-                    return (
-                      <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                        <CardContent className="p-4">
-                          <div className="flex items-start gap-3">
-                            <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                              <Icon className="h-4 w-4 text-primary" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                              <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
-                </div>
-              </div>
-            </section>
+            {/* SECTION 6: USE CASES — unified rows (ToolLanding kit) */}
+            <UseCaseList
+              title="Cropping for Every Project"
+              sub="Social media, websites, profile pictures, product photos, and private pictures — one tool, every use."
+              useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))}
+              band="light"
+            />
 
             {/* ═══════════════════════════════════════════════════════════════════
                 SECTION 7.5: A-TO-Z GUIDE (long-form SEO content)
@@ -1495,150 +1581,32 @@ export default function ImageCropperClient() {
                       perfectly cropped image, ready to share. It is free, private, and runs fully inside
                       your browser.
                     </p>
-                    <p>
-                      <a href="#tool">Jump back to the image cropper above ↑</a>
-                    </p>
 
                   </article>
                 </div>
               </div>
             </section>
 
-            {/* SECTION 8.5: RELATED IMAGE TOOLS (before FAQ) */}
-            <section className="bg-muted/20 scroll-mt-14">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Related Image Tools</div>
-                  <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                    More Free Image Tools
-                  </h2>
-                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                    All free, all browser-based. Pick the right tool for the job.
-                  </p>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-3xl mx-auto">
-                  <a href="/image-resizer/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Layers className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Resizer</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Resize by pixels or %</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-rotator/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <RefreshCw className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Rotator</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Rotate 90°, 180°, 270°</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-flipper/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Square className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Flipper</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Flip horizontal or vertical</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/bulk-image-resizer/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Layers className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Bulk Image Resizer</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Resize many at once</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-to-pixel/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Grid3x3 className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Pixel Art</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Retro pixelate effect</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-to-bw/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Contrast className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">B&amp;W Converter</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Grayscale or threshold</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-to-blur/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Aperture className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Blur</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Soft or heavy blur</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-upscaler/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <ZoomIn className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Upscaler</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Enlarge 2x / 3x / 4x</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-to-oil-painting/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Brush className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Oil Painting</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Artistic paint effect</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-to-pdf/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <FileText className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image to PDF</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Combine images into PDF</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                </div>
-              </div>
-            </section>
+            {/* SECTION 8.5: RELATED IMAGE TOOLS — unified grid + prev/next (ToolLanding kit) */}
+            <RelatedToolGrid
+              title="More Free Image Tools"
+              tools={DEFAULT_RELATED_TOOLS.map((t) => ({
+                icon: t.icon,
+                label: t.name,
+                subtitle: t.desc,
+                href: t.href,
+              }))}
+              currentHref="/image-cropper/"
+              family="Image tools"
+            />
 
-
-            {/* SECTION 7: FAQ */}
-            <section className="bg-background scroll-mt-14">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-3xl mx-auto">
-                  <div className="text-center mb-5 sm:mb-8">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                      Frequently Asked Questions
-                    </h2>
-                    <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                      Everything you need to know about the image cropper.
-                    </p>
-                  </div>
-                  <div className="space-y-2">
-                    {FAQ_ITEMS.map((item, i) => (
-                      <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                        <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                          <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                          <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-180 transition-transform" />
-                        </summary>
-                        <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                      </details>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            {/* SECTION 7: FAQ — unified "Frequently Asked Questions" (ToolLanding kit) */}
+            <ToolFaq
+              title="Frequently Asked Questions"
+              sub="Everything you need to know about the image cropper."
+              faqs={FAQ_ITEMS}
+              band="light"
+            />
 
             {/* SECTION 8: FINAL CTA — LAST SECTION (before footer) */}
             <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
@@ -1650,7 +1618,7 @@ export default function ImageCropperClient() {
                 </p>
                 <a
                   href="#tool"
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
                 >
                   <Crop className="h-4 w-4" /> Open the Cropper
                   <ArrowRight className="h-3.5 w-3.5 ml-1" />
@@ -1740,8 +1708,12 @@ export default function ImageCropperClient() {
               SECTION 3B: SPLIT-VIEW WORKSPACE (after image is loaded)
               Left pane (~60%) — full-screen preview on indigo gradient
               Right pane (~40%) — settings sidebar on white bg
+              Wrapped with the image tools nav rail — same-to-same workspace
+              layout as the PDF tools (all-tools sidebar + preview + settings).
               ═══════════════════════════════════════════════════════════════════ */
-          <section ref={drawerRootRef} id="tool" className={'img-settings-root flex-1 min-h-0 flex flex-col md:flex-row bg-background' + (settingsOpen ? ' drawer-open' : '')}>
+          <div className="flex w-full flex-1 min-h-0">
+          <ImageToolNavRail activeHref="/image-cropper/" />
+          <section ref={drawerRootRef} id="tool" className={'img-settings-root relative flex-1 min-w-0 min-h-0 flex flex-col md:flex-row bg-background' + (settingsOpen ? ' drawer-open' : '')}>
             {/* Scoped style: mobile-only right-side settings drawer — identical
                 pattern to ImageToolShell tools. Desktop (md+) ignores every
                 rule below (all scoped inside the max-width media query). */}
@@ -1776,6 +1748,9 @@ export default function ImageCropperClient() {
             <div
               className="flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
               style={{ minHeight: '60vh' }}
+              onDrop={handleDrop}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
             >
               {/* Decorative blobs */}
               <div className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-white/10 blur-3xl" aria-hidden="true" />
@@ -1784,7 +1759,7 @@ export default function ImageCropperClient() {
               {/* Preview area — flexes to fill */}
               <div className="flex-1 min-h-0 flex items-center justify-center p-1.5 sm:p-5 lg:p-7 relative z-10">
                 {imageSrc && imageDims ? (
-                  <div className="relative inline-block max-w-full" style={{ lineHeight: 0 }}>
+                  <div className={`relative inline-block max-w-full ${['circle', 'ellipse', 'pill', 'rounded'].includes(cropShape) ? 'overflow-hidden' : ''}`} style={{ lineHeight: 0 }}>
                     <img
                       ref={imgRef}
                       src={imageSrc}
@@ -1803,12 +1778,14 @@ export default function ImageCropperClient() {
                       className={`absolute inset-0 cursor-crosshair touch-none ${cropApplied ? 'pointer-events-none' : ''}`}
                       style={{ touchAction: 'none' }}
                     >
-                      {/* Dim overlays OUTSIDE the crop box but INSIDE the image —
-                          same-to-same as the Image Resizer's CropOverlay: four
-                          positioned divs instead of a 9999px box-shadow, so the
-                          workspace pane keeps the standard bright gradient used
-                          by every other image tool (no dark-navy spill). */}
-                      {hasCrop && cropFrac && (
+                      {/* Dim overlays OUTSIDE the crop box but INSIDE the image.
+                          RECT: four positioned divs around the rectangle.
+                          CIRCLE: the mask follows the circle — a box-shadow ring
+                          on the circular border div dims everything outside the
+                          circle (clipped to the image by the wrapper's
+                          overflow-hidden). No more "rectangle + circle" double
+                          outline — the dimmed area IS the outside of the circle. */}
+                      {hasCrop && cropFrac && (cropShape === 'rect' || cropShape === 'square') && (
                         <>
                           <div
                             className={`absolute bg-black/50 pointer-events-none ${cropApplied ? 'opacity-60' : ''}`}
@@ -1828,7 +1805,7 @@ export default function ImageCropperClient() {
                           />
                         </>
                       )}
-                      {/* Crop rect border + guides + handles */}
+                      {/* Crop rect/circle border + guides + handles */}
                       {hasCrop && cropFrac && (
                         <div
                           className={`absolute pointer-events-none ${cropApplied ? 'opacity-60' : ''}`}
@@ -1838,16 +1815,19 @@ export default function ImageCropperClient() {
                             width: `${cropFrac.w * 100}%`,
                             height: `${cropFrac.h * 100}%`,
                             border: '2px solid rgb(255,255,255)',
-                            borderRadius: cropShape === 'circle' ? '50%' : '2px',
+                            borderRadius: cropShape === 'circle' || cropShape === 'ellipse' ? '50%' : cropShape === 'pill' ? '9999px' : cropShape === 'rounded' ? '16px' : '2px',
+                            boxShadow: (cropShape === 'circle' || cropShape === 'ellipse' || cropShape === 'pill' || cropShape === 'rounded') ? '0 0 0 9999px rgba(0,0,0,0.5)' : undefined,
                           }}
                         >
-                          {/* Inner guide lines (rule of thirds) */}
-                          <div className="absolute inset-0 pointer-events-none">
-                            <div className="absolute left-1/3 top-0 bottom-0 w-px bg-white/40" />
-                            <div className="absolute left-2/3 top-0 bottom-0 w-px bg-white/40" />
-                            <div className="absolute top-1/3 left-0 right-0 h-px bg-white/40" />
-                            <div className="absolute top-2/3 left-0 right-0 h-px bg-white/40" />
-                          </div>
+                          {/* Inner guide lines (rule of thirds) — rectangle only */}
+                          {cropShape === 'rect' && (
+                            <div className="absolute inset-0 pointer-events-none">
+                              <div className="absolute left-1/3 top-0 bottom-0 w-px bg-white/40" />
+                              <div className="absolute left-2/3 top-0 bottom-0 w-px bg-white/40" />
+                              <div className="absolute top-1/3 left-0 right-0 h-px bg-white/40" />
+                              <div className="absolute top-2/3 left-0 right-0 h-px bg-white/40" />
+                            </div>
+                          )}
 
                           {/* 8 drag handles (4 corners + 4 edges) — match the image
                               resizer's crop mode. Each is a small white dot with a
@@ -1897,34 +1877,21 @@ export default function ImageCropperClient() {
                 )}
               </div>
 
-              {/* Info bar — Original + Cropped info */}
-              <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pb-3 sm:pb-5">
-                <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] sm:text-xs">
-                  {imageDims && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-1 text-white/85">
-                      <span className="opacity-70">Original:</span>
-                      <span className="font-bold tabular-nums">{imageDims.w}×{imageDims.h}</span>
-                      <span className="opacity-60">·</span>
-                      <span className="tabular-nums">{formatBytes(originalSize)}</span>
-                    </span>
-                  )}
-                  {hasResult && croppedDims && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white/15 border border-white/20 px-2.5 py-1 text-white">
-                      <span className="opacity-80">Cropped:</span>
-                      <span className="font-bold tabular-nums">{croppedDims.w}×{croppedDims.h}</span>
-                      <span className="opacity-60">·</span>
-                      <span className="tabular-nums">{formatBytes(croppedBytes)}</span>
-                    </span>
-                  )}
-                  {hasResult && originalSize > 0 && croppedBytes > 0 && croppedBytes < originalSize && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 border border-emerald-300/30 px-2.5 py-1 text-emerald-50">
-                      <Zap className="h-3 w-3" />
-                      <span className="opacity-90">Saved:</span>
-                      <span className="font-bold tabular-nums">{Math.round((1 - croppedBytes / originalSize) * 100)}%</span>
-                    </span>
-                  )}
-                </div>
-              </div>
+              {/* SWAP-IN FILE INPUT — visible add/replace bar removed by owner
+                  request; hidden input keeps the upload contract and drag &
+                  drop on the pane swaps in a new image. */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleFileInputChange}
+                className="hidden"
+                aria-hidden="true"
+                tabIndex={-1}
+              />
+
+              {/* Info bar removed — clean preview area (file info lives in the
+                  sidebar header badge) */}
 
               {/* Mobile-only quick actions — bottom of the main image. Mirrors
                   the sidebar's primary flow: Apply Crop until applied, then
@@ -1968,16 +1935,13 @@ export default function ImageCropperClient() {
               </div>
             </div>
 
-            {/* ── RIGHT PANE: settings sidebar on white bg — becomes a
-                tap-to-open / tap-to-close right drawer on mobile (same-to-same
-                as ImageToolShell tools, see scoped style above) ── */}
-            <div className="img-settings-pane md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t-0 md:border-t-0 md:border-l border-border/40 rounded-none md:rounded-none shadow-2xl md:shadow-none relative z-10 md:z-auto">
-              {/* Sticky header — title + Back */}
-              <div className="shrink-0 border-b border-border/40 px-4 sm:px-5 py-3 flex items-center justify-between bg-background/95 backdrop-blur-sm">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Crop className="h-4 w-4 text-primary shrink-0" />
-                  <span className="text-sm font-bold text-foreground truncate">Image Cropper</span>
-                </div>
+            {/* ── RIGHT PANE: settings sidebar on white bg — same-to-same
+                width + header pattern as the PDF tools' settings sidebar.
+                Becomes a tap-to-open / tap-to-close right drawer on mobile. ── */}
+            <div className="img-settings-pane md:w-[clamp(340px,34vw,420px)] min-h-0 flex flex-col bg-background border-t-0 md:border-t-0 md:border-l border-border/40 rounded-none md:rounded-none shadow-2xl md:shadow-none relative z-10 md:z-auto">
+              {/* Sticky header — big title + Back (PDF sidebar pattern) */}
+              <div className="shrink-0 border-b border-border/40 px-5 py-4 flex items-center justify-between bg-background/95 backdrop-blur-sm">
+                <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.03em] leading-tight text-foreground">Image Cropper</h2>
                 <button
                   onClick={handleReset}
                   className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors no-underline"
@@ -2005,30 +1969,34 @@ export default function ImageCropperClient() {
 
               {/* Scrollable settings area */}
               <div className="img-settings-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-5 space-y-3 sm:space-y-5">
-                {/* ── Crop Shape toggle (2 buttons row) ── */}
+                {/* ── Crop Shape — same box-row UI as Aspect Ratio ── */}
                 <div>
                   <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Crop Shape</Label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => { setCropShape('rect'); setCropApplied(false); }}
-                      title="Rectangle crop — clean rectangular cut"
-                      className={`inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[11px] font-semibold transition-all no-underline ${cropShape === 'rect' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted border border-border/40'}`}
-                    >
-                      <Crop className="h-3.5 w-3.5" /> Rectangle
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCropShape('circle');
-                        setAspectKey('1:1'); // circle always uses 1:1; lock dropdown to it
-                        setCropApplied(false);
-                      }}
-                      title="Circle crop — perfect round cut with transparent corners (use PNG/WebP for transparency)"
-                      className={`inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-[11px] font-semibold transition-all no-underline ${cropShape === 'circle' ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/60 text-foreground hover:bg-muted border border-border/40'}`}
-                    >
-                      <Circle className="h-3.5 w-3.5" /> Circle
-                    </button>
+                  <div
+                    className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1.5 -mx-1 px-1 snap-x"
+                    style={{ scrollbarWidth: 'thin' }}
+                    role="listbox"
+                    aria-label="Crop shape"
+                  >
+                    {CROP_SHAPES.map((s) => {
+                      const isActive = cropShape === s.key;
+                      return (
+                        <button
+                          key={s.key}
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          onClick={() => { setCropShape(s.key); setCropApplied(false); }}
+                          title={s.title}
+                          className={`shrink-0 snap-start min-w-[68px] px-3 py-2 rounded-lg text-center transition-all no-underline border ${isActive ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
+                        >
+                          <div className="text-xs font-bold leading-tight">{s.label}</div>
+                          <div className={`text-[9px] leading-tight mt-0.5 truncate max-w-[92px] ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
+                            {s.short}
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -2104,46 +2072,67 @@ export default function ImageCropperClient() {
 
 
 
-                {/* ── Aspect Ratio dropdown ── */}
+                {/* ── Aspect Ratio — clean box tiles in a horizontal scroll row ── */}
                 <div>
-                  <Label htmlFor="ic-aspect" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Aspect Ratio</Label>
-                  <Select value={aspectKey} onValueChange={(v) => { setAspectKey(v as AspectKey); setCropApplied(false); }}>
-                    <SelectTrigger id="ic-aspect" className="w-full h-10 text-sm">
-                      <SelectValue placeholder="Free" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {ASPECT_PRESETS.map((p) => {
-                        const disabled = cropShape === 'circle' && p.key !== '1:1' && p.key !== 'free';
-                        return (
-                          <SelectItem key={p.key} value={p.key} disabled={disabled}>
-                            {p.label}{disabled ? ' (square only)' : ''}
-                          </SelectItem>
-                        );
-                      })}
-                    </SelectContent>
-                  </Select>
-                  {cropShape === 'circle' && (
+                  <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Aspect Ratio</Label>
+                  <div
+                    className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1.5 -mx-1 px-1 snap-x"
+                    style={{ scrollbarWidth: 'thin' }}
+                    role="listbox"
+                    aria-label="Aspect ratio presets"
+                  >
+                    {ASPECT_PRESETS.map((p) => {
+                      const isActive = aspectKey === p.key;
+                      return (
+                        <button
+                          key={p.key}
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          onClick={() => { setAspectKey(p.key); setCropApplied(false); }}
+                          title={p.label}
+                          className={`shrink-0 snap-start min-w-[68px] px-3 py-2 rounded-lg text-center transition-all no-underline border ${isActive ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
+                        >
+                          <div className="text-xs font-bold leading-tight">{p.key === 'free' ? 'Free' : p.key}</div>
+                          <div className={`text-[9px] leading-tight mt-0.5 truncate max-w-[92px] ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
+                            {p.short}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {(cropShape === 'circle' || cropShape === 'square') && (
                     <p className="mt-1.5 text-xs text-muted-foreground">
-                      Circle crop always uses a 1:1 square box (the inscribed circle is cropped).
+                      {cropShape === 'circle' ? 'Circle crop always uses a 1:1 square box (the inscribed circle is cropped).' : 'Square crop always uses a 1:1 box.'}
                     </p>
                   )}
                 </div>
 
-                {/* ── Format selector — 6 buttons in a responsive grid ── */}
+                {/* ── Format selector — same box-row type as Aspect Ratio ── */}
                 <div className="border-t border-border/40 pt-4">
                   <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</Label>
-                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+                  <div
+                    className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1.5 -mx-1 px-1 snap-x"
+                    style={{ scrollbarWidth: 'thin' }}
+                    role="listbox"
+                    aria-label="Output format"
+                  >
                     {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const).map((fmt) => {
                       const isActive = outputFormat === fmt;
                       return (
                         <button
                           key={fmt}
                           type="button"
+                          role="option"
+                          aria-selected={isActive}
                           onClick={() => setOutputFormat(fmt)}
                           title={FORMAT_DESCRIPTIONS[fmt]}
-                          className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                          className={`shrink-0 snap-start min-w-[68px] px-3 py-2 rounded-lg text-center transition-all no-underline border ${isActive ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
                         >
-                          {FORMAT_LABEL[fmt]}
+                          <div className="text-xs font-bold leading-tight">{FORMAT_LABEL[fmt]}</div>
+                          <div className={`text-[9px] leading-tight mt-0.5 truncate max-w-[92px] ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
+                            {FORMAT_SHORT[fmt]}
+                          </div>
                         </button>
                       );
                     })}
@@ -2163,15 +2152,15 @@ export default function ImageCropperClient() {
                 )}
               </div>
 
-              {/* Sticky bottom — Apply Crop + Download */}
+              {/* Sticky bottom — Apply Crop → Undo + Download (PDF sidebar pattern) */}
               <div className="shrink-0 border-t border-border/40 p-3 sm:p-4 bg-background/95 backdrop-blur-sm space-y-2">
                 {!cropApplied ? (
                   <button
                     onClick={() => setCropApplied(true)}
                     disabled={!hasResult}
-                    className="w-full inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full h-12 inline-flex items-center justify-center gap-1.5 px-5 bg-primary text-primary-foreground hover:bg-primary/90 text-base font-bold rounded-xl active:scale-95 transition-transform shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <Check className="h-4 w-4" /> Apply Crop
+                    <Check className="h-5 w-5" /> Apply Crop
                   </button>
                 ) : (
                   <div className="flex gap-2">
@@ -2184,9 +2173,9 @@ export default function ImageCropperClient() {
                     <button
                       onClick={handleDownload}
                       disabled={isDownloading}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-5 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm disabled:opacity-50"
+                      className="flex-1 h-12 inline-flex items-center justify-center gap-1.5 px-5 bg-primary text-primary-foreground hover:bg-primary/90 text-base font-bold rounded-xl active:scale-95 transition-transform shadow-lg disabled:opacity-50"
                     >
-                      {isDownloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                      {isDownloading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
                       Download {FORMAT_LABEL[outputFormat]}
                     </button>
                   </div>
@@ -2229,6 +2218,7 @@ export default function ImageCropperClient() {
               Settings
             </button>
           </section>
+          </div>
         )}
       </div>
     </ContentPageShell>

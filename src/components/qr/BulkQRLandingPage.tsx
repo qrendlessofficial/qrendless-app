@@ -344,7 +344,7 @@ function JsonLdSchemas() {
       'UPI payment QR codes in bulk',
       'Phone/SMS bulk QR codes',
       'App Store link QR codes',
-      '1,421+ QR code types across 38 categories',
+      '1,420+ QR code types across 38 categories',
       '100% free with no watermarks',
       '100% browser-based, no server processing',
     ],
@@ -360,7 +360,7 @@ function JsonLdSchemas() {
       {
         '@type': 'HowToStep',
         name: 'Choose Your QR Code Type',
-        text: 'Select from 1,421+ QR code types across 38 categories. Popular options include URL, WiFi, UPI Payment, vCard, Email, and Maps. Each type has dedicated form fields.',
+        text: 'Select from 1,420+ QR code types across 38 categories. Popular options include URL, WiFi, UPI Payment, vCard, Email, and Maps. Each type has dedicated form fields.',
         position: 1,
       },
       {
@@ -454,9 +454,9 @@ function HowItWorksSection() {
     {
       num: '01',
       title: 'Choose Your QR Code Type',
-      description: 'Pick from 1,421+ QR code types across 38 categories. URL, WiFi, vCard, UPI, and more — every type is available for bulk generation.',
+      description: 'Pick from 1,420+ QR code types across 38 categories. URL, WiFi, vCard, UPI, and more — every type is available for bulk generation.',
       icon: Search,
-      details: ['1,421+ QR types', '38 industry categories', 'Mixed Mode support', 'Popular type shortcuts'],
+      details: ['1,420+ QR types', '38 industry categories', 'Mixed Mode support', 'Popular type shortcuts'],
     },
     {
       num: '02',
@@ -1002,7 +1002,7 @@ function IndustryCategoriesSection() {
       <SectionHeader
         badge="38 Categories"
         title="Bulk QR Codes for Every Industry"
-        description="1,421+ specialized QR code types organized across 38 industry-specific categories — all available for bulk generation."
+        description="1,420+ specialized QR code types organized across 38 industry-specific categories — all available for bulk generation."
         badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
       />
       <motion.div
@@ -1663,8 +1663,8 @@ function FAQSection() {
       a: 'Yes, all generated QR codes can be used for any purpose including commercial use. No licensing restrictions, no attribution required, and no watermarks on any QR codes.',
     },
     {
-      q: 'Does it work offline?',
-      a: 'QR code generation is 100% browser-based. Once the page loads, it works without an internet connection. No data is uploaded to any server — everything is processed locally on your device.',
+      q: 'Does anything I type leave my device?',
+      a: 'No. QR code generation is 100% browser-based. No data is uploaded to any server — everything is processed locally on your device.',
     },
     {
       q: 'What is the best QR code size for printing?',
@@ -1733,7 +1733,7 @@ function FAQSection() {
 function FinalCTASection() {
   const badges = [
     { icon: Lock, text: 'Zero Data Collection' },
-    { icon: Globe, text: 'Works Offline' },
+    { icon: Globe, text: 'Runs Locally' },
     { icon: Zap, text: 'No Sign-Up Needed' },
     { icon: Layers, text: 'Up to 5,000 QR Codes' },
     { icon: Download, text: 'ZIP + Grid PDF' },

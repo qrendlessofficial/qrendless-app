@@ -8,12 +8,6 @@ import { useConverterStore } from '@/lib/barcode-converter-store';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import {
-  Accordion,
-  AccordionItem,
-  AccordionTrigger,
-  AccordionContent,
-} from '@/components/ui/accordion';
-import {
   Upload,
   Zap,
   Eye,
@@ -50,8 +44,8 @@ import { fadeUp, staggerContainer, staggerChild } from '@/lib/animation-variants
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import { SectionWrapper } from '@/components/shared/SectionWrapper';
-import { ALL_BARCODE_TOOLS } from '@/components/shared/RelatedBarcodeTools';
-import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { ToolFaq } from '@/components/shared/ToolLanding';
 
 // ─── Section Header ──────────────────────────────────────────────────────────
 
@@ -157,10 +151,10 @@ function JsonLdSchemas() {
       },
       {
         '@type': 'Question',
-        name: 'Does the enhancer work offline?',
+        name: 'Where is my barcode data processed?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes, the enhancer is 100% browser-based. All decoding, barcode generation, and image processing happen locally in your browser using JavaScript and OffscreenCanvas Web Workers. No data is uploaded to any server. The only exception is a server-side fallback for Barcode decoding if the browser-based ZXing engine fails, but this is rarely needed.',
+          text: 'The enhancer is 100% browser-based. All decoding, barcode generation, and image processing happen locally in your browser using JavaScript and OffscreenCanvas Web Workers. No data is uploaded to any server. The only exception is a server-side fallback for Barcode decoding if the browser-based ZXing engine fails, but this is rarely needed.',
         },
       },
       {
@@ -990,7 +984,7 @@ function SecuritySection() {
   const points = [
     { icon: Lock, title: '100% Browser-Based', description: 'All barcode decoding, enhancement, and generation happens in your browser. No images are uploaded to any server.' },
     { icon: Shield, title: 'Zero Data Uploads', description: 'Your barcode images and decoded content never leave your device. No server processing, no API calls for enhancement.' },
-    { icon: Globe, title: 'Works Offline', description: 'Once the page loads, the enhancer works without an internet connection. Barcode generation and enhancement are fully local.' },
+    { icon: Globe, title: 'Fully Local Processing', description: 'Everything runs locally in your browser — no uploads, no server processing.' },
     { icon: Cpu, title: 'Web Worker Processing', description: 'Heavy pixel processing runs in a background Web Worker using OffscreenCanvas, keeping the main thread smooth at 60fps.' },
   ];
 
@@ -1247,7 +1241,7 @@ function FreeFeaturesSection() {
     'Live regeneration when settings change',
     'Bulk enhancement for multiple barcodes',
     'Save and restore enhancement settings as JSON',
-    'Works offline — 100% browser-based processing',
+    'Runs entirely on your device — 100% browser-based processing',
     'Zero data uploads — your images never leave your device',
   ];
 
@@ -1305,7 +1299,6 @@ function FreeFeaturesSection() {
 // ─── Section 11: FAQ (UPGRADED — 22 items) ───────────────────────────────────
 
 function FAQSection() {
-  const vp = useInViewViewport({ once: true, margin: '-40px' });
   const faqs = [
     { q: 'How to enhance barcode quality?', a: 'Upload any barcode image to the enhancer. It decodes the Barcode data, regenerates a crisp new barcode at your chosen resolution (up to 4K), applies contrast forcing to remove artifacts, and adds a quiet zone border. The process takes under 3 seconds.' },
     { q: 'How to fix blurry barcode?', a: 'Upload your blurry barcode. The enhancer decodes the data even from blurry images, then regenerates a brand new crisp barcode. Black and white contrast forcing strips all gray pixels, JPEG artifacts, and anti-aliasing, producing a sharp barcode that scans instantly.' },
@@ -1314,7 +1307,7 @@ function FAQSection() {
     { q: 'Is this barcode enhancer free?', a: 'Yes, every feature is completely free forever. No premium tiers, no subscriptions, no sign-up needed, no watermarks, no resolution limits, and no usage caps. Download All bulk export is also free.' },
     { q: 'What is black and white contrast forcing?', a: 'It converts every pixel to pure black or pure white, removing all JPEG artifacts, anti-aliasing blur, and gray sub-pixels. This guarantees maximum contrast for reliable phone scanning.' },
     { q: 'What is a quiet zone in barcodes?', a: 'The quiet zone is the mandatory white border (at least 4 modules wide) around a barcode. Without it, phone cameras cannot detect the barcode. The enhancer auto-detects and adds missing quiet zones.' },
-    { q: 'Does the enhancer work offline?', a: 'Yes, all processing happens locally in your browser using JavaScript and Web Workers. No data is uploaded to any server. The only server call is a fallback for Barcode decoding if the browser engine fails.' },
+    { q: 'Where is my barcode data processed?', a: 'All processing happens locally in your browser using JavaScript and Web Workers. No data is uploaded to any server. The only server call is a fallback for Barcode decoding if the browser engine fails.' },
     { q: 'Can I enhance multiple barcodes at once?', a: 'Yes, upload multiple images by selecting or dragging a batch. Each is processed with progress tracking, and all enhanced barcodes are available for individual download or bulk export with Download All.' },
     { q: 'How to make barcode scan better when printed?', a: 'Use 2K or 4K resolution, High or Ultra enhancement, H error correction, and download as SVG or PDF for vector print quality. These settings produce barcodes that scan reliably even on low-quality prints.' },
     { q: 'What image formats can I upload?', a: 'PNG, JPEG, WebP, BMP, and GIF up to 50MB each. Screenshots, camera photos, and downloaded images all work. SVG is not accepted for security reasons.' },
@@ -1336,38 +1329,12 @@ function FAQSection() {
   ];
 
   return (
-    <SectionWrapper className="bg-muted/30" id="faq">
-      <SectionHeader
-        badge="FAQ"
-        title="Frequently Asked Questions"
-        description="Everything you need to know about this free barcode enhancer."
-        badgeColor="bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground"
-      />
-      <motion.div
-        initial="visible"
-        whileInView="visible"
-        viewport={vp}
-        variants={fadeUp}
-        className="max-w-3xl mx-auto"
-      >
-        <Accordion type="single" collapsible className="space-y-3">
-          {faqs.map((faq, idx) => (
-            <AccordionItem
-              key={idx}
-              value={`faq-${idx}`}
-              className="bg-card border-0 rounded-xl shadow-sm px-6 data-[state=open]:shadow-md transition-shadow"
-            >
-              <AccordionTrigger className="text-left text-sm sm:text-base font-medium text-foreground hover:no-underline py-4">
-                {faq.q}
-              </AccordionTrigger>
-              <AccordionContent className="text-sm text-muted-foreground leading-relaxed pb-4">
-                {faq.a}
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </motion.div>
-    </SectionWrapper>
+    <ToolFaq
+      title="Frequently Asked Questions"
+      sub="Everything you need to know about this free barcode enhancer."
+      faqs={faqs}
+      band="light"
+    />
   );
 }
 
@@ -1376,7 +1343,7 @@ function FAQSection() {
 function FinalCTASection() {
   const badges = [
     { icon: Lock, text: 'Zero Data Uploads' },
-    { icon: Globe, text: 'Works Offline' },
+    { icon: Globe, text: 'Runs Locally' },
     { icon: Zap, text: 'No Sign-Up Needed' },
     { icon: QrCode, text: '7 Download Formats' },
     { icon: Maximize2, text: 'Up to 4K Resolution' },
@@ -1469,8 +1436,8 @@ export default function EnhancerLandingPage() {
           <UseCasesSection />
           <ProblemsSolvedSection />
           <FreeFeaturesSection />
+          <RelatedBarcodeTools currentHref="/barcode-enhancer/" />
           <FAQSection />
-          <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-enhancer/" family="Barcode Tools" />
           <FinalCTASection />
         </div>
       )}

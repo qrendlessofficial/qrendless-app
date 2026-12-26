@@ -163,7 +163,6 @@ const guideContent = (
 
           <h3>Ready to Create Your Box Shadow?</h3>
           <p>You know what each of the five values does, why low-opacity rgba wins, how inset enables soft-UI effects, and which elevation recipe fits a card versus a dialog. Scroll back up, drag the sliders, and copy a production-ready box-shadow in seconds.</p>
-          <p><a href="#tool">Jump back to the box shadow generator above ↑</a></p>
 
         </article>
       </div>
@@ -237,7 +236,7 @@ export default function BoxShadowGeneratorClient() {
         { icon: Zap, title: 'Live Preview', desc: 'Every slider drag updates the preview box in real time — see exactly how your shadow looks before copying the CSS. No build step, no guesswork.' },
         { icon: Square, title: 'Pixel-Perfect CSS', desc: 'Outputs a clean, copy-ready `box-shadow:` declaration. Spread and blur are in `px`; the color is emitted as `rgba(r, g, b, a)` with the alpha baked in. One click to copy.' },
         { icon: Star, title: '8 Curated Presets', desc: 'Hand-picked professional shadows — subtle drop, soft float, sharp edge, big float, long drop, inset border, emerald glow, amber glow. Pick one at random with `crypto.getRandomValues`.' },
-        { icon: Shield, title: '100% Private', desc: 'All math runs in your browser. No CSS is uploaded, logged, or sent to any server. No signup, no daily limit, works offline once loaded.' },
+        { icon: Shield, title: '100% Private', desc: 'All math runs in your browser. No CSS is uploaded, logged, or sent to any server. No signup, no daily limit, and nothing ever leaves your device.' },
       ]}
       faqs={[
         { q: 'What is a CSS box-shadow?', a: 'A `box-shadow` declaration adds one or more drop shadows to an element. The full syntax is `box-shadow: <inset?> <x-offset> <y-offset> <blur-radius> <spread-radius> <color>;`. The X and Y offsets move the shadow, blur softens its edges, spread expands (positive) or contracts (negative) its size, and `inset` turns it into an inner shadow.' },
@@ -248,7 +247,7 @@ export default function BoxShadowGeneratorClient() {
         { q: 'Is this tool free and private?', a: 'Yes. The Box Shadow Generator is 100% browser-based, free forever, and requires no signup. Your settings and the generated CSS never leave your device — there are no server calls of any kind.' },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
           {/* ── Controls panel ── */}
           <div className="rounded-xl border border-border bg-card p-4 sm:p-5">
             {/* X / Y offset */}

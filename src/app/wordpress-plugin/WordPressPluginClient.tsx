@@ -13,7 +13,7 @@ import PremiumFooter from '@/components/shared/PremiumFooter';
 
 
 const tools = [
-  { icon: QrCode, name: 'QR Generator', desc: '1,421+ types, real-time preview, 7 export formats' },
+  { icon: QrCode, name: 'QR Generator', desc: '1,420+ types, real-time preview, 7 export formats' },
   { icon: Boxes, name: 'Bulk QR', desc: '5,000 codes from CSV, Grid PDFs, ZIP export' },
   { icon: Palette, name: 'Customize', desc: '61 dot styles, 46 finder patterns, 25 frames' },
   { icon: ScanLine, name: 'Scanner', desc: 'Camera + image, 13+ barcode formats, PII masking' },

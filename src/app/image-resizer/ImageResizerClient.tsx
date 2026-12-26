@@ -1,13 +1,23 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect, useDeferredValue } from 'react';
+import { useState, useCallback, useRef, useEffect, useDeferredValue, useLayoutEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
-import { Card, CardContent } from '@/components/ui/card';
+import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
+import {
+  exitDashboardMode,
+  getImageDashboard,
+  IMAGE_DASH_EVENT,
+  markDashboardEntry,
+  peekRailArrival,
+  resolveDashboardArrival,
+  setImageDashboard,
+} from '@/lib/image-dashboard';
+import { setImageHandoff, useAdoptImageHandoff, clearImageHandoff, getImageHandoffSync, type HandoffPreview } from '@/lib/image-handoff';
+import ImageCarryOverWorkspace from '@/components/shared/ImageCarryOverWorkspace';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import {
   Image as ImageIcon,
@@ -20,7 +30,6 @@ import {
   Layers,
   ArrowRight,
   ArrowLeft,
-  ChevronDown,
   MousePointerClick,
   FileDown,
   RotateCw,
@@ -28,13 +37,11 @@ import {
   FlipHorizontal,
   FlipVertical,
   Crop,
-  Boxes,
   Maximize,
   FileImage,
   Eye,
   Camera,
   Smartphone,
-  FileArchive,
   Lock,
   Sun,
   Contrast,
@@ -42,12 +49,9 @@ import {
   Check,
   SlidersHorizontal,
   RefreshCw,
-  // ── Icons for the 6 new sibling image tools ──
+  // ── Icons for the sibling image tools ──
   Grid3x3,
-  Aperture,
   ZoomIn,
-  Brush,
-  FileText,
 } from '@/components/shared/sprite-icons';
 import { toast } from 'sonner';
 import { jsPDF } from 'jspdf';
@@ -55,6 +59,8 @@ import JSZip from 'jszip';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList, RelatedToolGrid } from '@/components/shared/ToolLanding';
+import { DEFAULT_RELATED_TOOLS } from '@/components/shared/ImageToolShell';
 
 // ─── Marketing data ──────────────────────────────────────────────────────────
 // MARKETING_STATS removed — hero + stats bar sections removed per user request.
@@ -100,7 +106,8 @@ function formatBytes(bytes: number): string {
   if (!bytes || bytes <= 0) return '—';
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
 type OutputFormat = 'png' | 'jpg' | 'webp' | 'pdf' | 'bmp' | 'original';
@@ -182,6 +189,16 @@ const FORMAT_DESCRIPTIONS: Record<OutputFormat, string> = {
   original: 'Keep original format',
 };
 
+// Short sub-labels shown under each format name in the Output Format boxes
+const OUTPUT_FORMAT_SHORT: Record<OutputFormat, string> = {
+  original: 'Keep source',
+  png: 'Lossless',
+  jpg: 'Smallest',
+  webp: 'Modern',
+  pdf: 'Document',
+  bmp: 'Archive',
+};
+
 // PRESET_SIZES removed — now merged into CROP_ASPECTS (unified list).
 // Each preset size is an entry in CROP_ASPECTS with presetW/presetH fields.
 
@@ -228,6 +245,11 @@ const CHECKERBOARD_STYLE: React.CSSProperties = {
   backgroundPosition: '0 0, 0 8px, 8px -8px, -8px 0',
 };
 
+// ─── Load limits (module scope — stable identities, no useCallback dep churn) ──
+const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB — reasonable for any image
+const MAX_DIMENSION = 50000; // 50,000px — browsers cap at ~32k-65k anyway
+const MAX_TOTAL_PIXELS = 100000000; // 100MP total area — matches the 10000×10000 canvas clamp; larger canvases render blank/crash in many browsers (e.g. iOS Safari)
+
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function ImageResizerClient() {
   // original image state
@@ -239,22 +261,26 @@ export default function ImageResizerClient() {
   const originalMimeRef = useRef<string | null>(null);
   // resized state
   const [resizedUrl, setResizedUrl] = useState<string | null>(null);
-  const [resizedDims, setResizedDims] = useState<{ width: number; height: number } | null>(null);
-  const [resizedSize, setResizedSize] = useState<number>(0);
+  // resizedDims/resizedSize removed — info pills deleted (clean preview)
   // tool settings
   // selectedPreset removed — preset selection now tracked via cropAspect state
   const [targetWidth, setTargetWidth] = useState<number>(0);
   const [targetHeight, setTargetHeight] = useState<number>(0);
   const [maintainAspect, setMaintainAspect] = useState<boolean>(true);
   const [outputFormat, setOutputFormat] = useState<OutputFormat>('original');
-  // Quality slider — only active for JPG/WebP (lossless formats ignore it)
-  const [quality, setQuality] = useState<number>(92);
+  // Quality slider — only active for JPG/WebP (lossless formats ignore it).
+  // Default 100 = no compression — the download matches the preview exactly.
+  const [quality, setQuality] = useState<number>(100);
   const showQuality = outputFormat === 'jpg' || outputFormat === 'webp';
   // Display unit for width/height inputs (internal targetWidth/targetHeight stay in PIXELS)
   const [unit, setUnit] = useState<'px' | 'cm' | 'mm' | 'in'>('px');
   const [rotation, setRotation] = useState<number>(0); // 0, 90, 180, 270
   const [flipH, setFlipH] = useState<boolean>(false);
   const [flipV, setFlipV] = useState<boolean>(false);
+  // PDF-rotator-style spin animation: each tap spins its arrow icon a further
+  // 90° in the direction it turns, so repeated-tap stacking is visible at a glance.
+  const [spinCw, setSpinCw] = useState<number>(0);
+  const [spinCcw, setSpinCcw] = useState<number>(0);
   // edit mode + crop + adjust (NEW — task 23)
   const [editMode, setEditMode] = useState<EditMode>('resize');
   const [crop, setCrop] = useState<CropRect>({ x: 0, y: 0, width: 0, height: 0 });
@@ -270,6 +296,57 @@ export default function ImageResizerClient() {
   const [isDownloading, setIsDownloading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
+  // ── Dashboard mode ('imgDash' sessionStorage flag — session-gated, same
+  // rules as ImageToolShell): arriving via the nav rail keeps the dashboard
+  // open with a SMALL "add image" upload box instead of the full landing.
+  // Direct URL access / hub links / crawlers always render the landing
+  // (stale flags cleared, SSR untouched). Closing the rail without a carried
+  // image exits the session.
+  const [dashMode, setDashMode] = useState(false);
+  const useDashSync = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+  useDashSync(() => {
+    // Mount-time session resolution; event re-syncs read the flag only.
+    const arrived = resolveDashboardArrival();
+    const sync = () => {
+      if (!originalFile) setDashMode(getImageDashboard());
+    };
+    if (!originalFile) setDashMode(arrived);
+    window.addEventListener(IMAGE_DASH_EVENT, sync);
+    return () => window.removeEventListener(IMAGE_DASH_EVENT, sync);
+  }, [originalFile]);
+  // A workspace with a loaded image IS the dashboard: publish that state so
+  // EVERY tool-switch affordance (rail, SiteNav dropdown, related links)
+  // lands the target tool in its workspace with the carried image — never
+  // the landing + fresh upload box (ImageToolShell parity).
+  useEffect(() => {
+    if (originalFile) {
+      setImageDashboard(true);
+      markDashboardEntry();
+    }
+  }, [originalFile]);
+  // ── Carry-over frame (dashboard rail hop — ImageCarryOverWorkspace) ──
+  // While this tool re-adopts the carried image after a sidebar switch, the
+  // frame keeps the workspace visually OPEN (rail + carried image + settings
+  // skeleton) instead of flashing the upload box — the page reads as "only
+  // the settings section changed" (ImageToolShell parity). Rail hops only:
+  // peekRailArrival() is an in-memory stamp the nav rail sets at click time;
+  // reloads / direct visits get a fresh module, so they never take this path.
+  const [carryOver, setCarryOver] = useState<HandoffPreview | null>(null);
+  useDashSync(() => {
+    if (!originalFile && peekRailArrival()) {
+      const p = getImageHandoffSync();
+      if (p) setCarryOver(p);
+    }
+    // (deps intentionally empty: one-shot mount-time read)
+  }, []);
+  // Failsafes — never a stuck skeleton: adoption completes (originalFile
+  // flips and the real workspace branch takes over), the blob fails to render
+  // (img onError), or adoption stalls (timeout → normal dashboard upload box).
+  useEffect(() => {
+    if (!carryOver) return;
+    const t = window.setTimeout(() => setCarryOver(null), 3000);
+    return () => window.clearTimeout(t);
+  }, [carryOver]);
   // Zoom slider — 1x to 10x image zoom (view control, NOT resize). Pannable when zoomed in.
   const [zoom, setZoom] = useState<number>(1);
   // Deferred width/height for non-blocking canvas rendering (fixes slider lag)
@@ -278,6 +355,7 @@ export default function ImageResizerClient() {
   // refs
   const fileInputRef = useRef<HTMLInputElement>(null);
   const originalUrlRef = useRef<string | null>(null);
+  const areaCapToastRef = useRef<boolean>(false);
 
   // keep original URL ref in sync for cleanup on unmount
   useEffect(() => { originalUrlRef.current = originalUrl; }, [originalUrl]);
@@ -286,8 +364,18 @@ export default function ImageResizerClient() {
   const drawToCanvas = useCallback((): HTMLCanvasElement | null => {
     const img = imgRef.current;
     if (!img || !originalDims) return null;
-    const w = Math.max(1, Math.min(10000, deferredWidth || originalDims.width));
-    const h = Math.max(1, Math.min(10000, deferredHeight || originalDims.height));
+    const reqW = Math.max(1, Math.min(10000, deferredWidth || originalDims.width));
+    const reqH = Math.max(1, Math.min(10000, deferredHeight || originalDims.height));
+    let w = reqW;
+    let h = reqH;
+    // Total-area cap (100 MP) — keeps the canvas renderable on every device.
+    // Without it, extreme width/height combos (e.g. 10000×40000 from a narrow
+    // original) create an un-renderable canvas that freezes the page.
+    if (w * h > MAX_TOTAL_PIXELS) {
+      const s = Math.sqrt(MAX_TOTAL_PIXELS / (w * h));
+      w = Math.max(1, Math.floor(w * s));
+      h = Math.max(1, Math.floor(h * s));
+    }
     const swap = rotation === 90 || rotation === 270;
     const canvasW = swap ? h : w;
     const canvasH = swap ? w : h;
@@ -325,17 +413,27 @@ export default function ImageResizerClient() {
     ctx.restore();
     // Reset filter so other ops on this ctx aren't affected
     ctx.filter = 'none';
+    if (w * h !== reqW * reqH) {
+      // Area cap reduced the output — inform the user (throttled)
+      if (!areaCapToastRef.current) {
+        areaCapToastRef.current = true;
+        setTimeout(() => { areaCapToastRef.current = false; }, 4000);
+        toast.info('Very large output — capped to keep the browser responsive.');
+      }
+    }
     return canvas;
   }, [originalDims, deferredWidth, deferredHeight, rotation, flipH, flipV, outputFormat, brightness, contrast, saturation]);
 
-  // ─── Load file: validate, create object URL, decode image dimensions ───
-  // Security: MIME type validation + file size limit (50MB DoS protection) +
-  // dimension limit (prevent browser crash from extremely large images)
-  const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB — reasonable for any image
-  const MAX_DIMENSION = 50000; // 50,000px — browsers cap at ~32k-65k anyway
+// ─── Load file: validate, create object URL, decode image dimensions ───
+// Security: MIME type validation + file size limit (50MB DoS protection) +
+// dimension limit (prevent browser crash from extremely large images)
   const loadFile = useCallback((file: File) => {
     if (!file.type.startsWith('image/')) {
       setError('Please pick an image file (JPG, PNG, WebP, GIF, or BMP).');
+      return;
+    }
+    if (file.type === 'image/svg+xml') {
+      setError('SVG files are not supported — please pick a raster image (JPG, PNG, WebP, GIF, or BMP).');
       return;
     }
     if (file.size > MAX_FILE_SIZE) {
@@ -349,9 +447,9 @@ export default function ImageResizerClient() {
       URL.revokeObjectURL(originalUrlRef.current);
     }
     setResizedUrl(null);
-    setResizedDims(null);
-    setResizedSize(0);
     setRotation(0);
+    setSpinCw(0);
+    setSpinCcw(0);
     setFlipH(false);
     setFlipV(false);
     setOutputFormat('original');
@@ -365,22 +463,46 @@ export default function ImageResizerClient() {
     setCropAspect('free');
     setCrop({ x: 0, y: 0, width: 0, height: 0 });
     setCropImgLoaded(false);
+    setImageHandoff(file);
     setOriginalFile(file);
     setOriginalSize(file.size);
     originalMimeRef.current = file.type || null;
     const url = URL.createObjectURL(file);
     setOriginalUrl(url);
     originalUrlRef.current = url;
+    // Shared failure path: revoke the blob URL and clear the half-loaded file
+    // state so the user returns to the upload view where the error is visible
+    // (previously a corrupt/oversized file left a stuck empty workspace).
+    const fail = (msg: string) => {
+      setError(msg);
+      setIsProcessing(false);
+      URL.revokeObjectURL(url);
+      originalUrlRef.current = null;
+      setOriginalUrl(null);
+      setOriginalFile(null);
+      setOriginalSize(0);
+    };
     const img = new Image();
     img.onload = () => {
       const w = img.naturalWidth;
       const h = img.naturalHeight;
+      if (!w || !h) {
+        fail("Could not read that image's dimensions. Try a different file.");
+        return;
+      }
       // Security: reject extremely large images (DoS protection — prevents browser crash)
       if (w > MAX_DIMENSION || h > MAX_DIMENSION) {
-        setError(`Image dimensions too large (${w}×${h}). Maximum is ${MAX_DIMENSION}px per side.`);
-        setIsProcessing(false);
-        URL.revokeObjectURL(url);
+        fail(`Image dimensions too large (${w}×${h}). Maximum is ${MAX_DIMENSION}px per side.`);
         return;
+      }
+      // Security: reject images beyond the total-pixel area the canvas can render
+      // (drawToCanvas caps at 10000×10000 = 100MP; beyond that canvases go blank)
+      if (w * h > MAX_TOTAL_PIXELS) {
+        fail(`Image is too large to process (${w}×${h} ≈ ${Math.round((w * h) / 1000000)} megapixels). Maximum is 100 MP.`);
+        return;
+      }
+      if (w * h > 50000000) {
+        toast.info('Very large image — resizing may take a moment.');
       }
       setOriginalDims({ width: w, height: h });
       setTargetWidth(w);
@@ -389,11 +511,13 @@ export default function ImageResizerClient() {
       setIsProcessing(false);
     };
     img.onerror = () => {
-      setError('Could not load that image. Try a different file.');
-      setIsProcessing(false);
+      fail('Could not load that image. Try a different file.');
     };
     img.src = url;
   }, []);
+  // Dashboard carry-over: adopt the image the user brought from another
+  // image tool (arrived via the sidebar rail — imgDash flag set).
+  useAdoptImageHandoff(loadFile);
 
   // ─── File input + drag/drop + paste handlers ───
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -445,7 +569,9 @@ export default function ImageResizerClient() {
     const w = Math.max(1, Math.min(10000, Math.round(raw) || 1));
     setTargetWidth(w);
     if (maintainAspect) {
-      setTargetHeight(Math.max(1, Math.round((w * originalDims.height) / originalDims.width)));
+      // Cap the derived dimension at 10000px — prevents a small/tall original
+      // from producing an enormous canvas that freezes or crashes the page.
+      setTargetHeight(Math.min(10000, Math.max(1, Math.round((w * originalDims.height) / originalDims.width))));
     }
   }, [originalDims, maintainAspect]);
 
@@ -454,7 +580,7 @@ export default function ImageResizerClient() {
     const h = Math.max(1, Math.min(10000, Math.round(raw) || 1));
     setTargetHeight(h);
     if (maintainAspect) {
-      setTargetWidth(Math.max(1, Math.round((h * originalDims.width) / originalDims.height)));
+      setTargetWidth(Math.min(10000, Math.max(1, Math.round((h * originalDims.width) / originalDims.height))));
     }
   }, [originalDims, maintainAspect]);
 
@@ -464,12 +590,15 @@ export default function ImageResizerClient() {
 
   const handleRotateLeft = useCallback(() => {
     setRotation((r) => (r - 90 + 360) % 360);
+    setSpinCcw((s) => s - 90);
   }, []);
   const handleRotateRight = useCallback(() => {
     setRotation((r) => (r + 90) % 360);
+    setSpinCw((s) => s + 90);
   }, []);
   const handleRotate180 = useCallback(() => {
     setRotation((r) => (r + 180) % 360);
+    setSpinCw((s) => s + 180);
   }, []);
   const toggleFlipH = useCallback(() => setFlipH((v) => !v), []);
   const toggleFlipV = useCallback(() => setFlipV((v) => !v), []);
@@ -488,8 +617,8 @@ export default function ImageResizerClient() {
         h = Math.round(w / ratio);
       }
     }
-    w = Math.max(10, Math.min(dims.width, w));
-    h = Math.max(10, Math.min(dims.height, h));
+    w = Math.min(dims.width, Math.max(1, w));
+    h = Math.min(dims.height, Math.max(1, h));
     const x = Math.max(0, Math.round((dims.width - w) / 2));
     const y = Math.max(0, Math.round((dims.height - h) / 2));
     return { x, y, width: w, height: h };
@@ -518,7 +647,10 @@ export default function ImageResizerClient() {
     if (originalDims && (editMode === 'crop' || cropAspect !== 'free')) {
       setCrop(computeDefaultCrop(originalDims, cropAspect));
     }
-  }, [editMode, originalDims, cropAspect, computeDefaultCrop, crop.width]);
+    // NOTE: crop.width/crop.height intentionally NOT dependencies — including
+    // them re-ran this effect on every drag/keyboard crop change and snapped
+    // the crop rect back to the default 80% box mid-edit (crop was unusable).
+  }, [editMode, originalDims, cropAspect, computeDefaultCrop]);
 
   // Measure the displayed crop image's clientWidth/Height + track with ResizeObserver
   // so the crop overlay stays aligned when the layout changes
@@ -564,17 +696,25 @@ export default function ImageResizerClient() {
       toast.error('Could not apply crop. Please try again.');
       return;
     }
-    // Convert to PNG blob → File → load as new original
+    // Convert to a blob → File → load as the new original.
+    // Keeps the ORIGINAL format (a JPG upload stays JPG after cropping —
+    // no silent format change). GIF/unsupported → PNG fallback.
+    const wantedMime = mimeForFormat('original', originalMimeRef.current);
     canvas.toBlob((blob) => {
       if (!blob) {
         toast.error('Could not export cropped image. Please try again.');
         return;
       }
+      const type = blob.type || 'image/png';
+      const extMap: Record<string, string> = {
+        'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/bmp': 'bmp', 'image/png': 'png',
+      };
+      const ext = extMap[type] ?? 'png';
       const baseName = (originalFile?.name?.replace(/\.[^.]+$/, '') || 'image');
-      const file = new File([blob], `${baseName}-cropped.png`, { type: 'image/png' });
+      const file = new File([blob], `${baseName}-cropped.${ext}`, { type });
       toast.success('Crop applied — you can now resize or download.');
       loadFile(file);
-    }, 'image/png');
+    }, wantedMime);
   }, [imgRef, originalDims, crop, originalFile, loadFile]);
 
   // ─── Live preview: redraw resized+transformed image on every settings change ───
@@ -583,9 +723,26 @@ export default function ImageResizerClient() {
     const timer = setTimeout(() => {
       const canvas = drawToCanvas();
       if (!canvas) return;
-      const w = Math.max(1, Math.min(10000, deferredWidth || originalDims.width));
-      const h = Math.max(1, Math.min(10000, deferredHeight || originalDims.height));
-      setResizedDims({ width: w, height: h });
+      // PREVIEW DOWNSCALE — encoding the full output (up to 100 MP) on every
+      // settings change froze the UI for seconds (giant toDataURL string
+      // churn). Same guard as the cropper (MAX_PREVIEW_DIM): encode a
+      // ≤2000px preview only. Downloads keep full resolution — they go
+      // through canvasToBlob on the uncapped canvas.
+      const MAX_PREVIEW_DIM = 2000;
+      const maxSide = Math.max(canvas.width, canvas.height);
+      let previewCanvas = canvas;
+      if (maxSide > MAX_PREVIEW_DIM) {
+        const scale = MAX_PREVIEW_DIM / maxSide;
+        previewCanvas = document.createElement('canvas');
+        previewCanvas.width = Math.max(1, Math.round(canvas.width * scale));
+        previewCanvas.height = Math.max(1, Math.round(canvas.height * scale));
+        const pctx = previewCanvas.getContext('2d');
+        if (pctx) {
+          pctx.imageSmoothingEnabled = true;
+          pctx.imageSmoothingQuality = 'high';
+          pctx.drawImage(canvas, 0, 0, previewCanvas.width, previewCanvas.height);
+        }
+      }
       // Pick a preview MIME — always a visual one (PDF can't be previewed as image)
       let previewMime: string;
       if (outputFormat === 'pdf') {
@@ -600,16 +757,12 @@ export default function ImageResizerClient() {
       const q = needsQuality ? (outputFormat === 'original' ? 1.0 : quality / 100) : undefined;
       let dataUrl: string;
       try {
-        dataUrl = canvas.toDataURL(previewMime, q);
+        dataUrl = previewCanvas.toDataURL(previewMime, q);
       } catch {
         // Some browsers don't support image/bmp toDataURL — fallback to PNG
-        dataUrl = canvas.toDataURL('image/png');
+        dataUrl = previewCanvas.toDataURL('image/png');
       }
       setResizedUrl(dataUrl);
-      // Rough size estimate from data URL length (base64 → bytes)
-      const base64 = dataUrl.split(',')[1] || '';
-      const bytes = Math.round((base64.length * 3) / 4);
-      setResizedSize(bytes);
     }, 150);
     return () => clearTimeout(timer);
   }, [originalDims, deferredWidth, deferredHeight, outputFormat, quality, rotation, flipH, flipV, brightness, contrast, saturation, drawToCanvas]);
@@ -644,15 +797,17 @@ export default function ImageResizerClient() {
   const handleDownload = useCallback(async () => {
     const canvas = drawToCanvas();
     if (!canvas || !originalDims) return;
-    const w = Math.max(1, Math.min(10000, targetWidth || originalDims.width));
-    const h = Math.max(1, Math.min(10000, targetHeight || originalDims.height));
     const baseName = originalFile?.name?.replace(/\.[^.]+$/, '') || 'image';
     const ext = extForFormat(outputFormat, originalMimeRef.current);
 
+    setIsDownloading(true);
     try {
       // ── Original format + no transformation: download actual original file bytes (no re-encoding) ──
       // This preserves EXIF, original quality, and file size — no canvas compression.
-      const isUntransformed = w === originalDims.width && h === originalDims.height &&
+      // Compares the RAW target dims (not the 10000px canvas-clamped ones) so an
+      // untouched large image keeps its original bytes instead of being silently
+      // re-encoded smaller.
+      const isUntransformed = targetWidth === originalDims.width && targetHeight === originalDims.height &&
         rotation === 0 && !flipH && !flipV &&
         brightness === 0 && contrast === 0 && saturation === 0;
       if (outputFormat === 'original' && isUntransformed && originalFile) {
@@ -663,7 +818,11 @@ export default function ImageResizerClient() {
       }
 
       if (outputFormat === 'pdf') {
-        // Generate PDF using jsPDF — page sized to image dimensions
+        // Generate PDF using jsPDF — page sized to the CANVAS dimensions.
+        // canvas.width/height swap when rotated 90°/270°, so the page must match
+        // the rendered image or it gets stretched (target w×h would be wrong).
+        const canvasW = canvas.width;
+        const canvasH = canvas.height;
         const dataMime = needsWhiteBackground(outputFormat, originalMimeRef.current) ? 'image/jpeg' : 'image/png';
         const dataQuality = dataMime === 'image/jpeg' ? Math.min(1, Math.max(0.5, quality / 100)) : undefined;
         let dataUrl: string;
@@ -672,17 +831,17 @@ export default function ImageResizerClient() {
         } catch {
           dataUrl = canvas.toDataURL('image/png');
         }
-        const orientation = w >= h ? 'landscape' : 'portrait';
+        const orientation = canvasW >= canvasH ? 'landscape' : 'portrait';
         const pdf = new jsPDF({
           orientation,
           unit: 'px',
-          format: [w, h],
+          format: [canvasW, canvasH],
           compress: true,
         });
         // addImage supports PNG and JPEG; pick the right format string
         const pdfImgFormat = dataMime === 'image/jpeg' ? 'JPEG' : 'PNG';
-        pdf.addImage(dataUrl, pdfImgFormat, 0, 0, w, h, undefined, 'FAST');
-        const filename = `${baseName}-${w}x${h}.${ext}`;
+        pdf.addImage(dataUrl, pdfImgFormat, 0, 0, canvasW, canvasH, undefined, 'FAST');
+        const filename = `${baseName}-${canvasW}x${canvasH}.${ext}`;
         pdf.save(filename);
         toast.success(`Downloaded ${filename}`);
         return;
@@ -697,6 +856,7 @@ export default function ImageResizerClient() {
       // Original format uses 100% quality (no compression) when transformed; other formats use 92%
       const q = needsQ ? (outputFormat === 'original' ? 1.0 : quality / 100) : undefined;
       let blob: Blob;
+      let usedMime = mime;
       try {
         blob = await canvasToBlob(canvas, mime, q);
       } catch {
@@ -704,28 +864,39 @@ export default function ImageResizerClient() {
         if (mime === 'image/bmp') {
           toast.info('Your browser does not export BMP — saved as PNG instead.');
           blob = await canvasToBlob(canvas, 'image/png');
+          usedMime = 'image/png';
         } else {
           throw new Error('Conversion failed');
         }
       }
-      const filename = `${baseName}-${w}x${h}.${ext}`;
+      // Some browsers (older Safari) silently encode PNG when the requested
+      // type is unsupported (e.g. WebP/BMP) — detect via blob.type and warn.
+      if (blob.type && blob.type !== usedMime) {
+        toast.info('Your browser does not support that format — saved as PNG instead.');
+        blob = await canvasToBlob(canvas, 'image/png');
+        usedMime = 'image/png';
+      }
+      const finalExt = usedMime === mime ? ext : 'png';
+      const filename = `${baseName}-${canvas.width}x${canvas.height}.${finalExt}`;
       triggerDownload(blob, filename);
-      setResizedSize(blob.size);
       toast.success(`Downloaded ${filename}`);
     } catch (err) {
       console.error('Download failed', err);
       toast.error('Download failed. Please try a different format.');
+    } finally {
+      setIsDownloading(false);
     }
-  }, [drawToCanvas, originalDims, targetWidth, targetHeight, outputFormat, quality, originalFile, canvasToBlob, triggerDownload]);
+  }, [drawToCanvas, originalDims, targetWidth, targetHeight, outputFormat, quality, rotation, flipH, flipV, brightness, contrast, saturation, originalFile, canvasToBlob, triggerDownload]);
 
   // ─── Download All (ZIP): generate PNG, JPG, WebP, PDF, BMP and bundle ───
   const handleDownloadAll = useCallback(async () => {
     const canvas = drawToCanvas();
     if (!canvas || !originalDims) return;
-    const w = Math.max(1, Math.min(10000, targetWidth || originalDims.width));
-    const h = Math.max(1, Math.min(10000, targetHeight || originalDims.height));
     const baseName = originalFile?.name?.replace(/\.[^.]+$/, '') || 'image';
     const q = Math.min(1, Math.max(0.5, quality / 100));
+    // Filenames + PDF page must use the CANVAS dims (rotated 90°/270° swaps w/h)
+    const outW = canvas.width;
+    const outH = canvas.height;
 
     setIsDownloading(true);
     try {
@@ -733,48 +904,71 @@ export default function ImageResizerClient() {
       const folder = zip.folder('resized-images');
       if (!folder) throw new Error('Could not create ZIP folder');
 
+      // JPEG and PDF have no alpha channel — flatten onto WHITE first so a
+      // transparent PNG doesn't turn BLACK in those exports (canvas JPEG
+      // encoding composites onto black, not white).
+      const flat = document.createElement('canvas');
+      flat.width = outW;
+      flat.height = outH;
+      const flatCtx = flat.getContext('2d');
+      let flatCanvas = canvas;
+      if (flatCtx) {
+        flatCtx.fillStyle = '#ffffff';
+        flatCtx.fillRect(0, 0, outW, outH);
+        flatCtx.drawImage(canvas, 0, 0);
+        flatCanvas = flat;
+      }
+
       // 1. PNG
       try {
         const pngBlob = await canvasToBlob(canvas, 'image/png');
-        folder.file(`${baseName}-${w}x${h}.png`, pngBlob);
+        folder.file(`${baseName}-${outW}x${outH}.png`, pngBlob);
       } catch (e) { console.warn('PNG export failed', e); }
 
-      // 2. JPG
+      // 2. JPG (flattened — JPEG has no alpha)
       try {
-        const jpgBlob = await canvasToBlob(canvas, 'image/jpeg', q);
-        folder.file(`${baseName}-${w}x${h}.jpg`, jpgBlob);
+        const jpgBlob = await canvasToBlob(flatCanvas, 'image/jpeg', q);
+        folder.file(`${baseName}-${outW}x${outH}.jpg`, jpgBlob);
       } catch (e) { console.warn('JPG export failed', e); }
 
-      // 3. WebP
+      // 3. WebP (keeps transparency; skip if browser silently returns PNG)
       try {
         const webpBlob = await canvasToBlob(canvas, 'image/webp', q);
-        folder.file(`${baseName}-${w}x${h}.webp`, webpBlob);
+        if (webpBlob.type === 'image/webp') {
+          folder.file(`${baseName}-${outW}x${outH}.webp`, webpBlob);
+        } else {
+          console.warn('WebP export unsupported — browser silently encoded PNG; skipped (PNG entry already included)');
+        }
       } catch (e) { console.warn('WebP export failed', e); }
 
-      // 4. BMP
+      // 4. BMP (skip if browser silently returned PNG — PNG entry already included)
       try {
         const bmpBlob = await canvasToBlob(canvas, 'image/bmp');
-        folder.file(`${baseName}-${w}x${h}.bmp`, bmpBlob);
+        if (bmpBlob.type === 'image/bmp') {
+          folder.file(`${baseName}-${outW}x${outH}.bmp`, bmpBlob);
+        } else {
+          console.warn('BMP export unsupported — browser silently encoded PNG; skipped (PNG entry already included)');
+        }
       } catch (e) { console.warn('BMP export failed (browser may not support)', e); }
 
-      // 5. PDF
+      // 5. PDF (flattened JPEG — no alpha in PDF embedding)
       try {
-        const pdfDataUrl = canvas.toDataURL('image/jpeg', q);
-        const orientation = w >= h ? 'landscape' : 'portrait';
+        const pdfDataUrl = flatCanvas.toDataURL('image/jpeg', q);
+        const orientation = outW >= outH ? 'landscape' : 'portrait';
         const pdf = new jsPDF({
           orientation,
           unit: 'px',
-          format: [w, h],
+          format: [outW, outH],
           compress: true,
         });
-        pdf.addImage(pdfDataUrl, 'JPEG', 0, 0, w, h, undefined, 'FAST');
+        pdf.addImage(pdfDataUrl, 'JPEG', 0, 0, outW, outH, undefined, 'FAST');
         const pdfBlob = pdf.output('blob');
-        folder.file(`${baseName}-${w}x${h}.pdf`, pdfBlob);
+        folder.file(`${baseName}-${outW}x${outH}.pdf`, pdfBlob);
       } catch (e) { console.warn('PDF export failed', e); }
 
       // Generate ZIP
       const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
-      const filename = `${baseName}-${w}x${h}-all-formats.zip`;
+      const filename = `${baseName}-${outW}x${outH}-all-formats.zip`;
       triggerDownload(zipBlob, filename);
       toast.success(`Downloaded ${filename}`);
     } catch (err) {
@@ -783,10 +977,16 @@ export default function ImageResizerClient() {
     } finally {
       setIsDownloading(false);
     }
-  }, [drawToCanvas, originalDims, targetWidth, targetHeight, quality, originalFile, canvasToBlob, triggerDownload]);
+  }, [drawToCanvas, originalDims, quality, originalFile, canvasToBlob, triggerDownload]);
 
   // ─── Reset: clear all state and pick another image ───
   const handleReset = useCallback(() => {
+    // Back/reset = the user is DONE with the carried image: drop the handoff
+    // AND the whole dashboard session (flag + history-entry marker) so no
+    // other image tool re-adopts it afterwards and the next visit shows the
+    // normal full landing (ImageToolShell parity).
+    clearImageHandoff();
+    exitDashboardMode();
     if (originalUrlRef.current && originalUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(originalUrlRef.current);
     }
@@ -795,10 +995,10 @@ export default function ImageResizerClient() {
     setOriginalDims(null);
     setOriginalSize(0);
     setResizedUrl(null);
-    setResizedDims(null);
-    setResizedSize(0);
     setError(null);
     setRotation(0);
+    setSpinCw(0);
+    setSpinCcw(0);
     setFlipH(false);
     setFlipV(false);
     // Reset edit mode + adjust + crop state (NEW — task 23)
@@ -831,7 +1031,88 @@ export default function ImageResizerClient() {
             (Hero + Stats Bar sections removed per user request — upload section
              with 'Resize Your Image Now' title is now the first thing users see)
             ═══════════════════════════════════════════════════════════════════ */}
-        {!originalFile ? (
+        {!originalFile && carryOver && dashMode ? (
+          /* ═══════════════════════════════════════════════════════════
+              CARRY-OVER (dashboard rail hop): the workspace frame renders
+              instantly with the carried image — nothing closes while
+              switching tools; only the settings section swaps once this
+              tool's validated adoption lands (originalFile flips → real
+              workspace below). Rail hops only; every other path untouched.
+              ═══════════════════════════════════════════════════════════ */
+          <ImageCarryOverWorkspace
+            activeHref="/image-resizer/"
+            title="Image Resizer"
+            handoff={carryOver}
+            onImageError={() => setCarryOver(null)}
+            onBack={handleReset}
+          />
+        ) : !originalFile && dashMode ? (
+          /* ═══════════════════════════════════════════════════════════
+              DASHBOARD MODE ('imgDash' — arrived via the nav rail): rail stays
+              open + a SMALL "add image" upload box (PDF add-more-box parity).
+              Same handlers/engine as the big dropzone — zero behavior change.
+              ═══════════════════════════════════════════════════════════ */
+          <div className="flex w-full flex-1 min-h-0" style={{ height: 'calc(100dvh - 57px)' }}>
+            <ImageToolNavRail activeHref="/image-resizer/" />
+            <section className="min-w-0 flex-1 overflow-y-auto bg-background" id="tool">
+              <div className="px-4 py-6 sm:px-6 sm:py-8">
+                <div className="mb-4 flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                    <Maximize className="h-5 w-5" />
+                  </div>
+                  <h1 className="text-xl font-bold tracking-[-0.025em] text-foreground sm:text-2xl">Resize Your Image Now</h1>
+                </div>
+                <div className="mx-auto w-full max-w-xl">
+                  <div
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed bg-white dark:bg-card px-6 py-10 text-center transition-colors duration-200 ${dragOver ? 'border-solid border-primary bg-primary/5 scale-[1.01] shadow-md' : 'border-border shadow-sm hover:border-primary/60'}`}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
+                    }}
+                    aria-label="Upload image: click, drag and drop, or paste from clipboard"
+                  >
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFileInput}
+                      className="hidden"
+                    />
+                    <div className="inline-flex items-center justify-center rounded-xl border border-border bg-background p-3.5 transition-transform duration-200 group-hover:scale-105">
+                      {isProcessing ? (
+                        <Loader2 className="h-7 w-7 animate-spin text-primary" />
+                      ) : (
+                        <ImageIcon className="h-7 w-7 text-signal" />
+                      )}
+                    </div>
+                    <h3 className="mt-3 mb-2 text-base font-bold leading-snug tracking-[-0.01em] text-foreground sm:text-lg">
+                      {dragOver ? 'Drop your image here' : 'Click to upload, or drag & drop'}
+                    </h3>
+                    <p className="font-mono text-[11px] text-muted-foreground sm:text-xs">
+                      PNG · JPEG · WebP · GIF · BMP · processed locally, never uploaded
+                    </p>
+                    {error && (
+                      <div className="mt-4 inline-block text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-1.5">
+                        {error}
+                      </div>
+                    )}
+                  </div>
+                  <p className="mt-3 text-center text-[11px] text-muted-foreground">
+                    Pick any tool from the sidebar — the dashboard stays open while you switch.
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+        ) : !originalFile ? (
           <>
             {/* SECTION 3A: UPLOAD DROPZONE — now the first section (hero + stats removed) */}
             <section id="tool" className="bg-background scroll-mt-14">
@@ -850,13 +1131,13 @@ export default function ImageResizerClient() {
                   </div>
                 </div>
 
-                <div className="max-w-3xl mx-auto">
+                <div className="w-full">
                   <div
                     onDrop={handleDrop}
                     onDragOver={handleDragOver}
                     onDragLeave={handleDragLeave}
                     onClick={() => fileInputRef.current?.click()}
-                    className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed bg-card px-6 py-14 text-center transition-colors duration-200 sm:px-10 sm:py-16 ${dragOver ? 'border-solid border-primary bg-primary/5 scale-[1.01] shadow-[6px_6px_0_0_color-mix(in_oklab,var(--primary)_35%,transparent)]' : 'border-border hover:border-primary/60'}`}
+                    className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed bg-white dark:bg-card px-6 py-14 text-center transition-colors duration-200 sm:px-10 sm:py-16 ${dragOver ? 'border-solid border-primary bg-primary/5 scale-[1.01] shadow-md' : 'border-border shadow-sm hover:border-primary/60'}`}
                     role="button"
                     tabIndex={0}
                     onKeyDown={(e) => {
@@ -908,99 +1189,28 @@ export default function ImageResizerClient() {
               eager={false}
             />
 
-            {/* SECTION 4: FEATURES */}
-            <section className="bg-background scroll-mt-14">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
-                  <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                    The Best Free Image Resizer
-                  </h2>
-                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                    Six+ output formats, exact pixels, live preview, rotate and flip, ZIP download. No signup, no watermark, no limits. 100% browser-based.
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                  {FEATURE_CARDS.map((card) => {
-                    const Icon = card.icon;
-                    return (
-                      <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                        <CardContent className="p-3 sm:p-5">
-                          <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}>
-                            <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                          </div>
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
-                </div>
-              </div>
-            </section>
+            {/* SECTION 4: FEATURES — unified "Why Choose Us" rows (ToolLanding kit) */}
+            <FeatureList
+              title="The Best Free Image Resizer"
+              sub="Six+ output formats, exact pixels, live preview, rotate and flip, ZIP download. No signup, no watermark, no limits. 100% browser-based."
+              features={FEATURE_CARDS.map((f) => ({ icon: f.icon, title: f.title, desc: f.desc }))}
+              band="light"
+            />
 
-            {/* SECTION 5: HOW IT WORKS */}
-            <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-                  <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                    Resize an Image in 3 Steps
-                  </h2>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-                  {HOW_IT_WORKS.map((step, i) => {
-                    const Icon = step.icon;
-                    return (
-                      <Card key={i} className="border-border/40">
-                        <CardContent className="p-4 sm:p-5">
-                          <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                            <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                          </div>
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
-                </div>
-              </div>
-            </section>
+            {/* SECTION 5: HOW IT WORKS — unified numbered user-guide steps (ToolLanding kit) */}
+            <HowItWorksSteps
+              title="Resize an Image in 3 Steps"
+              steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))}
+              band="muted"
+            />
 
-            {/* SECTION 6: USE CASES */}
-            <section className="bg-background scroll-mt-14">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-                  <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                    Resize Images for Every Job
-                  </h2>
-                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                    From web pages to email to social media — get the right size every time.
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-                  {USE_CASES.map((uc) => {
-                    const Icon = uc.icon;
-                    return (
-                      <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                        <CardContent className="p-4">
-                          <div className="flex items-start gap-3">
-                            <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                              <Icon className="h-4 w-4 text-primary" />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                              <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
-                </div>
-              </div>
-            </section>
+            {/* SECTION 6: USE CASES — unified rows (ToolLanding kit) */}
+            <UseCaseList
+              title="Resize Images for Every Job"
+              sub="From web pages to email to social media — get the right size every time."
+              useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))}
+              band="light"
+            />
 
             {/* FAQ section lives at the very end — see SECTION 9 */}
 
@@ -1303,222 +1513,32 @@ export default function ImageResizerClient() {
                       click Download. In a couple of seconds you will have a resized image in the
                       format you picked — free, private, no signup, no watermark, 100% browser-based.
                     </p>
-                    <p>
-                      <a href="#tool">Jump back to the image resizer above ↑</a>
-                    </p>
 
                   </article>
                 </div>
               </div>
             </section>
 
-            {/* SECTION 8.5: RELATED IMAGE TOOLS (before FAQ) */}
-            <section className="bg-muted/20 scroll-mt-14">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Related Image Tools</div>
-                  <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                    More Free Image Tools
-                  </h2>
-                  <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                    All free, all browser-based. Pick the right tool for the job.
-                  </p>
-                </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-5xl mx-auto">
-                  <a href="/image-cropper/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Crop className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Cropper</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Cut and trim photos</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-rotator/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <RotateCw className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Rotator</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Rotate 90°, 180°, 270°</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-flipper/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <FlipHorizontal className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Flipper</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Flip horizontal or vertical</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/bulk-image-resizer/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Boxes className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Bulk Image Resizer</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Resize many at once</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-to-pixel/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Grid3x3 className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Pixel Art</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Retro pixelate effect</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-to-bw/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Contrast className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">B&amp;W Converter</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Grayscale or threshold</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-to-blur/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Aperture className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Blur</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Soft or heavy blur</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-upscaler/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <ZoomIn className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Upscaler</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Enlarge 2x / 3x / 4x</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-to-oil-painting/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Brush className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Oil Painting</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Artistic paint effect</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-to-pdf/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <FileText className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image to PDF</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Combine images into PDF</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-combiner/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Layers className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Combiner</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Side by side or stacked</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-color-picker/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Eye className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Color Picker</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Pick HEX, RGB, HSL</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-collage/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Grid3x3 className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Collage</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Grid layout maker</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-watermark/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Lock className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Watermark</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Add text watermark</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-border/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Boxes className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Border</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Add frame or border</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-splitter/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Grid3x3 className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">Image Splitter</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Split into grid pieces</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-exif-viewer/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Camera className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">EXIF Viewer</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">View photo metadata</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                  <a href="/image-exif-remover/" className="group no-underline">
-                    <Card className="border-border/40 hover:border-border/80 hover:shadow-md transition-all h-full">
-                      <CardContent className="p-4 text-center">
-                        <Shield className="h-6 w-6 mx-auto text-primary mb-2" />
-                        <h3 className="text-xs sm:text-sm font-bold text-foreground">EXIF Remover</h3>
-                        <p className="text-[10px] text-muted-foreground mt-1">Strip GPS and metadata</p>
-                      </CardContent>
-                    </Card>
-                  </a>
-                </div>
-              </div>
-            </section>
+            {/* SECTION 8.5: RELATED IMAGE TOOLS — unified grid + prev/next (ToolLanding kit) */}
+            <RelatedToolGrid
+              title="More Free Image Tools"
+              tools={DEFAULT_RELATED_TOOLS.map((t) => ({
+                icon: t.icon,
+                label: t.name,
+                subtitle: t.desc,
+                href: t.href,
+              }))}
+              currentHref="/image-resizer/"
+              family="Image tools"
+            />
 
-
-            {/* SECTION 9: FAQ */}
-            <section className="bg-background scroll-mt-14">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-3xl mx-auto">
-                  <div className="text-center mb-5 sm:mb-8">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                      Frequently Asked Questions
-                    </h2>
-                    <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                      Everything you need to know about image resizing.
-                    </p>
-                  </div>
-                  <div className="space-y-2">
-                    {FAQ_ITEMS.map((item, i) => (
-                      <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                        <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                          <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                          <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-180 transition-transform" />
-                        </summary>
-                        <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                      </details>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            {/* SECTION 9: FAQ — unified "Frequently Asked Questions" (ToolLanding kit) */}
+            <ToolFaq
+              title="Frequently Asked Questions"
+              sub="Everything you need to know about image resizing."
+              faqs={FAQ_ITEMS}
+              band="light"
+            />
 
             {/* SECTION 8: FINAL CTA — LAST SECTION (before footer) */}
             <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
@@ -1531,7 +1551,7 @@ export default function ImageResizerClient() {
                 </p>
                 <a
                   href="#tool"
-                  className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
                 >
                   <ImageIcon className="h-4 w-4" /> Start Now
                   <ArrowRight className="h-3.5 w-3.5 ml-1" />
@@ -1570,10 +1590,17 @@ export default function ImageResizerClient() {
               Left pane (~60%) — full-screen preview on indigo gradient
               Right pane (~40%) — settings sidebar on white bg
               ═══════════════════════════════════════════════════════════════════ */
-          <section id="tool" className="flex-1 min-h-0 flex flex-col md:flex-row bg-background">
+          <div className="flex w-full flex-1 min-h-0">
+          <ImageToolNavRail activeHref="/image-resizer/" />
+          <section id="tool" className="relative flex-1 min-w-0 min-h-0 flex flex-col md:flex-row bg-background">
             {/* ── LEFT PANE: preview on gradient bg ── */}
             {/* Mobile: 55vh min; Desktop: 60vh (unchanged) */}
-            <div className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to min-h-[55vh] md:min-h-[60vh]">
+            <div
+              className="md:flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to min-h-[55vh] md:min-h-[60vh]"
+              onDrop={handleDrop}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+            >
               {/* Decorative blobs */}
               <div className="pointer-events-none absolute -top-10 -left-10 w-40 h-40 rounded-full bg-white/10 blur-3xl" aria-hidden="true" />
               <div className="pointer-events-none absolute bottom-0 right-0 w-48 h-48 rounded-full bg-white/5 blur-3xl" aria-hidden="true" />
@@ -1622,6 +1649,18 @@ export default function ImageResizerClient() {
                   <Loader2 className="h-8 w-8 animate-spin text-white/80" />
                 )}
               </div>
+              {/* SWAP-IN FILE INPUT — visible add/replace bar removed by owner
+                  request; hidden input keeps the upload contract and drag &
+                  drop on the preview pane still swaps in a new image. */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleFileInput}
+                className="hidden"
+                aria-hidden="true"
+                tabIndex={-1}
+              />
               {/* Floating Quick-Transform Bar — Picsart/Stitch-style (mobile only)
                   Back button integrated as leftmost icon (per user reference image),
                   followed by rotate/flip/zoom controls. Bar sits UNDER the preview. */}
@@ -1649,69 +1688,17 @@ export default function ImageResizerClient() {
                       <FlipVertical className="h-[17px] w-[17px] text-white" />
                     </button>
                     <div className="w-px h-5 bg-white/20" />
-                    <button type="button" onClick={() => setZoom(zoom >= 10 ? 1 : Math.floor(zoom) + 1)} className="px-2 h-7 rounded-full bg-white/10 hover:bg-white/20 active:scale-90 flex items-center justify-center gap-0.5 text-[11px] font-bold text-white transition-all" aria-label="Cycle zoom 1x to 10x">
-                      <ZoomIn className="h-3 w-3" />
-                      {zoom.toFixed(0)}x
-                    </button>
                   </div>
                 </div>
               )}
-              {/* Zoom slider — desktop only (mobile uses floating bar's tap-to-cycle) */}
-              {editMode !== 'crop' && !showCropOverlay && resizedUrl && (
-                <div className="hidden md:block shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pt-2 pb-1">
-                  <div className="mx-auto max-w-md flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1.5">
-                    <ZoomIn className="h-4 w-4 text-white/80 shrink-0" />
-                    <Slider
-                      value={[zoom]}
-                      min={1}
-                      max={10}
-                      step={0.5}
-                      onValueChange={(v) => setZoom(v[0] ?? 1)}
-                      className="flex-1"
-                    />
-                    <span className="text-xs font-semibold tabular-nums w-10 text-right text-white/90">{zoom.toFixed(1)}x</span>
-                    <button type="button" onClick={() => setZoom(1)} className="shrink-0 rounded-full bg-white/10 hover:bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white/90 transition-colors">Fit</button>
-                  </div>
-                </div>
-              )}
-              {/* Info bar — original → resized → saved (desktop only; mobile removed per user request to save vertical space) */}
-              <div className="hidden md:block shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pb-3 sm:pb-5">
-                <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] sm:text-xs">
-                  {originalDims && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-1 text-white/85">
-                      <span className="opacity-70">Original:</span>
-                      <span className="font-bold tabular-nums">{originalDims.width}×{originalDims.height}</span>
-                      <span className="opacity-60">·</span>
-                      <span className="tabular-nums">{formatBytes(originalSize)}</span>
-                    </span>
-                  )}
-                  {resizedDims && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white/15 border border-white/20 px-2.5 py-1 text-white">
-                      <span className="opacity-80">Resized:</span>
-                      <span className="font-bold tabular-nums">{resizedDims.width}×{resizedDims.height}</span>
-                      <span className="opacity-60">·</span>
-                      <span className="tabular-nums">{formatBytes(resizedSize)}</span>
-                    </span>
-                  )}
-                  {originalSize > 0 && resizedSize > 0 && resizedSize < originalSize && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 border border-emerald-300/30 px-2.5 py-1 text-emerald-50">
-                      <Zap className="h-3 w-3" />
-                      <span className="opacity-90">Saved:</span>
-                      <span className="font-bold tabular-nums">{Math.round((1 - resizedSize / originalSize) * 100)}%</span>
-                    </span>
-                  )}
-                </div>
-              </div>
             </div>
 
-            {/* ── RIGHT PANE: settings sidebar on white bg ── */}
-            <div className="md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t md:border-t-0 md:border-l border-border/40">
-              {/* Sticky header — title + Back (desktop only; mobile uses Back button integrated into floating quick-transform bar under preview) */}
-              <div className="hidden md:flex shrink-0 border-b border-border/40 px-4 sm:px-5 py-3 items-center justify-between bg-background/95 backdrop-blur-sm">
-                <div className="flex items-center gap-2 min-w-0">
-                  <ImageIcon className="h-4 w-4 text-primary shrink-0" />
-                  <span className="text-sm font-bold text-foreground truncate">Image Resizer</span>
-                </div>
+            {/* ── RIGHT PANE: settings sidebar on white bg — same-to-same
+                width + header pattern as the PDF tools' settings sidebar ── */}
+            <div className="md:w-[clamp(340px,34vw,420px)] min-h-0 flex flex-col bg-background border-t md:border-t-0 md:border-l border-border/40">
+              {/* Sticky header — big title + Back (PDF sidebar pattern; mobile uses the Back button in the floating quick-transform bar) */}
+              <div className="hidden md:flex shrink-0 border-b border-border/40 px-5 py-4 items-center justify-between bg-background/95 backdrop-blur-sm">
+                <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.03em] leading-tight text-foreground">Image Resizer</h2>
                 <button
                   onClick={handleReset}
                   className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors no-underline"
@@ -1777,6 +1764,39 @@ export default function ImageResizerClient() {
                     </button>
                   </div>
                 </div>
+
+                {/* ── Preview zoom — directly under Tool Mode for instant access ── */}
+                {!showCropOverlay && resizedUrl && (
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider inline-flex items-center gap-1.5 mb-0">
+                        <ZoomIn className="h-3.5 w-3.5" /> Preview Zoom
+                      </Label>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold tabular-nums text-primary">{zoom.toFixed(1)}x</span>
+                        <button
+                          type="button"
+                          onClick={() => setZoom(1)}
+                          className="text-[10px] font-bold text-primary hover:underline"
+                        >
+                          Fit
+                        </button>
+                      </div>
+                    </div>
+                    <Slider
+                      value={[zoom]}
+                      min={1}
+                      max={10}
+                      step={0.5}
+                      onValueChange={(v) => setZoom(v[0] ?? 1)}
+                      aria-label="Preview zoom (1x to 10x)"
+                    />
+                    <div className="mt-1 flex items-center justify-between text-[9px] text-muted-foreground">
+                      <span>1x (fit)</span>
+                      <span>10x</span>
+                    </div>
+                  </div>
+                )}
 
                 {/* ═══════════════════════════════════════════════════════════════════
                     MODE-SPECIFIC CONTROLS (NEW — task 23)
@@ -1853,60 +1873,72 @@ export default function ImageResizerClient() {
                     {/* Preset size dropdown removed completely — now in Presets mode (4th button).
                         User taps Presets button to access all size presets + crop aspect ratios. */}
 
-                    {/* ── Transform: compact rotate + flip (icon-only) — desktop only, mobile uses floating bar ── */}
-                    <div className="hidden md:block border-t border-border/40 pt-4 space-y-2.5">
-                      <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">Transform</Label>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-medium text-muted-foreground w-10 shrink-0">Rotate</span>
-                        <button
-                          type="button"
-                          onClick={handleRotateLeft}
-                          title="Rotate 90° left (counterclockwise)"
-                          aria-label="Rotate 90° left"
-                          className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition-all no-underline ${rotation === 270 ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
-                        >
-                          <RotateCcw className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleRotateRight}
-                          title="Rotate 90° right (clockwise)"
-                          aria-label="Rotate 90° right"
-                          className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition-all no-underline ${rotation === 90 ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
-                        >
-                          <RotateCw className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleRotate180}
-                          title="Rotate 180°"
-                          aria-label="Rotate 180°"
-                          className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition-all no-underline ${rotation === 180 ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
-                        >
-                          <RotateCw className="h-4 w-4 scale-x-[-1]" />
-                        </button>
+                    {/* ── Transform: Rotate + Flip combined in ONE row (desktop;
+                        mobile uses the floating quick-transform bar) ── */}
+                    <div className="hidden md:block border-t border-border/40 pt-4 space-y-2">
+                      <div className="flex items-stretch gap-2">
+                        {/* Rotate — left half */}
+                        <div className="flex-1 min-w-0 rounded-lg border border-border bg-card px-2.5 py-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">Rotate</Label>
+                              <p className="mt-0.5 text-[9px] text-muted-foreground leading-snug">Tap = 90° turn</p>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={handleRotateLeft}
+                                className="inline-flex h-9 w-9 items-center justify-center border border-border bg-card text-foreground shadow-sm transition-all hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-90"
+                                aria-label="Rotate 90 degrees left. Tap again for another 90 degrees."
+                                title="Rotate 90° left — tap again to keep turning"
+                              >
+                                <RotateCcw className="h-4 w-4" style={{ transform: `rotate(${spinCcw}deg)`, transition: 'transform 0.3s ease' }} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={handleRotateRight}
+                                className="inline-flex h-9 w-9 items-center justify-center border border-border bg-card text-foreground shadow-sm transition-all hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-90"
+                                aria-label="Rotate 90 degrees right. Tap again for another 90 degrees."
+                                title="Rotate 90° right — tap again to keep turning"
+                              >
+                                <RotateCw className="h-4 w-4" style={{ transform: `rotate(${spinCw}deg)`, transition: 'transform 0.3s ease' }} />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                        {/* Flip — right half */}
+                        <div className="shrink-0 rounded-lg border border-border bg-card px-2.5 py-2">
+                          <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">Flip</Label>
+                          <div className="flex items-center gap-1.5 mt-1">
+                            <button
+                              type="button"
+                              onClick={toggleFlipH}
+                              title="Flip horizontal (mirror left-right)"
+                              aria-label="Flip horizontal"
+                              className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition-all no-underline ${flipH ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                            >
+                              <FlipHorizontal className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={toggleFlipV}
+                              title="Flip vertical (mirror top-bottom)"
+                              aria-label="Flip vertical"
+                              className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition-all no-underline ${flipV ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                            >
+                              <FlipVertical className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-medium text-muted-foreground w-10 shrink-0">Flip</span>
-                        <button
-                          type="button"
-                          onClick={toggleFlipH}
-                          title="Flip horizontal (mirror left-right)"
-                          aria-label="Flip horizontal"
-                          className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition-all no-underline ${flipH ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
-                        >
-                          <FlipHorizontal className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={toggleFlipV}
-                          title="Flip vertical (mirror top-bottom)"
-                          aria-label="Flip vertical"
-                          className={`inline-flex items-center justify-center h-9 w-9 rounded-lg transition-all no-underline ${flipV ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
-                        >
-                          <FlipVertical className="h-4 w-4" />
-                        </button>
-                      </div>
+                      {/* Live status line — same pattern as the PDF Rotator */}
+                      <p className="text-xs tabular-nums" role="status" aria-live="polite">
+                        {rotation !== 0 ? (
+                          <span className="font-bold text-primary">Image now at {rotation}°</span>
+                        ) : (
+                          <span className="text-muted-foreground">No rotation yet — tap an arrow above</span>
+                        )}
+                      </p>
                     </div>
                   </>
                 ) : editMode === 'crop' ? (
@@ -1953,14 +1985,14 @@ export default function ImageResizerClient() {
                           <Input
                             id="ir-cw"
                             type="number"
-                            min={10}
+                            min={1}
                             max={originalDims?.width ?? 10}
                             value={Math.round(crop.width)}
                             onChange={(e) => {
                               const ratio = aspectRatioFor(cropAspect);
-                              let newW = Math.max(10, Math.min(originalDims?.width ?? 10, parseInt(e.target.value || '0', 10)));
+                              let newW = Math.max(1, Math.min(originalDims?.width ?? 10, parseInt(e.target.value || '0', 10)));
                               let newH = crop.height;
-                              if (ratio) newH = Math.max(10, Math.round(newW / ratio));
+                              if (ratio) newH = Math.max(1, Math.round(newW / ratio));
                               newW = Math.min(newW, originalDims?.width ?? newW);
                               newH = Math.min(newH, originalDims?.height ?? newH);
                               // Shift x left if crop overflows the right edge
@@ -1976,14 +2008,14 @@ export default function ImageResizerClient() {
                           <Input
                             id="ir-ch"
                             type="number"
-                            min={10}
+                            min={1}
                             max={originalDims?.height ?? 10}
                             value={Math.round(crop.height)}
                             onChange={(e) => {
                               const ratio = aspectRatioFor(cropAspect);
-                              let newH = Math.max(10, Math.min(originalDims?.height ?? 10, parseInt(e.target.value || '0', 10)));
+                              let newH = Math.max(1, Math.min(originalDims?.height ?? 10, parseInt(e.target.value || '0', 10)));
                               let newW = crop.width;
-                              if (ratio) newW = Math.max(10, Math.round(newH * ratio));
+                              if (ratio) newW = Math.max(1, Math.round(newH * ratio));
                               newW = Math.min(newW, originalDims?.width ?? newW);
                               newH = Math.min(newH, originalDims?.height ?? newH);
                               const maxX = Math.max(0, (originalDims?.width ?? newW) - newW);
@@ -2151,47 +2183,44 @@ export default function ImageResizerClient() {
                       PRESETS MODE — single unified list of crop aspects.
                       Includes basic ratios + social media / web preset sizes.
                       Each sets crop aspect (+ target dimensions for presets).
-                      No auto-switching — stays in Presets mode.
+                      Clean box-type tiles — name + size only, details on hover.
                       ═══════════════════════════════════════════════════════════════════ */
                   <div className="space-y-3">
                     <div>
-                      <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Crop Aspects & Presets</Label>
+                      <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Presets</Label>
                       <p className="text-[10px] text-muted-foreground mb-3 leading-tight">
-                        Tap to select. Crop overlay shows on preview. Switch to Crop mode to adjust.
+                        Tap a box to pick a size.
                       </p>
                       <div className="grid grid-cols-2 gap-2">
                         {CROP_ASPECTS.map((a) => {
                           const isActive = cropAspect === a.key;
                           return (
-                            <button
-                              key={a.key}
-                              type="button"
-                              onClick={() => {
-                                setCropAspect(a.key);
-                                // Initialize crop rect to default (80% centered) with new aspect
-                                if (originalDims) {
-                                  setCrop(computeDefaultCrop(originalDims, a.key));
-                                }
-                                // For preset sizes (with presetW/presetH), also set target dimensions
-                                if (a.presetW && a.presetH) {
-                                  setTargetWidth(a.presetW);
-                                  setTargetHeight(a.presetH);
-                                }
-                                // Stay in Presets mode — no auto-switch
-                              }}
-                              title={`${a.name} (${a.label}) — ${a.desc}`}
-                              className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left transition-all no-underline ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
-                            >
-                              <div className="flex flex-col min-w-0">
-                                <span className="text-[11px] font-bold leading-tight">{a.name}</span>
-                                <span className={`text-[9px] leading-tight truncate ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
-                                  {a.desc}
-                                </span>
-                              </div>
-                              <span className={`text-[10px] font-bold tabular-nums shrink-0 ${isActive ? 'text-primary-foreground' : 'text-muted-foreground'}`}>
-                                {a.label}
-                              </span>
-                            </button>
+                    <div className="w-full" key={a.key}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCropAspect(a.key);
+                          // Initialize crop rect to default (80% centered) with new aspect
+                          if (originalDims) {
+                            setCrop(computeDefaultCrop(originalDims, a.key));
+                          }
+                          // For preset sizes (with presetW/presetH), also set target dimensions
+                          if (a.presetW && a.presetH) {
+                            setTargetWidth(a.presetW);
+                            setTargetHeight(a.presetH);
+                          }
+                          // Stay in Presets mode — no auto-switch
+                        }}
+                        aria-pressed={isActive}
+                        title={`${a.name} (${a.label}) — ${a.desc}`}
+                        className={`w-full px-2.5 py-2.5 rounded-lg text-center transition-all no-underline border ${isActive ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
+                      >
+                        <div className="text-[11px] sm:text-xs font-bold leading-tight truncate">{a.name}</div>
+                        <div className={`text-[10px] font-semibold tabular-nums mt-0.5 leading-tight ${isActive ? 'text-primary-foreground/85' : 'text-muted-foreground'}`}>
+                          {a.key === 'free' ? 'Any size' : a.desc}
+                        </div>
+                      </button>
+                    </div>
                           );
                         })}
                       </div>
@@ -2215,12 +2244,63 @@ export default function ImageResizerClient() {
                   </div>
                 )}
 
-              {/* Format + Quality section removed from settings — format is now in the sticky bottom
-                  split (Download | Format) on both mobile and desktop. Quality slider shown inline
-                  in sticky bottom when JPG/WebP is selected. */}
+                {/* ── Output: format + quality (all options live in the settings
+                    sidebar — PDF-tools pattern; the sticky bar keeps one clean
+                    Download button) ── */}
+                <div className="border-t border-border/40 pt-4 space-y-3">
+                  <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">Output Format</Label>
+                  <div
+                    className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1.5 -mx-1 px-1 snap-x"
+                    style={{ scrollbarWidth: 'thin' }}
+                    role="listbox"
+                    aria-label="Output format"
+                  >
+                    {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as OutputFormat[]).map((fmt) => {
+                      const isActive = outputFormat === fmt;
+                      return (
+                        <button
+                          key={fmt}
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          onClick={() => setOutputFormat(fmt)}
+                          title={FORMAT_DESCRIPTIONS[fmt]}
+                          className={`shrink-0 snap-start min-w-[68px] px-3 py-2 rounded-lg text-center transition-all no-underline border ${isActive ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
+                        >
+                          <div className="text-xs font-bold leading-tight">{FORMAT_LABELS[fmt]}</div>
+                          <div className={`text-[9px] leading-tight mt-0.5 truncate max-w-[92px] ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
+                            {OUTPUT_FORMAT_SHORT[fmt]}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[10px] text-muted-foreground">{FORMAT_DESCRIPTIONS[outputFormat]}</p>
+
+                  {/* Quality — only for JPG/WebP (100 = no compression) */}
+                  {showQuality && (
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Quality</label>
+                        <span className="text-xs font-bold tabular-nums">{quality}%</span>
+                      </div>
+                      <Slider
+                        value={[quality]}
+                        min={10}
+                        max={100}
+                        step={1}
+                        onValueChange={(v) => setQuality(v[0] ?? 100)}
+                      />
+                      <div className="flex items-center justify-between text-[9px] text-muted-foreground">
+                        <span>10 (smaller file)</span>
+                        <span>100 (best quality)</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
 
-              {/* Sticky bottom — mobile: split into Download (left) + Format (right); desktop: full-width Download */}
+              {/* Sticky bottom — one clean Download button (PDF sidebar pattern) */}
               <div className="shrink-0 border-t border-border/40 p-3 sm:p-4 bg-background/95 backdrop-blur-sm">
                 {editMode === 'crop' ? (
                   <div className="grid grid-cols-3 gap-2">
@@ -2245,54 +2325,28 @@ export default function ImageResizerClient() {
                     </button>
                   </div>
                 ) : (
-                  <>
-                    {/* Split layout — left=Download button, right=Format dropdown (both mobile and desktop) */}
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        onClick={handleDownload}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-sm font-bold rounded-xl active:scale-95 transition-transform shadow-sm"
-                      >
-                        <Download className="h-4 w-4" /> Download
-                      </button>
-                      <Select value={outputFormat} onValueChange={(v) => setOutputFormat(v as OutputFormat)}>
-                        <SelectTrigger className="w-full h-auto py-3 text-sm font-semibold rounded-xl border border-border/40 bg-muted/40">
-                          <SelectValue placeholder="Format" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as OutputFormat[]).map((fmt) => (
-                            <SelectItem key={fmt} value={fmt}>
-                              {FORMAT_LABELS[fmt]} — {FORMAT_DESCRIPTIONS[fmt]}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    {/* Quality slider — only for JPG/WebP (shown inline below the split, both mobile and desktop) */}
-                    {showQuality && (
-                      <div className="mt-2 space-y-1">
-                        <div className="flex items-center justify-between">
-                          <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Quality</label>
-                          <span className="text-xs font-bold tabular-nums">{quality}%</span>
-                        </div>
-                        <Slider
-                          value={[quality]}
-                          min={10}
-                          max={100}
-                          step={1}
-                          onValueChange={(v) => setQuality(v[0] ?? 92)}
-                        />
-                        <div className="flex items-center justify-between text-[9px] text-muted-foreground">
-                          <span>10 (smaller file)</span>
-                          <span>100 (best quality)</span>
-                        </div>
-                      </div>
-                    )}
-                  </>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={handleDownload}
+                      disabled={isDownloading}
+                      className="flex-1 h-12 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base shadow-lg inline-flex items-center justify-center gap-2 active:scale-95 transition-transform disabled:opacity-60"
+                    >
+                      {isDownloading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />} Download
+                    </button>
+                    <button
+                      onClick={handleDownloadAll}
+                      disabled={isDownloading}
+                      title="Download PNG, JPG, WebP, PDF, and BMP in one ZIP file"
+                      className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 h-12 rounded-xl border border-border bg-card text-foreground hover:bg-muted font-semibold text-sm active:scale-95 transition-transform disabled:opacity-60"
+                    >
+                      <FileDown className="h-4 w-4" /> ZIP
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
           </section>
+          </div>
         )}
       </div>
     </ContentPageShell>
@@ -2438,8 +2492,7 @@ function CropOverlay({
       }
       // Clamp to image bounds
       if (newX < 0) {
-        if (aspectRatio) newW += newX; // shrink width by overflow
-        newW += newX;
+        newW += newX; // shrink width by the overflow amount (was previously applied twice — 2× the overflow)
         newX = 0;
         if (aspectRatio) newH = newW / aspectRatio;
       }

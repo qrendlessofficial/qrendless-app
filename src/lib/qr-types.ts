@@ -42,7 +42,7 @@ let _QR_TYPES: QRType[] | null = null;
  * init on every page that imports it. A dev-time assertion in getQRTypes()
  * warns if this constant drifts from the real array length.
  */
-export const TOTAL_TYPES = 1421;
+export const TOTAL_TYPES = 1420;
 
 export function getQRTypes(): QRType[] {
   if (!_QR_TYPES) {

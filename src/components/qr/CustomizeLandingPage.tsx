@@ -373,9 +373,9 @@ function HowItWorksSection() {
     {
       num: '01',
       title: 'Choose QR Type',
-      description: 'Pick from 1,421+ QR types across 38 categories. Search by keyword or browse by industry to find the exact type you need.',
+      description: 'Pick from 1,420+ QR types across 38 categories. Search by keyword or browse by industry to find the exact type you need.',
       icon: Search,
-      details: ['1,421+ QR types', '38 industry categories', 'Instant keyword search', 'Popular type shortcuts'],
+      details: ['1,420+ QR types', '38 industry categories', 'Instant keyword search', 'Popular type shortcuts'],
     },
     {
       num: '02',
@@ -1402,7 +1402,7 @@ function FAQSection() {
 function FinalCTASection() {
   const badges = [
     { icon: Lock, text: 'Zero Data Collection' },
-    { icon: Globe, text: 'Works Offline' },
+    { icon: Globe, text: 'Runs Locally' },
     { icon: Zap, text: 'No Sign-Up Needed' },
     { icon: Paintbrush, text: '61 Dot Styles' },
     { icon: Frame, text: '25 Frame Templates' },

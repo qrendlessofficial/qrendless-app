@@ -1,10 +1,14 @@
 'use client';
 
+import { pdfSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { PdfToolWorkspace, PdfAddButton } from '@/components/shared/PdfToolWorkspace';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { ToolDeepGuide } from '@/components/shared/ToolDeepGuide';
+import { PDF_DEEP_GUIDE } from '@/lib/pdf-deep-guide-content';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -15,26 +19,10 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
-import {
-  EyeOff,
-  Download,
-  Settings2,
-  Shield,
-  ArrowRight,
-  ArrowLeft,
-  MousePointerClick,
-  FileDown,
-  Search,
-  Smartphone,
-  Briefcase,
-  Lock,
-  Eraser,
-  Mail,
-  X,
-  Type,
-  CheckCircle2,
-  RotateCw,
-} from '@/components/shared/sprite-icons';
+import { PdfSettingsPageNav } from '@/components/shared/pdf-settings-controls';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
+import { EyeOff, Download, Settings2, Shield, ArrowRight, ArrowLeft, MousePointerClick, FileDown, Search, Smartphone, Briefcase, Lock, Eraser, Mail, X, Type, CheckCircle2, RotateCw,  } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -691,9 +679,7 @@ export default function PdfRedactClient() {
     async function renderPreview() {
       if (!pdfFile) return;
       try {
-        const pdfjs = await import('pdfjs-dist');
-        // @ts-expect-error – worker URL is fine at runtime
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const pdfjs = await loadPdfjs();
         const canvas = previewCanvasRef.current;
         if (!canvas) return;
         const buf = await pdfFile.arrayBuffer();
@@ -724,6 +710,12 @@ export default function PdfRedactClient() {
     return () => { cancelled = true; };
   }, [pdfFile, previewPageNum]);
 
+  // ─── Standard page navigation (settings sidebar PAGE section) ───
+  const goToPage = useCallback((n: number) => {
+    if (!numPages) return;
+    setPreviewPageNum(Math.min(Math.max(1, n), numPages));
+  }, [numPages]);
+
   // Add a manual rectangle from the new-rect form inputs.
   const handleAddManualRect = useCallback(() => {
     const page = parseInt(newRect.page, 10);
@@ -732,7 +724,7 @@ export default function PdfRedactClient() {
     const w = parseFloat(newRect.w);
     const h = parseFloat(newRect.h);
     if (isNaN(page) || page < 1 || isNaN(x) || isNaN(y) || isNaN(w) || isNaN(h)) {
-      setError('Type page, X, Y, W, H as numbers to add a redaction box.');
+      setError('Type page, X, Y, W, H as numbers.');
       return;
     }
     if (w <= 0 || h <= 0) {
@@ -818,6 +810,11 @@ export default function PdfRedactClient() {
 
   // ─── Load PDF to read page count ───
   const loadPdf = useCallback(async (file: File) => {
+    const sizeErr = pdfSizeRejection(file.size, file.name);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
     if (!isPdf) {
       setError('Please pick a PDF file (.pdf).');
@@ -837,17 +834,14 @@ export default function PdfRedactClient() {
     setPdfFile(file);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const buf = await file.arrayBuffer();
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
       setNumPages(pdf.numPages);
       try { await pdf.cleanup(); } catch { /* ignore */ }
     } catch {
-      setError('Could not read that PDF. It may be damaged or password-protected.');
+      setError('Could not read that PDF — damaged or password-protected.');
       setPdfFile(null);
       setNumPages(null);
     } finally {
@@ -908,7 +902,7 @@ export default function PdfRedactClient() {
     const overlayCodeText = codeSet === 'none' ? '' : (REDACT_CODE_SETS[codeSet]?.codes ?? []).filter((c) => pickedCodes.includes(c)).join(', ');
     const effectiveOverlay = (overlayText.trim() || overlayCodeText).trim();
     if (!keyword.trim() && wordList.length === 0 && activePatterns.length === 0 && !regexActive && !wholePages && manualRects.length === 0) {
-      setError('Type a word or phrase to redact, or add at least one manual redaction box.');
+      setError('Add a word or a manual box first.');
       return;
     }
     // Compile the caller regex up front so a bad expression fails before any work.
@@ -916,7 +910,7 @@ export default function PdfRedactClient() {
     if (regexActive) {
       const compiled = compileRedactRegex(regexText.trim());
       if (!compiled.re) {
-        setError(compiled.error ?? 'That regular expression is not valid. Check it and try again.');
+        setError(compiled.error ?? 'Invalid regular expression — check and try again.');
         return;
       }
       regexRe = compiled.re;
@@ -941,10 +935,7 @@ export default function PdfRedactClient() {
       // list, patterns, regex, or whole-page marks) ──
       const hasTextModes = Boolean(keyword.trim()) || wordList.length > 0 || activePatterns.length > 0 || regexActive || wholePages;
       if (hasTextModes) {
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        }
+        const pdfjsLib = await loadPdfjs();
         setProgress(5);
         setProgressLabel('Reading PDF text...');
         const buf = await pdfFile.arrayBuffer();
@@ -1061,9 +1052,9 @@ export default function PdfRedactClient() {
 
       if (allRects.length === 0) {
         if (keyword.trim()) {
-          setError(`No matches found for "${keyword}". Try a different word, or turn off case-sensitive / whole-word mode.`);
+          setError(`No matches for "${keyword}".`);
         } else {
-          setError('No matches found. Try different words, patterns, or a wider page range.');
+          setError('No matches found.');
         }
         setIsProcessing(false);
         setProgress(0);
@@ -1094,10 +1085,7 @@ export default function PdfRedactClient() {
 
       const RENDER_SCALE = 2; // ~144 DPI — crisp text rendering for flattened pages
       const JPEG_QUALITY = 0.92;
-      const pdfjsFlatten = await import('pdfjs-dist');
-      if (pdfjsFlatten.GlobalWorkerOptions) {
-        pdfjsFlatten.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsFlatten = await loadPdfjs();
       const renderBuf = await pdfFile.arrayBuffer();
       const renderLoadingTask = pdfjsFlatten.getDocument({ data: new Uint8Array(renderBuf), disableRange: true, disableStream: true });
       const renderPdf = await renderLoadingTask.promise;
@@ -1261,7 +1249,7 @@ export default function PdfRedactClient() {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (/encrypted|password/i.test(message)) {
-        setError('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+        setError('PDF is password-protected — remove the password first.');
       } else {
         setError(`Could not redact that PDF: ${message}`);
       }
@@ -1323,6 +1311,24 @@ export default function PdfRedactClient() {
   const redactHasFinder = Boolean(keyword.trim()) || wordsListLines.length > 0 || activePatternIds.length > 0 || Boolean(regexText.trim()) || wholePages;
   const selectedCodeSet = codeSet === 'none' ? null : REDACT_CODE_SETS[codeSet];
 
+  // ─── Desktop keyboard shortcuts (additive shared engine) ───
+  // Ctrl/Cmd+S + Ctrl/Cmd+Enter run the Apply Redaction CTA; PageUp/PageDown/
+  // Home/End navigate the preview page through the existing goToPage (clamps).
+  // onDelete / onEscape omitted: manual rects carry no selection state (the only
+  // removal affordance is the per-row X button), and wiring a global Delete or
+  // Esc would require inventing selection state + UI. onFocusPageInput omitted:
+  // PdfSettingsPageNav does not forward a ref to its page input.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Redact PDF',
+    handlers: {
+      onSave: () => { void handleRedact(); },
+      onNextPage: () => goToPage(previewPageNum + 1),
+      onPrevPage: () => goToPage(previewPageNum - 1),
+      onFirstPage: () => goToPage(1),
+      onLastPage: () => goToPage(numPages ?? 1),
+    },
+  });
+
   return (
     <ContentPageShell>
       <div className={pdfFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -1347,7 +1353,7 @@ export default function PdfRedactClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={pdfFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!pdfFile ? (
-                <div className="max-w-2xl mx-auto">
+                <div className="w-full">
                   {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
                   <PdfUploadDropzone
                     fileInputRef={fileInputRef}
@@ -1483,7 +1489,8 @@ export default function PdfRedactClient() {
                   <PdfToolWorkspace
                     title="Redact PDF"
                     icon={<EyeOff className="h-5 w-5" />}
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    leftPaneExtras={shortcuts.button}
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     headerBadge={
                       <button
                         type="button"
@@ -1551,32 +1558,8 @@ export default function PdfRedactClient() {
                             {numPages != null ? ` · ${numPages} page${numPages === 1 ? '' : 's'}` : ''}
                           </p>
                         </div>
-                        {/* Page navigation — draw boxes 1-by-1 on any page */}
-                        <div className="px-4 pb-3 flex items-center justify-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setPreviewPageNum((p) => Math.max(1, p - 1))}
-                            disabled={previewPageNum <= 1}
-                            className="inline-flex items-center gap-1 rounded-none border border-slate-200 dark:border-slate-700 bg-muted/60 dark:bg-slate-800 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                            aria-label="Previous page"
-                          >
-                            ← Prev
-                          </button>
-                          <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 tabular-nums">
-                            Page {previewPageNum}{numPages != null ? ` of ${numPages}` : ''}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => setPreviewPageNum((p) => Math.min(numPages ?? p, p + 1))}
-                            disabled={numPages == null || previewPageNum >= numPages}
-                            className="inline-flex items-center gap-1 rounded-none border border-slate-200 dark:border-slate-700 bg-muted/60 dark:bg-slate-800 px-2.5 py-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition-colors"
-                            aria-label="Next page"
-                          >
-                            Next →
-                          </button>
-                        </div>
                         <p className="px-4 pb-3 text-center text-[10px] text-slate-400 dark:text-slate-500">
-                          Drag on the page to draw a redaction box. Boxes land on the page you are viewing.
+                          Drag on the page to draw a redaction box.
                         </p>
                       </div>
                       {/* List of manual rectangles */}
@@ -1586,7 +1569,7 @@ export default function PdfRedactClient() {
                         </p>
                         {manualRects.length === 0 ? (
                           <p className="text-[11px] text-muted-foreground leading-snug">
-                            No manual boxes yet. Drag on the page preview to draw one, or use "Add redaction box" on the right for exact coordinates.
+                            No manual boxes yet.
                           </p>
                         ) : (
                           <ul className="space-y-1.5 max-h-[200px] overflow-y-auto">
@@ -1613,8 +1596,14 @@ export default function PdfRedactClient() {
                   }
                   rightPane={
                     <div className="w-full">
+                      {/* ─── PAGE — standard section, same position in every PDF tool ─── */}
+                      <div className="py-4 border-b border-border/70">
+                        <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Page</div>
+                        <PdfSettingsPageNav page={previewPageNum} numPages={numPages} onPageChange={goToPage} />
+                      </div>
+
                       {/* Keyword search — bordered section */}
-                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                      <div className="border-b border-border/70 py-4">
                         <label htmlFor="redact-keyword" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Word or phrase to redact (optional)</label>
                         <Input
                           id="redact-keyword"
@@ -1628,12 +1617,12 @@ export default function PdfRedactClient() {
                           spellCheck={false}
                         />
                         <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">
-                          Leave empty to use only manual boxes below. Matching is case-insensitive by default.
+                          Leave empty to use only manual boxes.
                         </p>
                       </div>
 
                       {/* Pages to search — bordered section (PDFCraft page/pages selection) */}
-                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                      <div className="border-b border-border/70 py-4">
                         <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Pages to search</span>
                         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Pages to search">
                           <button
@@ -1679,14 +1668,14 @@ export default function PdfRedactClient() {
                               autoComplete="off"
                             />
                             <p className="text-[10px] text-muted-foreground mt-1 leading-snug">
-                              Only the listed pages are searched for words, patterns, or expressions. Manual boxes keep their own page numbers.
+                              Only listed pages are searched.
                             </p>
                           </div>
                         )}
                       </div>
 
                       {/* Match options — bordered section (checkboxes for independent toggles) */}
-                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                      <div className="border-b border-border/70 py-4">
                         <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Match options</span>
                         <div className="grid grid-cols-1 gap-2">
                           <label className="flex items-center gap-2 border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
@@ -1701,11 +1690,11 @@ export default function PdfRedactClient() {
                       </div>
 
                       {/* More ways to find text — bordered section (PDFCraft words / patterns / regex / whole pages) */}
-                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                      <div className="border-b border-border/70 py-4">
                         <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">More ways to find text (optional)</span>
                         <div className="space-y-3">
                           <div>
-                            <label htmlFor="redact-words" className="text-[10px] text-muted-foreground block mb-1">Words or phrases, one per line — every match of each is marked</label>
+                            <label htmlFor="redact-words" className="text-[10px] text-muted-foreground block mb-1">Words or phrases, one per line</label>
                             <Textarea
                               id="redact-words"
                               value={wordsList}
@@ -1731,7 +1720,7 @@ export default function PdfRedactClient() {
                             </div>
                           </div>
                           <div>
-                            <label htmlFor="redact-regex" className="text-[10px] text-muted-foreground block mb-1">Your own regular expression — every match is marked</label>
+                            <label htmlFor="redact-regex" className="text-[10px] text-muted-foreground block mb-1">Your own regular expression</label>
                             <Input
                               id="redact-regex"
                               type="text"
@@ -1756,7 +1745,7 @@ export default function PdfRedactClient() {
                                 </SelectContent>
                               </Select>
                             </div>
-                            <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Start the expression with (?i) to ignore capital letters. Empty matches are refused.</p>
+                            <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Start with (?i) to ignore case.</p>
                           </div>
                           <label className="flex items-center gap-2 border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
                             <Checkbox checked={wholePages} onCheckedChange={(v) => setWholePages(v === true)} aria-label="Mark whole pages" />
@@ -1766,7 +1755,7 @@ export default function PdfRedactClient() {
                       </div>
 
                       {/* Add redaction box — bordered section */}
-                      <div className="py-4 px-3 -mx-1">
+                      <div className="py-4">
                         <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Add redaction box</span>
                         <div className="grid grid-cols-5 gap-1.5">
                           <div>
@@ -1827,7 +1816,7 @@ export default function PdfRedactClient() {
                           </div>
                         </div>
                         <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">
-                          All values in points (1 pt = 1/72 inch). X/Y from bottom-left. Tip: drag on the page preview to draw a box instead of typing numbers.
+                          Values in points — X/Y from bottom-left.
                         </p>
                         <div className="mt-2 flex flex-wrap items-center gap-2">
                           <PdfAddButton label="Add redaction box" onClick={handleAddManualRect} />
@@ -1843,7 +1832,7 @@ export default function PdfRedactClient() {
                       </div>
 
                       {/* Box appearance — bordered section (PDFCraft overlay / code_set / fill) */}
-                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                      <div className="border-b border-border/70 py-4">
                         <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Box appearance</span>
                         <div className="grid grid-cols-2 gap-2">
                           <div>
@@ -1902,7 +1891,7 @@ export default function PdfRedactClient() {
                           </div>
                         )}
                         <p className="text-[10px] text-muted-foreground mt-1.5 leading-snug">
-                          Picked codes are drawn on the box when the text above is empty, joined like "(b)(6), (b)(7)(C)".
+                          Codes are drawn when the box text is empty.
                         </p>
                       </div>
 
@@ -1919,8 +1908,9 @@ export default function PdfRedactClient() {
                   isProcessing={isProcessing}
                   actionDisabled={!pdfFile || (!redactHasFinder && manualRects.length === 0)}
                   progress={isProcessing ? progress : null}
-                  actionHint={isProcessing && progressLabel ? progressLabel : 'True redaction — every redacted page is flattened, so the text under the box is physically removed'}
+                  actionHint={isProcessing && progressLabel ? progressLabel : 'True redaction — text under boxes is removed'}
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}
@@ -1956,7 +1946,7 @@ export default function PdfRedactClient() {
                     onClick={openSettingsNow}
                     aria-expanded={settingsOpen}
                     aria-label="Open settings panel"
-                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-[3px_3px_0_0_rgba(25,28,35,0.5)] active:scale-95 transition-transform"
+                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg active:scale-95 transition-transform"
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
                     Settings
@@ -1978,106 +1968,24 @@ export default function PdfRedactClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Free PDF Redaction Tool
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Find every match, black out every box, see the count before you download. No signup, no watermark, no limits. 100% browser-based.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}>
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList title='The Best Free PDF Redaction Tool' sub='Find every match, black out every box, see the count before you download. No signup, no watermark, no limits. 100% browser-based.' features={FEATURE_CARDS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5: HOW IT WORKS
             ═══════════════════════════════════════════════════════════════════ */}
-        <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Redact a PDF in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <HowItWorksSteps title='Redact a PDF in 3 Steps' steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: USE CASES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Black Out Text for Every Job
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From contracts to invoices — hide the text you do not want anyone to see.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UseCaseList title='Black Out Text for Every Job' sub='From contracts to invoices — hide the text you do not want anyone to see.' useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7.5: A-TO-Z GUIDE (long-form SEO content)
             ═══════════════════════════════════════════════════════════════════ */}
+        {/* SECTION 7.4: DEEP GUIDE — sits ABOVE the Complete Guide */}
+        <ToolDeepGuide content={PDF_DEEP_GUIDE['/pdf-redact/']} />
+
         <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to redacting sensitive text in a PDF">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-4xl mx-auto">
@@ -2381,9 +2289,6 @@ export default function PdfRedactClient() {
                   you will have a new PDF with every match covered by a solid black box. It
                   is free, private, and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF Redact tool above ↑</a>
-                </p>
 
               </article>
             </div>
@@ -2398,29 +2303,7 @@ export default function PdfRedactClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Common Questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
@@ -2435,7 +2318,7 @@ export default function PdfRedactClient() {
             </p>
             <a
               href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <EyeOff className="h-4 w-4" /> Start Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />

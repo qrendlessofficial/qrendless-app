@@ -2,14 +2,22 @@
  * CategoryMarketingSections — Professional split-layout marketing sections
  * for Barcode, Calculators, Image Tools, PDF Tools, and Generators.
  *
- * Design: Alternating split layout (image one side, info other side)
+ * Design: Alternating split layout (visual one side, info other side)
  * Style: Matches iLovePDF/Smallpdf — clean, professional, not AI-generated
  *
- * Inserted between SECTION 4 (Categories) and SECTION 5 (Popular QR Types)
- * in PremiumHomePage. The QR hero section is NOT touched.
+ * v3 (user request): The old Barcode/PDF sides used AI-generated illustrations
+ * (red/blue barcodes that cannot scan, repeated labels, cartoon PDF icon) —
+ * they looked AI-made and carried no written content. Every category now gets
+ * a clean, deterministic product-UI mockup from CategoryMockups (mini app
+ * window with real labels, numbers and states) so a user understands the tool
+ * at a glance. Category CTAs point to the premium hub pages (/barcode/,
+ * /calculators/, /image-tools/, /pdf/, /generators/).
+ * QR hero section is NOT touched — this renders below it.
  */
 
-import { ArrowRight, Check, Barcode, Calculator, Maximize, FileText, KeyRound } from '@/components/shared/sprite-icons';
+import Link from 'next/link';
+import { ArrowRight, Barcode, Calculator, Check, FileText, KeyRound, Maximize } from '@/components/shared/sprite-icons';
+import { MockVisual, type MockKind } from '@/components/shared/CategoryMockups';
 
 interface CategorySection {
   badge: string;
@@ -18,88 +26,119 @@ interface CategorySection {
   features: string[];
   ctaText: string;
   ctaLink: string;
-  image?: string;
+  visual: MockKind;
   icon: typeof Barcode;
   tools: { name: string; link: string }[];
+  moreLabel: string;
 }
 
 const SECTIONS: CategorySection[] = [
   {
     badge: 'Barcode Tools',
-    title: '100+ Barcode Types — Retail, Shipping, 2D & More',
-    description: 'Generate EAN-13, UPC-A, Code 128, GS1-128, Data Matrix, PDF417, Aztec, and 90+ more barcode types. All generated in your browser — no server, no signup, no watermark. Download as PNG, SVG, or GIF.',
+    title: '100+ Barcode Types — Print-Ready in Seconds',
+    description: 'Skip the label software. Pick EAN-13, UPC-A, Code 128, GS1-128, Data Matrix, PDF417, Aztec, or 90+ more symbologies, type your data, and download a crisp PNG, SVG, or GIF instantly. Every barcode is generated right in your browser — no server, no signup, no watermark.',
     features: ['100+ barcode symbologies', 'PNG, SVG, GIF export', 'GS1 composite barcodes', '100% browser-based'],
-    ctaText: 'Open Barcode Generator',
-    ctaLink: '/barcode-generator/',
-    image: '/images/barcode-tools/barcode-generator.webp',
+    ctaText: 'Open Barcode Tools',
+    ctaLink: '/barcode/',
+    visual: 'barcode',
     icon: Barcode,
     tools: [
       { name: 'Barcode Generator', link: '/barcode-generator/' },
       { name: 'Barcode Scanner', link: '/barcode-scanner/' },
       { name: 'Bulk Barcode', link: '/bulk-barcode/' },
       { name: 'Barcode Labels', link: '/barcode-labels/' },
+      { name: 'Barcode Verifier', link: '/barcode-verifier/' },
+      { name: 'Barcode Lookup', link: '/barcode-lookup/' },
+      { name: 'Barcode Embed Widget', link: '/barcode-embed/' },
+      { name: 'Check Digit Calculator', link: '/check-digit-calculator/' },
     ],
+    moreLabel: '+ more barcode tools',
   },
   {
     badge: 'Calculators',
-    title: '28 Free Online Calculators',
-    description: 'Basic, scientific, mortgage, BMI, loan, compound interest, tip, GPA, age, unit converter, and 18 more. Pure JavaScript math — no eval, no server, instant results with full keyboard support.',
-    features: ['28 calculator types', 'Pure JS math (no eval)', 'Keyboard support', 'Live results'],
+    title: '50+ Free Calculators — Answers as You Type',
+    description: 'Mortgage payments, loan cost, BMI, tip split, GPA, age, percentages, compound interest — get the number you need the moment you type it. Real-time results, full keyboard support, pure JavaScript math. Nothing is sent anywhere; your numbers stay on your device.',
+    features: ['50+ calculator types', 'Pure JS math (no eval)', 'Keyboard support', 'Live results'],
     ctaText: 'Browse Calculators',
-    ctaLink: '/basic-calculator/',
+    ctaLink: '/calculators/',
+    visual: 'calculator',
     icon: Calculator,
     tools: [
       { name: 'Basic Calculator', link: '/basic-calculator/' },
-      { name: 'Scientific Calculator', link: '/scientific-calculator/' },
       { name: 'Mortgage Calculator', link: '/mortgage-calculator/' },
+      { name: 'Percentage Calculator', link: '/percentage-calculator/' },
+      { name: 'Loan Calculator', link: '/loan-calculator/' },
       { name: 'BMI Calculator', link: '/bmi-calculator/' },
+      { name: 'Compound Interest', link: '/compound-interest-calculator/' },
+      { name: 'Age Calculator', link: '/age-calculator/' },
+      { name: 'Tip Calculator', link: '/tip-calculator/' },
     ],
+    moreLabel: '+ 40 more calculators',
   },
   {
     badge: 'Image Tools',
-    title: '18 Image Tools — Resize, Crop, Convert & More',
-    description: 'Resize by pixels/cm/mm, crop with 12 platform presets, rotate, flip, compress, convert between 6 formats, remove EXIF, upscale, add watermark, and more. All processing happens locally — your images never leave your device.',
-    features: ['18 image tools', '6 output formats (PNG, JPG, WebP, PDF, BMP)', '12 platform presets', 'EXIF removal & viewing'],
+    title: '21 Image Tools — Resize, Compress, Convert & More',
+    description: 'Resize by pixels, cm or mm, crop with 12 social-platform presets, compress to an exact KB target, convert between 9 output formats, rotate, flip, strip EXIF, upscale, and watermark — all without uploading a single byte. Your images are processed on your device and never leave it.',
+    features: ['21 image tools', '9 output formats (PNG, JPG, WebP, TIFF, PDF, BMP…)', 'Exact KB-target compression', '12 platform presets + EXIF removal'],
     ctaText: 'Browse Image Tools',
-    ctaLink: '/image-resizer/',
+    ctaLink: '/image-tools/',
+    visual: 'image',
     icon: Maximize,
     tools: [
       { name: 'Image Resizer', link: '/image-resizer/' },
+      { name: 'Image Compressor', link: '/image-compressor/' },
+      { name: 'Image Converter', link: '/image-converter/' },
       { name: 'Image Cropper', link: '/image-cropper/' },
       { name: 'Image to PDF', link: '/image-to-pdf/' },
       { name: 'Image Upscaler', link: '/image-upscaler/' },
+      { name: 'Bulk Image Resizer', link: '/bulk-image-resizer/' },
+      { name: 'Image Watermark', link: '/image-watermark/' },
+      { name: 'Image Combiner', link: '/image-combiner/' },
+      { name: 'EXIF Remover', link: '/image-exif-remover/' },
     ],
+    moreLabel: '+ 11 more image tools',
   },
   {
     badge: 'PDF Tools',
     title: '45 PDF Tools — Merge, Split, Compress & More',
-    description: 'Merge multiple PDFs, split by pages, compress file size, rotate, crop, watermark, password-protect, unlock, add page numbers, redact text, extract pages, and 34 more tools. Powered by pdf-lib — 100% browser-based, no upload, no signup.',
+    description: 'Merge PDFs, split out pages, shrink file size, rotate, crop, watermark, password-protect, unlock, add page numbers, redact, extract — 45 tools that work on files up to hundreds of pages. Powered by pdf-lib, fully in your browser: no upload, no signup.',
     features: ['45 PDF tools', 'pdf-lib powered', 'No upload — all local', 'Password protect & unlock'],
     ctaText: 'Browse PDF Tools',
     ctaLink: '/pdf/',
-    image: '/images/pdf-home/hero-illustration.png',
+    visual: 'pdf',
     icon: FileText,
     tools: [
       { name: 'PDF Merger', link: '/pdf-merger/' },
       { name: 'PDF Compressor', link: '/pdf-compressor/' },
       { name: 'PDF Splitter', link: '/pdf-splitter/' },
+      { name: 'PDF to JPG', link: '/pdf-to-jpg/' },
+      { name: 'JPG to PDF', link: '/jpg-to-pdf/' },
       { name: 'PDF Watermark', link: '/pdf-watermark/' },
+      { name: 'PDF Page Numbers', link: '/pdf-page-numbers/' },
+      { name: 'PDF Protect', link: '/pdf-protect/' },
     ],
+    moreLabel: '+ 37 more PDF tools',
   },
   {
     badge: 'Generators',
-    title: '15+ Free Online Generators',
-    description: 'Generate strong passwords with Web Crypto API, UUID v4/v1/v7, lorem ipsum, color palettes, CSS gradients, box shadows, hash values (MD5/SHA-256), Base64, URL-encoded strings, slugs, dummy data, robots.txt, meta tags, and more.',
-    features: ['15+ generator tools', 'Web Crypto API for passwords', 'UUID v4/v1/v7', 'No signup required'],
+    title: '16 Generators — Passwords, UUIDs, Colors & More',
+    description: 'Unbreakable passwords from the Web Crypto API, UUID v4/v1/v7, lorem ipsum, color palettes, CSS gradients, box shadows, MD5/SHA-256 hashes, Base64, slugs, dummy data, robots.txt and meta tags. One click, instant copy — the fastest way to get the text or code you need.',
+    features: ['16 generator tools', 'Web Crypto API for passwords', 'UUID v4/v1/v7', 'No signup required'],
     ctaText: 'Browse Generators',
-    ctaLink: '/password-generator/',
+    ctaLink: '/generators/',
+    visual: 'generators',
     icon: KeyRound,
     tools: [
       { name: 'Password Generator', link: '/password-generator/' },
+      { name: 'Passphrase Generator', link: '/passphrase-generator/' },
       { name: 'UUID Generator', link: '/uuid-generator/' },
-      { name: 'Color Palette Generator', link: '/color-palette-generator/' },
+      { name: 'Lorem Ipsum', link: '/lorem-ipsum-generator/' },
+      { name: 'Color Palette', link: '/color-palette-generator/' },
+      { name: 'CSS Gradient', link: '/css-gradient-generator/' },
       { name: 'Hash Generator', link: '/hash-generator/' },
+      { name: 'Meta Tag Generator', link: '/meta-tag-generator/' },
     ],
+    moreLabel: '+ 8 more generators',
   },
 ];
 
@@ -107,9 +146,8 @@ export default function CategoryMarketingSections() {
   return (
     <>
       {SECTIONS.map((section, index) => {
-        const isReversed = index % 2 === 1; // Alternate: even = image left, odd = image right
+        const isReversed = index % 2 === 1; // Alternate: even = visual left, odd = visual right
         const Icon = section.icon;
-        const hasImage = !!section.image;
 
         return (
           <section
@@ -150,63 +188,44 @@ export default function CategoryMarketingSections() {
                     ))}
                   </ul>
 
-                  {/* Tool links */}
-                  <div className="flex flex-wrap gap-1.5 mb-5">
-                    {section.tools.map((tool) => (
-                      <a
-                        key={tool.name}
-                        href={tool.link}
-                        className="px-2.5 py-1 rounded-md bg-muted/40 hover:bg-primary/10 hover:text-primary text-[10px] sm:text-xs font-medium text-foreground transition-colors no-underline"
-                      >
-                        {tool.name}
-                      </a>
-                    ))}
-                  </div>
-
-                  {/* CTA */}
-                  <a
+                  {/* CTA → category hub page */}
+                  <Link
                     href={section.ctaLink}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform no-underline shadow-sm"
+                    className="inline-flex items-center min-h-[44px] sm:min-h-0 gap-1.5 px-4 py-2 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform no-underline shadow-sm"
                   >
                     {section.ctaText}
                     <ArrowRight className="h-3.5 w-3.5" />
-                  </a>
+                  </Link>
                 </div>
 
-                {/* ── Visual side ── */}
+                {/* ── Visual side: clean product-UI mockup + real tool links ── */}
                 <div className={isReversed ? 'lg:order-1' : ''}>
-                  {hasImage ? (
-                    <div className="relative rounded-2xl overflow-hidden border border-border/40 shadow-sm bg-muted/10">
-                      <img
-                        src={section.image}
-                        alt={`${section.badge} — ${section.title}`}
-                        width={600}
-                        height={400}
-                        loading="lazy"
-                        decoding="async"
-                        className="w-full h-auto object-cover"
-                      />
-                    </div>
-                  ) : (
-                    /* Icon grid for categories without images */
-                    <div className="grid grid-cols-2 gap-3 p-4 rounded-2xl border border-border/40 bg-muted/10">
-                      {section.tools.map((tool, i) => (
-                        <a
-                          key={tool.name}
-                          href={tool.link}
-                          className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-background border border-border/30 hover:border-primary/30 hover:bg-primary/5 transition-all no-underline text-center"
-                        >
-                          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-                            <Icon className="h-5 w-5 text-primary" />
-                          </div>
-                          <span className="text-xs font-medium text-foreground">{tool.name}</span>
-                        </a>
-                      ))}
-                      <div className="col-span-2 text-center py-2">
-                        <span className="text-[10px] text-muted-foreground">+ more tools</span>
-                      </div>
-                    </div>
-                  )}
+                  <div className="rounded-2xl border border-border/40 bg-muted/20 p-3 sm:p-4 shadow-sm">
+                    <MockVisual kind={section.visual} />
+                  </div>
+
+                  {/* Compact tool quick-links — real crawlable anchors */}
+                  <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {section.tools.map((tool) => (
+                      <Link
+                        key={tool.name}
+                        href={tool.link}
+                        className="flex items-center gap-2 px-2.5 py-2 rounded-lg bg-card border border-border/30 hover:border-primary/40 hover:bg-primary/5 text-[11px] sm:text-xs font-medium text-foreground hover:text-primary transition-colors no-underline min-w-0"
+                      >
+                        <span className="h-1.5 w-1.5 rounded-full bg-primary/40 shrink-0" />
+                        <span className="truncate">{tool.name}</span>
+                      </Link>
+                    ))}
+                  </div>
+                  <div className="mt-1.5 flex justify-center">
+                    <Link
+                      href={section.ctaLink}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline no-underline"
+                    >
+                      {section.moreLabel} — browse all
+                      <ArrowRight className="h-3 w-3" />
+                    </Link>
+                  </div>
                 </div>
 
               </div>

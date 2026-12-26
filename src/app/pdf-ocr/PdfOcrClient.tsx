@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -9,10 +10,16 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
+import PdfPagePreview from '@/components/shared/PdfPagePreview';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
+import { PdfSettingsPageNav } from '@/components/shared/pdf-settings-controls';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { ToolDeepGuide } from '@/components/shared/ToolDeepGuide';
+import { PDF_DEEP_GUIDE } from '@/lib/pdf-deep-guide-content';
 import {
   Download,
   Zap,
@@ -27,13 +34,13 @@ import {
   CheckCircle2,
   RotateCw,
   AlertTriangle,
-  Loader2,
   ScanLine,
   FileSearch,
   FileText,
   Package,
   BookOpen,
 } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -67,7 +74,7 @@ const FAQ_ITEMS = [
   { q: 'Which languages are supported?', a: 'English, Spanish, French, German, Portuguese, and Italian. Pick the language that matches the printed text in your PDF for the best accuracy.' },
   { q: 'What happens to pages that already have text?', a: 'They are skipped and copied into the result unchanged. Digital PDFs already carry a text layer, so OCR would only waste time. With "Skip pages that already have text" on, only real scanned pages are processed.' },
   { q: 'How can I improve the accuracy?', a: 'Start with clean, straight scans at around 300 DPI. Straighten tilted pages, avoid shadows and blur, and pick the correct language. The results panel shows an average confidence score so you can spot weak pages.' },
-  { q: 'Why is internet needed the first time?', a: 'The OCR engine and the language file (about 10-15 MB) load from a public CDN on first use. After that your browser caches them, so later runs are faster and can work offline.' },
+  { q: 'Why is internet needed the first time?', a: 'The OCR engine itself is served from this website, but the recognition language file (about 10-15 MB per language) is fetched from the official tesseract.js data CDN on first use. After that your browser caches it, so later runs are faster and no re-download is needed.' },
 ];
 
 // ─── Settings data ───────────────────────────────────────────────────────────
@@ -137,6 +144,9 @@ type CreateWorkerFn = (
 
 class ToolError extends Error {}
 
+/** Thrown internally when the user cancels a running OCR pass. */
+class OcrCancelled extends Error {}
+
 interface PageStat { page: number; words: number; ocr: boolean }
 
 interface ResultFile { bytes: Uint8Array; size: number; name: string }
@@ -153,6 +163,8 @@ interface OcrResults {
   pagesKept: number;
   pagesScanned: number;
   perPage: PageStat[];
+  /** All recognized text (page-separated) — powers the post-OCR Copy Text button. */
+  allText: string;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -242,6 +254,23 @@ function sanitizeWinAnsi(input: string): string {
   return out;
 }
 
+/** Fallback copy for browsers without the async clipboard API. */
+function copyViaTextarea(text: string, onDone: () => void): void {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    if (ok) onDone();
+  } catch { /* ignore */ }
+}
+
 // ─── Small UI atoms ──────────────────────────────────────────────────────────
 
 /** Wrapping pill radio group (fits narrow sidebars on mobile). */
@@ -305,22 +334,45 @@ export default function PdfOcrClient() {
   // already contain text — PDFCraft's force_ocr).
   const [ocrDpi, setOcrDpi] = useState<'150' | '200' | '300' | '400'>('200');
   const [forceOcr, setForceOcr] = useState<boolean>(false);
+  // Controlled preview page — the sidebar PAGE stepper and the stage thumbnail
+  // rail always show and drive the same page.
+  const [previewPage, setPreviewPage] = useState(1);
+  // Text-layer probe badge ("N text pages detected" / "N scanned pages ready").
+  const [textProbe, setTextProbe] = useState<{ found: number; probed: number; total: number } | null>(null);
+  // Post-OCR "Copied" feedback for the Copy Text button.
+  const [copied, setCopied] = useState(false);
 
   const drawerWsRef = useRef<HTMLDivElement | null>(null);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const workerRef = useRef<TesseractWorker | null>(null);
   const workerLangRef = useRef('');
   const urlRefs = useRef<string[]>([]);
   const ocrCtxRef = useRef({ done: 0, total: 1, pageFrac: 0 });
+  // Cancel guard for the active OCR pass (checked between pages and raced
+  // against the recognition promise so Cancel never hangs on a long pass).
+  const ocrAbortRef = useRef(false);
+  const abortRejectRef = useRef<((err: Error) => void) | null>(null);
 
   const openSettingsNow = () => {
     if (drawerWsRef.current) drawerWsRef.current.classList.add('drawer-open');
+    if (backdropRef.current) backdropRef.current.style.display = 'block';
+    if (closeBtnRef.current) closeBtnRef.current.style.display = 'inline-flex';
     setSettingsOpen(true);
   };
   const closeSettingsNow = () => {
     if (drawerWsRef.current) drawerWsRef.current.classList.remove('drawer-open');
+    if (backdropRef.current) backdropRef.current.style.display = 'none';
+    if (closeBtnRef.current) closeBtnRef.current.style.display = 'none';
     setSettingsOpen(false);
   };
+
+  // Sidebar PAGE stepper — clamped like the preview, so rail clicks and the
+  // stepper stay 100% in sync.
+  const handlePreviewPageChange = useCallback((n: number) => {
+    setPreviewPage(Math.min(Math.max(1, n), pageCount || 1));
+  }, [pageCount]);
 
   const originalFile = files[0] ?? null;
   const hasResult = results !== null;
@@ -351,9 +403,21 @@ export default function PdfOcrClient() {
       workerLangRef.current = '';
     }
     const mod = (await import('tesseract.js')) as unknown as { createWorker: CreateWorkerFn };
+    // tesseract.js wraps workerPath/corePath in a blob worker whose base URL
+    // is blob:… — path-absolute strings ('/vendor/…') are INVALID there, so
+    // both must be ABSOLUTE same-origin URLs. Absolute keeps script-src
+    // locked to 'self' in production (no CDN scripts) and works in dev.
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://qrendless.pro';
     const worker = await mod.createWorker(langCode, 1, {
-      workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/worker.min.js',
-      corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@6/',
+      // CSP audit 2026-12: the OCR engine (worker + LSTM core) is SELF-HOSTED
+      // at /vendor/tesseract/ — copied verbatim from node_modules. The old
+      // cdn.jsdelivr.net workerPath/corePath were blocked by script-src
+      // (reproduced: blob-worker importScripts → NetworkError), so OCR died
+      // with a misleading "check your internet connection" message.
+      workerPath: `${origin}/vendor/tesseract/worker.min.js`,
+      corePath: `${origin}/vendor/tesseract/core/`,
+      // Language data (traineddata) is fetch-only from the official tesseract
+      // tessdata CDN — connect-src explicitly allows it (no scripts served).
       langPath: 'https://tessdata.projectnaptha.com/4.0.0',
       logger: (m) => {
         const s = m?.status ?? '';
@@ -379,6 +443,7 @@ export default function PdfOcrClient() {
     setResults(null);
     setProgress(0);
     setStatusText('');
+    setCopied(false);
     setRunError(null);
   }, []);
 
@@ -386,6 +451,11 @@ export default function PdfOcrClient() {
     const pdfs = Array.from(newFiles).filter(
       (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
     );
+    const sizeErr = pdfBatchSizeRejection(pdfs);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (pdfs.length === 0) {
       setError('Please pick a PDF file (.pdf).');
       return;
@@ -394,22 +464,44 @@ export default function PdfOcrClient() {
     setRunError(null);
     resetResult();
     setIsProcessing(false);
+    setCopied(false);
+    setTextProbe(null);
+    setPreviewPage(1);
     setFiles([pdfs[0]]);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     // Page count via pdf.js (viewer pattern) — also rejects password-protected files.
     (async () => {
       try {
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        }
+        const pdfjsLib = await loadPdfjs();
         const buf = await pdfs[0].arrayBuffer();
         const doc = await pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true }).promise;
         setPageCount(doc.numPages);
+        // Probe the text layer of each page (pdf.js text extraction only —
+        // nothing is rendered) so the sidebar can show how many pages already
+        // carry text. Big documents: cap the probe at the first 20 pages.
+        try {
+          const total = doc.numPages;
+          const probed = total >= 100 ? 20 : total;
+          let found = 0;
+          for (let n = 1; n <= probed; n += 1) {
+            const p = await doc.getPage(n);
+            try {
+              const tc = await p.getTextContent();
+              let chars = 0;
+              for (const item of tc.items) {
+                chars += ((item as { str?: string }).str ?? '').replace(/\s+/g, '').length;
+                if (chars > HAS_TEXT_THRESHOLD) { found += 1; break; }
+              }
+            } finally {
+              try { p.cleanup(); } catch { /* ignore */ }
+            }
+          }
+          setTextProbe({ found, probed, total });
+        } catch { /* best-effort probe only */ }
         try { await doc.cleanup(); } catch { /* ignore */ }
       } catch {
         setPageCount(0);
-        setError('Could not read that PDF. It may be damaged or password-protected.');
+        setError('Could not read PDF — damaged or password-protected.');
       }
     })();
   }, [resetResult]);
@@ -473,23 +565,28 @@ export default function PdfOcrClient() {
     setProgress(2);
     setStatusText('Loading OCR engine…');
     setResults(null);
+    // Reset the cancel guard and arm the cancel signal for this run.
+    ocrAbortRef.current = false;
+    const abortPromise = new Promise<never>((_, rej) => { abortRejectRef.current = rej; });
+    abortPromise.catch(() => { /* handled through the cancelled path below */ });
     const baseName = originalFile.name.replace(/\.pdf$/i, '');
     // Render scale for this run, from the selected scan-detail DPI.
     const renderScale = scaleForDpi(parseInt(ocrDpi, 10) || 200);
+    // pdf.js loading task for this run — destroyed in finally to free memory.
+    let loadingTask: { destroy: () => Promise<void> } | null = null;
 
     try {
       const origBytes = new Uint8Array(await originalFile.arrayBuffer());
 
       // Open with pdf.js (fresh copy — getDocument may detach the buffer).
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
-      const doc = await pdfjsLib.getDocument({
+      const pdfjsLib = await loadPdfjs();
+      loadingTask = pdfjsLib.getDocument({
         data: origBytes.slice(),
         disableRange: true,
         disableStream: true,
-      }).promise;
+      });
+      const doc = await loadingTask.promise;
+      if (ocrAbortRef.current) throw new OcrCancelled();
       const total = doc.numPages;
       if (total <= 0) throw new ToolError('That PDF has no pages to read.');
 
@@ -507,6 +604,16 @@ export default function PdfOcrClient() {
       // Tesseract worker (downloads engine + language data on first use).
       setProgress(4);
       const worker = await getWorker(lang);
+      // Cancelled while the engine/language data was downloading — terminate
+      // the freshly created worker instead of leaving a hung one behind.
+      if (ocrAbortRef.current) {
+        if (workerRef.current === worker) {
+          workerRef.current = null;
+          workerLangRef.current = '';
+        }
+        try { await worker.terminate(); } catch { /* ignore */ }
+        throw new OcrCancelled();
+      }
 
       // Per-page stores.
       const skippedSet = new Set<number>();                  // pages that already had text
@@ -522,14 +629,19 @@ export default function PdfOcrClient() {
 
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
-      if (!ctx) throw new ToolError('Your browser blocked canvas rendering — try Chrome, Edge, or Firefox.');
+      if (!ctx) throw new ToolError('Canvas blocked — try Chrome, Edge, or Firefox.');
 
       for (const pageNo of scopePages) {
+        if (ocrAbortRef.current) throw new OcrCancelled();
         ocrCtxRef.current.done = scopePages.indexOf(pageNo);
         ocrCtxRef.current.pageFrac = 0;
         setStatusText(`Recognizing page ${ocrCtxRef.current.done + 1} of ${totalScope}…`);
 
         const page = await doc.getPage(pageNo);
+        if (ocrAbortRef.current) {
+          try { page.cleanup(); } catch { /* ignore */ }
+          throw new OcrCancelled();
+        }
 
         // Does this page already have a text layer? (Force OCR reads it anyway.)
         let alreadyHasText = false;
@@ -568,9 +680,16 @@ export default function PdfOcrClient() {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         await page.render({ canvasContext: ctx, viewport: vp, canvas } as never).promise;
+        if (ocrAbortRef.current) {
+          try { page.cleanup(); } catch { /* ignore */ }
+          throw new OcrCancelled();
+        }
 
-        // Recognize (words need the blocks output).
-        const res = await worker.recognize(canvas, {}, { text: true, blocks: true });
+        // Recognize (words need the blocks output). Raced against the cancel
+        // signal so Cancel never has to wait for a long recognition pass.
+        const recPromise = worker.recognize(canvas, {}, { text: true, blocks: true });
+        recPromise.catch(() => { /* rejected on cancel — the race below decides */ });
+        const res = await Promise.race([recPromise, abortPromise]);
         const words = flattenWords(res.data);
         wordsByPage.set(pageNo, words);
         ocrTextByPage.set(pageNo, (res.data.text ?? '').replace(/\n{3,}/g, '\n\n').trim());
@@ -595,19 +714,27 @@ export default function PdfOcrClient() {
         try { page.cleanup(); } catch { /* ignore */ }
       }
 
+      // OCR pages are rendered one at a time on this shared canvas — detach its
+      // backing store now that the render loop is done (at 300 DPI an A4 page
+      // canvas is ~35MB of native memory; zeroing frees it without waiting for GC).
+      canvas.width = 0;
+      canvas.height = 0;
+
+      if (ocrAbortRef.current) throw new OcrCancelled();
       setProgress(94);
       setStatusText('Building your files…');
 
-      // ── Plain text output (page-separated with blank lines) ──
+      // ── Plain text output (page-separated with blank lines). The same text
+      // is kept as allText for the post-OCR Copy Text button. ──
+      const chunks: string[] = [];
+      for (const pageNo of scopePages) {
+        const text = ocrTextByPage.get(pageNo) ?? pdfjsTextByPage.get(pageNo) ?? '';
+        chunks.push(text);
+      }
+      const allText = chunks.join('\n\n');
       let txtFile: ResultFile | null = null;
       if (needTxt) {
-        const chunks: string[] = [];
-        for (const pageNo of scopePages) {
-          const text = ocrTextByPage.get(pageNo) ?? pdfjsTextByPage.get(pageNo) ?? '';
-          chunks.push(text);
-        }
-        const txt = chunks.join('\n\n');
-        const bytes = new TextEncoder().encode(txt);
+        const bytes = new TextEncoder().encode(allText);
         txtFile = { bytes, size: bytes.length, name: `${baseName}-ocr.txt` };
       }
 
@@ -731,21 +858,46 @@ export default function PdfOcrClient() {
         pagesKept: skippedSet.size,
         pagesScanned: totalScope,
         perPage,
+        allText,
       });
     } catch (err) {
-      if (err instanceof ToolError) {
+      if (ocrAbortRef.current || err instanceof OcrCancelled) {
+        // Cancelled by the user — the finally block below returns the UI to
+        // the idle state: no error, no stuck progress.
+      } else if (err instanceof ToolError) {
         setRunError(err.message);
       } else {
         // Engine, worker, or CDN failure — language data must download once.
         setRunError('OCR needs a one-time download of the language data. Check your internet connection and try again.');
       }
     } finally {
+      abortRejectRef.current = null;
+      ocrAbortRef.current = false;
+      // Free the pdf.js worker/parse memory held by this run's document copy.
+      if (loadingTask) {
+        try { loadingTask.destroy().catch(() => { /* ignore */ }); } catch { /* ignore */ }
+      }
       setIsProcessing(false);
       setProgress(0);
       setStatusText('');
       closeSettingsNow();
     }
   }, [originalFile, pageCount, pagesMode, pages, skipTextPages, outputMode, ocrDpi, forceOcr, lang, getWorker, pushOcrProgress]);
+
+  // ─── Cancel the active OCR pass (progress bar button) ──────────────────────
+  const cancelOcr = useCallback(() => {
+    if (!isProcessing) return;
+    ocrAbortRef.current = true;
+    try { abortRejectRef.current?.(new OcrCancelled()); } catch { /* ignore */ }
+    // Terminate the Tesseract worker so nothing keeps burning RAM in the
+    // background; it is rebuilt on the next run (language data stays cached).
+    const w = workerRef.current;
+    workerRef.current = null;
+    workerLangRef.current = '';
+    if (w) {
+      try { w.terminate().catch(() => { /* ignore */ }); } catch { /* ignore */ }
+    }
+  }, [isProcessing]);
 
   // ─── Downloads ─────────────────────────────────────────────────────────────
   const triggerDownload = useCallback((bytes: Uint8Array, name: string, mime: string) => {
@@ -779,6 +931,37 @@ export default function PdfOcrClient() {
     if (w) w.terminate().catch(() => { /* ignore */ });
   }, [resetResult]);
 
+  // ─── Post-OCR quick copy (clipboard API with textarea fallback) ────────────
+  const copyOcrText = useCallback(() => {
+    const text = results?.allText ?? '';
+    if (!text) return;
+    const done = () => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    };
+    const clip = navigator.clipboard as Clipboard | undefined;
+    if (clip && typeof clip.writeText === 'function') {
+      clip.writeText(text).then(done).catch(() => copyViaTextarea(text, done));
+    } else {
+      copyViaTextarea(text, done);
+    }
+  }, [results]);
+
+  // ─── Desktop keyboard shortcuts (additive shared engine) ───
+  // Ctrl/Cmd+S + Ctrl/Cmd+Enter run the Recognize Text CTA; PageUp/PageDown/
+  // Home/End drive the preview page through the existing clamped handler.
+  // onFocusPageInput omitted: PdfSettingsPageNav does not forward a ref.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Recognize Text (OCR)',
+    handlers: {
+      onSave: () => { void runOcr(); },
+      onNextPage: () => handlePreviewPageChange(previewPage + 1),
+      onPrevPage: () => handlePreviewPageChange(previewPage - 1),
+      onFirstPage: () => handlePreviewPageChange(1),
+      onLastPage: () => handlePreviewPageChange(pageCount),
+    },
+  });
+
   const actionDisabled = isProcessing || !originalFile || pageCount <= 0 || !pagesValid;
 
   // ─── Render ────────────────────────────────────────────────────────────────
@@ -796,7 +979,7 @@ export default function PdfOcrClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
             {!originalFile ? (
-              <div className="max-w-2xl mx-auto">
+              <div className="w-full">
                 <PdfUploadDropzone
                   fileInputRef={fileInputRef as React.RefObject<HTMLInputElement>}
                   onDrop={handleDrop}
@@ -889,6 +1072,37 @@ export default function PdfOcrClient() {
                           </span>
                         </div>
                       ))}
+                    </div>
+
+                    {/* Post-OCR quick preview + one-click copy */}
+                    <div className="rounded-lg border border-border/50 bg-background/60 p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                        <div className="text-xs font-bold text-foreground">
+                          {results.pagesOcr > 0
+                            ? `Recognized ${results.wordsTotal} word${results.wordsTotal === 1 ? '' : 's'} across ${results.pagesOcr} page${results.pagesOcr === 1 ? '' : 's'}`
+                            : 'No pages needed OCR — every scanned page already had text.'}
+                        </div>
+                        <Button
+                          variant="outline"
+                          onClick={copyOcrText}
+                          disabled={!results.allText}
+                          className="rounded-full px-4 h-9 shrink-0"
+                          aria-label="Copy recognized text to the clipboard"
+                        >
+                          {copied ? <CheckCircle2 className="h-4 w-4 text-emerald-600" /> : null}
+                          {copied ? 'Copied' : 'Copy Text'}
+                        </Button>
+                      </div>
+                      {results.allText ? (
+                        <details>
+                          <summary className="cursor-pointer select-none text-[11px] font-semibold text-muted-foreground transition-colors hover:text-foreground">
+                            Quick preview of the recognized text
+                          </summary>
+                          <div className="mt-1.5 max-h-40 overflow-y-auto overscroll-contain rounded border border-border/40 bg-card p-2 text-[11px] leading-relaxed text-foreground/80 whitespace-pre-wrap break-words">
+                            {results.allText.length > 4000 ? `${results.allText.slice(0, 4000)}…` : results.allText}
+                          </div>
+                        </details>
+                      ) : null}
                     </div>
 
                     {/* Downloads */}
@@ -1020,6 +1234,7 @@ export default function PdfOcrClient() {
                   <PdfToolWorkspace
                     title="Recognize Text (OCR)"
                     icon={<ScanLine className="h-5 w-5" />}
+                    leftPaneExtras={shortcuts.button}
                     headerBadge={
                       <button
                         type="button"
@@ -1030,79 +1245,99 @@ export default function PdfOcrClient() {
                         Back
                       </button>
                     }
-                    infoText="OCR runs in your browser. Scanned pages become searchable, but the page image itself stays untouched."
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
-                    progress={isProcessing ? progress : null}
+                    infoText="Runs in your browser — page images stay untouched."
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     actionLabel="Recognize Text"
                     onAction={runOcr}
                     isProcessing={isProcessing}
                     actionDisabled={actionDisabled}
                     actionHint={
                       pageCount > 0
-                        ? `${scanCount} of ${pageCount} pages will be scanned for text${skipTextPages ? ' — pages that already have text are skipped' : ''}.`
+                        ? `${scanCount} of ${pageCount} pages will be scanned.`
                         : undefined
                     }
                     leftPane={
-                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
-                        <div className="max-w-md mx-auto w-full space-y-3 py-4">
-                          {/* Live status while running */}
-                          {isProcessing && (
-                            <div className="rounded border border-primary/40 bg-primary/5 p-4 flex items-center gap-3">
-                              <Loader2 className="h-5 w-5 animate-spin text-primary shrink-0" />
-                              <div className="min-w-0">
-                                <div className="text-sm font-bold text-foreground">{statusText || 'Working…'}</div>
-                                <div className="text-[11px] text-muted-foreground">Keep this tab open — OCR runs locally in your browser.</div>
-                              </div>
-                            </div>
-                          )}
-                          {/* What happens mock */}
-                          <div className="rounded border border-border/60 bg-card p-4">
-                            <div className="text-xs font-bold text-foreground mb-3">What happens to your pages</div>
-                            <div className="grid grid-cols-2 gap-3">
-                              <div className="rounded border border-primary/40 bg-primary/5 p-3 text-center">
-                                <div className="mx-auto mb-2 h-14 w-11 rounded bg-gradient-to-br from-neutral-300 via-neutral-100 to-neutral-300 border border-border/40 p-1.5" aria-hidden="true">
-                                  <div className="h-1 w-full bg-primary/60 rounded mb-1" />
-                                  <div className="h-1 w-4/5 bg-primary/40 rounded" />
-                                </div>
-                                <div className="text-[10px] font-semibold text-primary">Scanned page gets an invisible text layer</div>
-                              </div>
-                              <div className="rounded border border-border/50 p-3 text-center">
-                                <div className="mx-auto mb-2 h-14 w-11 rounded bg-white dark:bg-slate-700 border border-border/60 p-1.5" aria-hidden="true">
-                                  <div className="h-1 w-full bg-neutral-300 dark:bg-slate-500 rounded mb-1" />
-                                  <div className="h-1 w-full bg-neutral-200 dark:bg-slate-600 rounded" />
-                                  <div className="h-1 w-3/4 bg-neutral-200 dark:bg-slate-600 rounded" />
-                                </div>
-                                <div className="text-[10px] font-semibold text-muted-foreground">Page with text stays exactly as it is</div>
-                              </div>
-                            </div>
-                          </div>
-                          {/* File card */}
-                          <div className="rounded border border-border/60 bg-card p-4 space-y-2">
-                            <div className="flex items-center gap-2">
-                              <ScanLine className="h-5 w-5 text-primary shrink-0" />
-                              <div className="min-w-0">
-                                <div className="text-sm font-bold text-foreground truncate">{originalFile.name}</div>
-                                <div className="text-[11px] text-muted-foreground">
-                                  {formatBytes(originalFile.size)}
-                                  {pageCount > 0 && ` · ${pageCount} page${pageCount === 1 ? '' : 's'}`}
-                                </div>
-                              </div>
-                            </div>
-                            {pageCount <= 0 && error && (
-                              <p className="text-[11px] text-red-500 leading-snug" role="alert">{error}</p>
-                            )}
-                          </div>
-                          <div className="flex items-start gap-2 rounded border border-amber-500/40 bg-amber-500/5 p-3">
-                            <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-                            <p className="text-[11px] text-muted-foreground leading-relaxed">
-                              OCR reads every scanned page as an image, so long documents take a while. Ten scanned pages usually finish in under a minute.
-                            </p>
-                          </div>
+                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto">
+                        {/* Live page preview — the blue stage shows ONLY the page
+                            canvas + vertical thumbnail rail. File info, page
+                            navigation and progress live in the right sidebar. */}
+                        <div className="flex-1 min-h-[280px]">
+                          <PdfPagePreview
+                            file={originalFile}
+                            pageNum={previewPage}
+                            onPageChange={handlePreviewPageChange}
+                            nav={false}
+                            caption={false}
+                            hint={null}
+                            ariaLabel="Page preview of the PDF"
+                          />
                         </div>
                       </div>
                     }
                     rightPane={
                       <div className="flex flex-col h-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-4">
+                        {/* LIVE OCR PROGRESS + CANCEL — only while recognizing */}
+                        {isProcessing && (
+                          <div className="rounded-lg border border-primary/40 bg-primary/5 p-3">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-bold text-foreground truncate">
+                                {(statusText || 'Working…').replace(/…$/, '')}
+                              </span>
+                              <span className="text-xs font-bold text-primary tabular-nums shrink-0">{Math.round(progress)}%</span>
+                            </div>
+                            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-primary/15">
+                              <div
+                                className="h-full rounded-full bg-primary transition-[width] duration-300 ease-out"
+                                style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              onClick={cancelOcr}
+                              className="mt-2.5 inline-flex h-9 w-full items-center justify-center rounded-lg border border-border bg-card text-xs font-bold text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                            <p className="mt-1.5 text-[11px] text-muted-foreground text-center leading-snug">
+                              Keep this tab open — OCR runs locally.
+                            </p>
+                          </div>
+                        )}
+
+                        {/* PAGE — stepper 100% synced with the stage thumbnail rail */}
+                        <div>
+                          <div className="text-xs font-bold text-foreground uppercase tracking-wide mb-2">Page</div>
+                          <PdfSettingsPageNav
+                            page={previewPage}
+                            numPages={pageCount > 0 ? pageCount : null}
+                            onPageChange={handlePreviewPageChange}
+                            disabled={isProcessing}
+                          />
+                          <div className="mt-2 text-[11px] text-muted-foreground tabular-nums leading-snug">
+                            {formatBytes(originalFile.size)} • {pageCount} page{pageCount === 1 ? '' : 's'}
+                          </div>
+                          {textProbe && pageCount > 0 ? (
+                            <p className="mt-1.5 flex items-start gap-1.5 text-[11px] text-muted-foreground leading-snug">
+                              {textProbe.found > 0 ? (
+                                <FileText className="h-3.5 w-3.5 shrink-0 mt-px" />
+                              ) : (
+                                <ScanLine className="h-3.5 w-3.5 shrink-0 mt-px" />
+                              )}
+                              <span>
+                                {textProbe.found > 0
+                                  ? `${textProbe.found} text page${textProbe.found === 1 ? '' : 's'} detected`
+                                  : `${textProbe.total} scanned page${textProbe.total === 1 ? '' : 's'} ready for OCR`}
+                                {textProbe.probed > 0 && textProbe.probed < textProbe.total
+                                  ? ` — first ${textProbe.probed} pages checked`
+                                  : ''}
+                              </span>
+                            </p>
+                          ) : null}
+                          {pageCount <= 0 && error ? (
+                            <p className="text-[11px] text-red-500 leading-snug mt-2" role="alert">{error}</p>
+                          ) : null}
+                        </div>
+
                         {/* LANGUAGE */}
                         <div>
                           <div className="text-xs font-bold text-foreground uppercase tracking-wide mb-0.5">Language</div>
@@ -1118,14 +1353,13 @@ export default function PdfOcrClient() {
                             </SelectContent>
                           </Select>
                           <p className="text-[11px] text-muted-foreground mt-1.5 leading-snug">
-                            The first run downloads a small language file — it needs internet. After that it is cached by your browser.
+                            First run downloads a language file (then cached).
                           </p>
                         </div>
 
                         {/* SCAN DETAIL (DPI) */}
                         <div>
-                          <div className="text-xs font-bold text-foreground uppercase tracking-wide mb-0.5">Scan detail</div>
-                          <p className="text-[11px] text-muted-foreground mb-2">How finely each page is read. Higher is sharper but slower.</p>
+                          <div className="text-xs font-bold text-foreground uppercase tracking-wide mb-2">Scan detail</div>
                           <OcrPillGroup<'150' | '200' | '300' | '400'>
                             value={ocrDpi}
                             onChange={(v) => setOcrDpi(v)}
@@ -1133,14 +1367,13 @@ export default function PdfOcrClient() {
                             ariaLabel="Scan detail in DPI"
                           />
                           <p className="text-[11px] text-muted-foreground mt-1.5 leading-snug">
-                            200 DPI works for most scans. Pick 300 DPI for small print.
+                            200 DPI for most scans; 300 for small print.
                           </p>
                         </div>
 
                         {/* PAGES */}
                         <div>
-                          <div className="text-xs font-bold text-foreground uppercase tracking-wide mb-0.5">Pages</div>
-                          <p className="text-[11px] text-muted-foreground mb-2">Run OCR on every page, or only some.</p>
+                          <div className="text-xs font-bold text-foreground uppercase tracking-wide mb-2">Pages</div>
                           <OcrPillGroup<'all' | 'custom'>
                             value={pagesMode}
                             onChange={(v) => setPagesMode(v)}
@@ -1165,7 +1398,7 @@ export default function PdfOcrClient() {
                                 <p className={'text-[11px] mt-1 ' + (pagesValid ? 'text-muted-foreground' : 'text-red-500')} role={pagesValid ? undefined : 'alert'}>
                                   {pagesValid
                                     ? `${scanCount} page${scanCount === 1 ? '' : 's'} will be scanned; ${pageCount - scanCount} stay untouched.`
-                                    : `Enter valid page numbers like 1-3, 5 — this PDF has ${pageCount} pages.`}
+                                    : `Invalid page range — this PDF has ${pageCount} pages.`}
                                 </p>
                               )}
                             </div>
@@ -1180,7 +1413,8 @@ export default function PdfOcrClient() {
                           >
                             <Checkbox
                               id="ocr-skip"
-                              checked={skipTextPages}
+                              checked={skipTextPages && !forceOcr}
+                              disabled={forceOcr}
                               onCheckedChange={(v) => setSkipTextPages(v === true)}
                               className="mt-0.5"
                               aria-label="Skip pages that already have text"
@@ -1188,7 +1422,7 @@ export default function PdfOcrClient() {
                             <span>
                               <span className="block text-xs font-bold text-foreground uppercase tracking-wide">Skip pages that already have text</span>
                               <span className="block text-[11px] text-muted-foreground leading-snug mt-0.5">
-                                Pages with a text layer are copied unchanged — only scanned photo pages get OCR.
+                                {forceOcr ? 'Off — Force OCR is reading every page.' : 'Only scanned photo pages get OCR.'}
                               </span>
                             </span>
                           </label>
@@ -1210,7 +1444,7 @@ export default function PdfOcrClient() {
                             <span>
                               <span className="block text-xs font-bold text-foreground uppercase tracking-wide">Force OCR</span>
                               <span className="block text-[11px] text-muted-foreground leading-snug mt-0.5">
-                                Read every page with OCR, even pages that already have a text layer.
+                                Read every page, even ones with a text layer.
                               </span>
                             </span>
                           </label>
@@ -1232,26 +1466,47 @@ export default function PdfOcrClient() {
                             ariaLabel="Output format"
                           />
                           <p className="text-[11px] text-muted-foreground mt-1.5 leading-snug">
-                            Searchable PDF keeps the page image and adds invisible text you can select and search.
+                            Searchable PDF keeps the page image and adds invisible text.
                           </p>
                           {outputMode === 'editable' && (
                             <p className="text-[11px] text-muted-foreground mt-1.5 leading-snug">
-                              Editable PDF writes the recognized text as real, visible text with no page images — best for reusing the words.
+                              Visible text, no page images.
                             </p>
                           )}
                         </div>
 
-                        {/* Mobile settings trigger */}
-                        <button
-                          type="button"
-                          onClick={openSettingsNow}
-                          className="lg:hidden fixed bottom-20 right-4 z-[180] inline-flex items-center gap-1.5 rounded-full bg-primary text-primary-foreground px-4 py-2.5 text-sm font-semibold shadow-lg"
-                        >
-                          <Settings2 className="h-4 w-4" /> Settings
-                        </button>
                       </div>
                     }
                   />
+                  {/* ── Mobile-only settings drawer controls (desktop lg+ uses inline sidebar) ── */}
+                  <div
+                    ref={backdropRef}
+                    className="pdf-drawer-backdrop lg:hidden fixed inset-0 top-[57px] z-[180] bg-black/45"
+                    style={{ display: settingsOpen ? 'block' : 'none' }}
+                    onClick={closeSettingsNow}
+                    aria-hidden="true"
+                  />
+                  <button
+                    ref={closeBtnRef}
+                    type="button"
+                    onClick={closeSettingsNow}
+                    className="lg:hidden fixed top-[68px] right-3 z-[200] inline-flex h-9 w-9 items-center justify-center rounded-full bg-card/95 dark:bg-slate-800/95 text-foreground dark:text-slate-200 shadow-lg border border-border dark:border-slate-700"
+                    style={{ display: settingsOpen ? 'inline-flex' : 'none' }}
+                    aria-label="Close settings panel"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openSettingsNow}
+                    aria-expanded={settingsOpen}
+                    aria-label="Open settings panel"
+                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg active:scale-95 transition-transform"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
+                    Settings
+                  </button>
+                  {shortcuts.modal}
                 </div>
               </div>
             )}
@@ -1260,87 +1515,22 @@ export default function PdfOcrClient() {
 
         {!originalFile && (
           <>
-            <section className="bg-background">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto">
-                  {FEATURE_CARDS.map((f, i) => (
-                    <Card key={i} className="border-border/40">
-                      <CardContent className="p-4 sm:p-5">
-                        <div className={`inline-flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br ${f.color} text-white mb-3`}>
-                          <f.icon className="h-5 w-5" />
-                        </div>
-                        <h3 className="text-sm font-bold text-foreground mb-1">{f.title}</h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            </section>
+            {/* SECTION: FEATURES — unified ToolLanding kit */}
+            <FeatureList title="The Best Free PDF OCR" features={FEATURE_CARDS} band="light" />
 
-            <section className="bg-muted/20">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-6xl mx-auto">
-                  <div className="text-center mb-6 sm:mb-10">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Three Steps to Searchable</h2>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {HOW_IT_WORKS.map((s, i) => (
-                      <div key={i} className="rounded-lg border border-border/40 bg-card p-4 sm:p-5">
-                        <s.icon className="h-6 w-6 text-primary mb-3" />
-                        <h3 className="text-sm font-bold text-foreground mb-1.5">{s.title}</h3>
-                        <p className="text-xs sm:text-[13px] text-muted-foreground leading-relaxed">{s.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            {/* SECTION: HOW IT WORKS — unified ToolLanding kit */}
+            <HowItWorksSteps title="Three Steps to Searchable" steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
-            <section className="bg-background">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-6xl mx-auto">
-                  <div className="text-center mb-6 sm:mb-10">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Who Runs OCR on PDFs?</h2>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {USE_CASES.map((u, i) => (
-                      <div key={i} className="rounded-lg border border-border/40 bg-card p-4">
-                        <u.icon className="h-5 w-5 text-primary mb-2" />
-                        <h3 className="text-sm font-bold text-foreground mb-1">{u.name}</h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{u.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            {/* SECTION: USE CASES — unified ToolLanding kit */}
+            <UseCaseList title="Who Runs OCR on PDFs?" useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
           </>
         )}
 
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Common Questions</h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* SECTION: FAQ — unified ToolLanding kit */}
+        {/* SECTION: DEEP GUIDE — six-part capability block, sits ABOVE the FAQ (guide/FAQ/More-Tools untouched) */}
+        <ToolDeepGuide content={PDF_DEEP_GUIDE['/pdf-ocr/']} />
+
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
@@ -1348,7 +1538,7 @@ export default function PdfOcrClient() {
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
               Free, no signup, no watermark. Six languages, page ranges, text or PDF output. 100% browser-based.
             </p>
-            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline">
+            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline">
               <ScanLine className="h-4 w-4" /> Start Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />
             </a>

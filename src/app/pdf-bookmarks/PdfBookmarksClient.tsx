@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
+import { useState, useCallback, useRef, useEffect, useMemo, type RefObject } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { Button } from '@/components/ui/button';
@@ -8,16 +9,21 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { ToolDeepGuide } from '@/components/shared/ToolDeepGuide';
+import { PDF_DEEP_GUIDE } from '@/lib/pdf-deep-guide-content';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
+import PdfPagePreview from '@/components/shared/PdfPagePreview';
+import { PdfSettingsPageNav, PdfSettingsSection } from '@/components/shared/pdf-settings-controls';
 import {
   Bookmark,
   ListTree,
   Download,
   Shield,
-  Settings2,
   FileDown,
   ArrowRight,
   ArrowLeft,
@@ -35,7 +41,12 @@ import {
   Layers,
   FolderOpen,
   Search,
+  Undo2,
+  Redo2,
+  X,
 } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
+import type { PDFDocumentProxy } from 'pdfjs-dist';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -117,12 +128,56 @@ function rgbArrToHex(c: number[]): string {
   return `#${[b(c[0]), b(c[1]), b(c[2])].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }
 
-type PdfjsDoc = import('pdfjs-dist').PDFDocumentProxy;
+type PdfjsDoc = PDFDocumentProxy;
 
-/** Outline item dest array → 1-based page number; named/string dests have no page → null. */
-async function resolveDestPage(doc: PdfjsDoc, item: { dest: unknown }): Promise<number | null> {
+interface OutlineItemLike {
+  title?: string;
+  dest?: unknown;
+  items?: OutlineItemLike[];
+  // pdf.js getOutline() style entries: colour is a 0..255 RGB array
+  // (Uint8ClampedArray or number[]), bold/italic are booleans.
+  color?: unknown;
+  bold?: unknown;
+  italic?: unknown;
+  open?: unknown;
+}
+
+/** pdf.js outline colour (0..255 RGB array) → '#rrggbb', null for default black. */
+function rgb255ToHex(c: unknown): string | null {
   try {
-    const dest = item.dest;
+    if (!c || typeof c !== 'object') return null;
+    const arr = Array.from(c as ArrayLike<unknown>).map((v) => Number(v));
+    if (arr.length < 3 || arr.slice(0, 3).some((n) => !Number.isFinite(n))) return null;
+    const b = (v: number) => Math.min(255, Math.max(0, Math.round(v)));
+    const r = b(arr[0]);
+    const g = b(arr[1]);
+    const bl = b(arr[2]);
+    // Pure black is the reader's default colour — store null so the row
+    // shows "Default" and the export does not force an explicit /C entry.
+    if (r === 0 && g === 0 && bl === 0) return null;
+    // Uppercase so converted values compare equal to the ROW_COLORS constants.
+    return `#${[r, g, bl].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase()}`;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Outline item dest → 1-based page number; null when it cannot be resolved.
+ * Handles both explicit destination arrays and named string destinations
+ * (resolved through the PDF name tree via getDestination + getPageIndex).
+ * Every step is try/catch-guarded so a broken outline can never fail the
+ * load — unresolvable entries simply show "?" and jump to page 1 on save.
+ */
+async function resolveDestPage(doc: PdfjsDoc, item: { dest?: unknown }): Promise<number | null> {
+  try {
+    let dest = item.dest;
+    if (typeof dest === 'string') {
+      // Named destination ("chapter-1") → explicit array via the name tree.
+      const named = await doc.getDestination(dest);
+      if (!Array.isArray(named) || named.length === 0) return null;
+      dest = named;
+    }
     if (Array.isArray(dest) && dest.length > 0) {
       const first = dest[0] as { num?: unknown } | null | undefined;
       if (first && typeof first.num === 'number') {
@@ -156,6 +211,21 @@ export default function PdfBookmarksClient() {
   const [loadingOutline, setLoadingOutline] = useState(false);
   const [dirty, setDirty] = useState(false);
 
+  // FEATURE 2: real-time search filter + collapsed parent subtrees (UI-only —
+  // distinct from the reader's `open` flag which is saved into the PDF).
+  const [searchQuery, setSearchQuery] = useState('');
+  const [collapsedIds, setCollapsedIds] = useState<Set<number>>(new Set());
+  // FEATURE 3: bulk page offset shifter.
+  const [shiftAmount, setShiftAmount] = useState('');
+
+  // Live page preview (right column of the stage) + the bookmark row it
+  // currently follows (two-way page sync target).
+  const [previewPage, setPreviewPage] = useState(1);
+  const [activeRowId, setActiveRowId] = useState<number | null>(null);
+  // Page geometry in PDF points for the compact document info line in the
+  // settings sidebar (same-to-same with the other PDF tools).
+  const [pageSizePt, setPageSizePt] = useState<{ w: number; h: number } | null>(null);
+
   // Inline rename
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editingValue, setEditingValue] = useState('');
@@ -167,20 +237,37 @@ export default function PdfBookmarksClient() {
   const importInputRef = useRef<HTMLInputElement>(null);
 
   const drawerWsRef = useRef<HTMLDivElement | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null) as RefObject<HTMLInputElement>;
   const resultUrlRef = useRef<string | null>(null);
   const fileBytesRef = useRef<Uint8Array | null>(null);
-  const renameInputRef = useRef<HTMLInputElement | null>(null);
+  const renameInputRef = useRef<HTMLInputElement>(null) as RefObject<HTMLInputElement>;
+  const listEndRef = useRef<HTMLDivElement | null>(null);
   const idRef = useRef(1);
+  // BUG 4: upload race guard — each addFiles call bumps the generation; a
+  // stale async parse that finishes after a newer upload discards itself.
+  const loadSeqRef = useRef(0);
+  // FEATURE 1: undo/redo history (max 40 snapshots of the full row list).
+  const undoStackRef = useRef<BookmarkRow[][]>([]);
+  const redoStackRef = useRef<BookmarkRow[][]>([]);
+  const [historyMeta, setHistoryMeta] = useState({ u: 0, r: 0 });
+  // Mirror of rows for history snapshots taken outside setState updaters.
+  const rowsRef = useRef<BookmarkRow[]>([]);
+  rowsRef.current = rows;
 
   const originalFile = files[0] ?? null;
 
   const openSettingsNow = () => {
     if (drawerWsRef.current) drawerWsRef.current.classList.add('drawer-open');
+    if (backdropRef.current) backdropRef.current.style.display = 'block';
+    if (closeBtnRef.current) closeBtnRef.current.style.display = 'inline-flex';
     setSettingsOpen(true);
   };
   const closeSettingsNow = () => {
     if (drawerWsRef.current) drawerWsRef.current.classList.remove('drawer-open');
+    if (backdropRef.current) backdropRef.current.style.display = 'none';
+    if (closeBtnRef.current) closeBtnRef.current.style.display = 'none';
     setSettingsOpen(false);
   };
 
@@ -191,6 +278,61 @@ export default function PdfBookmarksClient() {
   useEffect(() => {
     if (editingId !== null) renameInputRef.current?.focus();
   }, [editingId]);
+
+  // ─── FEATURE 1: undo / redo history ───────────────────────────────────────
+  const MAX_HISTORY = 40;
+  const pushHistory = useCallback(() => {
+    undoStackRef.current = [...undoStackRef.current.slice(-(MAX_HISTORY - 1)), rowsRef.current.map((r) => ({ ...r }))];
+    if (undoStackRef.current.length > MAX_HISTORY) undoStackRef.current = undoStackRef.current.slice(-MAX_HISTORY);
+    redoStackRef.current = [];
+    setHistoryMeta({ u: undoStackRef.current.length, r: 0 });
+  }, []);
+  const resetHistory = useCallback(() => {
+    undoStackRef.current = [];
+    redoStackRef.current = [];
+    setHistoryMeta({ u: 0, r: 0 });
+  }, []);
+  const undo = useCallback(() => {
+    if (undoStackRef.current.length === 0) return;
+    const prev = undoStackRef.current[undoStackRef.current.length - 1];
+    undoStackRef.current = undoStackRef.current.slice(0, -1);
+    redoStackRef.current = [...redoStackRef.current, rowsRef.current.map((r) => ({ ...r }))];
+    setRows(prev);
+    setEditingId(null);
+    setEditingValue('');
+    setHistoryMeta({ u: undoStackRef.current.length, r: redoStackRef.current.length });
+    setDirty(true);
+  }, []);
+  const redo = useCallback(() => {
+    if (redoStackRef.current.length === 0) return;
+    const next = redoStackRef.current[redoStackRef.current.length - 1];
+    redoStackRef.current = redoStackRef.current.slice(0, -1);
+    undoStackRef.current = [...undoStackRef.current, rowsRef.current.map((r) => ({ ...r }))];
+    setRows(next);
+    setEditingId(null);
+    setEditingValue('');
+    setHistoryMeta({ u: undoStackRef.current.length, r: redoStackRef.current.length });
+    setDirty(true);
+  }, []);
+  const canUndo = historyMeta.u > 0;
+  const canRedo = historyMeta.r > 0;
+
+  // Ctrl/Cmd+Z (undo), Ctrl/Cmd+Shift+Z / Ctrl/Cmd+Y (redo) — ignored while
+  // typing inside an input, textarea, select or contenteditable element.
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const k = e.key.toLowerCase();
+      if (k !== 'z' && k !== 'y') return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+      e.preventDefault();
+      if (k === 'z' && !e.shiftKey) undo();
+      else redo();
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [undo, redo]);
 
   // ─── Upload + outline reading ──────────────────────────────────────────────
   const resetResult = useCallback(() => {
@@ -207,6 +349,11 @@ export default function PdfBookmarksClient() {
     const pdfs = Array.from(newFiles).filter(
       (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
     );
+    const sizeErr = pdfBatchSizeRejection(pdfs);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (pdfs.length === 0) {
       setError('Please pick a PDF file (.pdf).');
       return;
@@ -220,69 +367,89 @@ export default function PdfBookmarksClient() {
     setOutlineTruncated(false);
     setDirty(false);
     setEditingId(null);
+    setPreviewPage(1);
+    setActiveRowId(null);
+    setPageSizePt(null);
+    setSearchQuery('');
+    setCollapsedIds(new Set());
+    resetHistory();
     setLoadingOutline(true);
+    const seq = ++loadSeqRef.current; // BUG 4: invalidate any in-flight parse
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     (async () => {
       try {
         const buf = await pdfs[0].arrayBuffer();
+        if (seq !== loadSeqRef.current) return;
         const bytes = new Uint8Array(buf);
         fileBytesRef.current = bytes;
 
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const pdfjsLib = await loadPdfjs();
         const task = pdfjsLib.getDocument({
           data: bytes.slice(),
           disableRange: true,
           disableStream: true,
         });
         const doc = await task.promise;
+        if (seq !== loadSeqRef.current) {
+          try { void task.destroy(); } catch { /* ignore */ }
+          return;
+        }
         setPageCount(doc.numPages);
 
         const built: BookmarkRow[] = [];
         let truncated = false;
         let found = false;
         try {
-          const outline = await doc.getOutline();
+          const outline = (await doc.getOutline()) as OutlineItemLike[] | null;
           if (outline && outline.length > 0) {
             found = true;
-            for (const item of outline) {
-              if (built.length >= MAX_ROWS) { truncated = true; break; }
-              built.push({
-                id: idRef.current++,
-                title: (item.title || 'Untitled').trim(),
-                page: await resolveDestPage(doc, item),
-                level: 0,
-              });
-              const kids = Array.isArray(item.items) ? item.items : [];
-              for (const kid of kids) {
-                if (built.length >= MAX_ROWS) { truncated = true; break; }
+            // Recursive walk over the whole outline tree. The editor displays
+            // a two-level tree (existing model, kept as the sensible nesting
+            // cap), so outline levels deeper than one nesting level clamp
+            // into the indented tier instead of being dropped. Recursion is
+            // depth-capped to guard against pathological files.
+            // BUG 1: colour (0..255 RGB), bold, italic and the open/closed
+            // flag are read straight off the outline item so a styled PDF
+            // round-trips its /C and /F entries through an untouched save.
+            const walk = async (items: OutlineItemLike[], depth: number): Promise<void> => {
+              for (const item of items) {
+                if (built.length >= MAX_ROWS) { truncated = true; return; }
                 built.push({
                   id: idRef.current++,
-                  title: ((kid as { title?: string }).title || 'Untitled').trim(),
-                  page: await resolveDestPage(doc, kid as { dest: unknown }),
-                  level: 1,
+                  title: (item.title || 'Untitled').trim(),
+                  page: await resolveDestPage(doc, item),
+                  level: depth >= 1 ? 1 : 0,
+                  color: rgb255ToHex(item.color),
+                  bold: item.bold === true,
+                  italic: item.italic === true,
+                  open: item.open === false ? false : true,
                 });
+                const kids = Array.isArray(item.items) ? item.items : [];
+                if (kids.length > 0 && depth < 8) await walk(kids, depth + 1);
+                if (truncated) return;
               }
-              if (truncated) break;
-            }
+            };
+            await walk(outline, 0);
           }
         } catch {
           // unreadable outline — treat as "no bookmarks"
           found = false;
         }
-        task.destroy();
+        try { void task.destroy(); } catch { /* ignore */ }
+        if (seq !== loadSeqRef.current) return;
         setRows(built);
         setOutlineFound(found);
         setOutlineTruncated(truncated);
       } catch (err) {
+        if (seq !== loadSeqRef.current) return;
         fileBytesRef.current = null;
         setPageCount(0);
         setError(err instanceof Error ? err.message : 'That PDF could not be opened. Try a different file.');
       } finally {
-        setLoadingOutline(false);
+        if (seq === loadSeqRef.current) setLoadingOutline(false);
       }
     })();
-  }, [resetResult]);
+  }, [resetResult, resetHistory]);
 
   const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -341,11 +508,12 @@ export default function PdfBookmarksClient() {
   const commitRename = useCallback(() => {
     if (editingId === null) return;
     const title = editingValue.trim() || 'Untitled';
+    pushHistory();
     setRows((prev) => prev.map((r) => (r.id === editingId ? { ...r, title } : r)));
     setEditingId(null);
     setEditingValue('');
     markDirty();
-  }, [editingId, editingValue, markDirty]);
+  }, [editingId, editingValue, markDirty, pushHistory]);
 
   const cancelRename = useCallback(() => {
     setEditingId(null);
@@ -353,6 +521,7 @@ export default function PdfBookmarksClient() {
   }, []);
 
   const setPage = useCallback((id: number, raw: string) => {
+    pushHistory();
     setRows((prev) =>
       prev.map((r) => {
         if (r.id !== id) return r;
@@ -363,45 +532,201 @@ export default function PdfBookmarksClient() {
       })
     );
     markDirty();
-  }, [pageCount, markDirty]);
+  }, [pageCount, markDirty, pushHistory]);
 
-  const setLevel = useCallback((id: number, level: 0 | 1) => {
-    setRows((prev) => prev.map((r) => (r.id === id ? { ...r, level } : r)));
+  // BUG 3: level validation lives in state too — row 0 (or a row with no
+  // preceding top-level entry) can never become indented, no matter how the
+  // Select is driven.
+  const setLevel = useCallback((id: number, rawLevel: 0 | 1) => {
+    pushHistory();
+    setRows((prev) => {
+      const idx = prev.findIndex((r) => r.id === id);
+      if (idx < 0) return prev;
+      let level: 0 | 1 = rawLevel;
+      if (level === 1) {
+        const hasParent = idx > 0 && prev.slice(0, idx).some((r) => r.level === 0);
+        if (idx === 0 || !hasParent) level = 0;
+      }
+      if (prev[idx].level === level) return prev;
+      return prev.map((r) => (r.id === id ? { ...r, level } : r));
+    });
     markDirty();
-  }, [markDirty]);
+  }, [markDirty, pushHistory]);
 
+  // ─── Live preview ↔ bookmark row sync ────────────────────────────────────
+  // Clicking a bookmark row (or its title) makes it the active row and jumps
+  // the live preview to its target page.
+  const jumpToRow = useCallback((row: BookmarkRow) => {
+    setActiveRowId(row.id);
+    if (row.page !== null && row.page >= 1) {
+      setPreviewPage(Math.min(row.page, Math.max(1, pageCount)));
+    }
+  }, [pageCount]);
+
+  // Stepper / preview navigation. BUG 2: browsing the preview NEVER touches
+  // rows or the active row — page targets only change through explicit row
+  // edits or the per-row "Set p.N" button below.
+  const goPreviewPage = useCallback((n: number) => {
+    const target = Math.min(Math.max(1, Math.round(n)), Math.max(1, pageCount));
+    setPreviewPage(target);
+  }, [pageCount]);
+
+  // BUG 2: explicit per-row action — assign the page currently shown in the
+  // preview to this bookmark. Always an intentional user click.
+  const assignPreviewPageToRow = useCallback((row: BookmarkRow) => {
+    pushHistory();
+    const target = Math.min(Math.max(1, previewPage), Math.max(1, pageCount));
+    setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, page: target } : r)));
+    markDirty();
+  }, [previewPage, pageCount, markDirty, pushHistory]);
+
+  // Page-number input on a row: clamps 1..numPages + marks dirty (setPage)
+  // and keeps the preview in step with the typed page.
+  const handleRowPageInput = useCallback((row: BookmarkRow, raw: string) => {
+    setPage(row.id, raw);
+    const n = parseInt(raw, 10);
+    if (Number.isFinite(n) && n >= 1) {
+      setActiveRowId(row.id);
+      setPreviewPage(Math.min(n, Math.max(1, pageCount)));
+    }
+  }, [setPage, pageCount]);
+
+  // BUG 3: subtree-safe reorder. A level-0 row moves together with its whole
+  // contiguous subtree (past the neighbouring chapter block INCLUDING that
+  // neighbour's children) so nested sections never detach into the wrong
+  // chapter. A level-1 child can only swap within its parent chapter's child
+  // range — crossing chapters requires an explicit outdent first.
   const moveRow = useCallback((index: number, dir: -1 | 1) => {
+    pushHistory();
     setRows((prev) => {
       const next = [...prev];
-      const target = index + dir;
-      if (target < 0 || target >= next.length) return prev;
-      const tmp = next[index];
-      next[index] = next[target];
-      next[target] = tmp;
+      if (index < 0 || index >= next.length) return prev;
+      const row = next[index];
+      const blockEnd = (start: number): number => {
+        let e = start;
+        while (e + 1 < next.length && next[e + 1].level === 1) e += 1;
+        return e;
+      };
+      if (row.level === 0) {
+        const end = blockEnd(index); // last row of this subtree
+        const block = next.slice(index, end + 1);
+        if (dir === 1) {
+          const nStart = end + 1;
+          if (nStart >= next.length || next[nStart].level !== 0) return prev;
+          const nEnd = blockEnd(nStart);
+          const nb = next.slice(nStart, nEnd + 1);
+          next.splice(index, block.length + nb.length, ...nb, ...block);
+        } else {
+          let pTop = index - 1;
+          if (pTop < 0) return prev;
+          if (next[pTop].level === 1) {
+            while (pTop - 1 >= 0 && next[pTop - 1].level === 1) pTop -= 1;
+            pTop -= 1; // the level-0 owner of those children
+          }
+          if (pTop < 0 || next[pTop].level !== 0) return prev;
+          const pb = next.slice(pTop, index); // previous chapter block incl. children
+          next.splice(pTop, index - pTop + block.length, ...block, ...pb);
+        }
+        return next;
+      }
+      // level 1: clamp swaps inside the parent chapter's child range
+      let parentIdx = index - 1;
+      while (parentIdx >= 0 && next[parentIdx].level === 1) parentIdx -= 1;
+      const childEnd = blockEnd(index);
+      if (dir === -1) {
+        if (index - 1 <= parentIdx || index - 1 < 0) return prev; // parent / boundary
+        const tmp = next[index];
+        next[index] = next[index - 1];
+        next[index - 1] = tmp;
+      } else {
+        if (index + 1 > childEnd || index + 1 >= next.length) return prev; // next chapter
+        const tmp = next[index];
+        next[index] = next[index + 1];
+        next[index + 1] = tmp;
+      }
       return next;
     });
     markDirty();
-  }, [markDirty]);
+  }, [markDirty, pushHistory]);
 
+  // BUG 3: orphan-safe delete — removing a level-0 parent promotes its
+  // immediate contiguous level-1 children to level 0 so they are never
+  // silently adopted by an unrelated chapter above.
   const deleteRow = useCallback((id: number) => {
-    setRows((prev) => prev.filter((r) => r.id !== id));
+    pushHistory();
+    setRows((prev) => {
+      const idx = prev.findIndex((r) => r.id === id);
+      if (idx < 0) return prev;
+      const out = prev.filter((r) => r.id !== id);
+      if (prev[idx].level === 0) {
+        let j = idx;
+        while (j < out.length && out[j].level === 1) {
+          out[j] = { ...out[j], level: 0 };
+          j += 1;
+        }
+      }
+      return out;
+    });
     if (editingId === id) cancelRename();
+    setActiveRowId((cur) => (cur === id ? null : cur));
     markDirty();
-  }, [editingId, cancelRename, markDirty]);
+  }, [editingId, cancelRename, markDirty, pushHistory]);
 
   const addBookmark = useCallback(() => {
+    pushHistory();
+    const newId = idRef.current++;
     setRows((prev) => [
       ...prev,
-      { id: idRef.current++, title: 'New bookmark', page: 1, level: 0 },
+      { id: newId, title: 'New bookmark', page: 1, level: 0 },
     ]);
+    // Focus the newest row immediately: its title opens in edit mode (the
+    // existing effect also focuses the input when editingId changes).
+    setEditingId(newId);
+    setEditingValue('New bookmark');
+    setTimeout(() => {
+      if (renameInputRef.current) {
+        renameInputRef.current.focus();
+        renameInputRef.current.select();
+      }
+      listEndRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }, 60);
     markDirty();
-  }, [markDirty]);
+  }, [markDirty, pushHistory]);
+
+  // One-click bookmark from the live preview header: lands at the end of the
+  // list carrying the page currently shown in the preview.
+  const addBookmarkFromPreview = useCallback(() => {
+    pushHistory();
+    const target = Math.min(Math.max(1, previewPage), Math.max(1, pageCount));
+    const newId = idRef.current++;
+    setRows((prev) => [
+      ...prev,
+      { id: newId, title: `Page ${target}`, page: target, level: 0 },
+    ]);
+    setActiveRowId(newId);
+    setTimeout(() => listEndRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60);
+    markDirty();
+  }, [previewPage, pageCount, markDirty, pushHistory]);
+
+  // Clear All — wipes the list; saving afterwards strips the outline.
+  const clearAllBookmarks = useCallback(() => {
+    if (rows.length === 0) return;
+    if (!window.confirm('Remove every bookmark from the list? Saving afterwards will strip the outline from this PDF.')) return;
+    pushHistory();
+    setRows([]);
+    setSearchQuery('');
+    setCollapsedIds(new Set());
+    if (editingId !== null) cancelRename();
+    setActiveRowId(null);
+    markDirty();
+  }, [rows.length, editingId, cancelRename, markDirty, pushHistory]);
 
   // ─── PDFCraft bookmark_set_style / expand-collapse parity ──────────────────
   const updateRow = useCallback((id: number, patch: Partial<Pick<BookmarkRow, 'color' | 'bold' | 'italic' | 'open'>>) => {
+    pushHistory();
     setRows((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
     markDirty();
-  }, [markDirty]);
+  }, [markDirty, pushHistory]);
 
   // ─── PDFCraft bookmark_export / bookmark_import (JSON) ─────────────────────
   const exportBookmarksJson = useCallback(() => {
@@ -443,14 +768,20 @@ export default function PdfBookmarksClient() {
       const list = Array.isArray(parsed.bookmarks) ? parsed.bookmarks : Array.isArray(parsed) ? parsed : null;
       if (!list) throw new Error('no bookmarks list');
       const out: BookmarkRow[] = [];
+      // BUG 4: imported page targets are clamped into [1, pageCount] (or kept
+      // raw when no document is loaded yet) so a corrupt JSON file can never
+      // inject out-of-bounds or NaN page targets.
+      const pageMax = pageCount > 0 ? Math.max(1, pageCount) : null;
       const walk = (items: unknown[], level: 0 | 1) => {
         for (const item of items) {
           if (out.length >= MAX_ROWS) return;
           if (!item || typeof item !== 'object') continue;
           const o = item as Record<string, unknown>;
           const title = typeof o.title === 'string' && o.title.trim() ? o.title : 'Untitled';
-          const pageRaw = typeof o.page === 'number' ? o.page : null;
-          const page = pageRaw !== null && pageRaw >= 1 ? Math.floor(pageRaw) : null;
+          const pageRaw = typeof o.page === 'number' && Number.isFinite(o.page) ? o.page : null;
+          const page = pageRaw !== null && pageRaw >= 1
+            ? pageMax !== null ? Math.min(Math.floor(pageRaw), pageMax) : Math.floor(pageRaw)
+            : null;
           const color = Array.isArray(o.color) && o.color.length === 3 ? rgbArrToHex(o.color as number[]) : null;
           out.push({
             id: idRef.current++,
@@ -467,36 +798,50 @@ export default function PdfBookmarksClient() {
       };
       walk(list, 0);
       if (out.length === 0) throw new Error('empty bookmark file');
+      pushHistory();
       setRows(out);
+      setSearchQuery('');
+      setCollapsedIds(new Set());
       markDirty();
     } catch {
-      setError('That file is not a bookmark JSON file. Export one first to see the shape.');
+      setError('Not a bookmark JSON file.');
     }
-  }, [markDirty]);
+  }, [markDirty, pushHistory, pageCount]);
 
   // ─── PDFCraft bookmark_from_text_styles: propose bookmarks from headings ───
   const findHeadingBookmarks = useCallback(async () => {
     if (!originalFile || pageCount <= 0) return;
     setBusyOutline(true);
     setError(null);
+    // BUG 4: a second upload while this scan runs invalidates its result; a
+    // corrupt or empty text layer is skipped instead of throwing.
+    const seq = loadSeqRef.current;
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+      const pdfjsLib = await loadPdfjs();
       const buf = new Uint8Array(await originalFile.arrayBuffer());
       const task = pdfjsLib.getDocument({ data: buf, disableRange: true, disableStream: true });
       const doc = await task.promise;
+      if (seq !== loadSeqRef.current || !(doc.numPages > 0)) {
+        try { void task.destroy(); } catch { /* ignore */ }
+        return;
+      }
       // Body size = the most common font size across sampled pages.
       const sizes = new Map<number, number>();
       const samplePages = Math.min(doc.numPages, 40);
       const perPageHeadings: Array<{ page: number; title: string; size: number }> = [];
       for (let p = 1; p <= samplePages; p += 1) {
         const page = await doc.getPage(p);
-        const tc = await page.getTextContent();
-        const items = (tc.items as unknown as Array<{ str?: string; transform?: number[] }>) || [];
+        let tc: { items?: unknown } | null = null;
+        try {
+          tc = (await page.getTextContent()) as { items?: unknown } | null;
+        } catch {
+          tc = null; // unreadable text layer — skip the page
+        }
+        const items = tc && Array.isArray(tc.items) ? (tc.items as Array<{ str?: string; transform?: number[] }>) : [];
         for (const it of items) {
           const s = (it.str || '').trim();
           if (!s) continue;
-          const tr = it.transform || [1, 0, 0, 1, 0, 0];
+          const tr = Array.isArray(it.transform) && it.transform.length >= 6 ? it.transform : [1, 0, 0, 1, 0, 0];
           const size = Math.round(Math.hypot(tr[2] ?? 0, tr[3] ?? 0));
           if (size <= 0 || size > 400) continue;
           sizes.set(size, (sizes.get(size) ?? 0) + s.length);
@@ -504,7 +849,8 @@ export default function PdfBookmarksClient() {
         }
         try { await page.cleanup(); } catch { /* ignore */ }
       }
-      await task.destroy();
+      try { void task.destroy(); } catch { /* ignore */ }
+      if (seq !== loadSeqRef.current) return;
       let bodySize = 0;
       let best = -1;
       for (const [size, weight] of sizes) {
@@ -516,15 +862,16 @@ export default function PdfBookmarksClient() {
       const threshold = bodySize > 0 ? bodySize * 1.35 : 0;
       const picked = threshold > 0 ? perPageHeadings.filter((h) => h.size >= threshold) : [];
       if (picked.length === 0) {
-        setError('No larger heading text was found. This PDF may use images or uniform text.');
+        setError('No larger heading text found.');
         return;
       }
+      pushHistory();
       setRows((prev) => {
         const room = Math.max(0, MAX_ROWS - prev.length);
         const additions = picked.slice(0, room).map((h) => ({
           id: idRef.current++,
           title: h.title,
-          page: h.page,
+          page: Math.min(h.page, Math.max(1, pageCount)),
           level: 0 as const,
           open: true,
         }));
@@ -536,13 +883,18 @@ export default function PdfBookmarksClient() {
     } finally {
       setBusyOutline(false);
     }
-  }, [originalFile, pageCount, markDirty]);
+  }, [originalFile, pageCount, markDirty, pushHistory]);
 
   // ─── Save PDF: write a fresh /Outlines tree (pdf-lib low-level) ────────────
   const actionDisabled = isProcessing || !originalFile || pageCount <= 0 || (!dirty && rows.length === 0);
 
   const handleSave = useCallback(async () => {
     if (!originalFile || !fileBytesRef.current || pageCount <= 0) return;
+    // Existing empty-outline flow (saving strips the bookmarks) now asks for
+    // confirmation before it runs.
+    if (rows.length === 0 && outlineFound) {
+      if (!window.confirm('Save with an empty bookmark list? This removes every bookmark from the PDF.')) return;
+    }
     setError(null);
     setIsProcessing(true);
     setHasResult(false);
@@ -607,7 +959,15 @@ export default function PdfBookmarksClient() {
 
         const made = normalized.map((n) => {
           const d = PDFDict.withContext(ctx);
-          d.set(PDFName.of('Title'), PDFHexString.fromText(n.title));
+          // Outline titles are text strings — PDFHexString.fromText encodes
+          // UTF-16BE, so any Unicode title (Hindi, regional scripts, quotes,
+          // symbols) exports cleanly without a WinAnsi font. The catch is
+          // belt and braces: one stray title can never crash the export.
+          try {
+            d.set(PDFName.of('Title'), PDFHexString.fromText(n.title));
+          } catch {
+            d.set(PDFName.of('Title'), PDFHexString.fromText(n.title.replace(/[^\x20-\x7E]/g, '?')));
+          }
           const dest = PDFArray.withContext(ctx);
           pushDest(dest, n.page);
           d.set(PDFName.of('Dest'), dest);
@@ -660,12 +1020,16 @@ export default function PdfBookmarksClient() {
         outlinesDict.set(PDFName.of('Count'), PDFNumber.of(tops.length));
 
         // Parents with children get an open (positive) or closed (negative) /Count,
-        // as PDFCraft's OutlineNode `open` flag writes it.
+        // as PDFCraft's OutlineNode `open` flag writes it — plus the mandatory
+        // /First and /Last pointers to their first and last child. Without
+        // /First//Last the nested subtree is unreachable in every reader.
         tops.forEach((t) => {
-          const kidsCount = parentIdx.filter((p) => p === t).length;
-          if (kidsCount > 0) {
+          const kids = normalized.map((_, i) => i).filter((i) => parentIdx[i] === t);
+          if (kids.length > 0) {
             const open = normalized[t].open !== false;
-            made[t].dict.set(PDFName.of('Count'), PDFNumber.of(open ? kidsCount : -kidsCount));
+            made[t].dict.set(PDFName.of('Count'), PDFNumber.of(open ? kids.length : -kids.length));
+            made[t].dict.set(PDFName.of('First'), made[kids[0]].ref);
+            made[t].dict.set(PDFName.of('Last'), made[kids[kids.length - 1]].ref);
           }
         });
 
@@ -684,7 +1048,7 @@ export default function PdfBookmarksClient() {
       setIsProcessing(false);
       closeSettingsNow();
     }
-  }, [originalFile, pageCount, rows, destView]);
+  }, [originalFile, pageCount, rows, destView, outlineFound]);
 
   // ─── Download ──────────────────────────────────────────────────────────────
   const handleDownload = useCallback(() => {
@@ -717,11 +1081,66 @@ export default function PdfBookmarksClient() {
     setOutlineTruncated(false);
     setDirty(false);
     setEditingId(null);
+    setPreviewPage(1);
+    setActiveRowId(null);
+    setPageSizePt(null);
   }, [resetResult]);
 
   const topLevelCount = rows.filter((r) => r.level === 0).length;
   const indentedCount = rows.length - topLevelCount;
   const unknownCount = rows.filter((r) => r.page === null).length;
+
+  // ─── FEATURE 2: search filter + collapse, computed over the flat row list ─
+  const q = searchQuery.trim().toLowerCase();
+  const searching = q.length > 0;
+  const visibleEntries = useMemo(() => {
+    const match = (r: BookmarkRow) =>
+      !searching || r.title.toLowerCase().includes(q) || (r.page !== null && String(r.page).includes(q));
+    const out: Array<{ row: BookmarkRow; index: number }> = [];
+    for (let i = 0; i < rows.length; i += 1) {
+      const r = rows[i];
+      if (r.level === 1 && !searching) {
+        // Hide children of a collapsed parent chapter.
+        let p = i - 1;
+        while (p >= 0 && rows[p].level === 1) p -= 1;
+        if (p >= 0 && collapsedIds.has(rows[p].id)) continue;
+      }
+      if (!match(r)) continue;
+      out.push({ row: r, index: i });
+    }
+    return out;
+  }, [rows, collapsedIds, searching, q]);
+  const hasChildren = useCallback((index: number) => index + 1 < rows.length && rows[index + 1].level === 1, [rows]);
+  const toggleCollapse = useCallback((id: number) => {
+    setCollapsedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  // ─── FEATURE 3: bulk page offset shifter ──────────────────────────────
+  const applyBulkShift = useCallback(() => {
+    const delta = parseInt(shiftAmount.trim(), 10);
+    if (!Number.isFinite(delta) || delta === 0 || rows.length === 0) return;
+    const max = Math.max(1, pageCount);
+    pushHistory();
+    setRows((prev) => prev.map((r) => (r.page === null ? r : { ...r, page: Math.min(max, Math.max(1, r.page + delta)) })));
+    setShiftAmount('');
+    markDirty();
+  }, [shiftAmount, pageCount, rows.length, pushHistory, markDirty]);
+
+  // ─── Desktop keyboard shortcuts (additive shared engine) ───
+  // Ctrl/Cmd+S + Ctrl/Cmd+Enter run the Save CTA. Delete is deliberately NOT
+  // wired: deleteRow is row-scoped (per-row X button) and a global Delete key
+  // with no selection concept would be a guess. No other handlers apply.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'PDF Bookmarks',
+    handlers: {
+      onSave: () => { void handleSave(); },
+    },
+  });
 
   return (
     <ContentPageShell>
@@ -737,7 +1156,7 @@ export default function PdfBookmarksClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
             {!originalFile ? (
-              <div className="max-w-2xl mx-auto">
+              <div className="w-full">
                 <PdfUploadDropzone
                   fileInputRef={fileInputRef}
                   onDrop={handleDrop}
@@ -791,7 +1210,7 @@ export default function PdfBookmarksClient() {
                     <p className="text-[11px] text-center text-muted-foreground">
                       {rows.length === 0
                         ? 'The outline was removed — this PDF now has no bookmarks.'
-                        : `${rows.length} bookmark${rows.length === 1 ? '' : 's'} written (${topLevelCount} top level${indentedCount > 0 ? `, ${indentedCount} indented` : ''}). Open the reader sidebar to see them.`}
+                        : `${rows.length} bookmark${rows.length === 1 ? '' : 's'} written (${topLevelCount} top level${indentedCount > 0 ? `, ${indentedCount} indented` : ''}).`}
                     </p>
                     <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
                       <Button variant="outline" onClick={handleReset} className="rounded-full px-5 py-2.5 h-auto">
@@ -846,7 +1265,8 @@ export default function PdfBookmarksClient() {
                   <PdfToolWorkspace
                     title="PDF Bookmarks"
                     icon={<Bookmark className="h-5 w-5" />}
-                    infoText="Bookmarks are the clickable table of contents in the reader sidebar. Edits here are written into the saved file."
+                    leftPaneExtras={shortcuts.button}
+                    infoText="Edits are written into the saved file."
                     headerBadge={
                       <button
                         type="button"
@@ -857,7 +1277,7 @@ export default function PdfBookmarksClient() {
                         Back
                       </button>
                     }
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     actionLabel="Save PDF"
                     onAction={handleSave}
                     isProcessing={isProcessing}
@@ -866,31 +1286,95 @@ export default function PdfBookmarksClient() {
                       rows.length === 0 && outlineFound
                         ? 'Saving will remove every bookmark from this PDF.'
                         : rows.length === 0
-                          ? 'Add your first bookmark to get started.'
+                          ? 'No bookmarks yet.'
                           : `${rows.length} bookmark${rows.length === 1 ? '' : 's'} will be written, ${topLevelCount} top level${indentedCount > 0 ? `, ${indentedCount} indented` : ''}.`
                     }
                     leftPane={
-                      <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
-                        <div className="max-w-xl mx-auto w-full space-y-3 py-2">
-                          {/* File card */}
-                          <div className="rounded border border-border/60 bg-card p-4 space-y-2">
-                            <div className="flex items-center gap-2">
-                              <FileText className="h-5 w-5 text-primary shrink-0" />
-                              <div className="min-w-0">
-                                <div className="text-sm font-bold text-foreground truncate">{originalFile.name}</div>
-                                <div className="text-[11px] text-muted-foreground">
-                                  {formatBytes(originalFile.size)} · {pageCount} page{pageCount === 1 ? '' : 's'}
-                                </div>
+                      <div className="flex flex-col h-full w-full min-h-0">
+                        {/* Live page preview (same-to-same chrome across PDF tools) —
+                            clean stage: only the page canvas and the vertical
+                            thumbnail rail. Page navigation, document info and the
+                            bookmark editor list moved into the settings sidebar. */}
+                        <div className="flex-1 min-h-[280px]">
+                          <PdfPagePreview
+                            file={originalFile}
+                            ariaLabel="Page preview of the PDF"
+                            nav={false}
+                            caption={false}
+                            pageNum={previewPage}
+                            onPageChange={goPreviewPage}
+                            onRendered={(info) => setPageSizePt({ w: info.widthPt, h: info.heightPt })}
+                          />
+                        </div>
+                      </div>
+                    }
+                    rightPane={
+                      <div className="w-full">
+                        {/* DOCUMENT — compact info line (moved off the preview stage) */}
+                        <PdfSettingsSection>
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <FileText className="h-4 w-4 text-primary shrink-0" />
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-foreground truncate" title={originalFile.name}>
+                                {originalFile.name}
+                              </div>
+                              <div className="text-[11px] text-muted-foreground tabular-nums truncate">
+                                {formatBytes(originalFile.size)} • {pageCount} page{pageCount === 1 ? '' : 's'}
+                                {pageSizePt ? ` • ${Math.round(pageSizePt.w)} × ${Math.round(pageSizePt.h)} pt` : ''}
                               </div>
                             </div>
                           </div>
+                        </PdfSettingsSection>
 
-                          {/* Editor list */}
-                          <div className="rounded border border-border/60 bg-card p-4">
-                            <div className="flex items-center justify-between gap-2 mb-2">
-                              <div className="text-xs font-bold uppercase tracking-wide text-foreground">
-                                Bookmarks ({rows.length})
-                              </div>
+                        {/* PAGE NAVIGATION — 100% synced with the thumbnail rail on
+                            the stage; drives the exact same previewPage state. */}
+                        <PdfSettingsSection label="Page Navigation">
+                          <PdfSettingsPageNav
+                            page={previewPage}
+                            numPages={pageCount > 0 ? pageCount : null}
+                            onPageChange={goPreviewPage}
+                            disabled={pageCount <= 0}
+                          />
+                        </PdfSettingsSection>
+
+                        {/* BOOKMARKS — editor list (moved off the preview stage into
+                            the settings sidebar). Row click jumps the stage preview. */}
+                        <PdfSettingsSection>
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                              Bookmarks ({rows.length})
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={undo}
+                                disabled={!canUndo}
+                                className="inline-flex h-7 w-7 items-center justify-center rounded border border-border text-muted-foreground hover:text-foreground hover:bg-muted/60 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                                aria-label="Undo last change"
+                                title="Undo (Ctrl+Z)"
+                              >
+                                <Undo2 className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={redo}
+                                disabled={!canRedo}
+                                className="inline-flex h-7 w-7 items-center justify-center rounded border border-border text-muted-foreground hover:text-foreground hover:bg-muted/60 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                                aria-label="Redo change"
+                                title="Redo (Ctrl+Shift+Z)"
+                              >
+                                <Redo2 className="h-3.5 w-3.5" />
+                              </button>
+                              {rows.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={clearAllBookmarks}
+                                  className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground hover:text-red-500 transition-colors"
+                                  aria-label="Clear all bookmarks"
+                                >
+                                  Clear All
+                                </button>
+                              )}
                               {loadingOutline && (
                                 <div className="flex items-center gap-1.5">
                                   <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
@@ -898,6 +1382,7 @@ export default function PdfBookmarksClient() {
                                 </div>
                               )}
                             </div>
+                          </div>
 
                             {!loadingOutline && rows.length === 0 ? (
                               <div className="py-4 text-center">
@@ -907,8 +1392,8 @@ export default function PdfBookmarksClient() {
                                 </p>
                                 <p className="text-[11px] text-muted-foreground mb-3 leading-relaxed">
                                   {outlineFound
-                                    ? 'Save now to keep it that way, or add new ones below.'
-                                    : 'Add one entry per section — readers will show them as a clickable table of contents.'}
+                                    ? 'Save now to keep it that way.'
+                                    : 'One entry per section.'}
                                 </p>
                                 <Button
                                   type="button"
@@ -922,21 +1407,77 @@ export default function PdfBookmarksClient() {
                               </div>
                             ) : (
                               <div className="max-h-[420px] overflow-y-auto space-y-2 pr-0.5">
-                                {rows.map((row, index) => {
+                                {/* FEATURE 2: real-time search filter */}
+                                {rows.length > 5 && (
+                                  <div className="relative">
+                                    <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+                                    <Input
+                                      type="text"
+                                      value={searchQuery}
+                                      onChange={(e) => setSearchQuery(e.target.value)}
+                                      placeholder="Filter by title or page…"
+                                      className="h-9 pl-8 pr-8 text-xs"
+                                      aria-label="Search bookmarks"
+                                    />
+                                    {searchQuery && (
+                                      <button
+                                        type="button"
+                                        onClick={() => setSearchQuery('')}
+                                        className="absolute right-1.5 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                                        aria-label="Clear search"
+                                      >
+                                        <X className="h-3.5 w-3.5" />
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                                {visibleEntries.length === 0 && searching && (
+                                  <p className="py-3 text-center text-[11px] text-muted-foreground">No bookmarks match “{searchQuery}”.</p>
+                                )}
+                                {visibleEntries.map(({ row, index }) => {
                                   const editing = editingId === row.id;
+                                  // Indent is only possible when a preceding top-level
+                                  // entry exists to nest under.
+                                  const canIndent = index > 0 && rows.slice(0, index).some((r) => r.level === 0);
+                                  const kidsHere = row.level === 0 && hasChildren(index);
+                                  const collapsed = collapsedIds.has(row.id);
                                   return (
                                     <div
                                       key={row.id}
+                                      onClick={(e) => {
+                                        // Row click → jump the live preview to this
+                                        // bookmark's target page. Interactive controls
+                                        // inside the row keep their own behaviour.
+                                        const t = e.target as HTMLElement;
+                                        if (t.closest('button, input, select, a, label')) return;
+                                        jumpToRow(row);
+                                      }}
                                       className={
-                                        'rounded border p-2.5 flex flex-col gap-2 ' +
+                                        'rounded border p-2.5 flex flex-col gap-2 cursor-pointer transition-colors ' +
                                         (row.level === 1
-                                          ? 'border-border/50 bg-muted/20 ml-4 sm:ml-6'
-                                          : 'border-border/70 bg-background')
+                                          ? (activeRowId === row.id
+                                            ? 'border-primary/60 bg-muted/20 ml-4 sm:ml-6 border-l-2 border-l-primary'
+                                            : 'border-border/50 bg-muted/20 ml-4 sm:ml-6 border-l-2 border-l-primary/40')
+                                          : (activeRowId === row.id
+                                            ? 'border-primary/60 bg-background'
+                                            : 'border-border/70 bg-background')) +
+                                        (activeRowId === row.id ? ' ring-1 ring-primary/30' : '')
                                       }
                                     >
                                       {/* Title + actions */}
                                       <div className="flex items-center gap-1.5 min-w-0">
-                                        {row.level === 0 ? (
+                                        {row.level === 0 && kidsHere ? (
+                                          <button
+                                            type="button"
+                                            onClick={(e) => { e.stopPropagation(); toggleCollapse(row.id); }}
+                                            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted/60 hover:text-foreground transition-colors"
+                                            aria-expanded={!collapsed}
+                                            aria-label={`${collapsed ? 'Expand' : 'Collapse'} ${row.title}`}
+                                            title={collapsed ? 'Expand chapter' : 'Collapse chapter'}
+                                          >
+                                            {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                                          </button>
+                                        ) : row.level === 0 ? (
                                           <Bookmark className="h-4 w-4 text-primary shrink-0" />
                                         ) : (
                                           <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
@@ -956,10 +1497,10 @@ export default function PdfBookmarksClient() {
                                         ) : (
                                           <button
                                             type="button"
-                                            onDoubleClick={() => startRename(row)}
+                                            onClick={() => { startRename(row); jumpToRow(row); }}
                                             className="min-w-0 flex-1 text-left text-xs sm:text-sm font-semibold text-foreground truncate hover:text-primary transition-colors"
-                                            title={row.title}
-                                            aria-label={`Bookmark: ${row.title}. Double-click to rename.`}
+                                            title={row.title + ' — click to rename'}
+                                            aria-label={`Bookmark: ${row.title}. Click to rename.`}
                                           >
                                             {row.title}
                                           </button>
@@ -1015,11 +1556,22 @@ export default function PdfBookmarksClient() {
                                             max={pageCount}
                                             value={row.page ?? ''}
                                             placeholder="?"
-                                            onChange={(e) => setPage(row.id, e.target.value)}
+                                            onChange={(e) => handleRowPageInput(row, e.target.value)}
                                             className="h-9 w-16 text-center text-xs"
                                             aria-label={`Page for ${row.title}`}
                                           />
                                         </label>
+                                        {/* BUG 2: explicit per-row action — make the
+                                            bookmark target the page shown in the preview. */}
+                                        <button
+                                          type="button"
+                                          onClick={() => assignPreviewPageToRow(row)}
+                                          className="h-9 shrink-0 rounded border border-border bg-background px-2 text-[10px] font-bold text-muted-foreground hover:border-primary/60 hover:text-primary transition-colors"
+                                          aria-label={`Set page ${previewPage} for ${row.title}`}
+                                          title={`Assign the previewed page (${previewPage}) to this bookmark`}
+                                        >
+                                          Set p.{previewPage}
+                                        </button>
                                         <div className="min-w-[110px] flex-1 max-w-[160px]">
                                           <Select
                                             value={row.level === 0 ? 'top' : 'indent'}
@@ -1030,7 +1582,7 @@ export default function PdfBookmarksClient() {
                                             </SelectTrigger>
                                             <SelectContent>
                                               <SelectItem value="top">Top level</SelectItem>
-                                              <SelectItem value="indent">Indented</SelectItem>
+                                              <SelectItem value="indent" disabled={!canIndent || index === 0}>Indented</SelectItem>
                                             </SelectContent>
                                           </Select>
                                         </div>
@@ -1094,6 +1646,26 @@ export default function PdfBookmarksClient() {
                                         <div className="flex items-center gap-1 ml-auto">
                                           <button
                                             type="button"
+                                            onClick={() => setLevel(row.id, 0)}
+                                            disabled={row.level !== 1}
+                                            className="inline-flex h-9 w-9 items-center justify-center rounded border border-border text-muted-foreground hover:text-foreground hover:bg-muted/60 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                                            aria-label={`Outdent ${row.title} to top level`}
+                                            title="Outdent — promote to top level"
+                                          >
+                                            <ArrowLeft className="h-4 w-4" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() => setLevel(row.id, 1)}
+                                            disabled={row.level === 1 || !canIndent}
+                                            className="inline-flex h-9 w-9 items-center justify-center rounded border border-border text-muted-foreground hover:text-foreground hover:bg-muted/60 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                                            aria-label={`Indent ${row.title} under the bookmark above`}
+                                            title="Indent — nest under the nearest top-level entry"
+                                          >
+                                            <ArrowRight className="h-4 w-4" />
+                                          </button>
+                                          <button
+                                            type="button"
                                             onClick={() => moveRow(index, -1)}
                                             disabled={index === 0}
                                             className="inline-flex h-9 w-9 items-center justify-center rounded border border-border text-muted-foreground hover:text-foreground hover:bg-muted/60 disabled:opacity-30 disabled:pointer-events-none transition-colors"
@@ -1126,6 +1698,7 @@ export default function PdfBookmarksClient() {
                                     <Plus className="h-4 w-4" /> Add bookmark
                                   </Button>
                                 )}
+                                <div ref={listEndRef} aria-hidden="true" />
                               </div>
                             )}
 
@@ -1133,30 +1706,61 @@ export default function PdfBookmarksClient() {
                               <div className="flex items-start gap-2 mt-2 rounded border border-amber-500/40 bg-amber-500/5 p-2.5">
                                 <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0 mt-0.5" />
                                 <p className="text-[10px] text-muted-foreground leading-relaxed">
-                                  This PDF had more than {MAX_ROWS} bookmarks — only the first {MAX_ROWS} were loaded. Saving keeps the ones listed here.
+                                  Only the first {MAX_ROWS} bookmarks were loaded.
                                 </p>
                               </div>
                             )}
-                          </div>
-
                           {unknownCount > 0 && (
                             <div className="flex items-start gap-2 rounded border border-amber-500/40 bg-amber-500/5 p-3">
                               <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                                {unknownCount} bookmark{unknownCount === 1 ? '' : 's'} point to a named target or a web link, so no page number could be read. Type a page for each — left empty, they jump to page 1.
+                                {unknownCount} bookmark{unknownCount === 1 ? '' : 's'} without a page number — set one each.
                               </p>
                             </div>
                           )}
-                        </div>
-                      </div>
-                    }
-                    rightPane={
-                      <div className="flex flex-col h-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-4">
-                        {/* ADD */}
-                        <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground">Add Bookmark</div>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">
-                            A new entry lands at the end of the list — then rename it, set its page and move it into place.
+
+                          {/* FEATURE 3: bulk page offset shifter — the fix for
+                              "pages were inserted/deleted, every target is off". */}
+                          {rows.length > 0 && (
+                            <div className="mt-2 rounded border border-border/60 bg-card p-2.5 space-y-1.5">
+                              <div className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
+                                Shift pages (±N)
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <Input
+                                  type="number"
+                                  value={shiftAmount}
+                                  onChange={(e) => setShiftAmount(e.target.value)}
+                                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); applyBulkShift(); } }}
+                                  placeholder="+2 or -1"
+                                  className="h-8 w-24 text-xs"
+                                  aria-label="Shift pages by"
+                                />
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  onClick={applyBulkShift}
+                                  className="h-8 flex-1 rounded-lg text-xs"
+                                  aria-label="Apply page shift"
+                                >
+                                  Apply
+                                </Button>
+                              </div>
+                              <p className="text-[10px] text-muted-foreground">
+                                Moves every page target by N (clamped to 1–{Math.max(1, pageCount)}). Use undo to revert.
+                              </p>
+                            </div>
+                          )}
+
+                          <p className="text-[11px] text-muted-foreground leading-snug">
+                            Click a bookmark row to preview its target page.
+                          </p>
+                        </PdfSettingsSection>
+
+                        {/* ADD — quick add + one-click bookmark for the page on the stage */}
+                        <PdfSettingsSection label="Add Bookmark">
+                          <p className="text-[11px] text-muted-foreground mb-2">
+                            New entries land at the end of the list.
                           </p>
                           <Button
                             type="button"
@@ -1166,11 +1770,19 @@ export default function PdfBookmarksClient() {
                           >
                             <Plus className="h-4 w-4" /> Add bookmark
                           </Button>
-                        </div>
+                          <Button
+                            type="button"
+                            onClick={addBookmarkFromPreview}
+                            variant="outline"
+                            className="mt-2 w-full h-10 rounded-xl gap-2"
+                            aria-label={`Bookmark page ${previewPage}`}
+                          >
+                            <Plus className="h-4 w-4" /> Bookmark Page {previewPage}
+                          </Button>
+                        </PdfSettingsSection>
 
-                        {/* PDFCraft parity: destination view, JSON import/export, headings */}
-                        <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Destination when clicked</div>
+                        {/* PDFCraft parity: destination view */}
+                        <PdfSettingsSection label="Destination when clicked">
                           <Select value={destView} onValueChange={(v) => setDestView(v as typeof destView)}>
                             <SelectTrigger className="h-9 text-xs" aria-label="Where a bookmark's page opens">
                               <SelectValue />
@@ -1184,12 +1796,12 @@ export default function PdfBookmarksClient() {
                               <SelectItem value="actual">100% actual size</SelectItem>
                             </SelectContent>
                           </Select>
-                        </div>
+                        </PdfSettingsSection>
 
-                        <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Import / Export</div>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">
-                            Save the list as a JSON file or load one back — the same file shape PDFCraft writes.
+                        {/* PDFCraft bookmark_export / bookmark_import (JSON) */}
+                        <PdfSettingsSection label="Import / Export">
+                          <p className="text-[11px] text-muted-foreground mb-2">
+                            Save or load the list as JSON.
                           </p>
                           <input
                             ref={importInputRef}
@@ -1212,12 +1824,12 @@ export default function PdfBookmarksClient() {
                               <FolderOpen className="h-4 w-4" /> Import JSON
                             </Button>
                           </div>
-                        </div>
+                        </PdfSettingsSection>
 
-                        <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Auto-bookmarks</div>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">
-                            Reads the text styles and adds a bookmark for every heading larger than the body text — a starting point you can trim.
+                        {/* PDFCraft bookmark_from_text_styles parity: propose bookmarks from headings */}
+                        <PdfSettingsSection label="Auto-bookmarks">
+                          <p className="text-[11px] text-muted-foreground mb-2">
+                            Adds a bookmark for every heading larger than body text.
                           </p>
                           <Button
                             type="button"
@@ -1230,11 +1842,10 @@ export default function PdfBookmarksClient() {
                             {busyOutline ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
                             {busyOutline ? 'Reading text styles…' : 'Find headings'}
                           </Button>
-                        </div>
+                        </PdfSettingsSection>
 
                         {/* STATS */}
-                        <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-2">Summary</div>
+                        <PdfSettingsSection label="Summary">
                           <div className="grid grid-cols-3 gap-2">
                             <div className="text-center p-2 rounded border border-border/50 bg-card">
                               <div className="text-base font-bold text-foreground tabular-nums">{rows.length}</div>
@@ -1249,33 +1860,56 @@ export default function PdfBookmarksClient() {
                               <div className="text-[10px] text-muted-foreground">indented</div>
                             </div>
                           </div>
-                        </div>
+                        </PdfSettingsSection>
 
-                        {/* HOW NESTING WORKS */}
-                        <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">How Nesting Works</div>
-                          <p className="text-[11px] text-muted-foreground leading-relaxed">
-                            An &quot;Indented&quot; entry nests under the nearest &quot;Top level&quot; entry above it in the list. Use the up and down arrows to place it right after its parent.
+                        {/* HOW NESTING WORKS + save note */}
+                        <PdfSettingsSection last>
+                          <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">
+                            How Nesting Works
                           </p>
-                        </div>
-
-                        <div className="flex items-start gap-2 rounded border border-amber-500/40 bg-amber-500/5 p-3">
-                          <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
                           <p className="text-[11px] text-muted-foreground leading-relaxed">
-                            Saving replaces the whole outline with the list shown here. The pages themselves are never changed.
+                            Indented entries nest under the nearest Top level entry above.
                           </p>
-                        </div>
+                          <div className="mt-3 flex items-start gap-2 rounded border border-amber-500/40 bg-amber-500/5 p-3">
+                            <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                            <p className="text-[11px] text-muted-foreground leading-relaxed">
+                              Saving replaces the whole outline — pages never change.
+                            </p>
+                          </div>
+                        </PdfSettingsSection>
 
-                        <button
-                          type="button"
-                          onClick={openSettingsNow}
-                          className="lg:hidden fixed bottom-20 right-4 z-[180] inline-flex items-center gap-1.5 rounded-full bg-primary text-primary-foreground px-4 py-2.5 text-sm font-semibold shadow-lg"
-                        >
-                          <Settings2 className="h-4 w-4" /> Settings
-                        </button>
                       </div>
                     }
                   />
+                  {/* ── Mobile-only settings drawer controls (desktop lg+ uses inline sidebar) ── */}
+                  <div
+                    ref={backdropRef}
+                    className="pdf-drawer-backdrop lg:hidden fixed inset-0 top-[57px] z-[180] bg-black/45"
+                    style={{ display: settingsOpen ? 'block' : 'none' }}
+                    onClick={closeSettingsNow}
+                    aria-hidden="true"
+                  />
+                  <button
+                    ref={closeBtnRef}
+                    type="button"
+                    onClick={closeSettingsNow}
+                    className="lg:hidden fixed top-[68px] right-3 z-[200] inline-flex h-9 w-9 items-center justify-center rounded-full bg-card/95 dark:bg-slate-800/95 text-foreground dark:text-slate-200 shadow-lg border border-border dark:border-slate-700"
+                    style={{ display: settingsOpen ? 'inline-flex' : 'none' }}
+                    aria-label="Close settings panel"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openSettingsNow}
+                    aria-expanded={settingsOpen}
+                    aria-label="Open settings panel"
+                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg active:scale-95 transition-transform"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
+                    Settings
+                  </button>
+                  {shortcuts.modal}
                 </div>
               </div>
             )}
@@ -1284,87 +1918,18 @@ export default function PdfBookmarksClient() {
 
         {!originalFile && (
           <>
-            <section className="bg-background">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto">
-                  {FEATURE_CARDS.map((f, i) => (
-                    <Card key={i} className="border-border/40">
-                      <CardContent className="p-4 sm:p-5">
-                        <div className={`inline-flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br ${f.color} text-white mb-3`}>
-                          <f.icon className="h-5 w-5" />
-                        </div>
-                        <h3 className="text-sm font-bold text-foreground mb-1">{f.title}</h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            </section>
+            <FeatureList title="The Best Free PDF Bookmark Editor" features={FEATURE_CARDS} band="light" />
 
-            <section className="bg-muted/20">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-6xl mx-auto">
-                  <div className="text-center mb-6 sm:mb-10">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Three Steps to a Better Outline</h2>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {HOW_IT_WORKS.map((s, i) => (
-                      <div key={i} className="rounded-lg border border-border/40 bg-card p-4 sm:p-5">
-                        <s.icon className="h-6 w-6 text-primary mb-3" />
-                        <h3 className="text-sm font-bold text-foreground mb-1.5">{s.title}</h3>
-                        <p className="text-xs sm:text-[13px] text-muted-foreground leading-relaxed">{s.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            <HowItWorksSteps title="Three Steps to a Better Outline" steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
-            <section className="bg-background">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-6xl mx-auto">
-                  <div className="text-center mb-6 sm:mb-10">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Who Edits PDF Bookmarks?</h2>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {USE_CASES.map((u, i) => (
-                      <div key={i} className="rounded-lg border border-border/40 bg-card p-4">
-                        <u.icon className="h-5 w-5 text-primary mb-2" />
-                        <h3 className="text-sm font-bold text-foreground mb-1">{u.name}</h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{u.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            <UseCaseList title="Who Edits PDF Bookmarks?" useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
           </>
         )}
 
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Common Questions</h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* SECTION: DEEP GUIDE — six-part capability block, sits ABOVE the FAQ (guide/FAQ/More-Tools untouched) */}
+        <ToolDeepGuide content={PDF_DEEP_GUIDE['/pdf-bookmarks/']} />
+
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
@@ -1372,7 +1937,7 @@ export default function PdfBookmarksClient() {
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
               Rename, reorder, nest or rebuild the bookmark tree. Free, no signup, no watermark. 100% browser-based.
             </p>
-            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline">
+            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline">
               <Bookmark className="h-4 w-4" /> Start Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />
             </a>

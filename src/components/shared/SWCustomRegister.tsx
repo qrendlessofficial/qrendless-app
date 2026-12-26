@@ -1,12 +1,12 @@
 'use client';
 
 /**
- * SWCustomRegister - portrait orientation lock + SAFE-SW-V3 registration
+ * SWCustomRegister - portrait orientation lock + minimal SW registration
  *
- * File 38 (TRUE OFFLINE PWA SAFE-SW-V3): re-adds production-only service
- * worker registration for public/sw.js (marker SAFE-SW-V3-OFFLINE).
- * The Android portrait orientation lock stays and always runs FIRST:
- * the registration block sits after it, so its early returns can never
+ * Registers public/sw.js (minimal app-shell service worker: PWA
+ * installability only — no caching, no offline behavior).
+ * The Android portrait orientation lock always runs FIRST: the
+ * registration block sits after it, so its early returns can never
  * skip the lock.
  */
 
@@ -42,13 +42,15 @@ export function SWCustomRegister() {
       setTimeout(lockOrientation, 100);
     });
 
-    // ---- SAFE-SW-V3-OFFLINE registration (production only) ----
+    // ---- Minimal SW registration (production only) ----
     // R5: never register in dev (NODE_ENV is inlined at build time).
     // updateViaCache:'none' pairs with the sw.js no-store header so any
     // future sw.js change is picked up on the very next navigation.
     if (process.env.NODE_ENV !== 'production') return;
     if (!('serviceWorker' in navigator)) return;
 
+    // Best-effort storage persistence so locally saved user work
+    // (auto-save, settings) is not evicted under storage pressure.
     if (navigator.storage && navigator.storage.persist) {
       navigator.storage.persist().catch(function () {});
     }

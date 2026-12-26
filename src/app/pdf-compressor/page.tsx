@@ -163,7 +163,7 @@ const faqSchema = {
       name: 'What is the maximum PDF size I can compress?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'There is no hard limit set by the tool. The limit is your device memory. Most modern phones and laptops can handle PDFs up to about 100 MB. Very large PDFs may take longer to process and may use a lot of memory while loading.',
+        text: 'Each PDF can be up to 100 MB. This guard protects your browser tab from memory crashes — larger files would exhaust device memory before compression finishes. Split very large PDFs first, then compress the parts.',
       },
     },
   ],

@@ -269,8 +269,8 @@ ASSET-0003,Torque Wrench</code></pre>
 <h2>Frequently Asked Questions</h2>
 <p><strong>Q1: How many barcodes can I generate at once?</strong><br>
 There is no hard limit. We have tested the tool with up to 10,000 barcodes in one batch. For batches over 5,000, give the browser a minute to process. For batches over 10,000, split into multiple runs.</p>
-<p><strong>Q2: Does the tool work offline?</strong><br>
-Once the page loads, yes. The barcode engine (bwip-js) runs in your browser. You can disconnect from the internet and still generate barcodes. The page itself needs internet the first time you open it, so the browser can cache it.</p>
+<p><strong>Q2: Does my barcode data leave my device?</strong><br>
+No. The barcode engine (bwip-js) runs in your browser — every barcode is drawn locally, and nothing is uploaded to a server at any point.</p>
 <p><strong>Q3: Can I generate barcodes from an Excel or Google Sheet?</strong><br>
 Yes, but save as CSV first. Excel files (.xlsx) are binary. Use File → Save As → CSV UTF-8 in Excel, or File → Download → Comma Separated Values in Google Sheets. Then upload the CSV.</p>
 <p><strong>Q4: Can I use my own barcode font?</strong><br>

@@ -134,7 +134,7 @@ export const WHATS_NEW_CARDS = [
     icon: Puzzle,
     badge: 'v1.0 · GPL',
     title: 'Chrome Extension',
-    body: 'Generate, scan & customize QR codes from any web page. 6 tabs — Page QR, Text QR, Scan, WiFi, vCard & Batch. Runs 100% offline, no Web Store account required.',
+    body: 'Generate, scan & customize QR codes from any web page. 6 tabs — Page QR, Text QR, Scan, WiFi, vCard & Batch. Runs 100% locally in your browser, no Web Store account required.',
     cta: 'View extension',
     href: '/chrome-extension/',
     mode: '' as const,
@@ -144,7 +144,7 @@ export const WHATS_NEW_CARDS = [
     icon: Smartphone,
     badge: 'Free · No app store',
     title: 'Install as Web App',
-    body: 'Add QREndless to your home screen. Works offline after install, push notifications for tool updates, instant launch from app icon — no app store needed.',
+    body: 'Add QREndless to your home screen. Installs straight from the browser, push notifications for tool updates, instant launch from app icon — no app store needed.',
     cta: '', // handled by PWAInstallCard (dynamic install button)
     href: '',
     mode: '' as const,

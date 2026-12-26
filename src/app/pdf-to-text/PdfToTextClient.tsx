@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfSizeRejection } from '@/lib/pdf-size-guard';
 /**
  * PDF to Text — extract plain text from any PDF.
  * PDFCraft parity: create.export-text (plain text export).
@@ -18,6 +19,9 @@ import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { ToolDeepGuide } from '@/components/shared/ToolDeepGuide';
+import { PDF_DEEP_GUIDE } from '@/lib/pdf-deep-guide-content';
 import {
   Shield,
   Settings2,
@@ -35,6 +39,8 @@ import {
   Type,
   Braces,
 } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -139,39 +145,45 @@ export default function PdfToTextClient() {
   const loadFile = useCallback(async (f: File) => {
     if (isProcessing) return;
     setError(null);
+    const sizeErr = pdfSizeRejection(f.size, f.name);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (!f.name.toLowerCase().endsWith('.pdf')) {
-      setError('That file is not a PDF. Choose a file that ends with .pdf.');
+      setError('Not a PDF — choose a .pdf file.');
       return;
     }
     try {
       const buf = await f.arrayBuffer();
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const doc = await pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true }).promise;
       setFile(f);
       setPageCount(doc.numPages);
       setResult(null);
     } catch {
-      setError('This PDF could not be opened. It may be damaged or password-protected. Try a different copy.');
+      setError('Could not open PDF — damaged or password-protected.');
       setFile(null);
       setPageCount(0);
     }
   }, [isProcessing]);
 
+  const [dragOver, setDragOver] = useState(false);
   const onDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    setDragOver(false);
     const f = e.dataTransfer?.files?.[0];
     if (f) void loadFile(f);
   }, [loadFile]);
 
   const onDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    setDragOver(true);
   }, []);
 
   const onDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    setDragOver(false);
   }, []);
 
   const onFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -189,10 +201,7 @@ export default function PdfToTextClient() {
     setResult(null);
     try {
       const buf = await file.arrayBuffer();
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const doc = await pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true }).promise;
       const total = doc.numPages;
 
@@ -231,7 +240,7 @@ export default function PdfToTextClient() {
       const words = out.length === 0 ? 0 : out.replace(/\s+/g, ' ').trim().split(' ').filter((w) => w.length > 0).length;
 
       if (out.length === 0) {
-        setError('No text found. This looks like a scanned PDF — use the PDF OCR tool first to add a text layer, then extract again.');
+        setError('No text found — scanned PDF. Use OCR first.');
         setIsProcessing(false);
         setProgress(0);
         return;
@@ -281,10 +290,16 @@ export default function PdfToTextClient() {
     setPageCount(0);
   }, []);
 
+  // Shared desktop shortcuts: Ctrl+S / Ctrl+Enter fires the Extract CTA.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Extract Text from PDF',
+    handlers: { onSave: handleExtract },
+  });
+
   return (
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
-        {!result && (
+        {!file && !result && (
           <PdfToolHero
             icon={<Type className="h-5 w-5 sm:h-6 sm:w-6" />}
             title="PDF to Text — Extract Plain Text Online"
@@ -354,6 +369,23 @@ export default function PdfToTextClient() {
                   </CardContent>
                 </Card>
               </div>
+            ) : !file ? (
+              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4">
+                <div className="w-full">
+                  {/* ── UPLOAD DROPZONE (standard full-width pattern — same as all PDF tools) ── */}
+                  <PdfUploadDropzone
+                    fileInputRef={fileInputRef}
+                    onDrop={onDrop}
+                    onDragOver={onDragOver}
+                    onDragLeave={onDragLeave}
+                    onFileInput={onFileInput}
+                    onPasteFile={(f) => void loadFile(f)}
+                    dragOver={dragOver}
+                    isProcessing={isProcessing}
+                    error={error}
+                  />
+                </div>
+              </div>
             ) : (
               <div className="flex w-full" style={{ height: 'calc(100dvh - 57px)' }}>
                 <PdfToolNavRail activeHref="/pdf-to-text/" />
@@ -375,13 +407,18 @@ export default function PdfToTextClient() {
                         will-change: transform !important; box-shadow: -10px 0 34px rgba(0, 0, 0, 0.28) !important;
                       }
                       .pdf-mobile-drawer.drawer-open aside { transform: translateX(0) !important; }
+                      .pdf-mobile-drawer.drawer-open .pdf-drawer-back { visibility: hidden !important; }
+                      .pdf-mobile-drawer aside > div:first-child { -webkit-overflow-scrolling: touch !important; overscroll-behavior: contain !important; }
+                      .pdf-drawer-backdrop { animation: pdfBackdropIn 0.15s ease both; will-change: opacity; }
                     }
+                    @keyframes pdfBackdropIn { from { opacity: 0; } to { opacity: 1; } }
                   `}</style>
                   <PdfToolWorkspace
                     title="Extract Text from PDF"
                     icon={<Type className="h-5 w-5" />}
-                    infoText="Extraction runs in your browser with pdf.js. The PDF is never uploaded, stored, or tracked."
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    infoText="Runs in your browser — the PDF is never uploaded."
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
+                    leftPaneExtras={shortcuts.button}
                     progress={isProcessing ? progress : null}
                     actionLabel="Extract Text"
                     onAction={handleExtract}
@@ -390,7 +427,7 @@ export default function PdfToTextClient() {
                     actionHint={
                       !file
                         ? 'Select a PDF to start.'
-                        : `Ready: ${pageCount} page${pageCount === 1 ? '' : 's'} · text will be extracted in order`
+                        : `${pageCount} page${pageCount === 1 ? '' : 's'} ready`
                     }
                     leftPane={
                       file ? (
@@ -420,24 +457,26 @@ export default function PdfToTextClient() {
                             <div className="flex items-start gap-2 rounded border border-border/60 bg-card p-3">
                               <Shield className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                               <p className="text-[11px] text-muted-foreground leading-relaxed">
-                                Your PDF stays on your device. Extraction happens inside this browser tab with pdf.js.
+                                Your PDF stays on your device.
                               </p>
                             </div>
                           </div>
                         </div>
                       ) : (
                         <div className="flex items-center justify-center h-full p-4">
-                          <div className="w-full max-w-md">
+                          <div className="w-full max-w-3xl">
                             <PdfUploadDropzone
                               fileInputRef={fileInputRef}
                               onDrop={onDrop}
                               onDragOver={onDragOver}
                               onDragLeave={onDragLeave}
                               onFileInput={onFileInput}
-                              dragOver={false}
+                              onPasteFile={(f) => void loadFile(f)}
+                              dragOver={dragOver}
                               isProcessing={false}
                               error={error}
                               buttonLabel="Select PDF"
+                              trustLineClassName="text-white/80"
                               subtitle="Your PDF never leaves your device. You can also paste from clipboard with Ctrl+V (Cmd+V on Mac)."
                             />
                           </div>
@@ -448,7 +487,7 @@ export default function PdfToTextClient() {
                       <div className="flex flex-col h-full min-h-0 overflow-y-auto p-3 sm:p-4 gap-4">
                         {/* PAGE MARKERS */}
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Page markers</div>
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Page markers</div>
                           <p className="text-[11px] text-muted-foreground mb-2">Add a "--- Page N ---" line before each page.</p>
                           <div className="flex flex-wrap gap-2">
                             <button
@@ -480,7 +519,7 @@ export default function PdfToTextClient() {
 
                         {/* SEPARATOR */}
                         <div>
-                          <div className="text-xs font-bold uppercase tracking-wide text-foreground mb-1">Page separator</div>
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Page separator</div>
                           <p className="text-[11px] text-muted-foreground mb-2">How pages join together in the output.</p>
                           <div className="flex flex-wrap gap-2">
                             {([
@@ -525,6 +564,7 @@ export default function PdfToTextClient() {
                       </div>
                     }
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}
@@ -559,7 +599,7 @@ export default function PdfToTextClient() {
               onClick={openSettingsNow}
               aria-expanded={settingsOpen}
               aria-label="Open settings panel"
-              className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-[3px_3px_0_0_rgba(25,28,35,0.5)] active:scale-95 transition-transform"
+              className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg active:scale-95 transition-transform"
             >
               <Settings2 className="h-4 w-4" />
               Settings
@@ -569,91 +609,22 @@ export default function PdfToTextClient() {
 
         {!result && (
           <>
-            <section className="bg-background">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-                  <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Features</div>
-                  <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Why Use This PDF to Text Converter</h2>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto">
-                  {FEATURE_CARDS.map((f, i) => (
-                    <Card key={i} className="border-border/40">
-                      <CardContent className="p-4 sm:p-5">
-                        <div className={`inline-flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br ${f.color} text-white mb-3`}>
-                          <f.icon className="h-5 w-5" />
-                        </div>
-                        <h3 className="text-sm font-bold text-foreground mb-1">{f.title}</h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            </section>
+            {/* SECTION: FEATURES — unified ToolLanding kit */}
+            <FeatureList title="Why Use This PDF to Text Converter" features={FEATURE_CARDS} band="light" />
 
-            <section className="bg-muted/20">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-6xl mx-auto">
-                  <div className="text-center mb-6 sm:mb-10">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Text Extraction in Three Steps</h2>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {HOW_IT_WORKS.map((s, i) => (
-                      <div key={i} className="rounded-lg border border-border/40 bg-card p-4 sm:p-5">
-                        <s.icon className="h-6 w-6 text-primary mb-3" />
-                        <h3 className="text-sm font-bold text-foreground mb-1.5">{s.title}</h3>
-                        <p className="text-xs sm:text-[13px] text-muted-foreground leading-relaxed">{s.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            {/* SECTION: HOW IT WORKS — unified ToolLanding kit */}
+            <HowItWorksSteps title="Text Extraction in Three Steps" steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
-            <section className="bg-background">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-6xl mx-auto">
-                  <div className="text-center mb-6 sm:mb-10">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Who Needs PDF to Text?</h2>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {USE_CASES.map((u, i) => (
-                      <div key={i} className="rounded-lg border border-border/40 bg-card p-4">
-                        <u.icon className="h-5 w-5 text-primary mb-2" />
-                        <h3 className="text-sm font-bold text-foreground mb-1">{u.name}</h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{u.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            {/* SECTION: USE CASES — unified ToolLanding kit */}
+            <UseCaseList title="Who Needs PDF to Text?" useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
           </>
         )}
 
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Common Questions</h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* SECTION: FAQ — unified ToolLanding kit */}
+        {/* SECTION: DEEP GUIDE — six-part capability block, sits ABOVE the FAQ (guide/FAQ/More-Tools untouched) */}
+        <ToolDeepGuide content={PDF_DEEP_GUIDE['/pdf-to-text/']} />
+
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         <section className="relative bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
@@ -661,7 +632,7 @@ export default function PdfToTextClient() {
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
               Free, no signup, no watermark. Page markers, separators, copy and download. 100% browser-based.
             </p>
-            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline">
+            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline">
               <Type className="h-4 w-4" /> Extract Text
               <ArrowRight className="h-3.5 w-3.5 ml-1" />
             </a>

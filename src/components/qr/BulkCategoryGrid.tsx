@@ -180,12 +180,20 @@ export default function BulkCategoryGrid() {
   const popularTypesLoadedRef = useRef<boolean>(null);
 
   if (popularTypesLoadedRef.current == null) {
-    // Defer to next frame so the category grid renders first
+    // Defer to next frame so the category grid renders first.
+    // SSR guard: with the zustand v5 live-server-snapshot fix, this grid now
+    // renders during static export (BulkQRLandingPage is server-rendered on
+    // /bulk-qr/ instead of the home view) — and requestAnimationFrame does
+    // not exist on the server. popularTypes simply stay [] in the exported
+    // HTML and the client's rAF fills them right after hydration (same
+    // first-render output → no hydration mismatch).
     popularTypesLoadedRef.current = true;
-    requestAnimationFrame(() => {
-      const types = getQRTypes();
-      setPopularTypes(types.filter(t => t.popular && isCategoryActive(t.categoryId)));
-    });
+    if (typeof window !== 'undefined') {
+      requestAnimationFrame(() => {
+        const types = getQRTypes();
+        setPopularTypes(types.filter(t => t.popular && isCategoryActive(t.categoryId)));
+      });
+    }
   }
 
   const searchResults = useMemo(() => {

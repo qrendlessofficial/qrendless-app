@@ -179,7 +179,6 @@ const guideContent = (
 
           <h3>Ready to Generate a Strong Password?</h3>
           <p>You know why 16+ random characters wins, what the bits on the strength meter mean, when a passphrase beats a random string, and why every account needs its own. Scroll back up, set your length, and generate a password that leaves brute force in the dust — computed entirely on your device.</p>
-          <p><a href="#tool">Jump back to the password generator above ↑</a></p>
 
         </article>
       </div>

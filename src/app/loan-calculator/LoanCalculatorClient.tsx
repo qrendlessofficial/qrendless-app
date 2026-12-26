@@ -55,7 +55,7 @@ export default function LoanCalculatorClient() {
   const [termValue, setTermValue] = useState<number>(5);
   const [termUnit, setTermUnit] = useState<'years' | 'months'>('years');
 
-  const numPayments = termUnit === 'years' ? termValue * 12 : termValue;
+  const numPayments = Math.round(termUnit === 'years' ? termValue * 12 : termValue);
 
   const calc = useMemo(() => {
     const P = Math.max(0, loanAmount);
@@ -122,7 +122,7 @@ export default function LoanCalculatorClient() {
       ]}
       toolArea={
         <div className="space-y-4">
-          <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
             {/* LEFT — inputs + live results */}
             <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
               <div className="space-y-4">
@@ -174,18 +174,18 @@ export default function LoanCalculatorClient() {
                 </div>
 
                 {/* Live stat cards */}
-                <div className="grid grid-cols-3 gap-2.5 border-t border-border pt-4">
-                  <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 border-t border-border pt-4">
+                  <div className="flex items-baseline justify-between gap-2 rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
                     <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Monthly</div>
-                    <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-signal tabular-nums">{fmtUSD(calc.monthlyPayment)}</div>
+                    <div className="whitespace-nowrap text-base sm:text-lg font-bold text-signal tabular-nums">{fmtUSD(calc.monthlyPayment)}</div>
                   </div>
-                  <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+                  <div className="flex items-baseline justify-between gap-2 rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
                     <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Total Interest</div>
-                    <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{fmtUSD(calc.totalInterest)}</div>
+                    <div className="whitespace-nowrap text-base sm:text-lg font-bold text-foreground tabular-nums">{fmtUSD(calc.totalInterest)}</div>
                   </div>
-                  <div className="rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
+                  <div className="flex items-baseline justify-between gap-2 rounded-lg border border-border/40 bg-muted/30 px-3 py-3">
                     <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wider">Total Paid</div>
-                    <div className="mt-0.5 break-all text-[15px] sm:text-lg font-bold text-foreground tabular-nums">{fmtUSD(calc.totalPaid)}</div>
+                    <div className="whitespace-nowrap text-base sm:text-lg font-bold text-foreground tabular-nums">{fmtUSD(calc.totalPaid)}</div>
                   </div>
                 </div>
 
@@ -241,10 +241,10 @@ export default function LoanCalculatorClient() {
                     {calc.rows.map((r) => (
                       <tr key={r.month} className="border-t border-border/30">
                         <td className="px-2 sm:px-2.5 py-2 text-foreground">{r.month}</td>
-                        <td className="px-2 sm:px-2.5 py-2 text-right break-all tabular-nums text-foreground">{fmtUSD(r.payment)}</td>
-                        <td className="px-2 sm:px-2.5 py-2 text-right break-all tabular-nums text-muted-foreground">{fmtUSD(r.interest)}</td>
-                        <td className="px-2 sm:px-2.5 py-2 text-right break-all tabular-nums text-foreground">{fmtUSD(r.principal)}</td>
-                        <td className="px-2 sm:px-2.5 py-2 text-right break-all tabular-nums font-semibold text-foreground">{fmtUSD(r.balance)}</td>
+                        <td className="px-2 sm:px-2.5 py-2 text-right whitespace-nowrap tabular-nums text-foreground">{fmtUSD(r.payment)}</td>
+                        <td className="px-2 sm:px-2.5 py-2 text-right whitespace-nowrap tabular-nums text-muted-foreground">{fmtUSD(r.interest)}</td>
+                        <td className="px-2 sm:px-2.5 py-2 text-right whitespace-nowrap tabular-nums text-foreground">{fmtUSD(r.principal)}</td>
+                        <td className="px-2 sm:px-2.5 py-2 text-right whitespace-nowrap tabular-nums font-semibold text-foreground">{fmtUSD(r.balance)}</td>
                       </tr>
                     ))}
                   </tbody>

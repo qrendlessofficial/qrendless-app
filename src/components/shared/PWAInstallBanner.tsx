@@ -214,6 +214,22 @@ export function PWAInstallBanner() {
     }
   }, [deferredPrompt, engagementMet, isIOS]);
 
+  // ── Design-studio guard ─────────────────────────────────────────────
+  // The full-screen designer studio (Book Cover & Label Designer) owns the
+  // whole viewport — its top bar (back / undo / redo / status chips) and
+  // bottom layer bar leave NO safe corner for a floating banner, so the
+  // banner would silently cover real controls. While the studio is mounted
+  // the banner stands down entirely; it returns when the studio closes.
+  // Lightweight DOM poll (500 ms) that only runs while the banner is visible.
+  const [studioOpen, setStudioOpen] = useState(false);
+  useEffect(() => {
+    if (!visible) return;
+    const probe = () => setStudioOpen(!!document.querySelector('nav[aria-label="Studio sections"]'));
+    probe();
+    const id = window.setInterval(probe, 500);
+    return () => window.clearInterval(id);
+  }, [visible]);
+
   const handleInstall = useCallback(async () => {
     if (!deferredPrompt) return;
     trackPWAInstallPromptShown();
@@ -252,7 +268,7 @@ export function PWAInstallBanner() {
 
   // Don't render anything if there's nothing to show (keeps DOM clean and
   // avoids SSR/hydration mismatches — the banner is client-only).
-  if (!visible) return null;
+  if (!visible || studioOpen) return null;
   // iOS path: show instructions banner even without deferredPrompt
   // Chromium path: require deferredPrompt
   if (!isIOS && !deferredPrompt) return null;
@@ -261,7 +277,7 @@ export function PWAInstallBanner() {
   if (isIOS && !deferredPrompt) {
     return (
       <div
-        className={`fixed bottom-3 right-3 sm:bottom-4 sm:right-4 z-[70] flex justify-end pb-[max(0,env(safe-area-inset-bottom))] max-w-[calc(100vw-1.5rem)] ${animatingOut ? 'animate-pwa-banner-out' : 'animate-pwa-banner-in'}`}
+        className={`fixed z-[70] flex justify-end max-w-[calc(100vw-1.5rem)] top-[64px] right-3 bottom-auto left-10 sm:top-auto sm:bottom-4 sm:left-4 sm:right-auto pb-[max(0,env(safe-area-inset-bottom))] ${animatingOut ? 'animate-pwa-banner-out' : 'animate-pwa-banner-in'}`}
         role="dialog"
         aria-label="Install QREndless on iPhone — instructions"
       >
@@ -295,7 +311,7 @@ export function PWAInstallBanner() {
   // ── Chromium banner: native install prompt ──
   return (
     <div
-      className={`fixed bottom-3 right-3 sm:bottom-4 sm:right-4 z-[70] flex justify-end pb-[max(0,env(safe-area-inset-bottom))] max-w-[calc(100vw-1.5rem)] ${animatingOut ? 'animate-pwa-banner-out' : 'animate-pwa-banner-in'}`}
+      className={`fixed z-[70] flex justify-end max-w-[calc(100vw-1.5rem)] top-[64px] right-3 bottom-auto left-10 sm:top-auto sm:bottom-4 sm:left-4 sm:right-auto pb-[max(0,env(safe-area-inset-bottom))] ${animatingOut ? 'animate-pwa-banner-out' : 'animate-pwa-banner-in'}`}
       role="dialog"
       aria-label="Install QREndless app"
     >
@@ -311,7 +327,7 @@ export function PWAInstallBanner() {
             Install QREndless
           </p>
           <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-tight mt-0.5 truncate">
-            Add to home screen for offline access
+            Add to home screen for one-tap access
           </p>
         </div>
 

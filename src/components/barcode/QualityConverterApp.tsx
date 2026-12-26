@@ -1,5 +1,7 @@
 'use client';
 
+import { IMAGE_MAX_FILE_BYTES } from '@/lib/image-size-guard';
+
 /**
  * QREndless — Barcode Quality Converter / Enhancer (same engine as QR Enhancer)
  *
@@ -52,6 +54,7 @@ import {
 } from '@/lib/barcode-enhancer-engine';
 import { DesignJsonButtons } from '@/components/shared/DesignJsonButtons';
 import { UploadJsonButton } from '@/components/shared/UploadJsonButton';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
 import { Share2 } from '@/components/shared/sprite-icons';
 import {
   sanitizeFilename,
@@ -773,6 +776,11 @@ const UploadZone = memo(function UploadZone() {
       toast.warning('Please wait for current batch to finish');
       return;
     }
+    const oversize = files.find((f) => f.size > IMAGE_MAX_FILE_BYTES);
+    if (oversize) {
+      toast.error(`"${oversize.name}" is too large (over 50 MB). This limit keeps the browser tab safe from memory crashes — compress the image first.`);
+      return;
+    }
     processFilesForConversion(files);
   }, [isBulkProcessing]);
 
@@ -794,7 +802,13 @@ const UploadZone = memo(function UploadZone() {
   }, [handleFiles]);
 
   return (
-    <div className="w-full h-full flex flex-col items-center justify-center relative">
+    <div className="w-full flex flex-col items-center justify-center relative">
+      {/* Same-to-same with the /barcode-scanner/ Upload tab box: identical
+          rounded-xl dashed surface, identical circular icon tile (static
+          bg-primary/10), identical idle/drag copy and classes, and identical
+          effective height (26rem mobile / 20rem desktop — the scanner's zone
+          is 30rem/24rem minus its ~4rem tab bar). Only the processing label
+          stays enhancer-specific ("Enhancing barcodes…"). */}
       <div
         onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
         onDragLeave={() => setDragActive(false)}
@@ -805,16 +819,13 @@ const UploadZone = memo(function UploadZone() {
           if (files.length > 0) handleFiles(files);
         }}
         onClick={() => !isBulkProcessing && fileInputRef.current?.click()}
-        className={`
-          absolute inset-0 flex flex-col items-center justify-center gap-2
-          cursor-pointer transition-all duration-300 p-3 sm:p-5
-          rounded-2xl border-2 border-dashed
-          ${isBulkProcessing ? 'pointer-events-none cursor-wait' : ''}
-          ${dragActive
-            ? 'border-solid border-primary bg-primary/10 dark:bg-primary/15'
-            : 'border-border bg-card/50 hover:border-primary/60 hover:bg-primary/5 dark:bg-card/30 dark:hover:border-primary/40 dark:hover:bg-primary/5'
-          }
-        `}
+        className={`h-[26rem] sm:h-[20rem] w-full flex flex-col items-center justify-center text-center cursor-pointer rounded-xl border-2 border-dashed p-4 transition-all ${
+          isBulkProcessing ? 'pointer-events-none cursor-wait' : ''
+        } ${
+          dragActive
+            ? 'border-primary bg-primary/10 scale-[1.01]'
+            : 'border-primary/40 bg-primary/5 hover:border-primary hover:bg-primary/10'
+        }`}
         role="button"
         tabIndex={0}
         aria-label="Upload barcode images"
@@ -825,57 +836,6 @@ const UploadZone = memo(function UploadZone() {
           }
         }}
       >
-        {isBulkProcessing ? (
-          <div className="flex flex-col items-center gap-3 relative z-10">
-            <div className="h-8 w-8 rounded-lg border-[2px] border-muted-foreground/15 border-t-primary animate-spin" />
-            <div className="text-center">
-              <p className="text-[11px] font-bold text-foreground">Enhancing...</p>
-              <p className="text-[8px] text-muted-foreground mt-0.5">Processing barcodes</p>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-1.5 relative z-10">
-            <motion.div
-              animate={dragActive ? { y: [0, -3, 0], scale: 1.05 } : { y: 0, scale: 1 }}
-              transition={dragActive ? { duration: 0.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.2 }}
-              className="relative"
-            >
-              <div className={`h-8 w-10 sm:h-9 sm:w-11 rounded-md flex items-center justify-center transition-all duration-200 ${
-                dragActive
-                  ? 'bg-primary shadow-lg shadow-primary/30'
-                  : 'bg-primary/10 dark:bg-primary/20 border border-primary/20 dark:border-primary/30'
-              }`}>
-                <svg width="18" height="14" viewBox="0 0 28 24" fill="none" className="sm:w-5 sm:h-4">
-                  <path d="M2 4C2 2.89543 2.89543 2 4 2H10L12 5H24C25.1046 5 26 5.89543 26 7V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V4Z" className={dragActive ? 'fill-primary' : 'fill-primary/60 dark:fill-primary/70'} />
-                  <path d="M2 8H26V20C26 21.1046 25.1046 22 24 22H4C2.89543 22 2 21.1046 2 20V8Z" className={dragActive ? 'fill-primary/80' : 'fill-primary/30 dark:fill-primary/50'} />
-                </svg>
-              </div>
-              <div className={`absolute -top-1 -right-1 h-4 w-4 sm:h-[18px] sm:w-[18px] rounded-full flex items-center justify-center shadow-sm transition-colors duration-200 ${
-                dragActive ? 'bg-primary shadow-primary/40' : 'bg-primary shadow-primary/20'
-              }`}>
-                <Upload className="h-2 w-2 sm:h-2.5 sm:w-2.5 text-primary-foreground" />
-              </div>
-            </motion.div>
-
-            <div className="text-center">
-              <p className="text-xs sm:text-sm font-bold text-foreground leading-snug">
-                {dragActive ? 'Drop barcode image here' : 'Drop barcode image here, or browse'}
-              </p>
-              <div className="flex items-center justify-center gap-1 mt-1 text-[10px] sm:text-[11px] text-muted-foreground">
-                <span>or paste</span>
-                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">Ctrl</kbd>
-                <span className="text-muted-foreground/60">/</span>
-                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">{'\u2318'}</kbd>
-                <span className="text-muted-foreground/60">+</span>
-                <kbd aria-hidden="true" className="inline-flex items-center justify-center h-3.5 min-w-[16px] px-0.5 rounded border border-border bg-background text-[8px] sm:text-[9px] font-mono font-medium text-foreground shadow-sm">V</kbd>
-              </div>
-              <p className="text-[8px] sm:text-[9px] text-muted-foreground/70 mt-1">
-                Screenshots, photos & barcode images
-              </p>
-            </div>
-          </div>
-        )}
-
         <input
           ref={fileInputRef}
           type="file"
@@ -889,6 +849,19 @@ const UploadZone = memo(function UploadZone() {
           className="hidden"
           aria-hidden="true"
         />
+        <div className="mx-auto mb-3 flex h-12 w-12 sm:h-14 sm:w-14 items-center justify-center rounded-full bg-primary/10">
+          {isBulkProcessing ? (
+            <div className="h-6 w-6 sm:h-7 sm:w-7 rounded-full border-[2px] border-muted-foreground/15 border-t-primary animate-spin" aria-hidden="true" />
+          ) : (
+            <Upload className="h-6 w-6 sm:h-7 sm:w-7 text-primary" aria-hidden="true" />
+          )}
+        </div>
+        <p className="text-sm font-semibold text-foreground mb-1">
+          {isBulkProcessing ? 'Enhancing barcodes…' : dragActive ? 'Drop barcode images here' : 'Drop barcode images or click to upload'}
+        </p>
+        <p className="text-[11px] text-muted-foreground max-w-xs">
+          {isBulkProcessing ? 'Processing batch — this finishes automatically' : 'PNG · JPG · WebP · GIF · BMP · 500+ bulk upload supported'}
+        </p>
       </div>
     </div>
   );
@@ -1395,7 +1368,7 @@ const QRShowcase = memo(function QRShowcase({ item }: { item: ConverterItem }) {
             <span className="text-white/50">|</span>
             <span className="flex items-center gap-0.5"><ScanLine className="h-2.5 w-2.5 text-white/40" />{scanDist}</span>
             <span className="text-white/50">|</span>
-            <span>{item.moduleCount ? `${item.moduleCount}&times;${item.moduleCount}` : 'Barcode'}</span>
+            <span>{item.moduleCount ? `${item.moduleCount}\u00d7${item.moduleCount}` : 'Barcode'}</span>
             <span className="text-white/50">|</span>
             <span>ECC {errorCorrection}</span>
             <span className="text-white/50">|</span>
@@ -2386,31 +2359,92 @@ export function QualityConverterApp() {
 
         {itemCount === 0 ? (
           /* ── Empty State — Premium Landing ── */
-          <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-4">
-            <div className="max-w-lg mx-auto">
+          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-4 sm:pt-6 pb-4">
+            <div className="w-full">
 
-              {/* Title bar — Blueprint Bench parity: brand icon tile beside the H2.
+              {/* Title bar — same-to-same with the /barcode-scanner/ header:
+                  icon tile + title side by side, tagline below, and on the
+                  right the "100% on-device" pill + StarButton.
                   (h2 not h1: the page's primary h1 is server-rendered for SEO.) */}
-              <div className="mb-4 flex items-center gap-3.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground sm:h-11 sm:w-11">
-                  <Sparkles className="h-5 w-5" />
-                </div>
+              <div className="mb-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
                 <div className="min-w-0">
-                  <h2 className="text-left text-2xl font-bold tracking-[-0.025em] text-foreground leading-[1.15] sm:text-3xl">Barcode Enhancer</h2>
-                  <p className="mt-1 text-[13px] text-muted-foreground leading-relaxed">Transform blurry, low-res, or damaged barcodes into flawless, high-resolution prints.</p>
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                      <Sparkles className="h-5 w-5" />
+                    </div>
+                    <h2 className="text-left text-2xl font-bold tracking-tight text-foreground leading-[1.15] sm:text-3xl">Barcode Enhancer</h2>
+                  </div>
+                  <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Transform blurry, low-res, or damaged barcodes into flawless, high-resolution prints.</p>
                 </div>
-              </div>
-              <div className="mb-4 flex justify-start">
-                <UploadJsonButton store={useConverterStore} label="Enhancer" size="sm" className="text-[11px] sm:text-xs" />
+                <div className="mt-1 flex shrink-0 items-center gap-3">
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                  <StarButton />
+                </div>
               </div>
 
-              {/* Upload Zone */}
-              <div className="rounded-2xl overflow-hidden relative aspect-[7/4] shadow-lg shadow-black/5 dark:shadow-black/10 bg-card border-0">
+              {/* TOOL SPLIT VIEW — same-to-same with the /barcode-scanner/
+                  tool section: input card (left) | results card (right),
+                  stacked on mobile, equal-height two columns on desktop. */}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
+
+              {/* Input card — same-to-same with the /barcode-scanner/ LEFT input
+                  card (user request): identical rounded-xl border bg-card p-5
+                  wrapper with the mono "Input" header row. The saved-design
+                  loader sits in the header's right slot — the same place the
+                  scanner puts its sound/camera toggles. */}
+              <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input</div>
+                  <UploadJsonButton store={useConverterStore} label="Enhancer" size="sm" className="text-[11px] sm:text-xs" />
+                </div>
+
+                {/* Upload Zone — same-to-same with the /barcode-scanner/ Upload
+                    tab box. */}
                 <UploadZone />
               </div>
 
-              {/* Before & After Social Proof */}
-              <div className="grid grid-cols-2 gap-2 mt-3">
+              {/* RIGHT: Results card — same-to-same with the /barcode-scanner/
+                  RIGHT results card: mono "Results" header, stats row with
+                  actions on the border line, and the empty-state placeholder. */}
+              <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
+                <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Results</div>
+                <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-2.5 sm:pb-3 border-b border-border/60">
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="font-semibold text-foreground">0 enhanced</span>
+                    <span className="inline-flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400">
+                      <CheckCircle2 className="h-3 w-3" aria-hidden="true" /> 0
+                    </span>
+                  </div>
+                  <div className="flex gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled
+                      className="gap-1.5 border-primary/30 text-primary h-7 px-2 text-[11px]"
+                    >
+                      <Download className="h-3 w-3" /> Download All
+                    </Button>
+                    <Button size="sm" variant="ghost" disabled className="gap-1.5 h-7 px-2 text-[11px]">
+                      <Trash2 className="h-3 w-3" /> Clear
+                    </Button>
+                  </div>
+                </div>
+                <div className="flex-1 min-h-0 p-2">
+                  <div className="h-full min-h-[12rem] flex flex-col items-center justify-center text-center gap-2 p-4">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted/60">
+                      <ScanLine className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      No barcodes yet — upload an image to enhance.
+                    </p>
+                  </div>
+                </div>
+              </div>
+              </div>
+
+              {/* Before & After Social Proof — below the split tool area, the
+                  same slot the scanner keeps its sections in. */}
+              <div className="grid grid-cols-2 gap-2 mt-3 max-w-3xl mx-auto w-full">
                 <div className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-muted/40 border border-muted-foreground/10">
                   <div className="h-10 w-10 rounded-lg bg-muted-foreground/10 flex items-center justify-center">
                     <ImageOff className="h-5 w-5 text-muted-foreground/40" />
@@ -2428,7 +2462,7 @@ export function QualityConverterApp() {
               </div>
 
               {/* Expectation Box — Shown after Before/After for context */}
-              <div className="mt-3 p-2.5 sm:p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
+              <div className="mt-3 p-2.5 sm:p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 max-w-3xl mx-auto w-full">
                 <div className="flex items-start gap-2">
                   <Info className="h-3.5 w-3.5 text-blue-500 dark:text-blue-400 shrink-0 mt-0.5" />
                   <p className="text-[10px] sm:text-[11px] text-blue-700 dark:text-blue-300 leading-relaxed">

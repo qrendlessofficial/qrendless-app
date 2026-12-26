@@ -245,18 +245,18 @@ export default function QuadraticEquationCalculatorClient() {
         { icon: FunctionSquare, title: 'Quadratic Formula', desc: 'Solves ax² + bx + c = 0 with the quadratic formula x = (−b ± √(b² − 4ac)) / 2a. The calculator returns both roots and identifies whether they are real or complex.' },
         { icon: Sigma, title: 'Discriminant Insight', desc: 'Shows Δ = b² − 4ac and explains what it means: Δ > 0 → two distinct real roots, Δ = 0 → one double root, Δ < 0 → two complex conjugate roots (a ± bi).' },
         { icon: Equal, title: 'Step-by-Step', desc: 'A full breakdown is shown: identify a/b/c, compute Δ, evaluate the formula at each ± branch. Great for checking algebra homework or verifying hand calculations.' },
-        { icon: Shield, title: '100% Private', desc: 'All the math runs in your browser. No coefficients are uploaded, no signup, and there is no daily limit. Use it offline on any device.' },
+        { icon: Shield, title: '100% Private', desc: 'All the math runs in your browser. No coefficients are uploaded, no signup, and there is no daily limit. Use it freely on any device.' },
       ]}
       faqs={[
         { q: 'What is the quadratic formula?', a: 'For any equation of the form ax² + bx + c = 0 with a ≠ 0, the two roots are x = (−b ± √(b² − 4ac)) / 2a. The expression under the square root, b² − 4ac, is called the discriminant (Δ) and it tells you up front whether the roots are real and distinct, real and equal, or complex.' },
         { q: 'What does the discriminant tell me?', a: 'Δ = b² − 4ac. If Δ > 0 there are two distinct real roots. If Δ = 0 there is one real root of multiplicity two (a double root). If Δ < 0 there are no real roots — instead there are two complex conjugate roots of the form a ± bi.' },
         { q: 'How are complex roots displayed?', a: 'When the discriminant is negative the calculator writes each root in the form "real ± imag·i" using i = √(−1). For example, the roots of x² + 1 = 0 are shown as "i" and "−i", and the roots of x² − 2x + 5 = 0 are shown as "1 + 2i" and "1 − 2i".' },
         { q: 'What if a = 0?', a: 'When a = 0 the equation is not quadratic — it is linear (bx + c = 0) and has at most one real root, x = −c/b. The calculator detects this case and switches to linear mode automatically. If both a and b are zero, the equation is either an identity (always true when c = 0) or has no solution (when c ≠ 0).' },
-        { q: 'Is the calculator free?', a: 'Yes — 100% free, no signup, and no daily limit. It runs entirely in your browser so you can use it offline on a phone, tablet, or laptop.' },
+        { q: 'Is the calculator free?', a: 'Yes — 100% free, no signup, and no daily limit. It runs entirely in your browser on a phone, tablet, or laptop.' },
       ]}
       toolArea={
         <div className="space-y-4">
-          <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
             {/* LEFT — inputs + live results */}
             <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
               <div className="space-y-4">

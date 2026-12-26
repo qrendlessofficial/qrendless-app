@@ -3,8 +3,11 @@
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { safeCopyToClipboard } from '@/lib/clipboard';
+import { toast } from 'sonner';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { StarButton } from '@/components/shared/GeneratorToolShell';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -360,7 +363,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Is my GTIN and batch data private?',
-    a: 'Yes. All URL generation and QR rendering runs in your browser. Your GTIN, batch, serial, and expiry never leave your device — no server, no logging, no tracking. The QR code is rendered locally by the qrcode JavaScript library; the URL is computed locally from the AI values you enter. You can use this tool offline once the page has loaded.',
+    a: 'Yes. All URL generation and QR rendering runs in your browser. Your GTIN, batch, serial, and expiry never leave your device — no server, no logging, no tracking. The QR code is rendered locally by the qrcode JavaScript library; the URL is computed locally from the AI values you enter. Everything stays on your device once the page has loaded.',
   },
   {
     q: 'How accurate is the URL format?',
@@ -571,6 +574,8 @@ export default function GS1DigitalLinkClient() {
     if (ok) {
       setCopiedUrl(true);
       setTimeout(() => setCopiedUrl(false), 1500);
+    } else {
+      toast.error('Copy failed — please copy manually.');
     }
   }, [copyToClipboard, url]);
 
@@ -580,6 +585,8 @@ export default function GS1DigitalLinkClient() {
     if (ok) {
       setCopiedEmbed(true);
       setTimeout(() => setCopiedEmbed(false), 1500);
+    } else {
+      toast.error('Copy failed — please copy manually.');
     }
   }, [copyToClipboard, htmlEmbed]);
 
@@ -634,17 +641,22 @@ export default function GS1DigitalLinkClient() {
     <ContentPageShell>
       <div className="flex min-h-dvh flex-col">
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 1: HERO TITLE (clean, plain bg)
+            SECTION 1.5: HEADER (Blueprint Bench — logo tile beside the title)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-            <div className="text-center max-w-3xl mx-auto">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.2] mb-1 sm:mb-1.5">
-                GS1 Digital Link
-              </h1>
-              <p className="text-[13px] sm:text-sm text-muted-foreground max-w-xl mx-auto leading-snug">
-                Encode GTIN, batch, expiry, serial, and other GS1 Application Identifiers as a Digital Link URL. Render as a QR code ready for retail checkout.
-              </p>
+        <section className="qre-grid">
+          <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
+            <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Globe className="h-5 w-5" /></div>
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">GS1 Digital Link</h1>
+                </div>
+                <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Encode GTIN, batch, expiry, serial, and other GS1 Application Identifiers as a Digital Link URL. Render as a QR code ready for retail checkout.</p>
+              </div>
+              <div className="mt-1 flex shrink-0 items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400"><span className="relative flex h-1.5 w-1.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60"></span><span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500"></span></span>100% on-device</span>
+                <StarButton />
+              </div>
             </div>
           </div>
         </section>
@@ -652,9 +664,9 @@ export default function GS1DigitalLinkClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3: TOOL
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14" id="tool">
+        <section className="qre-grid scroll-mt-14" id="tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-6xl mx-auto">
+            <div className="w-full">
               {/* Examples row */}
               <div className="mb-4 sm:mb-6">
                 <div className="text-[10px] font-bold text-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
@@ -686,10 +698,10 @@ export default function GS1DigitalLinkClient() {
                 </div>
               </div>
 
-              {/* Main grid: inputs (left) | preview + outputs (right) */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
+              {/* Main grid: inputs (left) | preview + outputs (right) — equal-height columns */}
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
                 {/* ── LEFT: Primary + secondaries + domain ── */}
-                <div className="space-y-4">
+                <div className="flex flex-col gap-4">
                   <Card className="border-border/40 shadow-sm">
                     <CardContent className="p-4 sm:p-6">
                       <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
@@ -897,7 +909,7 @@ export default function GS1DigitalLinkClient() {
                 </div>
 
                 {/* ── RIGHT: URL preview + QR + outputs ── */}
-                <div className="space-y-4">
+                <div className="flex flex-col gap-4">
                   {/* URL preview */}
                   <Card className="border-border/40 shadow-sm">
                     <CardContent className="p-4 sm:p-6">
@@ -1134,115 +1146,23 @@ export default function GS1DigitalLinkClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Why Choose Us
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best GS1 Digital Link Generator
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Real GS1 spec compliance, real-time QR rendering, 30+ Application Identifiers, and client-side privacy. Sunrise 2027 ready.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div
-                        className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}
-                      >
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList title="The Best GS1 Digital Link Generator" sub="Real GS1 spec compliance, real-time QR rendering, 30+ Application Identifiers, and client-side privacy. Sunrise 2027 ready." features={FEATURE_CARDS} band="light" />
+
+
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5: HOW IT WORKS
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                How It Works
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Three Steps to a GS1 Digital Link QR Code
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Pick your primary AI, add secondary AIs, copy the URL or download the QR. The whole flow takes 30 seconds.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 max-w-5xl mx-auto">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-6">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1.5">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <HowItWorksSteps title="Three Steps to a GS1 Digital Link QR Code" sub="Pick your primary AI, add secondary AIs, copy the URL or download the QR. The whole flow takes 30 seconds." steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
+
+
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: USE CASES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Use Cases
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                GS1 Digital Link for Every Industry
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From retail checkout to pharmaceutical track-and-trace, supply-chain traceability to product recalls — the GS1 Digital Link is the foundation of Sunrise 2027.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
-                            {uc.desc}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UseCaseList title="GS1 Digital Link for Every Industry" sub="From retail checkout to pharmaceutical track-and-trace, supply-chain traceability to product recalls — the GS1 Digital Link is the foundation of Sunrise 2027." useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
+
+
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6.5: A-TO-Z GUIDE (long-form SEO content for AdSense)
@@ -1351,7 +1271,7 @@ export default function GS1DigitalLinkClient() {
 
                 <h3>Ready to Generate Your GS1 Digital Link?</h3>
                 <p>
-                  You now know what a GS1 Digital Link is, why Sunrise 2027 matters, and how to convert a GTIN, SSCC, or GLN into a web-friendly URL. Open the tool above, type your identifier, add your AIs, and watch the live QR preview. When the URL looks right, copy it or download the PNG. <a href="#tool">Jump back to the generator above ↑</a>
+                  You now know what a GS1 Digital Link is, why Sunrise 2027 matters, and how to convert a GTIN, SSCC, or GLN into a web-friendly URL. Open the tool above, type your identifier, add your AIs, and watch the live QR preview. When the URL looks right, copy it or download the PNG.
                 </p>
 
               </article>
@@ -1369,34 +1289,8 @@ export default function GS1DigitalLinkClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  FAQ
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Common Questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details
-                    key={i}
-                    className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors"
-                  >
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>        {/* ═══════════════════════════════════════════════════════════════════
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA (primary gradient)
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
@@ -1407,7 +1301,7 @@ export default function GS1DigitalLinkClient() {
             </p>
             <a
               href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <QrCode className="h-4 w-4" /> Open the Generator
               <ArrowRight className="h-3.5 w-3.5 ml-1" />
@@ -1447,7 +1341,6 @@ export default function GS1DigitalLinkClient() {
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 function getPlaceholder(ai: AIInfo): string {
   switch (ai.format) {
-    case 'gtin':
     case 'numeric-mod10':
       if (ai.code === '01') return '3017620422003 (GTIN-13 or GTIN-14)';
       if (ai.code === '00') return '000123456789012343 (SSCC-18)';

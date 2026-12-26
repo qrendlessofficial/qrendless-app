@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import GS1PrefixLookupClient from './GS1PrefixLookupClient';
 
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
@@ -132,7 +133,7 @@ const faqSchema = {
       name: 'Is my barcode data private?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes. The entire 250+ entry GS1 prefix table is embedded in the page\'s JavaScript bundle (~5 KB). All lookups happen in your browser — no data is sent to any server. We do not log, track, or store the barcodes you search. You can use this tool offline once the page has loaded.',
+        text: 'Yes. The entire 250+ entry GS1 prefix table is embedded in the page\'s JavaScript bundle (~5 KB). All lookups happen in your browser — no data is sent to any server. We do not log, track, or store the barcodes you search. Everything runs locally in your browser once the page has loaded.',
       },
     },
     {
@@ -203,7 +204,10 @@ export default function GS1PrefixLookupPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(imageSchema) }}
       />
-      <GS1PrefixLookupClient />
+      {/* Suspense boundary required: GS1PrefixLookupClient reads ?barcode= via useSearchParams */}
+      <Suspense fallback={null}>
+        <GS1PrefixLookupClient />
+      </Suspense>
     </>
   );
 }

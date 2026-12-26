@@ -395,7 +395,7 @@ export default function BulkDownloadPanel() {
     const tier = getBulkTier(totalRows);
 
     if (totalRows > MAX_BULK_ROWS) {
-      toast.error(`Maximum limit reached (${MAX_BULK_ROWS}). For ${totalRows.toLocaleString()}+ QRs, please use our API.`, { duration: 8000 });
+      toast.error(`Maximum limit reached (${MAX_BULK_ROWS}). For ${totalRows.toLocaleString()}+ QRs, split your list into smaller batches.`, { duration: 8000 });
       return; // Block execution
     }
 

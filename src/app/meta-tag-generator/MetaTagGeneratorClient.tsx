@@ -243,7 +243,6 @@ const guideContent = (
 
           <h3>Ready to Generate Your Meta Tags?</h3>
           <p>You now know the character limits that matter, what each OG and Twitter tag does, why the canonical link exists, and when a robots meta is worth adding. Scroll back up, fill in your page details, and copy a complete, escaped <code>&lt;head&gt;</code> snippet in under a minute — no signup, nothing leaves your browser.</p>
-          <p><a href="#tool">Jump back to the meta tag generator above ↑</a></p>
 
         </article>
       </div>
@@ -414,7 +413,7 @@ export default function MetaTagGeneratorClient() {
         },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
           {/* Controls panel (left) */}
           <div className="space-y-3.5 rounded-xl border border-border bg-card p-4 sm:p-5">
             {/* Page Title */}

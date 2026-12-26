@@ -17,13 +17,25 @@
  *   - Download as PNG, JPG, WebP, PDF, BMP, or Original (JPG composited on white for alpha support)
  */
 
-import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import { useState, useCallback, useRef, useEffect, useLayoutEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
+import {
+  exitDashboardMode,
+  getImageDashboard,
+  IMAGE_DASH_EVENT,
+  markDashboardEntry,
+  peekRailArrival,
+  resolveDashboardArrival,
+  setImageDashboard,
+} from '@/lib/image-dashboard';
+import { setImageHandoff, useAdoptImageHandoff, clearImageHandoff, getImageHandoffSync, type HandoffPreview } from '@/lib/image-handoff';
+import ImageCarryOverWorkspace from '@/components/shared/ImageCarryOverWorkspace';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { type OutputFormat, FORMAT_LABELS, ALL_FORMATS, downloadCanvasAsFormat, formatNeedsBg } from '@/lib/image-formats';
 import { toast } from 'sonner';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
   FlipHorizontal,
@@ -45,12 +57,22 @@ import {
   Palette,
   BookOpen,
   Sparkles,
-  RotateCw,
-  ChevronDown,
   Image as ImageIcon,
 } from '@/components/shared/sprite-icons';
+import { FeatureList, HowItWorksSteps, RelatedToolGrid, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { DEFAULT_RELATED_TOOLS } from '@/components/shared/ImageToolShell';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
+
+// Short sub-labels + tooltips for the Output Format boxes (local — flipper only)
+const FLIPPER_FORMAT_INFO: Record<OutputFormat, { short: string; desc: string }> = {
+  original: { short: 'Keep source', desc: 'Same format as your image — no format change' },
+  png: { short: 'Lossless', desc: 'Lossless, supports transparency' },
+  jpg: { short: 'Smallest', desc: 'Smallest, no transparency' },
+  webp: { short: 'Modern', desc: 'Modern, small, transparent' },
+  pdf: { short: 'Document', desc: 'Document — single page' },
+  bmp: { short: 'Archive', desc: 'Uncompressed, opaque' },
+};
 
 // ─── Marketing data ──────────────────────────────────────────────────────────
 // MARKETING_STATS removed — hero + stats bar sections removed per user request
@@ -105,7 +127,7 @@ const FAQ_ITEMS = [
   },
   {
     q: 'Is my image uploaded to a server?',
-    a: 'No. Your image never leaves your browser. The flip happens 100% locally using the Canvas API. We do not upload, store, log, or transmit your image anywhere. You can use this tool on sensitive or private photos safely — even offline after the page loads.',
+    a: 'No. Your image never leaves your browser. The flip happens 100% locally using the Canvas API. We do not upload, store, log, or transmit your image anywhere. You can use this tool on sensitive or private photos safely.',
   },
   {
     q: 'What is the difference between flip horizontal and flip vertical?',
@@ -124,8 +146,8 @@ const FAQ_ITEMS = [
     a: 'No. Flipping via the Canvas API is a lossless geometric transform — every pixel is moved to a new position but no pixel data is changed, recompressed, or resampled. The download is a fresh encode of the same pixels. Choose PNG for a guaranteed lossless result; JPG and WebP apply their normal compression on save.',
   },
   {
-    q: 'Does the image flipper work offline?',
-    a: 'Yes, if you install QREndless as a PWA. After the first load, the page is cached by your service worker and the Canvas API runs locally — so you can flip images even with no internet connection. Without the PWA install, you need a connection to load the page first.',
+    q: 'Does anything I upload leave my device?',
+    a: 'No. The flip happens 100% locally in your browser using the Canvas API. Nothing is uploaded to any server.',
   },
 ];
 
@@ -225,6 +247,40 @@ function flipAndExport(
     } catch {
       return '';
     }
+  }
+}
+
+/** Flip for the live PREVIEW only — capped at 2000px so toggling flips never
+ *  freezes the UI (a full-size — up to 4096² — PNG toDataURL in the render
+ *  phase stalled every toggle, worst on mobile). Full-resolution export in
+ *  the chosen format still happens on demand in handleDownload → flipAndExport. */
+function flipPreview(
+  img: HTMLImageElement,
+  flipH: boolean,
+  flipV: boolean,
+): string {
+  const canvas = flipToCanvas(img, flipH, flipV);
+  if (!canvas) return '';
+  const MAX_PREVIEW_DIM = 2000;
+  const maxSide = Math.max(canvas.width, canvas.height);
+  let target: HTMLCanvasElement = canvas;
+  if (maxSide > MAX_PREVIEW_DIM) {
+    const scale = MAX_PREVIEW_DIM / maxSide;
+    const small = document.createElement('canvas');
+    small.width = Math.max(1, Math.round(canvas.width * scale));
+    small.height = Math.max(1, Math.round(canvas.height * scale));
+    const sctx = small.getContext('2d');
+    if (sctx) {
+      sctx.imageSmoothingEnabled = true;
+      sctx.imageSmoothingQuality = 'high';
+      sctx.drawImage(canvas, 0, 0, small.width, small.height);
+    }
+    target = small;
+  }
+  try {
+    return target.toDataURL('image/png');
+  } catch {
+    return '';
   }
 }
 
@@ -329,6 +385,7 @@ async function readPastedImage(e: ClipboardEvent): Promise<ImageState | null> {
 
 // ─── Component ──────────────────────────────────────────────────────────────
 export default function ImageFlipperClient() {
+  const pathname = usePathname();
   // ── Image state ──
   const [imageState, setImageState] = useState<ImageState | null>(null);
   const [flipH, setFlipH] = useState(false);
@@ -354,28 +411,25 @@ export default function ImageFlipperClient() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const originalFileRef = useRef<File | null>(null);
+  // State mirror of the original file's name (refs must not be read during
+  // render). Kept in sync wherever originalFileRef.current is assigned/cleared.
+  const [originalFileName, setOriginalFileName] = useState<string | null>(null);
 
-  // ── Apply a flip toggle and clear the matching flip if both are off ──
+  // ── Apply a flip toggle ──
   const handleToggleFlipH = useCallback(() => {
     setFlipH((prev) => !prev);
   }, []);
   const handleToggleFlipV = useCallback(() => {
     setFlipV((prev) => !prev);
   }, []);
-  const handleFlipBoth = useCallback(() => {
-    // Toggle BOTH at once — if either is off, turn both on; otherwise turn both off
-    setFlipH((prevH) => {
-      const nextBoth = !(prevH && flipV);
-      setFlipV(nextBoth);
-      return nextBoth;
-    });
-  }, [flipV]);
 
   // ── Set an image from a File object ──
   const setImageFromFile = useCallback(async (file: File) => {
     setStatus('loading');
     setErrorMessage(null);
+    setImageHandoff(file);
     originalFileRef.current = file;
+    setOriginalFileName(file.name || null);
     try {
       const state = await readImageFile(file);
       setImageState(state);
@@ -390,6 +444,9 @@ export default function ImageFlipperClient() {
       setImageState(null);
     }
   }, [showNotice]);
+  // Dashboard carry-over: adopt the image the user brought from another
+  // image tool (arrived via the sidebar rail — imgDash flag set).
+  useAdoptImageHandoff(setImageFromFile);
 
   // ── Hidden <input type="file"> change handler ──
   const handleFileInputChange = useCallback(
@@ -434,7 +491,7 @@ export default function ImageFlipperClient() {
   useEffect(() => {
     const onPaste = async (e: ClipboardEvent) => {
       // If the user is typing in an input, let the default paste happen.
-      const target = e.target as Element | null;
+      const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
         return;
       }
@@ -444,6 +501,11 @@ export default function ImageFlipperClient() {
           e.preventDefault();
           setStatus('loading');
           setErrorMessage(null);
+          // Clear any stale original-file ref — the pasted image is not the
+          // previously uploaded file, and a stale ref would make the
+          // "Original" download shortcut save the OLD file instead.
+          originalFileRef.current = null;
+          setOriginalFileName(null);
           setImageState(pastedImage);
           setStatus('ready');
           if (pastedImage.scaledTo) {
@@ -463,14 +525,24 @@ export default function ImageFlipperClient() {
   }, [showNotice]);
 
   // ── Live preview data URL — derived from imageState + flip state ──
-  // Using useMemo instead of useEffect+setState to avoid cascading renders.
-  // flipAndExport is a synchronous Canvas API call that runs locally.
-  const previewUrl = useMemo(() => {
-    if (!imageState) return '';
+  // Debounced effect (was render-phase useMemo): encoding a full-size canvas
+  // synchronously during render froze the UI on every flip toggle. The
+  // preview now renders off the interaction path, downscaled to ≤2000px.
+  const [previewUrl, setPreviewUrl] = useState('');
+  useEffect(() => {
+    if (!imageState) {
+      setPreviewUrl('');
+      return;
+    }
     // When both flips are off, just show the original — no canvas work needed
-    if (!flipH && !flipV) return imageState.dataUrl;
-    // Otherwise, render the flipped version to a PNG data URL for preview
-    return flipAndExport(imageState.img, flipH, flipV, 'png');
+    if (!flipH && !flipV) {
+      setPreviewUrl(imageState.dataUrl);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setPreviewUrl(flipPreview(imageState.img, flipH, flipV));
+    }, 120);
+    return () => clearTimeout(timer);
   }, [imageState, flipH, flipV]);
 
   // ── Download the flipped image in the chosen format ──
@@ -478,41 +550,65 @@ export default function ImageFlipperClient() {
     (format: DownloadFormat) => {
       if (!imageState) return;
       // ── Download actual original file (no re-encoding) ──
-      // Skipped when the source was downscaled at load — the preview shows the
-      // scaled working image, so the download must match it.
-      if (format === 'original' || (!flipH && !flipV && !imageState.scaledTo && originalFileRef.current)) {
-        if (originalFileRef.current) {
-          const file = originalFileRef.current;
-          const url = URL.createObjectURL(file);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = file.name;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-          return;
-        }
+      // ONLY when "Original" is selected AND no flip is active AND the working
+      // image was not downscaled at load. Otherwise the download must match the
+      // preview (or the explicitly chosen format) — the old condition ignored
+      // `format` and the flip state here, so a flipped image downloaded as
+      // "Original" silently saved the UNFLIPPED original bytes, and an explicit
+      // PNG/PDF choice with no flip saved the raw source file instead.
+      if (
+        format === 'original' &&
+        !flipH &&
+        !flipV &&
+        !imageState.scaledTo &&
+        originalFileRef.current
+      ) {
+        const file = originalFileRef.current;
+        const url = URL.createObjectURL(file);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = file.name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return;
       }
-      // ── For PDF/BMP/Original: use shared download utility ──
+      // ── For PDF/BMP: use shared download utility ──
       if (format === 'pdf' || format === 'bmp') {
         const canvas = flipToCanvas(imageState.img, flipH, flipV, formatNeedsBg(format));
         if (!canvas) {
           setErrorMessage('Your browser could not export the image. Try a different format.');
           setStatus('error');
+          toast.error('Your browser could not export the image. Try a different format.');
           return;
         }
-        downloadCanvasAsFormat(canvas, format, imageState.baseName, originalFileRef.current, imageState.mimeType);
+        // downloadCanvasAsFormat names the file `${baseName}.${ext}` — append
+        // the flip tag ourselves when a flip is active so PDF/BMP downloads
+        // keep the same `-flipped-h/-v` naming as the PNG/JPG/WebP path.
+        const pdfBmpTag = [flipH ? 'h' : '', flipV ? 'v' : ''].filter(Boolean).join('');
+        const pdfBmpBase = pdfBmpTag
+          ? `${imageState.baseName}-flipped-${pdfBmpTag}`
+          : imageState.baseName;
+        downloadCanvasAsFormat(canvas, format, pdfBmpBase, originalFileRef.current, imageState.mimeType);
         return;
       }
-      // ── For PNG/JPG/WebP: use data URL download ──
-      const url = flipAndExport(imageState.img, flipH, flipV, format);
+      // ── For PNG/JPG/WebP/Original-with-flips: data URL download ──
+      // "Original" that reaches this point (a flip is active, or the source was
+      // downscaled at load) re-encodes in the uploaded file's own format —
+      // a JPG upload stays JPG, no silent format change.
+      const effFormat: DownloadFormat =
+        format === 'original'
+          ? (imageState.mimeType === 'image/jpeg' ? 'jpg' : imageState.mimeType === 'image/webp' ? 'webp' : 'png')
+          : format;
+      const url = flipAndExport(imageState.img, flipH, flipV, effFormat);
       if (!url) {
         setErrorMessage('Your browser could not export the image. Try a different format.');
         setStatus('error');
+        toast.error('Your browser could not export the image. Try a different format.');
         return;
       }
-      const ext = format === 'jpg' ? 'jpg' : format === 'webp' ? 'webp' : format === 'bmp' ? 'bmp' : format === 'pdf' ? 'pdf' : 'png';
+      const ext = effFormat === 'jpg' ? 'jpg' : effFormat === 'webp' ? 'webp' : 'png';
       const flipTag = [flipH ? 'h' : '', flipV ? 'v' : ''].filter(Boolean).join('') || 'orig';
       const filename = `${imageState.baseName}-flipped-${flipTag}.${ext}`;
       const a = document.createElement('a');
@@ -528,13 +624,13 @@ export default function ImageFlipperClient() {
   // ── Copy the flipped image to the clipboard (PNG only — clipboard supports PNG) ──
   const handleCopyToClipboard = useCallback(async () => {
     if (!imageState) return;
-    const url = flipAndExport(imageState.img, flipH, flipV, 'image/png');
+    const url = flipAndExport(imageState.img, flipH, flipV, 'png');
     if (!url) return;
     try {
       const resp = await fetch(url);
       const blob = await resp.blob();
       // Clipboard API supports PNG writes on modern Chromium / Firefox / Safari
-      type ClipboardItemLike = { new (items: Record<string, Blob>): { write: () => Promise<void> } };
+      type ClipboardItemLike = { new (items: Record<string, Blob>): ClipboardItem };
       const ClipboardItemCtor = (window as unknown as { ClipboardItem?: ClipboardItemLike }).ClipboardItem;
       if (ClipboardItemCtor && navigator.clipboard?.write) {
         const item = new ClipboardItemCtor({ [blob.type]: blob });
@@ -544,10 +640,12 @@ export default function ImageFlipperClient() {
       } else {
         setErrorMessage('Your browser does not support copying images to the clipboard. Use Download instead.');
         setStatus('error');
+        toast.error('Your browser does not support copying images to the clipboard. Use Download instead.');
       }
     } catch {
       setErrorMessage('Could not copy the image to the clipboard. Use Download instead.');
       setStatus('error');
+      toast.error('Could not copy the image to the clipboard. Use Download instead.');
     }
   }, [imageState, flipH, flipV]);
 
@@ -579,6 +677,12 @@ export default function ImageFlipperClient() {
 
   // ── Reset everything ──
   const handleReset = useCallback(() => {
+    // Back/reset = the user is DONE with the carried image: drop the handoff
+    // AND the whole dashboard session (flag + history-entry marker) so no
+    // other image tool re-adopts it afterwards and the next visit shows the
+    // normal full landing (ImageToolShell parity).
+    clearImageHandoff();
+    exitDashboardMode();
     setImageState(null);
     setFlipH(false);
     setFlipV(false);
@@ -587,6 +691,7 @@ export default function ImageFlipperClient() {
     setIsDragging(false);
     setCopiedHint(false);
     setNotice(null);
+    setOriginalFileName(null);
     // Close the mobile settings drawer so the next upload starts fresh
     // (the drawer DOM unmounts with the workspace, but the flag persists).
     setSettingsOpen(false);
@@ -594,8 +699,84 @@ export default function ImageFlipperClient() {
 
   // ── Derived state for rendering ──
   const hasImage = !!imageState;
+  // ── Dashboard mode ('imgDash' sessionStorage flag — session-gated, same
+  // rules as ImageToolShell): arriving via the nav rail keeps the dashboard
+  // open with a SMALL "add image" upload box instead of the full landing.
+  // Direct URL access / hub links / crawlers always render the landing
+  // (stale flags cleared, SSR untouched). Closing the rail without a carried
+  // image exits the session.
+  const [dashMode, setDashMode] = useState(false);
+  const useDashSync = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+  useDashSync(() => {
+    // Mount-time session resolution; event re-syncs read the flag only.
+    const arrived = resolveDashboardArrival();
+    const sync = () => {
+      if (!hasImage) setDashMode(getImageDashboard());
+    };
+    if (!hasImage) setDashMode(arrived);
+    window.addEventListener(IMAGE_DASH_EVENT, sync);
+    return () => window.removeEventListener(IMAGE_DASH_EVENT, sync);
+  }, [hasImage]);
+  // A workspace with a loaded image IS the dashboard: publish that state so
+  // EVERY tool-switch affordance keeps the dashboard + carried image alive
+  // (ImageToolShell parity).
+  useEffect(() => {
+    if (hasImage) {
+      setImageDashboard(true);
+      markDashboardEntry();
+    }
+  }, [hasImage]);
+  // ── Carry-over frame (dashboard rail hop — ImageCarryOverWorkspace) ──
+  // While this tool re-adopts the carried image after a sidebar switch, the
+  // frame keeps the workspace visually OPEN (rail + carried image + settings
+  // skeleton) instead of flashing the upload box — the page reads as "only
+  // the settings section changed" (ImageToolShell parity). Rail hops only:
+  // peekRailArrival() is an in-memory stamp the nav rail sets at click time;
+  // reloads / direct visits get a fresh module, so they never take this path.
+  const [carryOver, setCarryOver] = useState<HandoffPreview | null>(null);
+  useDashSync(() => {
+    if (!hasImage && peekRailArrival()) {
+      const p = getImageHandoffSync();
+      if (p) setCarryOver(p);
+    }
+    // (deps intentionally empty: one-shot mount-time read)
+  }, []);
+  // Failsafes — never a stuck skeleton: adoption completes (hasImage flips
+  // and the real workspace branch takes over), the blob fails to render
+  // (img onError), or adoption stalls (timeout → normal dashboard upload box).
+  useEffect(() => {
+    if (!carryOver) return;
+    const t = window.setTimeout(() => setCarryOver(null), 3000);
+    return () => window.clearTimeout(t);
+  }, [carryOver]);
 
   const downloadExtLabel = (fmt: DownloadFormat) => FORMAT_LABELS[fmt];
+
+  // Filename preview for the sticky footer — mirrors handleDownload's real
+  // naming: original-bytes shortcut → the original file's own name; flipped
+  // downloads → `-flipped-h/-v` tag; 'original' format → re-encoded in the
+  // upload's own extension; PDF/BMP without a flip → no tag (matches
+  // downloadCanvasAsFormat's `${baseName}.${ext}` naming).
+  const downloadNamePreview = (() => {
+    const base = imageState?.baseName || 'image';
+    const noFlip = !flipH && !flipV;
+    const tag = [flipH ? 'h' : '', flipV ? 'v' : ''].filter(Boolean).join('') || 'orig';
+    if (downloadFormat === 'original' && noFlip && !imageState?.scaledTo) {
+      return originalFileName ?? `${base}-original.png`;
+    }
+    const ext =
+      downloadFormat === 'original'
+        ? (imageState?.mimeType === 'image/jpeg' ? 'jpg' : imageState?.mimeType === 'image/webp' ? 'webp' : 'png')
+        : downloadFormat === 'jpg'
+          ? 'jpg'
+          : downloadFormat === 'webp'
+            ? 'webp'
+            : downloadFormat; // png | pdf | bmp — same name as the format key
+    if ((downloadFormat === 'pdf' || downloadFormat === 'bmp') && noFlip) {
+      return `${base}.${ext}`;
+    }
+    return `${base}-flipped-${tag}.${ext}`;
+  })();
 
   return (
     <ContentPageShell>
@@ -605,7 +786,73 @@ export default function ImageFlipperClient() {
             Hero + Stats Bar sections removed — this is now the first section
             users see, matching ImageResizerClient.tsx.
             ═══════════════════════════════════════════════════════════════════ */}
-        {!hasImage && (
+        {!hasImage && carryOver && dashMode ? (
+          /* ═══════════════════════════════════════════════════════════
+              CARRY-OVER (dashboard rail hop): the workspace frame renders
+              instantly with the carried image — nothing closes while
+              switching tools; only the settings section swaps once this
+              tool's validated adoption lands (hasImage flips → real
+              workspace below). Rail hops only; every other path untouched.
+              ═══════════════════════════════════════════════════════════ */
+          <ImageCarryOverWorkspace
+            activeHref="/image-flipper/"
+            title="Image Flipper"
+            handoff={carryOver}
+            onImageError={() => setCarryOver(null)}
+            onBack={handleReset}
+          />
+        ) : !hasImage && dashMode ? (
+          /* ═══════════════════════════════════════════════════════════
+              DASHBOARD MODE ('imgDash' — arrived via the nav rail): rail stays
+              open + a SMALL "add image" upload box (PDF add-more-box parity).
+              Same handlers/engine as the big dropzone — zero behavior change.
+              ═══════════════════════════════════════════════════════════ */
+          <div className="flex w-full flex-1 min-h-0" style={{ height: 'calc(100dvh - 57px)' }}>
+            <ImageToolNavRail activeHref="/image-flipper/" />
+            <section className="min-w-0 flex-1 overflow-y-auto bg-background" id="flip-tool">
+              <div className="px-4 py-6 sm:px-6 sm:py-8">
+                <div className="mb-4 flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                    <FlipHorizontal className="h-5 w-5" />
+                  </div>
+                  <h1 className="text-xl font-bold tracking-[-0.025em] text-foreground sm:text-2xl">Image Flipper</h1>
+                </div>
+                <div className="mx-auto w-full max-w-xl">
+                  <div
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed transition-colors duration-200 px-6 py-10 text-center ${isDragging ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-border bg-white dark:bg-card shadow-sm hover:border-primary/60'}`}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
+                    }}
+                    aria-label="Upload image: click, drag and drop, or paste from clipboard"
+                  >
+                    <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileInputChange} className="hidden" />
+                    <div className="inline-flex items-center justify-center rounded-xl border border-border bg-background p-3.5 transition-transform duration-200 group-hover:scale-105">
+                      <ImageIcon className="h-7 w-7 text-signal" />
+                    </div>
+                    <h3 className="mt-3 mb-2 text-base font-bold leading-snug tracking-[-0.01em] text-foreground sm:text-lg">
+                      {isDragging ? 'Drop your image here' : 'Click to upload, or drag & drop'}
+                    </h3>
+                    <p className="font-mono text-[11px] text-muted-foreground sm:text-xs">
+                      PNG · JPEG · WebP · GIF · BMP · processed locally, never uploaded
+                    </p>
+                  </div>
+                  <p className="mt-3 text-center text-[11px] text-muted-foreground">
+                    Pick any tool from the sidebar — the dashboard stays open while you switch.
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+        ) : !hasImage && (
         <section className="bg-background scroll-mt-14" id="flip-tool">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
             <div className="mb-4 flex items-center gap-3.5 sm:mb-6">
@@ -614,7 +861,7 @@ export default function ImageFlipperClient() {
               </div>
               <div className="min-w-0">
                 <h1 className="text-left text-2xl font-bold tracking-[-0.025em] text-foreground leading-[1.15] sm:text-3xl">
-                  Flip Your Image Now
+                  Image Flipper
                 </h1>
                 <p className="mt-1 text-[13px] text-muted-foreground leading-relaxed">
                   Drop your image, flip it, download. 100% in your browser.
@@ -622,13 +869,13 @@ export default function ImageFlipperClient() {
               </div>
             </div>
 
-            <div className="max-w-3xl mx-auto">
+            <div className="w-full">
               <div
                 onDrop={handleDrop}
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
                 onClick={() => fileInputRef.current?.click()}
-                className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed transition-colors duration-200 px-6 py-14 text-center sm:px-10 sm:py-16 ${isDragging ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-border bg-card hover:border-primary/60'}`}
+                className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 border-dashed transition-colors duration-200 px-6 py-14 text-center sm:px-10 sm:py-16 ${isDragging ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-border bg-white dark:bg-card shadow-sm hover:border-primary/60'}`}
                 role="button"
                 tabIndex={0}
                 onKeyDown={(e) => {
@@ -676,7 +923,9 @@ export default function ImageFlipperClient() {
           />
         )}
         {hasImage && (
-        <section ref={drawerRootRef} className={'img-settings-root flex-1 min-h-0 flex flex-col md:flex-row bg-background' + (settingsOpen ? ' drawer-open' : '')} id="flip-tool">
+        <div className="flex w-full flex-1 min-h-0">
+        <ImageToolNavRail activeHref="/image-flipper/" />
+        <section ref={drawerRootRef} className={'img-settings-root relative flex-1 min-w-0 min-h-0 flex flex-col md:flex-row bg-background' + (settingsOpen ? ' drawer-open' : '')} id="flip-tool">
             {/* Scoped style: mobile-only right-side settings drawer — identical
                 pattern to ImageToolShell tools. Desktop (md+) ignores every
                 rule below (all scoped inside the max-width media query). */}
@@ -711,6 +960,9 @@ export default function ImageFlipperClient() {
                   <div
                     className="flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
                     style={{ minHeight: '60vh' }}
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
                   >
                     {/* Decorative blobs */}
                     <div
@@ -748,6 +1000,19 @@ export default function ImageFlipperClient() {
                         </div>
                       )}
                     </div>
+
+                    {/* SWAP-IN FILE INPUT — visible add/replace bar removed by
+                        owner request; hidden input keeps the upload contract
+                        and drag & drop on the pane swaps in a new image. */}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFileInputChange}
+                      className="hidden"
+                      aria-hidden="true"
+                      tabIndex={-1}
+                    />
 
                     {/* Info bar — original → flipped status */}
                     <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pb-3 sm:pb-5">
@@ -835,7 +1100,7 @@ export default function ImageFlipperClient() {
                         <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
                           Flip direction
                         </div>
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-2 gap-2">
                           <button
                             type="button"
                             onClick={handleToggleFlipH}
@@ -862,42 +1127,39 @@ export default function ImageFlipperClient() {
                             <FlipVertical className="h-4 w-4" aria-hidden="true" />
                             {flipV ? 'Vert. ✓' : 'Vert.'}
                           </button>
-                          <button
-                            type="button"
-                            onClick={handleFlipBoth}
-                            aria-pressed={flipH && flipV}
-                            className={`flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-md text-[10px] sm:text-xs font-semibold transition-colors ${
-                              flipH && flipV
-                                ? 'bg-primary text-primary-foreground shadow-sm'
-                                : 'bg-muted/40 hover:bg-primary/10 hover:text-primary text-foreground'
-                            }`}
-                          >
-                            <RotateCw className="h-4 w-4" aria-hidden="true" />
-                            {flipH && flipV ? 'Both ✓' : 'Both'}
-                          </button>
                         </div>
                       </div>
 
-                      {/* ── Output format — 6 formats, clean (no descriptions) */}
+                      {/* ── Output format — 6 format boxes, horizontal scroll row */}
                       <div className="border-t border-border/40 pt-4 space-y-2">
                         <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider block">
                           Output format
                         </div>
-                        <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1.5">
-                          {ALL_FORMATS.map((fmt) => (
-                            <button
-                              key={fmt}
-                              type="button"
-                              onClick={() => setDownloadFormat(fmt)}
-                              className={`px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                                downloadFormat === fmt
-                                  ? 'bg-primary text-primary-foreground'
-                                  : 'bg-muted/40 hover:bg-primary/10 hover:text-primary text-foreground'
-                              }`}
-                            >
-                              {FORMAT_LABELS[fmt]}
-                            </button>
-                          ))}
+                        <div
+                          className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1.5 -mx-1 px-1 snap-x"
+                          style={{ scrollbarWidth: 'thin' }}
+                          role="listbox"
+                          aria-label="Output format"
+                        >
+                          {ALL_FORMATS.map((fmt) => {
+                            const isActive = downloadFormat === fmt;
+                            return (
+                              <button
+                                key={fmt}
+                                type="button"
+                                role="option"
+                                aria-selected={isActive}
+                                onClick={() => setDownloadFormat(fmt)}
+                                title={FLIPPER_FORMAT_INFO[fmt].desc}
+                                className={`shrink-0 snap-start min-w-[68px] px-3 py-2 rounded-lg text-center transition-all no-underline border ${isActive ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
+                              >
+                                <div className="text-xs font-bold leading-tight">{FORMAT_LABELS[fmt]}</div>
+                                <div className={`text-[9px] leading-tight mt-0.5 truncate max-w-[92px] ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
+                                  {FLIPPER_FORMAT_INFO[fmt].short}
+                                </div>
+                              </button>
+                            );
+                          })}
                         </div>
                       </div>
 
@@ -941,9 +1203,7 @@ export default function ImageFlipperClient() {
                       <p className="mt-2 text-[10px] text-muted-foreground leading-relaxed text-center">
                         File:{' '}
                         <code className="px-1 py-0.5 rounded bg-muted font-mono text-[9px]">
-                          {(imageState?.baseName || 'image')}-flipped-
-                          {[flipH ? 'h' : '', flipV ? 'v' : ''].filter(Boolean).join('') || 'orig'}.
-                          {downloadExtLabel(downloadFormat).toLowerCase()}
+                          {downloadNamePreview}
                         </code>
                       </p>
                     </div>
@@ -979,87 +1239,41 @@ export default function ImageFlipperClient() {
               Settings
             </button>
         </section>
+        </div>
         )}
 
         {!hasImage && (<>
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 4: FEATURES
+        {/* ═════════════════════════════════════════════════════════════════
+            SECTION 4: FEATURES — unified "Why Choose Us" rows (ToolLanding kit)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Why Choose Us
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Free Image Flipper Online
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                A fast, private, no-watermark image flipper that runs entirely in your browser. No installs, no logins.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div
-                        className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}
-                      >
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList
+          title="The Best Free Image Flipper Online"
+          sub="A fast, private, no-watermark image flipper that runs entirely in your browser. No installs, no logins."
+          features={FEATURE_CARDS.map((f) => ({ icon: f.icon, title: f.title, desc: f.desc }))}
+          band="light"
+        />
+
+        {/* SECTION 4.5: USER GUIDE — unified numbered steps (ToolLanding kit) */}
+        <HowItWorksSteps
+          title="How to Flip an Image in 3 Steps"
+          sub="Upload, flip, download. No software to install — works on any device, any browser."
+          steps={[
+            { title: 'Upload Your Image', desc: 'Click the drop zone, drag and drop, or paste from your clipboard. JPG, PNG, WebP, GIF, and BMP all work — the file never leaves your device.' },
+            { title: 'Choose Your Flip', desc: 'Tap Flip Horizontal for a mirror image or Flip Vertical for an upside-down flip. The preview updates the instant you toggle.' },
+            { title: 'Download the Result', desc: 'Save the flipped image in the original format or pick a new one. Full quality is preserved — free, no watermark, no signup.' },
+          ]}
+          band="muted"
+        />
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 5: USE CASES
+            SECTION 5: USE CASES — unified rows (ToolLanding kit)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Use Cases
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Flip Images for Any Purpose
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From fixing selfies to prepping prints, mirroring an image is one of the most common photo edits — done
-                locally in one click.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
-                            {uc.desc}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UseCaseList
+          title="Flip Images for Any Purpose"
+          sub="From fixing selfies to prepping prints, mirroring an image is one of the most common photo edits — done locally in one click."
+          useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))}
+          band="light"
+        />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: A-TO-Z GUIDE (long-form SEO content for AdSense)
@@ -1283,48 +1497,28 @@ export default function ImageFlipperClient() {
                 <p>
                   Want to go back to the tool now? Click the link below.
                 </p>
-                <p>
-                  <a href="#flip-tool">Jump back to the image flipper above ↑</a>
-                </p>
               </article>
             </div>
           </div>
         </section>
 
+        {/* SECTION 6.5: MORE TOOLS — unified family grid (ToolLanding kit) */}
+        <RelatedToolGrid
+          title="More Free Image Tools"
+          tools={DEFAULT_RELATED_TOOLS.map((t) => ({ href: t.href, label: t.name, icon: t.icon, subtitle: t.desc }))}
+          currentHref={pathname}
+          family="Image Tools"
+        />
+
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 7: FAQ
+            SECTION 7: FAQ — unified "Frequently Asked Questions" (ToolLanding kit)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  FAQ
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Frequently Asked Questions
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about the image flipper.
-                </p>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details
-                    key={i}
-                    className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors"
-                  >
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-180 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        <ToolFaq
+          title="Frequently Asked Questions"
+          sub="Everything you need to know about the image flipper."
+          faqs={FAQ_ITEMS}
+          band="light"
+        />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA (with internal links to related image tools) — LAST SECTION (before footer)
@@ -1338,7 +1532,7 @@ export default function ImageFlipperClient() {
             </p>
             <a
               href="#flip-tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <FlipHorizontal className="h-4 w-4" /> Open the Flip Tool
               <ArrowRight className="h-3.5 w-3.5 ml-1" />

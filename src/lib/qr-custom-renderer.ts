@@ -9430,10 +9430,10 @@ function computeTextPlacement(
   return { x, y, fontSize: Math.round(fontSize * 10) / 10, anchor, rotation };
 }
 
-// ─── Frame Font Loading (offline fallback — Item 2.2) ────────────────────────
+// ─── Frame Font Loading (font fallback — Item 2.2) ────────────────────────
 // Attempts to load the primary font from a CSS font-family stack via the
 // FontFace Loading API. If the font is already loaded (warm cache) or loads
-// successfully now, this is a no-op. If it fails (user offline, CDN slow,
+// successfully now, this is a no-op. If it fails (network error, CDN slow,
 // font name typo), we log a console.info and let the browser fall back to
 // the next family in the stack (Georgia for serif, Arial for sans — see
 // FRAME_FONTS in qr-frame-templates.ts).
@@ -9466,7 +9466,7 @@ async function ensureFrameFontLoaded(fontFamilyStack: string): Promise<void> {
     await document.fonts.load(`bold 16px "${fontName}"`);
     _loadedFontCache.add(fontName);
   } catch {
-    // Font failed to load (offline, CDN unreachable, bad name). The CSS
+    // Font failed to load (network error, CDN unreachable, bad name). The CSS
     // stack's fallback (Georgia/Arial) will be used by the browser when
     // rasterizing the SVG. Log once per font so the console isn't spammed.
     logger.info(`[QREndless] font unavailable, using fallback: ${fontName}`);
@@ -9531,7 +9531,7 @@ export async function generateFramedQR(
   // Resolve font family
   const fontFamily = resolveFontFamily(textOptions?.font);
 
-  // Item 2.2 — proactively try to load the Google Font. If we're offline or
+  // Item 2.2 — proactively try to load the Google Font. If the fetch fails or
   // the CDN is slow, document.fonts.load() rejects and we log a console.info;
   // the CSS stack's fallback (Georgia/Arial) is then used when the SVG is
   // rasterized. This is non-blocking for rendering — we just want the font

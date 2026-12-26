@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # REGRESSION GATE (production) — run after EVERY deploy.
-# 11 URLs all 200 · CSP 1 enforcing + 1 report-only with required tokens ·
-# AdSense loader x1 · ads.txt pub id · sitemap 1660 locs · /.env /.git/config
-# /x.map all 403. (Browser smoke test runs separately: scripts/smoke-code128.js)
+# 11 URLs all 200 · CSP 1 enforcing + 0 report-only (P1.2 removed) with
+# required tokens · AdSense loader x1 · ads.txt pub id · sitemap 1853 locs ·
+# /.env /.git/config /x.map all 403. (Browser smoke: scripts/smoke-code128.js)
 set -u
 B="https://qrendless.pro"
 UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"
@@ -20,22 +20,29 @@ echo "── 2. CSP headers on / ──"
 hdrs=$(curl -s -I --max-time 20 -A "$UA" "$B/")
 enforce=$(printf '%s' "$hdrs" | grep -ci 'content-security-policy:')
 report=$(printf '%s' "$hdrs" | grep -ci 'content-security-policy-report-only:')
-echo "  enforcing: $enforce (want 1)   report-only: $report (want 1)"
+echo "  enforcing: $enforce (want 1)   report-only: $report (want 0 — P1.2 removed)"
 csp=$(printf '%s' "$hdrs" | grep -i 'content-security-policy:' | head -1)
 fc=$(printf '%s' "$csp" | grep -oc 'fundingchoicesmessages' || true)
-ui=$(printf '%s' "$csp" | grep -oc "'unsafe-inline'" || true)
+# Stage 2 (A+): script-src carries NO 'unsafe-inline' (pages ship externalized)
+# plus EXACTLY ONE sha256 pin (QR print script); style-src keeps its two.
+s2s=$(printf '%s' "$csp" | grep -o "script-src '[^;]*" | head -1)
+ui=$(printf '%s' "$s2s" | grep -oc "'unsafe-inline'" || true)
+pin=$(printf '%s' "$s2s" | grep -oc 'sha256-' || true)
+styleui=$(printf '%s' "$csp" | grep -o "'unsafe-inline'" | wc -l | tr -d ' ')
 sd=$(printf '%s' "$csp" | grep -oc 'strict-dynamic' || true)
-echo "  script-src tokens: fundingchoices=$fc (want ≥1)  unsafe-inline=$ui (want ≥1)  strict-dynamic=$sd (want 0)"
+echo "  script-src tokens: fundingchoices=$fc (want ≥1)  unsafe-inline=$ui (want 0)  sha256pin=$pin (want 1)  style-unsafe-inline=$styleui (want 2)  strict-dynamic=$sd (want 0)"
 [ "$enforce" = "1" ] || fail=$((fail+1))
-[ "$report" = "1" ] || fail=$((fail+1))
+[ "$report" = "0" ] || fail=$((fail+1))
 [ "$fc" -ge 1 ] || fail=$((fail+1))
-[ "$ui" -ge 1 ] || fail=$((fail+1))
+[ "$ui" -eq 0 ] || fail=$((fail+1))
+[ "$pin" -eq 1 ] || fail=$((fail+1))
+[ "$styleui" -eq 2 ] || fail=$((fail+1))
 [ "$sd" -eq 0 ] || fail=$((fail+1))
 
-echo "── 3. AdSense loader count on / (want exactly 1) ──"
+echo "── 3. AdSense loader on / (Stage 2: externalized) ──"
 home=$(curl -s --max-time 20 -A "$UA" "$B/")
-ads=$(printf '%s' "$home" | grep -oc 'src="https://pagead2[^"]*"' || true)
-echo "  pagead2 script tags: $ads"
+ads=$(printf '%s' "$home" | grep -oc 'id="adsense-loader" src="/_next/static/inline/' || true)
+echo "  external adsense-loader refs: $ads (want exactly 1)"
 [ "$ads" = "1" ] || fail=$((fail+1))
 
 echo "── 4. ads.txt publisher id ──"
@@ -44,10 +51,10 @@ pub=$(printf '%s' "$adstxt" | grep -oc 'pub-2238618379690676' || true)
 echo "  pub-2238618379690676 present: $pub"
 [ "$pub" -ge 1 ] || fail=$((fail+1))
 
-echo "── 5. sitemap <loc> count (want 1660) ──"
-locs=$(curl -s --max-time 30 -A "$UA" "$B/sitemap.xml" | grep -oc '<loc>' || true)
+echo "── 5. sitemap <loc> count (want 1853) ──"
+locs=$(curl -s --max-time 30 -A "$UA" "$B/sitemap.xml" | grep -o '<loc>' | wc -l | tr -d ' ')
 echo "  locs: $locs"
-[ "$locs" = "1660" ] || fail=$((fail+1))
+[ "$locs" = "1853" ] || fail=$((fail+1))
 
 echo "── 6. Sensitive paths must be 403 ──"
 for p in "/.env" "/.git/config" "/x.map"; do

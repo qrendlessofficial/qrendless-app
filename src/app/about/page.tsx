@@ -7,7 +7,7 @@ import { AboutUsContent } from '@/components/shared/LegalContent';
 
 export const metadata: Metadata = {
   title: 'About QREndless — Free Online QR Code Tools',
-  description: 'QREndless offers 6 free QR code tools — generator, customizer, bulk creator, scanner, decoder & enhancer. 100% browser-based, no sign-up.',
+  description: 'QREndless offers 260+ free browser tools — QR generator, customizer, scanner & more, plus PDF, image and calculator tools. 100% browser-based, no sign-up.',
   robots: { index: true, follow: true },
   alternates: {
     canonical: 'https://qrendless.pro/about/',
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'About QREndless — Free Online QR Code Tools',
-    description: 'QREndless offers 6 free QR code tools — generator, customizer, bulk creator, scanner, decoder & enhancer. 100% browser-based, no sign-up.',
+    description: 'QREndless offers 260+ free browser tools — QR generator, customizer, scanner & more, plus PDF, image and calculator tools. 100% browser-based, no sign-up.',
     url: 'https://qrendless.pro/about/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'About QREndless — Free Online QR Code Tools',
-    description: 'QREndless offers 6 free QR code tools — generator, customizer, bulk creator, scanner, decoder & enhancer. 100% browser-based, no sign-up.',
+    description: 'QREndless offers 260+ free browser tools — QR generator, customizer, scanner & more, plus PDF, image and calculator tools. 100% browser-based, no sign-up.',
   },
 };
 

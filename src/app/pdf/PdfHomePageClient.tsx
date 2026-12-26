@@ -35,7 +35,6 @@
 
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
-import Image from 'next/image';
 import Link from 'next/link';
 import {
   Minimize2, Merge, Scissors, FileImage, FileText, RotateCw,
@@ -47,10 +46,12 @@ import {
   Columns2, ClipboardList, Contrast, AlignCenter, Images,
   Brush, PenTool, ScanLine, FileType, FileStack,
   ListOrdered, Link2, FileArchive, Bookmark, ImageIcon,
-  ImagePlus, Square, Droplets, Eraser,
+  ImagePlus, Square, Droplets, Eraser, Pencil, FlipHorizontal,
 } from '@/components/shared/sprite-icons';
 import { Card, CardContent } from '@/components/ui/card';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import { MockVisual, StepsVisual } from '@/components/shared/CategoryMockups';
+import { scrollToSection } from '@/lib/scroll';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -117,7 +118,7 @@ const TRUST_SIGNALS = [
 ];
 
 const STATS = [
-  { value: '45', label: 'Free Tools', detail: 'One for every PDF job' },
+  { value: '48', label: 'Free Tools', detail: 'One for every PDF job' },
   { value: '0', label: 'Server Uploads', detail: 'Your PDF stays on your device' },
   { value: '100%', label: 'Browser-Based', detail: 'pdf-lib + pdf.js + JSZip' },
   { value: '∞', label: 'No Limits', detail: 'No sign-up, no watermark, no quota' },
@@ -148,6 +149,7 @@ const CATEGORIES: CategoryEntry[] = [
     accent: 'from-sky-500 to-cyan-500',
     tools: [
       { href: '/pdf-viewer/', label: 'PDF Viewer', desc: 'Read PDFs with search-as-you-type, highlights, zoom, and thumbnails.', icon: BookOpen },
+      { href: '/pdf-reader/', label: 'PDF Reader', desc: 'Book-style reading — page spread, themes, outline, auto-scroll, progress.', icon: BookOpen },
     ],
   },
   {
@@ -208,12 +210,14 @@ const CATEGORIES: CategoryEntry[] = [
     icon: Crop,
     accent: 'from-amber-500 to-orange-500',
     tools: [
+      { href: '/pdf-edit/', label: 'PDF Edit', desc: 'All-in-one editor — add text, images, shapes, highlights, and whiteout with undo/redo.', icon: Pencil },
       { href: '/pdf-crop/', label: 'PDF Crop', desc: 'Crop margins on every page or specific pages.', icon: Crop },
       { href: '/pdf-watermark/', label: 'PDF Watermark', desc: 'Stamp DRAFT, CONFIDENTIAL, or your brand on every page.', icon: Stamp },
       { href: '/pdf-add-text/', label: 'Add Text to PDF', desc: 'Add notes, labels, dates, or names to any page.', icon: Type },
       { href: '/pdf-add-image/', label: 'Add Image to PDF', desc: 'Place logos, photos, stamps, or signatures anywhere you click.', icon: ImagePlus },
       { href: '/pdf-extract-pages/', label: 'PDF Extract Pages', desc: 'Pick specific pages, get a new PDF with only those.', icon: FileInput },
       { href: '/pdf-rotator/', label: 'PDF Rotator', desc: 'Rotate all pages or specific pages by 90°, 180°, or 270°.', icon: RotateCw },
+      { href: '/pdf-flipper/', label: 'PDF Flipper', desc: 'Mirror pages horizontally or vertically — text stays sharp vector.', icon: FlipHorizontal },
       { href: '/pdf-header-footer/', label: 'PDF Header & Footer', desc: 'Stamp running headers, footers, or Bates numbers.', icon: AlignCenter },
       { href: '/pdf-form-filler/', label: 'PDF Form Filler', desc: 'Fill text fields, tick checkboxes, pick dropdowns.', icon: ClipboardList },
       { href: '/pdf-form-maker/', label: 'PDF Form Maker', desc: 'Draw text fields, checkboxes, and dropdowns to make any PDF fillable.', icon: Square },
@@ -251,11 +255,11 @@ const CATEGORIES: CategoryEntry[] = [
 ];
 
 const FAQ_ITEMS = [
-  { q: 'Are these PDF tools really free?', a: 'Yes. All 45 PDF tools are 100% free with no sign-up, no watermark, and no upload limits. Use them as many times as you want, on as many files as you want, forever — for personal or commercial work.' },
+  { q: 'Are these PDF tools really free?', a: 'Yes. All 48 PDF tools are 100% free with no sign-up, no watermark, and no upload limits. Use them as many times as you want, on as many files as you want, forever — for personal or commercial work.' },
   { q: 'Do these PDF tools upload my files to a server?', a: 'No. Every tool runs entirely inside your browser using pdf-lib, pdf.js, and JSZip. Your PDF files never leave your device. There is no server upload, no tracking, no copy of your file saved anywhere.' },
   { q: 'Do I need to install any software?', a: 'No. All you need is a modern web browser (Chrome, Firefox, Safari, Edge, Brave). The tools work on desktop, laptop, tablet, and mobile. No install, no plugin, no extension.' },
   { q: 'Do these tools work on Mac, Windows, and Linux?', a: 'Yes. Because the tools run in your browser, they work on any operating system — macOS, Windows, Linux, ChromeOS, iOS, Android. The only requirement is a modern web browser.' },
-  { q: 'Can I use these tools offline?', a: 'After the page loads, the tools work offline because all processing happens locally in your browser. You need an internet connection only to load the page the first time.' },
+  { q: 'Does anything I upload leave my device?', a: 'No. All processing happens locally in your browser — your files never leave your device. Nothing is uploaded to any server.' },
   { q: 'Is there a file size or page limit?', a: 'There is no artificial limit. The only limit is your device memory. Files up to a few hundred MB and PDFs with thousands of pages work fine on most modern computers.' },
   { q: 'Will my PDF have a watermark after editing?', a: 'No. None of our tools add a watermark to your PDF. The only exception is the PDF Watermark tool, which adds a watermark only if you explicitly type one in.' },
   { q: 'Can I use these tools for commercial use?', a: 'Yes. The tools are free for personal and commercial use. Process contracts, invoices, reports, slide decks — anything you need for your work or business.' },
@@ -301,7 +305,7 @@ export default function PdfHomePageClient() {
               <div className="text-center lg:text-left max-w-xl mx-auto lg:mx-0">
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-[10px] sm:text-xs font-semibold uppercase tracking-wider mb-4 sm:mb-5">
                   <Sparkles className="h-3.5 w-3.5" />
-                  22 Free Browser-Based PDF Tools
+                  45 Free Browser-Based PDF Tools
                 </div>
                 <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold tracking-[-0.03em] text-foreground leading-[1.05] mb-4 sm:mb-5">
                   PDF tools that{' '}
@@ -323,18 +327,21 @@ export default function PdfHomePageClient() {
                   <br className="hidden sm:block" /> In your browser.
                 </h1>
                 <p className="text-sm sm:text-base md:text-lg text-muted-foreground leading-relaxed mb-6 sm:mb-8 max-w-lg mx-auto lg:mx-0">
-                  Compress, merge, split, convert, edit, protect — 23 tools that run entirely on your device. No uploads, no sign-up, no watermark. Your PDF never leaves your browser.
+                  Compress, merge, split, convert, edit, protect — 45 tools that run entirely on your device. No uploads, no sign-up, no watermark. Your PDF never leaves your browser.
                 </p>
 
                 {/* CTAs */}
                 <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 sm:gap-3 mb-6 sm:mb-8">
-                  <a
-                    href="#categories"
-                    className="inline-flex items-center gap-1.5 px-6 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-semibold rounded-full active:scale-95 transition-transform shadow-lg shadow-primary/30 no-underline"
+                  {/* Smooth-scroll BUTTON (was href="#categories") — same jump UX,
+                      but the URL bar stays /pdf/ — never /pdf/#categories. */}
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection('categories')}
+                    className="inline-flex items-center gap-1.5 px-6 py-3 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-semibold rounded-full active:scale-95 transition-transform shadow-lg shadow-primary/30 no-underline cursor-pointer"
                   >
-                    Browse all 23 tools
+                    Browse all 45 tools
                     <ArrowRight className="h-3.5 w-3.5" />
-                  </a>
+                  </button>
                   <Link
                     href="/pdf-compressor/"
                     className="inline-flex items-center gap-1.5 px-6 py-3 bg-background border border-border hover:border-primary/60 hover:bg-muted text-foreground text-xs sm:text-sm font-semibold rounded-full active:scale-95 transition-all no-underline"
@@ -360,39 +367,30 @@ export default function PdfHomePageClient() {
                 </div>
               </div>
 
-              {/* RIGHT: Premium illustration with floating effect */}
+              {/* RIGHT: clean product mockup (replaces AI-generated cartoon
+                  illustration — real UI with written labels, premium not AI) */}
               <div className="relative mx-auto max-w-md lg:max-w-lg w-full">
-                <div className="relative aspect-square">
-                  {/* Glow background behind image */}
-                  <div className="absolute inset-0 bg-gradient-to-br from-primary-gradient-from/30 to-primary-gradient-to/30 rounded-3xl blur-2xl scale-110 opacity-70" aria-hidden="true" />
+                <div className="absolute inset-0 bg-gradient-to-br from-primary-gradient-from/25 to-primary-gradient-to/25 rounded-3xl blur-2xl scale-105 opacity-60" aria-hidden="true" />
 
-                  {/* The illustration */}
-                  <div className="relative w-full h-full rounded-3xl overflow-hidden shadow-2xl ring-1 ring-border/40 bg-gradient-to-br from-primary-gradient-from/5 to-primary-gradient-to/10">
-                    <Image
-                      src="/images/pdf-home/hero-illustration.png"
-                      alt="Animated illustration of a PDF document with motion lines and floating tool icons — compression, merge, split, convert, edit, protect. Clean, browser-based, no upload to server."
-                      fill
-                      sizes="(max-width: 1024px) 100vw, 50vw"
-                      className="object-contain p-3 sm:p-4"
-                      priority
-                    />
-                  </div>
+                {/* The mockup */}
+                <div className="relative">
+                  <MockVisual kind="pdf" />
+                </div>
 
-                  {/* Floating tool chip — top right */}
-                  <div className="absolute top-4 -right-2 sm:-right-4 bg-card border border-border/60 rounded-full pl-2 pr-3 py-1.5 shadow-xl flex items-center gap-1.5">
-                    <div className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400">
-                      <Minimize2 className="h-3 w-3" />
-                    </div>
-                    <span className="text-[10px] font-semibold text-foreground">Compress</span>
+                {/* Floating tool chip — top right */}
+                <div className="absolute -top-3 -right-2 sm:-right-4 bg-card border border-border/60 rounded-full pl-2 pr-3 py-1.5 shadow-xl flex items-center gap-1.5">
+                  <div className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400">
+                    <Minimize2 className="h-3 w-3" />
                   </div>
+                  <span className="text-[10px] font-semibold text-foreground">Compress</span>
+                </div>
 
-                  {/* Floating tool chip — bottom left */}
-                  <div className="absolute bottom-6 -left-2 sm:-left-4 bg-card border border-border/60 rounded-full pl-2 pr-3 py-1.5 shadow-xl flex items-center gap-1.5">
-                    <div className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-                      <Shield className="h-3 w-3" />
-                    </div>
-                    <span className="text-[10px] font-semibold text-foreground">100% Private</span>
+                {/* Floating tool chip — bottom left */}
+                <div className="absolute -bottom-3 -left-2 sm:-left-4 bg-card border border-border/60 rounded-full pl-2 pr-3 py-1.5 shadow-xl flex items-center gap-1.5">
+                  <div className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                    <Shield className="h-3 w-3" />
                   </div>
+                  <span className="text-[10px] font-semibold text-foreground">100% Private</span>
                 </div>
               </div>
 
@@ -625,17 +623,19 @@ export default function PdfHomePageClient() {
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-10 sm:py-14">
             <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
 
-              {/* Left: Workflow illustration */}
+              {/* Left: clean written steps visual (replaces the AI-generated
+                  workflow cartoon — real labels, on-brand, no illustration) */}
               <div className="relative order-2 lg:order-1">
-                <div className="relative aspect-[1344/768] w-full max-w-xl mx-auto">
+                <div className="relative w-full max-w-xl mx-auto">
                   <div className="absolute inset-0 bg-gradient-to-br from-primary-gradient-from/20 to-primary-gradient-to/20 rounded-2xl blur-2xl scale-110 opacity-60" aria-hidden="true" />
-                  <div className="relative w-full h-full rounded-2xl overflow-hidden shadow-2xl ring-1 ring-border/40 bg-card">
-                    <Image
-                      src="/images/pdf-home/workflow-illustration.png"
-                      alt="Three-step workflow: upload your PDF, pick a tool, download the result"
-                      fill
-                      sizes="(max-width: 1024px) 100vw, 50vw"
-                      className="object-cover"
+                  <div className="relative">
+                    <StepsVisual
+                      title="pdf-workflow"
+                      steps={[
+                        { title: 'Pick a Tool', desc: 'Browse the 6 groups above and pick the tool that matches your task. Every tool page shows you exactly what to do.' },
+                        { title: 'Drop Your PDF', desc: 'Click the dropzone, drag and drop, or paste from clipboard. Your PDF stays on your device — no upload to any server.' },
+                        { title: 'Get the Result', desc: 'Pick your options, click the action button, and the new PDF is ready in seconds. Download it straight to your device.' },
+                      ]}
                     />
                   </div>
                 </div>
@@ -857,9 +857,9 @@ export default function PdfHomePageClient() {
                     install, no plugin, no extension. Open the page and the tool is ready.
                   </li>
                   <li>
-                    <strong>Works offline after load.</strong> After the page loads, the tools
-                    run offline because all processing happens locally in your browser. You
-                    need an internet connection only to load the page the first time.
+                    <strong>Fully local processing.</strong> Everything runs locally in
+                    your browser — your files never leave your device. Nothing is
+                    uploaded to any server.
                   </li>
                 </ul>
 
@@ -1100,7 +1100,13 @@ export default function PdfHomePageClient() {
                   inside your browser.
                 </p>
                 <p>
-                  <a href="#categories">Jump back to the PDF tools grid above ↑</a>
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection('categories')}
+                    className="text-primary font-semibold hover:underline no-underline cursor-pointer"
+                  >
+                    Jump back to the PDF tools grid above ↑
+                  </button>
                 </p>
 
               </article>
@@ -1152,7 +1158,7 @@ export default function PdfHomePageClient() {
               Your PDF is one click away.
             </h2>
             <p className="text-xs sm:text-sm md:text-base text-white/80 mb-6 sm:mb-8 max-w-xl mx-auto leading-relaxed">
-              Pick any of the 22 free PDF tools. No sign-up, no upload, no watermark. Your PDF never leaves your device.
+              Pick any of the 45 free PDF tools. No sign-up, no upload, no watermark. Your PDF never leaves your device.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
               <Link
@@ -1162,12 +1168,13 @@ export default function PdfHomePageClient() {
                 <Minimize2 className="h-4 w-4" /> Start with PDF Compressor
                 <ArrowRight className="h-3.5 w-3.5 ml-1" />
               </Link>
-              <a
-                href="#categories"
-                className="inline-flex items-center gap-1.5 px-6 py-3 bg-white/10 text-white border border-white/30 hover:bg-white/20 text-xs sm:text-sm font-semibold rounded-full active:scale-95 transition-all no-underline"
+              <button
+                type="button"
+                onClick={() => scrollToSection('categories')}
+                className="inline-flex items-center gap-1.5 px-6 py-3 bg-white/10 text-white border border-white/30 hover:bg-white/20 text-xs sm:text-sm font-semibold rounded-full active:scale-95 transition-all no-underline cursor-pointer"
               >
-                Browse all 23 tools
-              </a>
+                Browse all 45 tools
+              </button>
             </div>
           </div>
         </section>

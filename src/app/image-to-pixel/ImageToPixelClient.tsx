@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Download, Zap, Shield, Star, Grid3x3, AlertTriangle } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
@@ -35,6 +36,18 @@ const FORMAT_DESCRIPTIONS: Record<OutFormat, string> = {
   bmp: 'Uncompressed',
   original: 'Keep original format',
 };
+
+// Short sub-labels for the Output Format boxes
+const FORMAT_SHORT: Record<OutFormat, string> = {
+  original: 'Keep source',
+  png: 'Lossless',
+  jpg: 'Smallest',
+  webp: 'Modern',
+  pdf: 'Document',
+  bmp: 'Archive',
+};
+
+const FORMATS = ['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const;
 
 function mimeForFormat(format: OutFormat): string {
   switch (format) {
@@ -172,6 +185,7 @@ export default function ImageToPixelClient() {
     objectUrlRef.current = url;
     setOriginalUrl(url);
     setOriginalFile(file);
+    setImageHandoff(file);
     const img = new Image();
     img.onload = () => {
       setOriginalDims({ width: img.naturalWidth, height: img.naturalHeight });
@@ -198,6 +212,9 @@ export default function ImageToPixelClient() {
       if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     };
   }, []);
+  // Dashboard carry-over: adopt the image the user brought from another
+  // image tool (arrived via the sidebar rail — imgDash flag set).
+  useAdoptImageHandoff(loadFile);
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files?.[0]) loadFile(e.target.files[0]);
@@ -424,6 +441,17 @@ export default function ImageToPixelClient() {
   const hasImage = !!originalUrl || loadFailed;
   const showThreshold = pixelType === 'threshold' || pixelType === 'floyd';
   const showColorCount = pixelType === 'palette';
+  // Block-count label must mirror the processing math, which caps the output
+  // canvas at 4096px on the longest side before computing cols/rows — using
+  // raw originalDims showed wrong counts for images larger than 4096px.
+  const blockLabel = (() => {
+    if (!originalDims) return '';
+    const longest = Math.max(originalDims.width, originalDims.height);
+    const scale = longest > 4096 ? 4096 / longest : 1;
+    const w = Math.max(1, Math.floor(originalDims.width * scale));
+    const h = Math.max(1, Math.floor(originalDims.height * scale));
+    return `${Math.max(1, Math.floor(w / pixelSize))}×${Math.max(1, Math.floor(h / pixelSize))} blocks`;
+  })();
 
   return (
     <ImageToolShell icon={Grid3x3} title="Image to Pixel Art" hasImage={hasImage} onReset={handleReset} fileInputRef={fileInputRef}
@@ -447,12 +475,16 @@ export default function ImageToPixelClient() {
         <div>
           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Pixel Style</label>
           <div className="grid grid-cols-2 gap-2">
-            {PIXEL_TYPES.map(t => (
-              <button key={t.key} type="button" onClick={() => setPixelType(t.key)} title={t.desc}
-                className={`px-2 py-2 rounded-md text-left transition-all border ${pixelType === t.key ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border-border/40'}`}>
-                <span className="text-xs font-bold block leading-tight">{t.label}</span>
-              </button>
-            ))}
+            {PIXEL_TYPES.map(t => {
+              const isActive = pixelType === t.key;
+              return (
+                <button key={t.key} type="button" onClick={() => setPixelType(t.key)} title={t.desc} aria-pressed={isActive}
+                  className={`px-2.5 py-2 rounded-lg text-center transition-all border ${isActive ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}>
+                  <span className="text-xs font-bold block leading-tight">{t.label}</span>
+                  <span className={`block text-[9px] leading-tight mt-0.5 truncate ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>{t.desc}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -460,7 +492,7 @@ export default function ImageToPixelClient() {
           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Pixel Size</label>
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-foreground">{pixelSize}px blocks</span>
-            <span className="text-[10px] text-muted-foreground">{originalDims ? `${Math.max(1, Math.floor(originalDims.width / pixelSize))}×${Math.max(1, Math.floor(originalDims.height / pixelSize))} blocks` : ''}</span>
+            <span className="text-[10px] text-muted-foreground">{blockLabel}</span>
           </div>
           <Slider value={[pixelSize]} min={2} max={32} step={1} onValueChange={(v) => setPixelSize(v[0] ?? 8)} />
         </div>
@@ -487,10 +519,31 @@ export default function ImageToPixelClient() {
 
         <div>
           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Output Format</label>
-          <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-            {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const).map(f => (
-              <button key={f} type="button" onClick={() => setFormat(f)} title={FORMAT_DESCRIPTIONS[f]} className={`px-1 py-1.5 rounded-md text-xs font-bold transition-all no-underline text-center ${format === f ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}>{FORMAT_LABELS[f]}</button>
-            ))}
+          <div
+            className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1.5 -mx-1 px-1 snap-x"
+            style={{ scrollbarWidth: 'thin' }}
+            role="listbox"
+            aria-label="Output format"
+          >
+            {FORMATS.map((fmt) => {
+              const isActive = format === fmt;
+              return (
+                <button
+                  key={fmt}
+                  type="button"
+                  role="option"
+                  aria-selected={isActive}
+                  onClick={() => setFormat(fmt)}
+                  title={FORMAT_DESCRIPTIONS[fmt]}
+                  className={`shrink-0 snap-start min-w-[68px] px-3 py-2 rounded-lg text-center transition-all no-underline border ${isActive ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
+                >
+                  <div className="text-xs font-bold leading-tight">{FORMAT_LABELS[fmt]}</div>
+                  <div className={`text-[9px] leading-tight mt-0.5 truncate max-w-[92px] ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
+                    {FORMAT_SHORT[fmt]}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -681,9 +734,6 @@ export default function ImageToPixelClient() {
           <h3>Ready to Pixelate Your Images?</h3>
           <p>
             You now know what an image to pixel art converter is, how each of the eight styles works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your image onto the upload zone, pick a pixel style, drag the size slider, and click Download. In a few seconds you will have a fully pixelated image ready to use. It is free, private, and runs entirely inside your browser.
-          </p>
-          <p>
-            <a href="#tool">Jump back to the pixel art tool above ↑</a>
           </p>
         </>
       )}

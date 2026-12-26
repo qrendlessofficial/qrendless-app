@@ -74,8 +74,9 @@ export default function MortgageCalculatorClient() {
     let monthlyPI = 0;
     if (r === 0) monthlyPI = loanAmount / n;
     else {
-      const factor = Math.pow(1 + r, n);
-      monthlyPI = loanAmount * (r * factor) / (factor - 1);
+      // Numerically stable form — identical to M = L·r(1+r)^n/((1+r)^n − 1) but
+      // avoids Infinity/Infinity → NaN at absurd rates (matches finance-math.ts).
+      monthlyPI = (loanAmount * r) / (1 - Math.pow(1 + r, -n));
     }
     const monthlyTax = Math.max(0, propertyTax) / 12;
     const monthlyInsurance = Math.max(0, homeInsurance) / 12;
@@ -124,7 +125,7 @@ export default function MortgageCalculatorClient() {
       ]}
       toolArea={
         <div className="space-y-4">
-          <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
             {/* LEFT — inputs + live results */}
             <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
               <div className="space-y-4">

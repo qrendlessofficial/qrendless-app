@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
@@ -8,6 +9,7 @@ import {
   LayoutGrid, Download, Zap, Shield, Star, X, AlertTriangle,
 } from '@/components/shared/sprite-icons';
 import { jsPDF } from 'jspdf';
+import { toast } from 'sonner';
 
 /**
  * Image Collage Maker — combine multiple photos into a grid collage.
@@ -105,6 +107,15 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+// The background hex comes from a free-text input (user can be mid-typing).
+// An invalid CSS color is silently ignored by canvas fillStyle, which would
+// leave the canvas BLACK on first render — so fall back to the documented
+// default (#ffffff) whenever the string is not a valid hex color.
+const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+function safeBgColor(c: string): string {
+  return HEX_COLOR_RE.test(c) ? c : '#ffffff';
+}
+
 export default function ImageCollageClient() {
   const [images, setImages] = useState<ImageItem[]>([]);
   const [gridLayout, setGridLayout] = useState<GridLayout>('2x2');
@@ -149,6 +160,7 @@ export default function ImageCollageClient() {
       setLoadFailed(true);
       return;
     }
+    setImageHandoff(file);
     const url = URL.createObjectURL(file);
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
     const img = new Image();
@@ -165,6 +177,25 @@ export default function ImageCollageClient() {
     };
     img.src = url;
   }, []);
+  // Dashboard carry-over: adopt an image the user brought from another image
+  // tool (arrived via the sidebar rail — imgDash flag set) into the collage.
+  useAdoptImageHandoff(loadFile);
+
+  // Paste-from-clipboard support (the shared dropzone copy advertises
+  // "paste from your clipboard") — multi-image, mirrors sibling image tools.
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (!e.clipboardData) return;
+      Array.from(e.clipboardData.items)
+        .filter((it) => it.type.startsWith('image/'))
+        .forEach((it) => {
+          const f = it.getAsFile();
+          if (f) loadFile(f);
+        });
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, [loadFile]);
 
   const handleFileInput = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -253,7 +284,7 @@ export default function ImageCollageClient() {
         ctx.imageSmoothingQuality = 'high';
 
         // Fill with background color (covers entire canvas — gaps + letterbox bars).
-        ctx.fillStyle = bgColor;
+        ctx.fillStyle = safeBgColor(bgColor);
         ctx.fillRect(0, 0, outW, outH);
 
         const gapPx = Math.max(0, Math.floor(gap));
@@ -284,10 +315,14 @@ export default function ImageCollageClient() {
             ctx2.imageSmoothingEnabled = true;
             ctx2.imageSmoothingQuality = 'high';
             // Re-fill in case the canvas was resized since.
-            ctx2.fillStyle = bgColor;
+            ctx2.fillStyle = safeBgColor(bgColor);
             ctx2.fillRect(0, 0, outW, outH);
+            let failedCount = 0;
             loaded.forEach((img, idx) => {
-              if (!img) return;
+              if (!img) {
+                failedCount++;
+                return;
+              }
               const col = idx % cols;
               const row = Math.floor(idx / cols);
               const cellX = col * (cellW + gapPx);
@@ -330,11 +365,31 @@ export default function ImageCollageClient() {
               }
 
               try {
+                // Clip to the cell rectangle: in Cover mode the draw rect is
+                // intentionally larger than the cell (centered overflow), and
+                // without a clip it bleeds over the gap and into neighbouring
+                // cells. Contain mode is unaffected (already inside the cell).
+                ctx2.save();
+                ctx2.beginPath();
+                ctx2.rect(cellX, cellY, cellW, cellH);
+                ctx2.clip();
                 ctx2.drawImage(img, dx, dy, dw, dh);
+                ctx2.restore();
               } catch {
-                // Single-image draw failure (tainted / decode) → skip silently.
+                // Single-image draw failure (tainted / decode) — counted, never silent.
+                failedCount++;
               }
             });
+
+            // NO SILENT FAILURES — a corrupt/undecodable image leaves an empty
+            // cell; always tell the user exactly what happened.
+            if (failedCount > 0) {
+              toast.warning(
+                failedCount === 1
+                  ? '1 image could not be drawn (corrupt or unsupported) — its cell is left empty.'
+                  : `${failedCount} images could not be drawn (corrupt or unsupported) — their cells are left empty.`,
+              );
+            }
 
             // Stash the rendered output dims so the download handler can size
             // the PDF page correctly. The download handler re-encodes the
@@ -1034,9 +1089,6 @@ export default function ImageCollageClient() {
             the upload zone, pick a grid layout, set gap and background, choose Contain or Cover, and
             click Download. In a few seconds you will have a single composite image ready to post,
             print, or share. It is free, private, and runs fully inside your browser.
-          </p>
-          <p>
-            <a href="#tool">Jump back to the collage maker above ↑</a>
           </p>
         </>
       }

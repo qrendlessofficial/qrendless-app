@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -11,29 +12,13 @@ import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
-import {
-  UploadCloud,
-  Download,
-  Loader2,
-  Shield,
-  Globe,
-  ArrowRight,
-  ArrowLeft,
-  MousePointerClick,
-  Settings2,
-  FileDown,
-  Check,
-  Tag,
-  Calendar,
-  User,
-  Pencil,
-  Info,
-  Lock,
-  Briefcase,
-  CheckCircle2,
-  RotateCw,
-} from '@/components/shared/sprite-icons';
+import { UploadCloud, Download, Loader2, Shield, Globe, ArrowRight, ArrowLeft, MousePointerClick, Settings2, FileDown, Check, Tag, Calendar, User, Pencil, Info, Lock, Briefcase, CheckCircle2, RotateCw,  } from '@/components/shared/sprite-icons';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { ToolDeepGuide } from '@/components/shared/ToolDeepGuide';
+import { PDF_DEEP_GUIDE } from '@/lib/pdf-deep-guide-content';
+import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -214,9 +199,8 @@ export default function PdfMetadataClient() {
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [updatedOnce, setUpdatedOnce] = useState<boolean>(false);
-  const [previewRotation, setPreviewRotation] = useState<number>(0);
   const [pageCount, setPageCount] = useState<number | null>(null);
-  const [rotations, setRotations] = useState<Record<number, number>>({});
+  const [rotations, setRotations] = useState<Record<number, number>>({}); // card rotate buttons — bake into the output (same-to-same with Merge PDF)
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false); // mobile-only settings drawer (same pattern as Merge PDF)
   // Instant drawer response: flip the drawer DOM synchronously in the tap frame.
   // React's async commit (measured ~40ms desktop dev; 100-300ms on phones) must
@@ -261,6 +245,11 @@ export default function PdfMetadataClient() {
     const pdfs = Array.from(newFiles).filter(
       (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
     );
+    const sizeErr = pdfBatchSizeRejection(pdfs);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (pdfs.length === 0) {
       setError('Please pick PDF files (.pdf).');
       return;
@@ -276,7 +265,6 @@ export default function PdfMetadataClient() {
     setCustom([]);
     setWipe(false);
     setUpdatedOnce(false);
-    setPreviewRotation(0);
     setPageCount(null);
     setRotations({});
     if (resultBlobUrlRef.current?.startsWith('blob:')) {
@@ -391,7 +379,7 @@ export default function PdfMetadataClient() {
         if (cancelled) return;
         const message = err instanceof Error ? err.message : String(err);
         if (/encrypted|password/i.test(message)) {
-          setError('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+          setError('Password-protected PDF — remove the password first.');
         } else {
           setError(`Could not read that PDF: ${message}`);
         }
@@ -408,9 +396,7 @@ export default function PdfMetadataClient() {
     async function renderAllPreviews() {
       if (files.length === 0) return;
       try {
-        const pdfjs = await import('pdfjs-dist');
-        // @ts-expect-error – worker URL is fine at runtime
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const pdfjs = await loadPdfjs();
         for (let i = 0; i < files.length; i += 1) {
           if (cancelled) return;
           const f = files[i];
@@ -504,12 +490,20 @@ export default function PdfMetadataClient() {
     setResultBlobUrl(null);
     setResultSize(0);
     try {
-      const { PDFDocument, PDFName, PDFDict, PDFHexString } = await import('pdf-lib');
+      const { PDFDocument, PDFName, PDFDict, PDFHexString, degrees } = await import('pdf-lib');
       setProgress(25);
       const arrayBuffer = await originalFile.arrayBuffer();
       const bytes = new Uint8Array(arrayBuffer);
       const pdfDoc = await PDFDocument.load(bytes, { ignoreEncryption: true });
       if (pdfDoc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+      // Card rotate buttons bake into the output — same-to-same with Merge PDF:
+      // the preview Rotate spins the card AND the saved PDF keeps that rotation.
+      const cardRotation = ((rotations[0] ?? 0) % 360 + 360) % 360;
+      if (cardRotation !== 0) {
+        for (const pg of pdfDoc.getPages()) {
+          pg.setRotation(degrees((pg.getRotation().angle + cardRotation) % 360));
+        }
+      }
       setProgress(55);
 
       pdfDoc.setTitle(meta.title);
@@ -604,14 +598,14 @@ export default function PdfMetadataClient() {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (/encrypted|password/i.test(message)) {
-        setError('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+        setError('Password-protected PDF — remove the password first.');
       } else {
         setError(`Could not update that PDF: ${message}`);
       }
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, meta, custom, wipe, isReading]);
+  }, [originalFile, meta, custom, wipe, isReading, rotations]);
 
   // ─── Download the result ───
   const handleDownload = useCallback(() => {
@@ -640,7 +634,6 @@ export default function PdfMetadataClient() {
     setIsProcessing(false);
     setIsReading(false);
     setPageCount(null);
-    setPreviewRotation(0);
     setRotations({});
   }, []);
 
@@ -659,6 +652,12 @@ export default function PdfMetadataClient() {
   const removeCustom = useCallback((idx: number) => {
     setCustom((prev) => prev.filter((_, i) => i !== idx));
   }, []);
+
+  // Shared desktop shortcuts: Ctrl+S / Ctrl+Enter fires the Save Metadata CTA.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'PDF Metadata Editor',
+    handlers: { onSave: handleUpdate },
+  });
 
   return (
     <ContentPageShell>
@@ -685,7 +684,7 @@ export default function PdfMetadataClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!originalFile ? (
-                <div className="max-w-2xl mx-auto">
+                <div className="w-full">
                   {/* ── UPLOAD DROPZONE (gold-standard shared component) ── */}
                   <PdfUploadDropzone
                     fileInputRef={fileInputRef}
@@ -829,19 +828,20 @@ export default function PdfMetadataClient() {
                         Back
                       </button>
                     }
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
+                    leftPaneExtras={shortcuts.button}
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                         {files.length === 1 ? (
                           /* ── SINGLE FILE: 1 big preview card + rotate + Add more (centered) ── */
                           <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-full">
-                            <div className="group/card relative rounded-none bg-card dark:bg-slate-900 shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-border dark:border-slate-700 transition-shadow hover:shadow-[5px_5px_0_0_rgba(25,28,35,0.3)]">
+                            <div className="group/card relative rounded-none bg-card dark:bg-slate-900 shadow-sm dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-border dark:border-slate-700 transition-shadow hover:shadow-md">
                               <div className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
                                 <canvas
                                   ref={previewCanvasRef}
                                   data-file-idx={0}
                                   className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
+                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${(rotations[0] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
                                 />
                                 {pageCount != null && pageCount > 0 ? (
                                   <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
@@ -873,7 +873,7 @@ export default function PdfMetadataClient() {
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                                onClick={() => setRotations((prev) => ({ ...prev, [0]: ((prev[0] ?? 0) + 90) % 360 }))}
                                 className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
                                 aria-label="Rotate preview"
                               >
@@ -965,7 +965,7 @@ export default function PdfMetadataClient() {
                               <button
                                 type="button"
                                 onClick={() => {}}
-                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors -mx-1 bg-primary/5"
                                 aria-pressed={true}
                               >
                                 <div className="min-w-0 flex-1">
@@ -982,7 +982,7 @@ export default function PdfMetadataClient() {
                               <button
                                 type="button"
                                 onClick={() => {}}
-                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors -mx-1 bg-primary/5"
                                 aria-pressed={true}
                               >
                                 <div className="min-w-0 flex-1">
@@ -999,7 +999,7 @@ export default function PdfMetadataClient() {
                               <button
                                 type="button"
                                 onClick={() => {}}
-                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors -mx-1 bg-primary/5"
                                 aria-pressed={true}
                               >
                                 <div className="min-w-0 flex-1">
@@ -1016,7 +1016,7 @@ export default function PdfMetadataClient() {
                               <button
                                 type="button"
                                 onClick={() => {}}
-                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors -mx-1 bg-primary/5"
                                 aria-pressed={true}
                               >
                                 <div className="min-w-0 flex-1">
@@ -1033,12 +1033,12 @@ export default function PdfMetadataClient() {
                               <button
                                 type="button"
                                 onClick={() => {}}
-                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                                className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors -mx-1 bg-primary/5"
                                 aria-pressed={true}
                               >
                                 <div className="min-w-0 flex-1">
                                   <p className="text-sm font-bold uppercase tracking-wide text-primary">XMP metadata</p>
-                                  <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Whether the PDF carries an XMP packet (PDFCraft syncs Title, Author, Subject, Keywords, Creator and Producer there too)</p>
+                                  <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Whether the PDF carries an XMP packet</p>
                                 </div>
                                 <div className="flex items-center gap-3">
                                   <span className="text-sm font-bold text-foreground tabular-nums">{readOnly.hasXmp ? 'Yes' : 'No'}</span>
@@ -1051,7 +1051,7 @@ export default function PdfMetadataClient() {
                           ) : null}
 
                           {/* Editable metadata fields — each in a bordered section (compressor pattern) */}
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <label htmlFor="m-title" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Title</label>
                             <Input
                               id="m-title"
@@ -1062,7 +1062,7 @@ export default function PdfMetadataClient() {
                               className="text-sm h-10"
                             />
                           </div>
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <label htmlFor="m-author" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Author</label>
                             <Input
                               id="m-author"
@@ -1073,7 +1073,7 @@ export default function PdfMetadataClient() {
                               className="text-sm h-10"
                             />
                           </div>
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <label htmlFor="m-subject" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Subject</label>
                             <Input
                               id="m-subject"
@@ -1084,7 +1084,7 @@ export default function PdfMetadataClient() {
                               className="text-sm h-10"
                             />
                           </div>
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <label htmlFor="m-keywords" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Keywords (comma-separated)</label>
                             <Input
                               id="m-keywords"
@@ -1096,7 +1096,7 @@ export default function PdfMetadataClient() {
                             />
                             <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Separate keywords with commas. Extra spaces are trimmed.</p>
                           </div>
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="border-b border-border/70 py-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                               <label htmlFor="m-creator" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Creator</label>
                               <Input
@@ -1120,7 +1120,7 @@ export default function PdfMetadataClient() {
                               />
                             </div>
                           </div>
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <label htmlFor="m-creation" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Creation Date (local time)</label>
                             <Input
                               id="m-creation"
@@ -1131,7 +1131,7 @@ export default function PdfMetadataClient() {
                             />
                             <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Clear the field to remove the date from the PDF.</p>
                           </div>
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <label htmlFor="m-modification" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Modification Date (local time)</label>
                             <Input
                               id="m-modification"
@@ -1140,9 +1140,9 @@ export default function PdfMetadataClient() {
                               onChange={(e) => setMeta((m) => ({ ...m, modificationDate: e.target.value }))}
                               className="text-sm h-10"
                             />
-                            <p className="text-[10px] text-muted-foreground mt-1 leading-snug">When the file was last changed. Clear the field to remove the date from the PDF.</p>
+                            <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Clear the field to remove it.</p>
                           </div>
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <label htmlFor="m-trapped" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Trapped</label>
                             <select
                               id="m-trapped"
@@ -1155,11 +1155,11 @@ export default function PdfMetadataClient() {
                               <option value="False">False</option>
                               <option value="Unknown">Unknown</option>
                             </select>
-                            <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Tells print shops whether the file is trap-adjusted. Choose Not set to remove the entry.</p>
+                            <p className="text-[10px] text-muted-foreground mt-1 leading-snug">Choose Not set to remove the entry.</p>
                           </div>
 
                           {/* Custom document properties (PDFCraft Document Properties ▸ Custom parity) */}
-                          <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                          <div className="border-b border-border/70 py-4">
                             <div className="flex items-center justify-between gap-2 mb-1.5">
                               <label htmlFor="m-custom-name-0" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Custom properties ({custom.length})</label>
                               <button
@@ -1171,7 +1171,7 @@ export default function PdfMetadataClient() {
                               </button>
                             </div>
                             {custom.length === 0 && (
-                              <p className="text-[10px] text-muted-foreground leading-snug">Any /Info entry beyond Title, Author, Subject, Keywords, Creator, Producer, dates and Trapped is a custom property. Add one with any name — at most 127 characters, no spaces or delimiters like ( ) &lt; &gt; [ ] &#123; &#125; / % #.</p>
+                              <p className="text-[10px] text-muted-foreground leading-snug">Custom /Info entry — max 127 characters, no spaces or delimiters.</p>
                             )}
                             <div className="space-y-2">
                               {custom.map((prop, idx) => (
@@ -1210,23 +1210,23 @@ export default function PdfMetadataClient() {
 
                           {/* Success message + Clear all — final section */}
                           {updatedOnce && (
-                            <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                            <div className="border-b border-border/70 py-4">
                               <div className="flex items-start gap-2 rounded-lg bg-primary/5 dark:bg-primary/30 border border-primary/20 dark:border-primary/20 px-3 py-2">
                                 <Check className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                                 <p className="text-[11px] text-primary dark:text-primary-foreground leading-snug">
-                                  Metadata saved. Click "Save Metadata" again to write further edits, or download above.
+                                  Metadata saved — download above.
                                 </p>
                               </div>
                             </div>
                           )}
                           {error && !isProcessing && (
-                            <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                            <div className="border-b border-border/70 py-4">
                               <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                                 {error}
                               </div>
                             </div>
                           )}
-                          <div className="py-4 px-3 -mx-1 space-y-2">
+                          <div className="py-4 space-y-2">
                             <Button
                               type="button"
                               variant="outline"
@@ -1241,7 +1241,7 @@ export default function PdfMetadataClient() {
                                 <div className="flex items-start gap-2 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 px-3 py-2">
                                   <Check className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
                                   <p className="text-[11px] text-red-600 dark:text-red-400 leading-snug">
-                                    Every metadata entry — Title, Author, Subject, Keywords, Creator, Producer, both dates, Trapped and all custom properties — will be removed when you click Save Metadata.
+                                    All metadata entries will be removed when you save.
                                   </p>
                                 </div>
                                 <Button
@@ -1279,6 +1279,7 @@ export default function PdfMetadataClient() {
                     actionDisabled={isReading}
                     progress={isProcessing ? progress : null}
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}
@@ -1314,7 +1315,7 @@ export default function PdfMetadataClient() {
                     onClick={openSettingsNow}
                     aria-expanded={settingsOpen}
                     aria-label="Open settings panel"
-                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-[3px_3px_0_0_rgba(25,28,35,0.5)] active:scale-95 transition-transform"
+                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg active:scale-95 transition-transform"
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
                     Settings
@@ -1336,106 +1337,24 @@ export default function PdfMetadataClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Free PDF Metadata Editor
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Seven editable fields, read-only PDF info, instant update. No signup, no watermark. 100% browser-based.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}>
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList title='The Best Free PDF Metadata Editor' sub='Seven editable fields, read-only PDF info, instant update. No signup, no watermark. 100% browser-based.' features={FEATURE_CARDS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5: HOW IT WORKS
             ═══════════════════════════════════════════════════════════════════ */}
-        <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Edit PDF Metadata in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <HowItWorksSteps title='Edit PDF Metadata in 3 Steps' steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: USE CASES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Edit PDF Metadata for Every Job
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From fixing titles to clearing private info — edit PDF properties fast.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UseCaseList title='Edit PDF Metadata for Every Job' sub='From fixing titles to clearing private info — edit PDF properties fast.' useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7.5: A-TO-Z GUIDE (long-form SEO content)
             ═══════════════════════════════════════════════════════════════════ */}
+        {/* SECTION 7.4: DEEP GUIDE — sits ABOVE the Complete Guide */}
+        <ToolDeepGuide content={PDF_DEEP_GUIDE['/pdf-metadata/']} />
+
         <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to viewing and editing PDF metadata">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-4xl mx-auto">
@@ -1735,9 +1654,6 @@ export default function PdfMetadataClient() {
                   you will have a new PDF with the updated info panel. It is free, private,
                   and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF Metadata Viewer above ↑</a>
-                </p>
 
               </article>
             </div>
@@ -1752,29 +1668,7 @@ export default function PdfMetadataClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Common Questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
@@ -1789,7 +1683,7 @@ export default function PdfMetadataClient() {
             </p>
             <a
               href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <Pencil className="h-4 w-4" /> Start Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />

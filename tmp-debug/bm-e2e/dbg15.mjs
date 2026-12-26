@@ -1,0 +1,26 @@
+import { chromium } from 'playwright';
+const browser = await chromium.launch({ args: ['--no-sandbox'] });
+const page = await browser.newPage({ acceptDownloads: true, viewport: { width: 1280, height: 800 } });
+await page.route('**/cdn-cgi/**', (r) => r.fulfill({ status: 204, body: '' }));
+await page.goto('http://localhost:3000/pdf-bookmarks/', { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(5000);
+await page.locator('input[type="file"][accept*="pdf"]').first().setInputFiles('/home/z/my-project/tmp-debug/bm-e2e/plain4.pdf');
+await page.locator('button[aria-label="Add bookmark"]').first().waitFor({ timeout: 45000 });
+await page.waitForTimeout(800);
+await page.locator('button[aria-label="Add bookmark"]').first().dispatchEvent('click');
+await page.waitForTimeout(1200);
+const inp = page.locator('input[aria-label="Bookmark title"]').last();
+console.log('editing visible:', await inp.isVisible().catch((e) => String(e)));
+await inp.evaluateAll((els, v) => {
+  const el = els[els.length - 1];
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+  setter.call(el, v);
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}, 'Row One');
+await page.waitForTimeout(900);
+console.log('value after native setter:', JSON.stringify(await inp.inputValue()));
+await page.keyboard.press('Enter');
+await page.waitForTimeout(1300);
+console.log('committed rows:', await page.locator('button[aria-label^="Bookmark: Row One"]').count());
+console.log('all rows:', await page.locator('button[aria-label^="Bookmark: "]').count());
+process.exit(0);

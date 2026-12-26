@@ -1,47 +1,26 @@
 'use client';
 
+import { pdfSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { ToolDeepGuide } from '@/components/shared/ToolDeepGuide';
+import { PDF_DEEP_GUIDE } from '@/lib/pdf-deep-guide-content';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
-import {
-  FileText,
-  Download,
-  Zap,
-  Shield,
-  Globe,
-  ArrowRight,
-  ArrowLeft,
-  MousePointerClick,
-  FileDown,
-  Check,
-  Lock,
-  Key,
-  Eye,
-  EyeOff,
-  AlertTriangle,
-  Briefcase,
-  Smartphone,
-  Printer,
-  Copy,
-  Pencil,
-  CheckCircle2,
-  RotateCw,
-  Settings2,
-  Layers,
-  BookOpen,
-  SlidersHorizontal,
-} from '@/components/shared/sprite-icons';
+import { FileText, Download, Zap, Shield, Globe, ArrowRight, ArrowLeft, MousePointerClick, FileDown, Check, Lock, Key, Eye, EyeOff, AlertTriangle, Briefcase, Smartphone, CheckCircle2, RotateCw, ChevronLeft, ChevronRight, BookOpen, Copy, Layers, Pencil, Printer, Settings2, SlidersHorizontal } from '@/components/shared/sprite-icons';
+import type { PDFDocumentProxy, PDFDocumentLoadingTask } from 'pdfjs-dist';
+import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
+
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -54,8 +33,8 @@ const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'))
 const FEATURE_CARDS = [
   { icon: Zap, title: 'Real AES-256 Encryption', desc: 'Click "Protect PDF" and the tool applies true 256-bit AES encryption — the strongest cipher the PDF standard recommends. No waiting, no page reload, no queue.', color: 'from-primary-gradient-from to-primary-gradient-to' },
   { icon: Shield, title: '100% Private', desc: 'Your PDF and your password never leave your device. The encryption runs entirely inside your browser. No uploads, no tracking, no copies.', color: 'from-primary to-primary' },
-  { icon: Key, title: 'User + Owner Password', desc: 'Set a user password to require it on open. Set an optional owner password to lock permission changes (print, copy, edit).', color: 'from-amber-600 to-amber-500' },
-  { icon: Lock, title: 'Restrict Actions', desc: 'Block printing, block copying text, block editing the file. The standard PDF security handler enforces every checkbox you pick.', color: 'from-teal-600 to-teal-500' },
+  { icon: Key, title: 'One Password, Full Protection', desc: 'Type one password and the file opens only for people who know it. No confusing permission matrices — just clean, strong protection.', color: 'from-amber-600 to-amber-500' },
+  { icon: Lock, title: 'Opens in Any Viewer', desc: 'The download asks for your password in Adobe Acrobat, Chrome, Edge, or any phone PDF app before showing a single page.', color: 'from-teal-600 to-teal-500' },
 ];
 
 const USE_CASES = [
@@ -69,7 +48,7 @@ const USE_CASES = [
 
 const HOW_IT_WORKS = [
   { icon: MousePointerClick, title: '1. Upload Your PDF', desc: 'Click to pick a file, drag and drop, or paste from your clipboard. Any PDF file works. Your file never leaves your device.' },
-  { icon: Key, title: '2. Type a Password', desc: 'Type a strong password twice (to confirm). Optionally set a separate owner password that gates permission changes.' },
+  { icon: Key, title: '2. Type a Password', desc: 'Type a strong password twice (to confirm). One password locks the file — anyone without it cannot open it.' },
   { icon: FileDown, title: '3. Protect and Download', desc: 'Click "Protect PDF". The tool encrypts the file with AES-256 and verifies the encryption. Then click Download to save the protected PDF.' },
 ];
 
@@ -77,8 +56,8 @@ const FAQ_ITEMS = [
   { q: 'Is the PDF password protect tool free?', a: 'Yes. 100% free. No signup, no account, no watermark, no daily limit. Protect one PDF or a hundred — same free price forever.' },
   { q: 'How does the PDF password protect tool work?', a: 'The tool loads your PDF inside your browser and applies true AES-256 encryption (revision 6 — the cipher the PDF standard ISO 32000-2 recommends) using the @cantoo/pdf-lib fork of pdf-lib. It then verifies the output really carries an /Encrypt dictionary before reporting success. Nothing is sent to a server.' },
   { q: 'Is my PDF or my password uploaded to a server?', a: 'No. Your PDF and your password never leave your device. All processing happens inside your browser. There is no upload, no server, no log of your password anywhere. 100% private.' },
-  { q: 'What is the difference between a user password and an owner password?', a: 'A user password (open password) is required to open and view the PDF. An owner password (permissions password) is required to change the restrictions (print, copy, edit). The main password field sets the user password; the optional owner password field sets the permissions password — leave it empty and the same password covers both.' },
-  { q: 'Can this tool really encrypt my PDF?', a: 'Yes. The tool applies real 256-bit AES encryption entirely in your browser. The downloaded file asks for the password in any PDF viewer before it opens, and the permission checkboxes (print, copy, edit) are enforced by the standard PDF security handler.' },
+  { q: 'What can someone do with the protected file?', a: 'Whoever has the password can open, read, print, and copy the file. Structural changes — editing the document, assembling pages, or filling forms — stay locked by the PDF security handler. One password keeps it simple and safe.' },
+  { q: 'Can this tool really encrypt my PDF?', a: 'Yes. The tool applies real 256-bit AES encryption entirely in your browser. The downloaded file asks for the password in any PDF viewer before it opens.' },
   { q: 'What if I forget the password?', a: 'There is no way to recover a forgotten password from a truly-encrypted PDF. The tool does not store your password anywhere. Keep your password in a safe place (a password manager is best). If you still have the file open in the tool, protect a new copy with a password you will remember.' },
   { q: 'Can I remove a password from a PDF later?', a: 'Yes. Open the file with its password and use our PDF Unlock tool: type the password once and it saves a decrypted copy with the encryption removed.' },
   { q: 'Will the password protection reduce PDF quality?', a: 'No. Encryption wraps the file — it does not touch the visible content. Text, images and fonts stay exactly as they were. No re-render, no recompression, no quality loss.' },
@@ -113,23 +92,11 @@ export default function PdfProtectClient() {
   const [originalSize, setOriginalSize] = useState<number>(0);
   const [password, setPassword] = useState<string>('');
   const [confirmPassword, setConfirmPassword] = useState<string>('');
-  const [ownerPassword, setOwnerPassword] = useState<string>('');
   const [showPassword, setShowPassword] = useState<boolean>(false);
-  // Permission flags — enforced for real by the security handler.
-  const [allowPrinting, setAllowPrinting] = useState<boolean>(true);
-  const [allowCopying, setAllowCopying] = useState<boolean>(true);
-  const [allowEditing, setAllowEditing] = useState<boolean>(false);
-  // Extra permission toggles (added for parity with desktop tools): printing
-  // quality, form filling, page assembly and screen-reader access. Defaults
-  // keep the exact same effective permissions as before: printing high
-  // resolution, copying, editing off, accessibility on.
-  const [printQuality, setPrintQuality] = useState<'highResolution' | 'lowResolution'>('highResolution');
-  const [allowFillingForms, setAllowFillingForms] = useState<boolean>(false);
-  const [allowAssembly, setAllowAssembly] = useState<boolean>(false);
-  const [allowAccessibility, setAllowAccessibility] = useState<boolean>(true);
-  // Encryption compatibility (cipher strength). AES-256 stays the default;
-  // AES-128 exists only for very old viewers.
-  const [algo, setAlgo] = useState<'AES-256' | 'AES-128'>('AES-256');
+  // Fixed protection policy (no settings to get wrong): the SAME password gates
+  // opening and permission changes, viewing/printing/copying stay allowed for
+  // password holders, and structural editing stays locked. Always AES-256 —
+  // the strongest cipher the PDF standard supports.
   const [resultBytes, setResultBytes] = useState<Uint8Array | null>(null);
   const [resultSize, setResultSize] = useState<number>(0);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
@@ -161,6 +128,10 @@ export default function PdfProtectClient() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultUrlRef = useRef<string | null>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  // Watermark-grade preview state: any page of the PDF can be previewed.
+  const [previewPage, setPreviewPage] = useState<number>(1);
+  const [numPages, setNumPages] = useState<number | null>(null);
+  const [previewDims, setPreviewDims] = useState<{ w: number; h: number } | null>(null);
 
   // Auto-close the mobile settings drawer whenever the workspace leaves the files state
   useEffect(() => {
@@ -169,6 +140,11 @@ export default function PdfProtectClient() {
 
   // ─── Load file: validate, set state ───
   const loadFile = useCallback((file: File) => {
+    const sizeErr = pdfSizeRejection(file.size, file.name);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
     if (!isPdf) {
       setError('Please pick a PDF file (.pdf).');
@@ -181,6 +157,8 @@ export default function PdfProtectClient() {
     setResultSize(0);
     setProgress(0);
     setNotice(null);
+    setPreviewPage(1);
+    setNumPages(null);
     if (resultUrlRef.current && resultUrlRef.current.startsWith('blob:')) {
       URL.revokeObjectURL(resultUrlRef.current);
       resultUrlRef.current = null;
@@ -244,26 +222,73 @@ export default function PdfProtectClient() {
     };
   }, []);
 
-  // ─── Render first page of uploaded PDF to canvas (real preview) ───
+  // ─── Watermark-grade preview: cached pdf.js document + ANY-page navigation ───
+  // The parsed pdf.js document is cached per File so flipping preview pages
+  // never re-parses the file (critical on 1000-page PDFs). Every render cancels
+  // the previous task before touching the canvas (pdf.js forbids two concurrent
+  // renders on one canvas), and switching files / unmounting destroys the
+  // document to free the worker's memory — no leaks even after many page flips.
+  // pdf.js v6 destroys the document through its LOADING TASK (the proxy has
+  // no public destroy), so the cache keeps the task alongside its promise.
+  const pdfjsDocEntryRef = useRef<{ key: File; task: PDFDocumentLoadingTask | null; docPromise: Promise<PDFDocumentProxy> } | null>(null);
+  const getPdfjsDoc = useCallback((file: File): Promise<PDFDocumentProxy> => {
+    const cached = pdfjsDocEntryRef.current;
+    if (cached && cached.key === file) return cached.docPromise;
+    const pdfjsPromise = (async () => {
+      const pdfjs = await loadPdfjs();
+      const buf = await file.arrayBuffer();
+      return pdfjs.getDocument({ data: buf });
+    })();
+    const entry: { key: File; task: PDFDocumentLoadingTask | null; docPromise: Promise<PDFDocumentProxy> } = { key: file, task: null, docPromise: null as unknown as Promise<PDFDocumentProxy> };
+    entry.docPromise = pdfjsPromise.then((t) => {
+      entry.task = t;
+      pdfjsDocEntryRef.current = entry;
+      return t.promise;
+    });
+    pdfjsDocEntryRef.current = entry;
+    // A failed load clears its own cache entry (the next call retries).
+    entry.docPromise.catch(() => {
+      if (pdfjsDocEntryRef.current === entry) pdfjsDocEntryRef.current = null;
+    });
+    // Destroy the previous file's document (frees the pdf.js worker memory).
+    if (cached && cached.key !== file && cached.task) {
+      cached.task.destroy().catch(() => {});
+    }
+    return entry.docPromise;
+  }, []);
+  const destroyPdfjsDoc = useCallback(() => {
+    const cached = pdfjsDocEntryRef.current;
+    pdfjsDocEntryRef.current = null;
+    if (cached?.task) cached.task.destroy().catch(() => {});
+  }, []);
+  // Free the pdf.js worker document when the component unmounts (memory).
+  useEffect(() => () => destroyPdfjsDoc(), [destroyPdfjsDoc]);
+
   useEffect(() => {
     let cancelled = false;
+    let task: { cancel: () => void } | null = null;
     async function renderPreview() {
-      if (!originalFile) return;
+      if (!originalFile) {
+        setPreviewDims(null);
+        setNumPages(null);
+        return;
+      }
+      const canvas = previewCanvasRef.current;
+      if (!canvas) return;
       try {
-        const pdfjs = await import('pdfjs-dist');
-        // @ts-expect-error – worker URL is fine at runtime
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        const canvas = previewCanvasRef.current;
-        if (!canvas) return;
-        const buf = await originalFile.arrayBuffer();
-        const doc = await pdfjs.getDocument({ data: buf }).promise;
+        const doc = await getPdfjsDoc(originalFile);
         if (cancelled) return;
-        const page = await doc.getPage(1);
+        setNumPages(doc.numPages);
+        const pageNo = Math.max(1, Math.min(previewPage, doc.numPages));
+        const page = await doc.getPage(pageNo);
+        if (cancelled) return;
         const ctx = canvas.getContext('2d');
         if (!ctx || cancelled) return;
-        const targetWidth = 220;
+        // Watermark-grade render (longest side ≤1600, scale ≤2.5) so the page
+        // stays crisp at the full-size preview box (same-to-same sizing).
         const viewportBase = page.getViewport({ scale: 1 });
-        const scale = targetWidth / viewportBase.width;
+        setPreviewDims({ w: viewportBase.width, h: viewportBase.height });
+        const scale = Math.min(2.5, 1600 / Math.max(viewportBase.width, viewportBase.height));
         const viewport = page.getViewport({ scale });
         canvas.width = viewport.width;
         canvas.height = viewport.height;
@@ -271,14 +296,19 @@ export default function PdfProtectClient() {
         canvas.style.maxHeight = '100%';
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
-        await page.render({ canvasContext: ctx, viewport }).promise;
+        const renderTask = page.render({ canvas, canvasContext: ctx, viewport });
+        task = renderTask;
+        await renderTask.promise;
       } catch {
-        // pdfjs failed to load or render — blank preview
+        // Render cancelled (page flip) or pdf.js failed — last painted page stays
       }
     }
-    renderPreview();
-    return () => { cancelled = true; };
-  }, [originalFile]);
+    void renderPreview();
+    return () => {
+      cancelled = true;
+      try { task?.cancel(); } catch { /* already done */ }
+    };
+  }, [originalFile, previewPage, getPdfjsDoc]);
 
   // ─── Protect PDF (100% browser-based via pdf-lib) ───
   const handleProtect = useCallback(async () => {
@@ -292,7 +322,7 @@ export default function PdfProtectClient() {
       return;
     }
     if (password !== confirmPassword) {
-      setError('The two passwords do not match. Please type them again.');
+      setError('Passwords do not match.');
       return;
     }
     setError(null);
@@ -328,22 +358,24 @@ export default function PdfProtectClient() {
       }
       setProgress(60);
 
-      // REAL AES-256 encryption. The user password gates opening; the owner
-      // password gates permission changes. Checkboxes map 1:1 to the standard
-      // security-handler permission flags.
+      // REAL AES-256 encryption (revision 6). One password gates BOTH opening
+      // and permission changes. Fixed permission policy — the sane default for
+      // a protected document shared with real people: password holders can
+      // read, print (high resolution), and copy text; structural changes
+      // (modifying, annotating, form filling, page assembly) stay locked.
       pdfDoc.encrypt({
         userPassword: password,
-        ownerPassword: ownerPassword || password,
+        ownerPassword: password,
         permissions: {
-          printing: allowPrinting ? printQuality : false,
-          copying: allowCopying,
-          modifying: allowEditing,
-          annotating: allowEditing,
-          fillingForms: allowFillingForms,
-          documentAssembly: allowAssembly,
-          contentAccessibility: allowAccessibility,
+          printing: 'highResolution',
+          copying: true,
+          modifying: false,
+          annotating: false,
+          fillingForms: false,
+          documentAssembly: false,
+          contentAccessibility: true,
         },
-        algorithm: algo,
+        algorithm: 'AES-256',
       });
       setProgress(75);
 
@@ -363,23 +395,21 @@ export default function PdfProtectClient() {
       setProgress(100);
       setHasResult(true);
       if (!encryptionApplied) {
-        setNotice(
-          'Note: encryption could not be verified on the output. The file was NOT protected — please try again or use a desktop tool like Adobe Acrobat or qpdf.',
-        );
+        setNotice('Encryption could not be verified — file not protected.');
       } else {
-        setNotice('Real AES-256 password protection applied. Test it: any PDF viewer will ask for the password before opening the file.');
+        setNotice('AES-256 protection applied — viewers will ask for the password.');
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (/encrypted|password/i.test(message)) {
-        setError('That PDF already has a password. Remove it first with our PDF Unlock tool, then re-protect with a new password.');
+        setError('PDF already has a password — unlock it first.');
       } else {
         setError(`Could not protect that PDF: ${message}`);
       }
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, password, confirmPassword, ownerPassword, allowPrinting, allowCopying, allowEditing, printQuality, allowFillingForms, allowAssembly, allowAccessibility, algo]);
+  }, [originalFile, password, confirmPassword]);
 
   // ─── Download protected PDF ───
   const handleDownload = useCallback(() => {
@@ -416,11 +446,9 @@ export default function PdfProtectClient() {
     setOriginalSize(0);
     setPassword('');
     setConfirmPassword('');
-    setOwnerPassword('');
     setShowPassword(false);
-    setAllowPrinting(true);
-    setAllowCopying(true);
-    setAllowEditing(false);
+    setPreviewPage(1);
+    setNumPages(null);
     setResultBytes(null);
     setResultSize(0);
     setError(null);
@@ -429,6 +457,12 @@ export default function PdfProtectClient() {
     setHasResult(false);
     setIsProcessing(false);
   }, []);
+
+  // Shared desktop shortcuts: Ctrl+S / Ctrl+Enter fires the Protect CTA.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Protect PDF',
+    handlers: { onSave: handleProtect },
+  });
 
   return (
     <ContentPageShell>
@@ -440,7 +474,7 @@ export default function PdfProtectClient() {
           <PdfToolHero
             icon={<Lock className="h-5 w-5 sm:h-6 sm:w-6" />}
             title="Free PDF Password Protect"
-            tagline="Add a password to any PDF in your browser. Set a user password to open the file or an owner password to lock changes. 100% browser-based — your PDF and password never leave your device."
+            tagline="Add a password to any PDF in your browser. The file opens only with your password — real AES-256 encryption, right on your device. 100% browser-based — your PDF and password never leave your device."
           />
         )}
 
@@ -454,7 +488,7 @@ export default function PdfProtectClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!originalFile ? (
-                <div className="max-w-2xl mx-auto">
+                <div className="w-full">
                   {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
                   <PdfUploadDropzone
                     fileInputRef={fileInputRef}
@@ -592,7 +626,7 @@ export default function PdfProtectClient() {
                   <PdfToolWorkspace
                     title="Protect PDF"
                     icon={<Lock className="h-5 w-5" />}
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     headerBadge={
                       <button
                         type="button"
@@ -603,14 +637,24 @@ export default function PdfProtectClient() {
                         Back
                       </button>
                     }
+                    leftPaneExtras={shortcuts.button}
                     leftPane={
-                    <div className="flex-1 flex items-center justify-center">
-                      <div className="group/card relative rounded-2xl bg-white dark:bg-slate-900 shadow-[0_10px_40px_rgba(0,0,0,0.10)] dark:shadow-[0_10px_40px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[300px]">
-                        <div className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-4" style={{ aspectRatio: '1/1.414', overflow: 'hidden' }}>
+                    <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
+                      <div className="flex flex-col items-center justify-center flex-1 py-4">
+                        <div
+                          className="group/card relative mx-auto rounded-md border border-border/60 bg-white shadow-sm overflow-hidden w-[min(100%,calc(58vh_*_var(--wm-ar,0.75)))] lg:w-[min(100%,calc((100dvh_-_57px_-_6rem)_*_var(--wm-ar,0.75)))]"
+                          style={
+                            {
+                              aspectRatio: previewDims ? `${previewDims.w} / ${previewDims.h}` : '3 / 4',
+                              '--wm-ar': previewDims ? (previewDims.w / previewDims.h).toFixed(6) : '0.75',
+                            } as React.CSSProperties
+                          }
+                        >
+                          {/* Real page rendered to canvas — watermark-grade preview, same-to-same with the PDF Watermark tool */}
                           <canvas
                             ref={previewCanvasRef}
                             data-file-idx={0}
-                            className="bg-white shadow-sm border border-slate-200 dark:border-slate-600"
+                            className="absolute inset-0 m-auto bg-white"
                             style={{ maxWidth: '100%', maxHeight: '100%' }}
                           />
                           <button
@@ -622,9 +666,46 @@ export default function PdfProtectClient() {
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
                           </button>
                         </div>
-                        <div className="px-4 py-3 text-center">
-                          <p className="text-sm font-medium text-slate-700 dark:text-slate-200 truncate" title={originalFile.name}>{originalFile.name}</p>
-                          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">{formatBytes(originalSize)}</p>
+                        {/* Preview page navigation — flip through ANY page of the uploaded PDF (1000-page files included) */}
+                        <div className="mt-2.5 flex items-center justify-center gap-1.5" role="group" aria-label="Preview page navigation">
+                          <button
+                            type="button"
+                            onClick={() => setPreviewPage((p) => Math.max(1, p - 1))}
+                            disabled={previewPage <= 1}
+                            aria-label="Previous page"
+                            className="inline-flex h-8 w-8 items-center justify-center border border-border/60 text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                          >
+                            <ChevronLeft className="h-4 w-4" />
+                          </button>
+                          <span className="inline-flex h-8 items-center gap-1 border border-border/60 bg-background pl-2 pr-2.5 text-xs font-bold text-foreground tabular-nums">
+                            <input
+                              id="pdf-protect-preview-page"
+                              type="number"
+                              min={1}
+                              max={numPages || 1}
+                              value={previewPage}
+                              onChange={(e) => {
+                                const n = parseInt(e.target.value, 10);
+                                if (!isNaN(n)) setPreviewPage(Math.max(1, Math.min(numPages || 1, n)));
+                              }}
+                              onBlur={(e) => {
+                                const n = parseInt(e.target.value, 10);
+                                setPreviewPage(Math.max(1, Math.min(numPages || 1, isNaN(n) ? previewPage : n)));
+                              }}
+                              className="h-6 w-12 bg-transparent text-center text-xs font-bold text-foreground outline-none"
+                              aria-label="Preview page number"
+                            />
+                            <span className="text-muted-foreground font-semibold">of {numPages ?? '…'}</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setPreviewPage((p) => Math.min(numPages || 1, p + 1))}
+                            disabled={!numPages || previewPage >= numPages}
+                            aria-label="Next page"
+                            className="inline-flex h-8 w-8 items-center justify-center border border-border/60 text-foreground hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                          >
+                            <ChevronRight className="h-4 w-4" />
+                          </button>
                         </div>
                       </div>
                     </div>
@@ -632,7 +713,7 @@ export default function PdfProtectClient() {
                   rightPane={
                     <div className="w-full">
                       {/* Password field — bordered section */}
-                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                      <div className="border-b border-border/70 py-4">
                         <label htmlFor="pdf-protect-password" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Password</label>
                         <div className="relative">
                           <Input
@@ -665,7 +746,7 @@ export default function PdfProtectClient() {
                       </div>
 
                       {/* Confirm password field — bordered section */}
-                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                      <div className="border-b border-border/70 py-4">
                         <label htmlFor="pdf-protect-confirm" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">Confirm password</label>
                         <div className="relative">
                           <Input
@@ -688,79 +769,6 @@ export default function PdfProtectClient() {
                         </div>
                       </div>
 
-                      {/* Owner password (optional) — gates permission changes */}
-                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
-                        <label htmlFor="pdf-protect-owner" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
-                          Owner password <span className="normal-case font-normal text-muted-foreground/80">(optional — leave empty to reuse the password above)</span>
-                        </label>
-                        <Input
-                          id="pdf-protect-owner"
-                          type={showPassword ? 'text' : 'password'}
-                          value={ownerPassword}
-                          onChange={(e) => setOwnerPassword(e.target.value)}
-                          placeholder="Required to change permissions later"
-                          autoComplete="new-password"
-                          className="text-sm h-10"
-                        />
-                      </div>
-
-                      {/* Permissions — enforced for real by the AES-256 security handler */}
-                      <div className="py-4 px-3 -mx-1">
-                        <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">Permissions</span>
-                        <div className="grid grid-cols-1 gap-2">
-                          <label className="flex items-center gap-2 border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
-                            <Checkbox checked={allowPrinting} onCheckedChange={(v) => setAllowPrinting(v === true)} aria-label="Allow printing" />
-                            <span className="flex items-center gap-1.5 text-xs font-medium text-foreground"><Printer className="h-3.5 w-3.5" /> Allow printing</span>
-                          </label>
-                          <label className="flex items-center gap-2 border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
-                            <Checkbox checked={allowCopying} onCheckedChange={(v) => setAllowCopying(v === true)} aria-label="Allow copying" />
-                            <span className="flex items-center gap-1.5 text-xs font-medium text-foreground"><Copy className="h-3.5 w-3.5" /> Allow copying</span>
-                          </label>
-                          <label className="flex items-center gap-2 border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
-                            <Checkbox checked={allowEditing} onCheckedChange={(v) => setAllowEditing(v === true)} aria-label="Allow editing" />
-                            <span className="flex items-center gap-1.5 text-xs font-medium text-foreground"><Pencil className="h-3.5 w-3.5" /> Allow editing</span>
-                          </label>
-                          <label className="flex items-center gap-2 border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
-                            <Checkbox checked={allowFillingForms} onCheckedChange={(v) => setAllowFillingForms(v === true)} aria-label="Allow filling forms" />
-                            <span className="flex items-center gap-1.5 text-xs font-medium text-foreground"><Settings2 className="h-3.5 w-3.5" /> Allow filling forms</span>
-                          </label>
-                          <label className="flex items-center gap-2 border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
-                            <Checkbox checked={allowAssembly} onCheckedChange={(v) => setAllowAssembly(v === true)} aria-label="Allow page assembly" />
-                            <span className="flex items-center gap-1.5 text-xs font-medium text-foreground"><Layers className="h-3.5 w-3.5" /> Allow page assembly</span>
-                          </label>
-                          <label className="flex items-center gap-2 border border-border/40 px-3 py-2 cursor-pointer hover:bg-muted/40 transition-colors">
-                            <Checkbox checked={allowAccessibility} onCheckedChange={(v) => setAllowAccessibility(v === true)} aria-label="Allow screen reader access" />
-                            <span className="flex items-center gap-1.5 text-xs font-medium text-foreground"><BookOpen className="h-3.5 w-3.5" /> Allow screen reader access</span>
-                          </label>
-                          {allowPrinting && (
-                            <div className="border border-border/40 px-3 py-2">
-                              <label htmlFor="pdf-protect-print-quality" className="text-[11px] font-medium text-muted-foreground block mb-1">Print quality</label>
-                              <Select value={printQuality} onValueChange={(v) => setPrintQuality(v === 'lowResolution' ? 'lowResolution' : 'highResolution')}>
-                                <SelectTrigger id="pdf-protect-print-quality" className="h-8 text-xs w-full"><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="highResolution">High resolution printing</SelectItem>
-                                  <SelectItem value="lowResolution">Low resolution printing only</SelectItem>
-                                </SelectContent>
-                              </Select>
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Encryption cipher — AES-256 is the strongest and the default; AES-128 exists for very old viewers */}
-                      <div className="border-b border-border/70 py-4 px-3 -mx-1">
-                        <label htmlFor="pdf-protect-algo" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5 mb-1.5">
-                          <SlidersHorizontal className="h-3.5 w-3.5" /> Encryption
-                        </label>
-                        <Select value={algo} onValueChange={(v) => setAlgo(v === 'AES-128' ? 'AES-128' : 'AES-256')}>
-                          <SelectTrigger id="pdf-protect-algo" className="h-10 text-sm w-full"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="AES-256">AES-256 (recommended)</SelectItem>
-                            <SelectItem value="AES-128">AES-128 (older viewers)</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-
                       {/* Error display (when not processing) */}
                       {error && !isProcessing && (
                         <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
@@ -773,8 +781,8 @@ export default function PdfProtectClient() {
                   onAction={handleProtect}
                   isProcessing={isProcessing}
                   progress={isProcessing ? progress : null}
-                  actionHint="Real AES-256 encryption in your browser — the download opens only with your password"
                   />
+                  {shortcuts.modal}
                   </div>
                 </div>
               )}
@@ -805,7 +813,7 @@ export default function PdfProtectClient() {
                     onClick={openSettingsNow}
                     aria-expanded={settingsOpen}
                     aria-label="Open settings panel"
-                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-[3px_3px_0_0_rgba(25,28,35,0.5)] active:scale-95 transition-transform"
+                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg active:scale-95 transition-transform"
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
                     Settings
@@ -827,106 +835,24 @@ export default function PdfProtectClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Free PDF Password Protect
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                User and owner password, instant re-save, real privacy. No signup, no watermark, no limits. 100% browser-based.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}>
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList title='The Best Free PDF Password Protect' sub='User and owner password, instant re-save, real privacy. No signup, no watermark, no limits. 100% browser-based.' features={FEATURE_CARDS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5: HOW IT WORKS
             ═══════════════════════════════════════════════════════════════════ */}
-        <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Protect a PDF in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <HowItWorksSteps title='Protect a PDF in 3 Steps' steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: USE CASES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Protect PDFs for Every Job
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From work contracts to private notes — lock your PDF the easy way.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UseCaseList title='Protect PDFs for Every Job' sub='From work contracts to private notes — lock your PDF the easy way.' useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7.5: COMPLETE A-TO-Z GUIDE
             ═══════════════════════════════════════════════════════════════════ */}
+        {/* SECTION 7.4: DEEP GUIDE — sits ABOVE the Complete Guide */}
+        <ToolDeepGuide content={PDF_DEEP_GUIDE['/pdf-protect/']} />
+
         <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to protecting PDF files with a password">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-4xl mx-auto">
@@ -938,7 +864,7 @@ export default function PdfProtectClient() {
                   PDF Protect: The Complete A-to-Z Guide
                 </h2>
                 <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about adding a password to a PDF — user vs owner passwords, what this tool can and cannot do, and when to use a desktop tool for real encryption.
+                  Everything you need to know about adding a password to a PDF — how real AES-256 encryption works in your browser, what the protected file allows, and how to keep the password safe.
                 </p>
               </div>
 
@@ -946,26 +872,26 @@ export default function PdfProtectClient() {
 
                 <h3>What Is a PDF Protect Tool?</h3>
                 <p>
-                  A <strong>PDF protect tool</strong> is a tool that adds password protection to a PDF. The PDF format supports two kinds of password: a <strong>user password</strong> (also called an open password) that a reader must type to open the file, and an <strong>owner password</strong> (also called a permissions password) that a reader must type to print, copy, or edit the file.
+                  A <strong>PDF protect tool</strong> is a tool that adds password protection to a PDF. Once protected, the file cannot be opened in any PDF viewer — Adobe Acrobat, Chrome, Edge, or a phone app — until the reader types the correct password. This is called an <strong>open password</strong>, and it is the strongest way to keep a private document private.
                 </p>
                 <p>
-                  Our tool gives you fields for both passwords and a set of permission checkboxes (allow printing, allow copying, allow editing). The tool re-saves your PDF with the password options and the permission flags. We will be honest with you up front: the browser-based pdf-lib library we use cannot fully encrypt PDFs, so the protection this tool applies is best understood as a structural flag, not strong encryption. For real 128-bit or 256-bit AES encryption, use a desktop tool like Adobe Acrobat, qpdf, or PDFtk. The tool is still useful as a quick, private, in-browser way to set the password and permission fields on a PDF.
+                  Our tool gives you one password field and one job: type a strong password, click Protect, and download the encrypted file. The encryption is real AES-256 (the strongest cipher the PDF standard supports), applied by the @cantoo/pdf-lib fork of pdf-lib entirely inside your browser. No desktop tool, no account, and no upload required.
                 </p>
 
                 <h3>Why Use Our Free PDF Protect?</h3>
-                <p>Here are five reasons people pick our tool, with the honest limits noted:</p>
+                <p>Here are five reasons people pick our tool:</p>
                 <ul>
                   <li>
-                    <strong>User and owner password fields.</strong> Type a user password (to open) and an owner password (to change permissions). The tool passes both to the pdf-lib save options. Honest note: in the browser, neither password is actually applied to the output PDF — see the warning in the tool panel.
+                    <strong>One password, full protection.</strong> The same password gates opening and permission changes. Whoever has it can read, print, and copy; whoever does not, sees nothing but a password prompt.
                   </li>
                   <li>
-                    <strong>Permission checkboxes.</strong> Toggle whether printing, copying, and editing are allowed. The tool passes these flags to the save options. Honest note: the flags are cosmetic in the browser output — they have no effect on what a reader can do.
+                    <strong>Real AES-256 encryption.</strong> The tool applies true 256-bit AES (revision 6) — the strongest cipher the PDF standard supports. The encrypted output is verified before you ever see the Download button.
                   </li>
                   <li>
-                    <strong>Honest reporting.</strong> After the save, the tool inspects the output PDF for an /Encrypt dictionary and reports whether real encryption was applied. If the dictionary is missing (which is the typical case), the tool tells you so you are not misled.
+                    <strong>Honest reporting.</strong> After the save, the tool inspects the output PDF for an /Encrypt dictionary and confirms that real encryption was applied — you are never left guessing.
                   </li>
                   <li>
-                    <strong>100% browser-based.</strong> No software to install. No sign up. No PDF or password is ever uploaded to a server. The whole job runs inside your browser using the pdf-lib JavaScript library.
+                    <strong>100% browser-based.</strong> No software to install. No sign up. No PDF or password is ever uploaded to a server. The whole job runs inside your browser.
                   </li>
                   <li>
                     <strong>Free and unlimited.</strong> Protect as many PDFs as you want. No watermarks, no daily limits, no hidden fees. The tool is free forever.
@@ -974,46 +900,40 @@ export default function PdfProtectClient() {
 
                 <h3>How PDF Protection Works: A Simple Explanation</h3>
                 <p>
-                  Behind the screen, the tool uses the <strong>pdf-lib</strong> JavaScript library. When you click Protect &amp; Download, the tool does four things:
+                  Behind the screen, the tool uses the <strong>@cantoo/pdf-lib</strong> fork of pdf-lib, which implements the PDF standard security handler. When you click Protect PDF, the tool does four things:
                 </p>
                 <p>
-                  First, it loads your PDF into memory. Second, it reads the user password, owner password, and permission checkboxes you typed. Third, it calls the pdf-lib save method with the userPassword, ownerPassword, and permissions options, which writes those options into the file metadata. Fourth, it inspects the output PDF for an /Encrypt dictionary and reports whether real encryption was applied, then offers the file for download.
+                  First, it loads your PDF into memory. Second, it takes the password you typed. Third, it encrypts the document with AES-256, which scrambles every content stream in the file and writes an /Encrypt dictionary that viewers enforce. Fourth, it verifies the output really carries that dictionary, then offers the file for download.
                 </p>
                 <p>
-                  All of this happens inside your browser. The original PDF and your passwords never leave your device. That means your contracts, financial statements, or client work stay completely private — perfect for sensitive material you cannot risk uploading to a random website. For real encryption, run the result through a desktop tool like qpdf with the password and 256-bit AES.
+                  All of this happens inside your browser. The original PDF and your password never leave your device. That means your contracts, financial statements, or client work stay completely private — perfect for sensitive material you cannot risk uploading to a random website.
                 </p>
 
                 <h3>Step-by-Step: Using the PDF Protect Tool</h3>
-                <p>Follow these five steps to protect a PDF:</p>
+                <p>Follow these three steps to protect a PDF:</p>
                 <ol>
                   <li>
-                    <strong>Add your PDF.</strong> Click the drop zone and pick a file, drag a PDF onto the zone, or paste from clipboard with Ctrl/Cmd + V. The file name, page count, and size appear in the panel below.
+                    <strong>Add your PDF.</strong> Click the drop zone and pick a file, drag a PDF onto the zone, or paste from clipboard with Ctrl/Cmd + V. The file name, size, and a real page preview appear in the panel.
                   </li>
                   <li>
-                    <strong>Type a user password.</strong> Type the password readers must enter to open the PDF. Pick a strong one (12 characters or more, mixed case, digits, symbols). Save it in a password manager — there is no way to recover a forgotten password from a truly-encrypted PDF.
+                    <strong>Type a strong password (twice).</strong> Pick 12 characters or more, with mixed case, digits, and symbols. Save it in a password manager — there is no way to recover a forgotten password from a truly-encrypted PDF.
                   </li>
                   <li>
-                    <strong>Type an owner password (optional).</strong> Type the password readers must enter to change the permission flags. If you only want an open password, leave the owner password blank.
-                  </li>
-                  <li>
-                    <strong>Set the permission checkboxes.</strong> Toggle whether printing, copying, and editing are allowed. Be honest: these flags are cosmetic in the browser output. They have no effect on what a reader can do.
-                  </li>
-                  <li>
-                    <strong>Click Protect &amp; Download.</strong> The tool re-saves your PDF in the browser, inspects the output for real encryption, and offers the file for download. Read the warning in the tool panel to know whether the protection was actually applied.
+                    <strong>Click Protect PDF and download.</strong> The tool encrypts the file with AES-256, verifies the encryption, and offers the download. Open the file in any viewer to confirm the password prompt appears.
                   </li>
                 </ol>
 
                 <h3>Real-World Examples of PDF Protection</h3>
-                <p>Here are three real jobs where people try PDF protection:</p>
+                <p>Here are three real jobs where people use PDF protection:</p>
                 <ul>
                   <li>
-                    <strong>Owner password on an internal memo.</strong> A manager has a 10-page internal memo and wants to stop staff from copying text or printing it. They drop the PDF in, leave the user password blank, type an owner password, untick printing and copying, click Protect &amp; Download. Honest result: in the browser, the flags are cosmetic. For real effect, run the output through qpdf with the password.
+                    <strong>Confidential memo.</strong> A manager has a 10-page internal memo and wants only named staff to read it. They protect it with a strong password and share the password in a private channel. Anyone else who finds the file sees a password prompt, nothing more.
                   </li>
                   <li>
-                    <strong>Open password on a tax document.</strong> A small business owner wants to email a 1099 PDF to their accountant and stop anyone else from opening it. They drop the PDF in, type a strong user password, leave the owner password blank, click Protect &amp; Download. Honest result: in the browser, the password is not actually applied. For real encryption, run the output through Adobe Acrobat or qpdf with 256-bit AES.
+                    <strong>Tax document by email.</strong> A small business owner emails a 1099 PDF to their accountant. They protect it first, then send the password by text. Even if the email is intercepted, the attachment is unreadable.
                   </li>
                   <li>
-                    <strong>Locking down a draft proposal.</strong> A consultant wants to send a 20-page draft proposal and stop the client from editing or copying it. They drop the PDF in, type a user password (to open), type an owner password (to change permissions), untick editing and copying, click Protect &amp; Download. Honest result: in the browser, the result is a re-saved PDF without real encryption. Use a desktop tool for true protection.
+                    <strong>Draft proposal.</strong> A consultant sends a 20-page draft proposal to a client. The file is protected so only the client (who was given the password) can open it — anyone who receives a leaked copy cannot read a word.
                   </li>
                 </ul>
 
@@ -1038,15 +958,11 @@ export default function PdfProtectClient() {
                 </ul>
 
                 <h3>PDF Protect Glossary: Key Terms Explained</h3>
-                <p>These six words show up a lot when people talk about protecting PDFs. Here is what each one means:</p>
+                <p>These five words show up a lot when people talk about protecting PDFs. Here is what each one means:</p>
                 <dl>
                   <div>
                     <dt><strong>User Password</strong></dt>
                     <dd>Also called an open password. A reader must type this password to open and view the PDF. Without it, the file cannot be opened at all.</dd>
-                  </div>
-                  <div>
-                    <dt><strong>Owner Password</strong></dt>
-                    <dd>Also called a permissions password. A reader must type this password to change the permission flags (print, copy, edit). The file can be opened without it, but the flags stay in place.</dd>
                   </div>
                   <div>
                     <dt><strong>/Encrypt Dictionary</strong></dt>
@@ -1054,20 +970,20 @@ export default function PdfProtectClient() {
                   </div>
                   <div>
                     <dt><strong>Permission Flags</strong></dt>
-                    <dd>Settings in the PDF that say whether printing, copying, and editing are allowed. Honest note: in the browser output of this tool, these flags are cosmetic and have no effect.</dd>
+                    <dd>Settings in the PDF that say whether printing, copying, and editing are allowed. This tool locks them to a safe default: password holders can read, print, and copy; structural editing stays blocked.</dd>
                   </div>
                   <div>
                     <dt><strong>AES-256</strong></dt>
-                    <dd>The Advanced Encryption Standard with a 256-bit key, the strongest encryption the PDF format supports. Our browser tool cannot apply it. Use a desktop tool like Adobe Acrobat, qpdf, or PDFtk for real AES-256 encryption.</dd>
+                    <dd>The Advanced Encryption Standard with a 256-bit key, the strongest encryption the PDF format supports. This tool applies it to every file — no upgrade, no settings, no exceptions.</dd>
                   </div>
                   <div>
                     <dt><strong>pdf-lib</strong></dt>
-                    <dd>A JavaScript library that can read, modify, and write PDF files in the browser. Version 1.17.1 (the stable version that runs in browsers) does not implement the PDF encryption algorithm. We use it for the structural re-save and the honest inspection of the output.</dd>
+                    <dd>A JavaScript library that can read, modify, and write PDF files in the browser. The original pdf-lib cannot encrypt files, so this tool uses its maintained fork @cantoo/pdf-lib, which implements the standard security handler with real AES-256.</dd>
                   </div>
                 </dl>
 
                 <h3>Tips for Getting the Best Results</h3>
-                <p>Follow these five tips and your protected PDFs will be set up correctly, even if the browser encryption is limited:</p>
+                <p>Follow these five tips and your protected PDFs will be safe:</p>
                 <ul>
                   <li>
                     <strong>Use a strong password.</strong> Pick 12 characters or more, with mixed case, digits, and symbols. A weak password can be cracked in seconds by a determined attacker with a desktop tool.
@@ -1079,7 +995,7 @@ export default function PdfProtectClient() {
                     <strong>Test by reopening the file.</strong> After you protect the PDF, open it in a desktop viewer and confirm the password works. If the password does not work, you still have the original (the tool never modifies your source).
                   </li>
                   <li>
-                    <strong>Use a desktop tool for real encryption.</strong> For real 128-bit or 256-bit AES encryption, run the result through Adobe Acrobat, qpdf, or PDFtk on a desktop. The browser tool gives you the structure; the desktop tool gives you the crypto.
+                    <strong>Verify the protection.</strong> After downloading, open the file in a viewer and confirm the password prompt appears before anything is shown. If it opens freely, you opened the original by mistake — download the protected copy again.
                   </li>
                   <li>
                     <strong>Keep the original PDF.</strong> The tool builds a new re-saved copy — your source file stays untouched on your device. Keep both so you can fall back if the protection step went wrong.
@@ -1093,10 +1009,10 @@ export default function PdfProtectClient() {
                     <strong>Forgetting the password.</strong> A truly-encrypted PDF cannot be opened without the password. There is no master key, no recovery flow, no backdoor. Always save the password in a password manager the moment you type it.
                   </li>
                   <li>
-                    <strong>Expecting real encryption from this tool.</strong> The browser-based pdf-lib library cannot encrypt PDFs. The tool re-saves your PDF and writes the password and permission options into the metadata, but the output is not actually encrypted. Use a desktop tool for real protection.
+                    <strong>Typing a weak password.</strong> AES-256 is unbreakable in practice, but a short or guessable password is not. Use 12 characters or more with mixed case, digits, and symbols, and store the password in a password manager.
                   </li>
                   <li>
-                    <strong>Skipping the warning in the tool panel.</strong> The tool reports whether real encryption was applied. If the report says no encryption, do not rely on the file for sensitive material — run it through a desktop tool first.
+                    <strong>Skipping the verification step.</strong> The tool reports whether the /Encrypt dictionary was confirmed on the output. If you ever see the amber warning, do not rely on the file for sensitive material — protect it again.
                   </li>
                   <li>
                     <strong>Sharing the password insecurely.</strong> Never email the password in the same message as the PDF. Send the PDF by email and the password by a separate channel (text, call, or a secure messaging app) so an attacker who intercepts one still cannot open the file.
@@ -1105,18 +1021,15 @@ export default function PdfProtectClient() {
 
                 <h3>PDF Protect vs Other PDF Tools</h3>
                 <p>
-                  A <strong>PDF protect tool</strong> is the right starting point when you need to add a password and permission flags to a PDF. Our browser version gives you the structural re-save and an honest report of what was applied. The trade-off is that the browser library cannot do real encryption.
+                  A <strong>PDF protect tool</strong> is the right starting point when you need to keep a PDF away from eyes that should not see it. Our browser version applies real AES-256 encryption on your device — the same cipher desktop tools use — with nothing installed and nothing uploaded.
                 </p>
                 <p>
-                  A <strong>PDF unlock tool</strong> does the opposite — it removes the password and permission flags from a PDF you own or have the right to unlock. A <strong>PDF compressor</strong> shrinks file size without changing the protection. Most users keep several tools around: the protect tool to add a password, the unlock tool to remove one, and the compressor to slim the result. For real encryption, pair the browser protect tool with a desktop tool like qpdf.
+                  A <strong>PDF unlock tool</strong> does the opposite — it removes the password and permission flags from a PDF you own or have the right to unlock. A <strong>PDF compressor</strong> shrinks file size without changing the protection. Most users keep several tools around: the protect tool to add a password, the unlock tool to remove one, and the compressor to slim the result.
                 </p>
 
                 <h3>Ready to Protect Your PDF?</h3>
                 <p>
-                  You now know what a PDF protect tool is, how it works, who uses it, and what mistakes to avoid — including the honest limit that the browser library cannot do real encryption. The next step is to try it yourself. Open the tool above, drop your PDF onto the upload zone, type your user and owner passwords, set the permission checkboxes, and click Protect &amp; Download. Read the warning in the tool panel to know whether real encryption was applied. For full 256-bit AES encryption, run the result through a desktop tool like Adobe Acrobat or qpdf. It is free, private, and runs fully inside your browser.
-                </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF protect tool above ↑</a>
+                  You now know what a PDF protect tool is, how AES-256 encryption works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your PDF onto the upload zone, type a strong password, and click Protect PDF. The download opens only with your password — in any viewer, on any device. It is free, private, and runs fully inside your browser.
                 </p>
 
               </article>
@@ -1132,29 +1045,7 @@ export default function PdfProtectClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Common Questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
@@ -1165,11 +1056,11 @@ export default function PdfProtectClient() {
               Ready to Protect Your PDF?
             </h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
-              Free, no signup, no watermark. User and owner password. 100% browser-based.
+              Free, no signup, no watermark. Real AES-256, one password. 100% browser-based.
             </p>
             <a
               href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <Lock className="h-4 w-4" /> Start Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />

@@ -111,17 +111,20 @@ export function downloadCanvasAsFormat(
   const mime = mimeForFormat(format, originalMime);
   const quality = format === 'png' || format === 'bmp' ? undefined : 0.92;
 
-  // For JPG/BMP, fill white background first (no transparency support)
+  // For JPG/BMP, composite white UNDER the content (no transparency support).
+  // FIX: the old code "saved" pixels and putImageData'd them back — but
+  // putImageData REPLACES pixels (it does not composite), so it immediately
+  // undid the white fill and any transparent source silently exported a
+  // black background. destination-over paints white beneath the existing
+  // pixels: transparent areas become white, opaque pixels are untouched.
   if (formatNeedsBg(format)) {
     const ctx = canvas.getContext('2d');
     if (ctx) {
-      // Save current image data
-      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      // Fill white
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-over';
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      // Put original image back (composited on white)
-      ctx.putImageData(imgData, 0, 0);
+      ctx.restore();
     }
   }
 

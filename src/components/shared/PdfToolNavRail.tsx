@@ -27,11 +27,15 @@ import {
   Grid3x3, EyeOff, GitCompare, Type, BookOpen,
   Columns2, ClipboardList, Contrast, AlignCenter, Images, FileType,
   FileStack, ListOrdered, Link2, FileArchive, Bookmark, Brush, PenTool,
-  ScanLine, ImagePlus, Square, Droplets, Eraser,
+  ScanLine, ImagePlus, Square, Droplets, Eraser, FlipHorizontal,
+  Pencil,
 } from '@/components/shared/sprite-icons';
 
 const ALL_TOOLS = [
   { href: '/pdf-viewer/', label: 'Viewer', icon: BookOpen },
+  { href: '/pdf-reader/', label: 'Reader', icon: BookOpen },
+  { href: '/pdf-edit/', label: 'Edit', icon: Pencil },
+  { href: '/pdf-flipper/', label: 'Flip', icon: FlipHorizontal },
   { href: '/pdf-compressor/', label: 'Compress', icon: Minimize2 },
   { href: '/pdf-merger/', label: 'Merger', icon: Combine },
   { href: '/pdf-splitter/', label: 'Splitter', icon: Scissors },

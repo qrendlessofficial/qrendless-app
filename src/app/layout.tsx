@@ -9,12 +9,16 @@ import Script from "next/script";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
-import { OfflineBanner, BrowserCompatBanner } from "@/components/shared/OfflineBanner";
+import { BrowserCompatBanner } from "@/components/shared/BrowserCompatBanner";
 import { PWAInstallBanner } from "@/components/shared/PWAInstallBanner";
 import { SWCustomRegister } from "@/components/shared/SWCustomRegister";
 import { StoragePersistenceInit } from "@/components/shared/StoragePersistenceProvider";
 import { PWAAnalyticsInit } from "@/components/shared/PWAAnalyticsInit";
 import { GoogleAnalytics } from "@/components/shared/GoogleAnalytics";
+import { CrashMonitor } from "@/components/crash/CrashMonitor";
+import { CrashBoundary } from "@/components/crash/CrashBoundary";
+import { CookieConsentProvider } from "@/components/shared/CookieConsentProvider";
+import CookieConsentBanner from "@/components/shared/CookieConsentBanner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -37,7 +41,7 @@ export const metadata: Metadata = {
   title: "Free QR, Barcode, Calculator, Image & PDF Tools | QREndless",
   // ─── Description: 154 chars, action-oriented, lists top tools, CTA (ilovepdf pattern) ───
   description:
-    "80+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 40 PDF tools. No sign-up, no upload, 100% private.",
+    "260+ free browser-based tools: QR & barcode suite, 150+ calculators, 19 image tools, 20+ generators, 43 PDF tools. No sign-up, no upload, 100% private.",
   // ─── Keywords: Organized by search intent (Bing/Yahoo still use these) ───
   // Group 1: Core tool names (highest search volume)
   // Group 2: Use-case & industry keywords (long-tail)
@@ -128,7 +132,6 @@ export const metadata: Metadata = {
     "QR code no sign up",
     "QR code no watermark",
     "QR code browser-based",
-    "QR code offline",
     "QR code privacy",
     "QR code no data collection",
     "QR code WASM",
@@ -184,7 +187,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Free QR, Barcode, Calculator, Image & PDF Tools | QREndless",
     description:
-      "80+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 40 PDF tools. No sign-up, no upload, 100% private.",
+      "260+ free browser-based tools: QR & barcode suite, 150+ calculators, 19 image tools, 20+ generators, 43 PDF tools. No sign-up, no upload, 100% private.",
     url: "https://qrendless.pro/",
     siteName: "QREndless — Free Online Tools",
     type: "website",
@@ -202,7 +205,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Free QR, Barcode, Calculator, Image & PDF Tools | QREndless",
     description:
-      "80+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 40 PDF tools. No sign-up, no upload, 100% private.",
+      "260+ free browser-based tools: QR & barcode suite, 150+ calculators, 19 image tools, 20+ generators, 43 PDF tools. No sign-up, no upload, 100% private.",
     images: ["/og-image.jpg"],
     // ─── twitter:site removed — create @QREndless account first, then re-add as: site: "@QREndless" ───
   },
@@ -339,7 +342,7 @@ export default async function RootLayout({
               • is allowed by CSP script-src 'unsafe-inline' (already required by
                 Next.js App Router inline flight scripts).
             The public/js/ga-consent-default.js file stays on disk so any long-cached
-            HTML (offline PWA snapshots) that references it keeps working.
+            HTML copies that reference it keep working.
 
             v51 GEO FALLBACK (GA4 data-loss fix): the Cloudflare Pages edge
             middleware that sets the qrendless-country cookie is BYPASSED whenever
@@ -411,7 +414,7 @@ export default async function RootLayout({
               name: "QREndless",
               alternateName: "Free QR Code Generator & Toolkit",
               url: "https://qrendless.pro",
-              description: "80+ free browser-based tools: QR & barcode generator, 28 calculators, 18 image tools, 15 generators, 40 PDF tools. No sign-up, no watermarks, 100% browser-based.",
+              description: "260+ free browser-based tools: QR & barcode suite, 150+ calculators, 19 image tools, 20+ generators, 43 PDF tools. No sign-up, no watermarks, 100% browser-based.",
               inLanguage: "en",
               isAccessibleForFree: true,
               potentialAction: {
@@ -431,6 +434,11 @@ export default async function RootLayout({
         {/* This prevents Google from collapsing all tools into one result ─── */}
 
         {/* Organization schema — Google Knowledge Panel eligibility (enhanced like smallpdf) */}
+        {/* SAGE AEO/GEO audit: enriched with publishingPrinciples + full ContactPoint.
+            address/telephone intentionally omitted — no public postal address exists;
+            fabricating one would be a false claim. sameAs stays empty until real
+            social profiles exist (empty array is honest; fake profiles are a
+            Google structured-data violation). */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -439,9 +447,15 @@ export default async function RootLayout({
               "@type": "Organization",
               name: "QREndless",
               url: "https://qrendless.pro",
-              logo: "https://qrendless.pro/icon-512.png",
+              logo: {
+                "@type": "ImageObject",
+                url: "https://qrendless.pro/icon-512.png",
+                width: 512,
+                height: 512,
+              },
               description:
-                "Free QR, barcode, calculator, image & PDF tools. 70+ browser-based tools, no sign-up, no watermarks, 100% private.",
+                "Free QR, barcode, calculator, image & PDF tools. 260+ browser-based tools, no sign-up, no watermarks, 100% private.",
+              publishingPrinciples: "https://qrendless.pro/about/",
               // sameAs empty — no social media accounts yet. When you create them, add URLs here:
               // sameAs: ["https://twitter.com/QREndless", "https://www.youtube.com/@QREndless", ...]
               sameAs: [],
@@ -449,6 +463,8 @@ export default async function RootLayout({
                 "@type": "ContactPoint",
                 contactType: "customer support",
                 url: "https://qrendless.pro/contact/",
+                availableLanguage: ["English"],
+                areaServed: "Worldwide",
               },
               // Awards/trust signals (like smallpdf's awards field)
               knowsAbout: [
@@ -472,6 +488,9 @@ export default async function RootLayout({
         />
         {/* ─── HowTo schema — Rich snippet with step-by-step instructions ─── */}
         {/* SEO FIX: Made GENERIC so it matches ALL tool pages, not just QR */}
+        {/* SAGE AEO/GEO audit: added image + estimatedCost (required/recommended
+            HowTo properties — Google's HowTo rich-result validator flags their
+            absence). estimatedCost is genuinely 0 — every tool is free. */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -479,14 +498,25 @@ export default async function RootLayout({
               "@context": "https://schema.org",
               "@type": "HowTo",
               name: "How to Use Free Online Tools",
-              description: "Use any of QREndless's 80+ free online tools in seconds — QR codes, barcodes, calculators, image tools, PDF tools, and more.",
+              description: "Use any of QREndless's 260+ free online tools in seconds — QR codes, barcodes, calculators, image tools, PDF tools, and more.",
+              image: {
+                "@type": "ImageObject",
+                url: "https://qrendless.pro/demo-images/home-demo.png",
+                width: 864,
+                height: 1152,
+              },
+              estimatedCost: {
+                "@type": "MonetaryAmount",
+                currency: "USD",
+                value: "0",
+              },
               totalTime: "PT30S",
               step: [
                 {
                   "@type": "HowToStep",
                   position: 1,
                   name: "Choose a Tool",
-                  text: "Select from 80+ free tools — QR generator, barcode generator, image resizer, PDF merger, calculator, password generator, and more.",
+                  text: "Select from 260+ free tools — QR generator, barcode generator, image resizer, PDF merger, calculator, password generator, and more.",
                 },
                 {
                   "@type": "HowToStep",
@@ -518,7 +548,7 @@ export default async function RootLayout({
               "@context": "https://schema.org",
               "@type": "ImageObject",
               name: "Free QR Code Generator online platform by QREndless",
-              description: "Free QR Code Generator online platform by QREndless — create QR codes for 1,421+ types including URL, WiFi, vCard, UPI payment, email, phone, SMS, geo location across 38 categories, customize with brand colors, logo overlay, 61 dot styles, 46 finder patterns, 25 frame templates, scan from camera and images, decode to 9 code formats JSON Python JavaScript SVG HTML, enhance and upscale to 4K, bulk generate up to 5,000 QR codes, 7 export formats PNG SVG PDF JPG WebP EPS Transparent PNG, 100% free, no sign-up, no watermark, no data collection, browser-based privacy-first tool",
+              description: "Free QR Code Generator online platform by QREndless — create QR codes for 1,420+ types including URL, WiFi, vCard, UPI payment, email, phone, SMS, geo location across 38 categories, customize with brand colors, logo overlay, 61 dot styles, 46 finder patterns, 25 frame templates, scan from camera and images, decode to 9 code formats JSON Python JavaScript SVG HTML, enhance and upscale to 4K, bulk generate up to 5,000 QR codes, 7 export formats PNG SVG PDF JPG WebP EPS Transparent PNG, 100% free, no sign-up, no watermark, no data collection, browser-based privacy-first tool",
               url: "https://qrendless.pro/demo-images/home-demo.png",
               contentUrl: "https://qrendless.pro/demo-images/home-demo.png",
               width: 864,
@@ -540,28 +570,48 @@ export default async function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
       >
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+          {/* Cookie consent (GDPR): owns the banner UI + consent storage.
+              gtag consent is updated instantly on user choice (see Provider). */}
+          <CookieConsentProvider>
           <StoragePersistenceInit />
-          <OfflineBanner />
           <BrowserCompatBanner />
           <SWCustomRegister />
           <PWAAnalyticsInit />
           <GoogleAnalytics />
-          {children}
+          {/* ─── Crash Monitor (self-hosted, zero-UI, zero-SEO, additive-only) ──
+              CrashMonitor installs the global error capture agent (client-only).
+              CrashBoundary reports React render crashes + auto-retries once,
+              then shows a minimal fallback. Both are try/caught internally and
+              cannot affect page rendering, URLs, SEO or security headers. */}
+          <CrashMonitor />
+          <CrashBoundary>
+            {children}
+          </CrashBoundary>
           <Script src="/update-guard.js" strategy="afterInteractive" />
           {/* Clean dead "#main-content" URL fragments — owner request. The skip-link
               pattern was fully removed site-wide, but old links/bookmarks ending in
               #main-content kept the hash visible in the address bar. This swaps it to
               the clean URL (no reload, no history entry, no scroll). Exact-match only,
-              so design= hashes, tool modes and every real in-page anchor are untouched. */}
-          <Script
-            id="clean-dead-hash"
-            strategy="afterInteractive"
-            dangerouslySetInnerHTML={{
-              __html: `(function(){var BAD='#main-content';function clean(){if(window.location.hash===BAD){window.history.replaceState(null,'',window.location.pathname+window.location.search);}}clean();window.addEventListener('hashchange',clean);})();`,
-            }}
-          />
+              so design= hashes, tool modes and every real in-page anchor are untouched.
+              EXTERNALIZED (was next/script inline): runtime-injected inline scripts
+              never appear in static HTML, so a build-time CSP hash scanner can never
+              cover them — under a hash-only script-src this would be silently blocked.
+              The external file is covered by script-src 'self'. Code is byte-identical
+              (public/js/clean-dead-hash.js). */}
+          <Script id="clean-dead-hash" src="/js/clean-dead-hash.js" strategy="afterInteractive" />
+          {/* Kill ALL bare in-page hash URLs permanently (owner request, NO.3/NO.4):
+              scrubs legacy fragments (#qre-main, #tool, #qr-code-comparison, ...)
+              from the address bar (no reload, no redirect, no 404) and intercepts
+              clicks on in-page anchors so fragments are never written to the URL.
+              Bare-word fragments only — design=/tool-mode hashes are untouched.
+              External file = covered by CSP script-src 'self'. */}
+          <Script id="clean-bare-hash" src="/js/clean-bare-hash.js" strategy="afterInteractive" />
           <Toaster richColors position="bottom-right" />
           <PWAInstallBanner />
+          {/* GDPR cookie banner — mobile: bottom bar; desktop: top-right card.
+              Renders only for GDPR/unknown regions or until a choice is stored. */}
+          <CookieConsentBanner />
+          </CookieConsentProvider>
         </ThemeProvider>
       </body>
     </html>

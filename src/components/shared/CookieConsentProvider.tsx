@@ -137,6 +137,37 @@ const CookieConsentContext = createContext<CookieConsentContextValue | null>(nul
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
 
+/**
+ * Instantly applies the user's consent choice to GA4 / Consent Mode v2.
+ *
+ * The inline consent-default script in layout.tsx <head> only runs on PAGE
+ * LOAD — without this call, a click on Accept/Essential Only would not take
+ * effect until the NEXT navigation, so the first consenting page_view would
+ * still go out denied (GA4 data loss + wrong ad personalisation on the very
+ * page the user consented on).
+ *
+ * Uses the window.gtag shim defined by the inline script (real gtag.js takes
+ * over the same dataLayer after load). Called ONLY from explicit user clicks
+ * (Accept All / Essential Only / Save Preferences) — never from geo
+ * auto-accept — so Global Privacy Control semantics are untouched.
+ */
+function pushConsentUpdate(analytics: boolean, advertising: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const w = window as unknown as { gtag?: (...args: unknown[]) => void };
+    if (typeof w.gtag !== 'function') return; // gtag shim not ready yet —
+    // layout.tsx inline script re-applies stored consent on next page load.
+    w.gtag('consent', 'update', {
+      analytics_storage: analytics ? 'granted' : 'denied',
+      ad_storage: advertising ? 'granted' : 'denied',
+      ad_user_data: advertising ? 'granted' : 'denied',
+      ad_personalization: advertising ? 'granted' : 'denied',
+    });
+  } catch {
+    // Never let consent-UI errors break the page.
+  }
+}
+
 function readConsentFromStorage(): CookieConsentData | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -249,6 +280,7 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
     };
     writeConsentToStorage(data);
     setConsentData(data);
+    pushConsentUpdate(true, true);
   }, []);
 
   const rejectAll = useCallback(() => {
@@ -260,6 +292,7 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
     };
     writeConsentToStorage(data);
     setConsentData(data);
+    pushConsentUpdate(false, false);
   }, []);
 
   const savePreferences = useCallback((prefs: Omit<CookieConsentData, 'essential' | 'timestamp'>) => {
@@ -271,6 +304,7 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
     };
     writeConsentToStorage(data);
     setConsentData(data);
+    pushConsentUpdate(prefs.analytics, prefs.advertising);
   }, []);
 
   const resetConsent = useCallback(() => {

@@ -5,11 +5,11 @@ import ContentPageShell from '@/components/shared/ContentPageShell';
 import { StarButton } from '@/components/shared/GeneratorToolShell';
 import dynamic from 'next/dynamic';
 import { Delete, Zap, Calculator, Percent, Keyboard, Eye, ArrowRight } from '@/components/shared/sprite-icons';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
-import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { RelatedToolGrid } from '@/components/shared/ToolLanding';
 import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
+import { FeatureList, HowItWorksSteps, ToolFaq } from '@/components/shared/ToolLanding';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -143,19 +143,24 @@ function evaluateTokens(tokens: string[]): number {
   return result;
 }
 
-function tryEvaluate(expr: string): string {
-  if (!expr) return '';
+/** Evaluate with a failure reason so the display can show "Can't divide by 0". */
+function evaluateReason(expr: string): { value: string; div0: boolean } {
+  if (!expr) return { value: '', div0: false };
   const tokens = tokenize(expr);
-  if (!tokens || tokens.length === 0) return '';
+  if (!tokens || tokens.length === 0) return { value: '', div0: false };
   try {
     const result = evaluateTokens(tokens);
-    if (!Number.isFinite(result)) return '';
+    if (!Number.isFinite(result)) return { value: '', div0: false };
     // Clean floating-point errors: 0.1 + 0.2 = 0.30000000000000004 -> "0.3"
     const cleaned = Number(result.toFixed(10));
-    return String(cleaned);
-  } catch {
-    return '';
+    return { value: String(cleaned), div0: false };
+  } catch (e) {
+    return { value: '', div0: (e as Error).message === 'div0' };
   }
+}
+
+function tryEvaluate(expr: string): string {
+  return evaluateReason(expr).value;
 }
 
 // ============================================================================
@@ -163,21 +168,48 @@ function tryEvaluate(expr: string): string {
 // ============================================================================
 
 function negateTrailing(expr: string): string {
+  // "(-N)" → "N": unwrapping makes ± a true toggle (calculator.net behavior).
+  const wrapped = expr.match(/\(-(\d*\.?\d+)\)$/);
+  if (wrapped) return expr.slice(0, wrapped.index as number) + wrapped[1];
   const m = expr.match(/(\d*\.?\d+)$/);
   if (!m) return expr;
-  const idx = m.index ?? 0;
+  const idx = m.index as number;
   const before = expr.slice(0, idx);
-  if (before.endsWith('(-') && expr.endsWith(')')) return expr;
+  // A bare unary minus right before the number (expr start or after another
+  // operator) means the entry is already negative — remove it instead of
+  // wrapping again, so ± toggles the sign in both directions.
+  if (before === '-' || /[+\-*/]-$/.test(before)) return before.slice(0, -1) + m[1];
   return before + `(-${m[1]})`;
 }
 
 function percentTrailing(expr: string): string {
   const m = expr.match(/(\d*\.?\d+)$/);
   if (!m) return expr;
-  const idx = m.index ?? 0;
+  const idx = m.index as number;
+  const before = expr.slice(0, idx);
+  // calculator.net additive context: A + B% adds B% of A (A − B% subtracts it).
+  // e.g. 200 + 10 % = 220. In ×/÷ context (and standalone) B% is just B/100.
+  const addM = before.match(/^(.*[\d).])([+-])$/);
+  if (addM) {
+    const a = tryEvaluate(addM[1]);
+    if (a !== '') {
+      const delta = Number(((parseFloat(a) * parseFloat(m[1])) / 100).toFixed(10));
+      return addM[1] + addM[2] + (delta < 0 ? `(${delta})` : String(delta));
+    }
+  }
   const num = parseFloat(m[1]) / 100;
   if (!Number.isFinite(num)) return expr;
-  return expr.slice(0, idx) + String(num);
+  return before + String(num);
+}
+
+/** Last top-level binary operator + its right operand ("7+3" → + and 3).
+ *  Used to repeat the last operation on repeated = presses (calculator.net).
+ *  The character before the operator must be a digit or ')' so the exponent
+ *  sign inside numbers like 1e+21 is not mistaken for an operator. */
+function lastBinaryOp(expr: string): { op: string; operand: string } | null {
+  const m = expr.match(/(?:\d|\))([+\-*/])((?:\(-\d*\.?\d+\))|(?:\d*\.?\d+))$/);
+  if (!m) return null;
+  return { op: m[1], operand: m[2] };
 }
 
 // ============================================================================
@@ -223,7 +255,7 @@ const FEATURES: readonly { icon: typeof Calculator; title: string; desc: string 
 
 const FAQS: readonly { q: string; a: string }[] = [
   { q: 'Is this calculator free?', a: 'Yes. It is 100% free with no signup, no ads on the tool, and no limits on how many calculations you can do.' },
-  { q: 'Does it work offline?', a: 'Yes. All the math runs in your browser using JavaScript. Once the page loads, the calculator works without an internet connection.' },
+  { q: 'Does it run on my device?', a: 'Yes. All the math runs in your browser using JavaScript. Once the page loads, everything runs entirely on your device.' },
   { q: 'Can I use my keyboard?', a: 'Yes. Type numbers and the +, -, *, / keys directly. Press Enter or the = key for equals, Escape to clear, and Backspace to delete the last digit.' },
   { q: 'How does the percent button work?', a: 'It converts the last number you typed into a percentage. For example, typing 50 then pressing % gives you 0.5. Type 200 × 50 % to get 200 × 0.5 = 100.' },
   { q: 'Is my data private?', a: 'Yes. Nothing is sent to a server. Every calculation happens on your device. There is no tracking, no signup, and no data collection.' },
@@ -307,6 +339,8 @@ type CalcState = {
   committed: string;
   justEvaluated: boolean;
   error: boolean;
+  errorMsg: string; // "Can't divide by 0" etc. (shown only when error is true)
+  repeat: { op: string; operand: string } | null; // last op for = repetition
   history: HistoryEntry[];
 };
 
@@ -323,14 +357,19 @@ const INITIAL_STATE: CalcState = {
   committed: '',
   justEvaluated: false,
   error: false,
+  errorMsg: '',
+  repeat: null,
   history: [],
 };
 
 function reducer(state: CalcState, action: CalcAction): CalcState {
   if (action.type === 'clear-history') return { ...state, history: [] };
   if (action.type === 'backspace') {
-    if (state.justEvaluated) return state; // no-op after equals
-    return { ...state, expr: state.expr.slice(0, -1), error: false };
+    if (state.justEvaluated) {
+      // calculator.net: ⌫ after = starts editing the committed result.
+      return { ...state, expr: state.committed.slice(0, -1), justEvaluated: false, error: false, errorMsg: '', repeat: null };
+    }
+    return { ...state, expr: state.expr.slice(0, -1), error: false, errorMsg: '' };
   }
   if (action.type !== 'press') return state;
 
@@ -339,25 +378,62 @@ function reducer(state: CalcState, action: CalcAction): CalcState {
 
   if (key === 'C') return { ...INITIAL_STATE, history: state.history }; // AC keeps the tape
   if (key === '=') {
-    const r = tryEvaluate(expr);
-    if (r === '') return { ...state, error: true };
+    let e = expr;
+    // Repeated = repeats the last operation: 7+3= → 10, = → 13, = → 16 …
+    if (justEvaluated && state.repeat) {
+      e = (committed || expr) + state.repeat.op + state.repeat.operand;
+    } else if (/[+\-*/]$/.test(e)) {
+      // calculator.net: = with a pending operator defaults the right operand to
+      // the current entry — 5 × = → 25 (then each further = → 125, 625 …).
+      const op = e.slice(-1);
+      const before = e.slice(0, -1);
+      const numM = before.match(/(\d*\.?\d+)$/);
+      const parM = numM ? null : before.match(/\((-?\d*\.?\d+)\)$/);
+      const operand = numM ? numM[1] : (parM ? parM[1] : '0');
+      e = before + op + operand;
+    }
+    if (!e) return state; // = on an empty display does nothing
+    const { value: r, div0 } = evaluateReason(e);
+    if (r === '') return { ...state, error: true, errorMsg: div0 ? "Can't divide by 0" : '' };
     // Commit the result AND append to the history tape (newest first, capped).
     return {
       expr: r,
       committed: r,
       justEvaluated: true,
       error: false,
-      history: [{ expr, result: r }, ...state.history].slice(0, HISTORY_CAP),
+      errorMsg: '',
+      repeat: lastBinaryOp(e),
+      history: [{ expr: e, result: r }, ...state.history].slice(0, HISTORY_CAP),
     };
   }
-  if (key === '±') return { ...state, expr: negateTrailing(expr), justEvaluated: false, error: false };
-  if (key === '%') return { ...state, expr: percentTrailing(expr), justEvaluated: false, error: false };
+  if (key === '±') return { ...state, expr: negateTrailing(expr), justEvaluated: false, error: false, errorMsg: '' };
+  if (key === '%') return { ...state, expr: percentTrailing(expr), justEvaluated: false, error: false, errorMsg: '' };
   const internal = OP_INTERNAL[key] ?? key;
   if (justEvaluated) {
-    if (/[\d.]/.test(internal)) return { ...state, expr: internal, justEvaluated: false, error: false };
-    return { ...state, expr: (committed || expr) + internal, justEvaluated: false, error: false };
+    // After =: a digit starts a fresh entry, an operator chains from the result.
+    if (/^\d$/.test(internal)) return { ...state, expr: internal, justEvaluated: false, error: false, errorMsg: '', repeat: null };
+    if (internal === '.') return { ...state, expr: '0.', justEvaluated: false, error: false, errorMsg: '', repeat: null };
+    return { ...state, expr: (committed || expr) + internal, justEvaluated: false, error: false, errorMsg: '', repeat: null };
   }
-  return { ...state, expr: expr + internal, error: false };
+  // An operator replaces a pending operator (7 + × 3 = → 21) and anchors to 0
+  // when pressed first (calculator.net semantics).
+  if ('+-*/'.includes(internal) && internal.length === 1) {
+    if (/[+\-*/]$/.test(expr)) return { ...state, expr: expr.slice(0, -1) + internal, error: false, errorMsg: '' };
+    if (expr === '' || expr === '-') return { ...state, expr: '0' + internal, error: false, errorMsg: '' };
+  }
+  if (internal === '.') {
+    const runM = expr.match(/(\d*\.?\d*)$/);
+    const run = runM ? runM[1] : '';
+    if (run.includes('.')) return state; // second decimal point in one number is ignored
+    if (run === '') return { ...state, expr: expr + '0.', error: false, errorMsg: '' }; // 5 + . → 5 + 0.
+  }
+  if (/^\d$/.test(internal)) {
+    const runM = expr.match(/(\d*\.?\d*)$/);
+    const run = runM ? runM[1] : '';
+    if (run === '0') return { ...state, expr: expr.slice(0, -1) + internal, error: false, errorMsg: '' }; // 0 then 5 → 5
+    if (run.replace('.', '').length >= 16) return state; // calculator.net ~16-digit entry cap
+  }
+  return { ...state, expr: expr + internal, error: false, errorMsg: '' };
 }
 
 // ============================================================================
@@ -366,12 +442,12 @@ function reducer(state: CalcState, action: CalcAction): CalcState {
 
 export default function BasicCalculatorClient() {
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE);
-  const { expr, committed, justEvaluated, error, history } = state;
+  const { expr, committed, justEvaluated, error, errorMsg, history } = state;
 
   // Memoized display computations — only recompute when state changes.
   const livePreview = useMemo(() => tryEvaluate(expr), [expr]);
   const displayed = justEvaluated ? committed : (livePreview || expr || '0');
-  const formattedDisplay = error ? 'Error' : (livePreview ? formatDisplay(livePreview) : displayed);
+  const formattedDisplay = error ? (errorMsg || 'Error') : (livePreview ? formatDisplay(livePreview) : displayed);
   const showExprLine = !!livePreview || justEvaluated;
 
   const displayExpr = useMemo(
@@ -438,7 +514,7 @@ export default function BasicCalculatorClient() {
         {/* Tool section — Blueprint Bench split: calculator LEFT, Live Tape RIGHT */}
         <section className="qre-grid scroll-mt-14 px-4 py-4" id="tool">
           <div className="w-full">
-            <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
 
             {/* LEFT — calculator card: display + keypad together, classic calculator UX (TOOL UNTOUCHED) */}
             <div className="flex flex-col relative overflow-hidden rounded-[28px] border border-border bg-card shadow-[0_8px_30px_rgb(0,0,0,0.12)] ring-1 ring-black/[0.04] dark:ring-white/[0.04] p-4 lg:p-6">
@@ -546,12 +622,6 @@ export default function BasicCalculatorClient() {
           </div>
         </section>
 
-        {/* More-in + Prev/Next — right after the tool (reference position) */}
-        <section className="qre-grid">
-          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
-            <ToolMoreNav tools={ALL_CALCULATOR_TOOLS} currentHref="/basic-calculator/" family="Calculators" />
-          </div>
-        </section>
 
         <ToolDemoImage
           src="/images/calculator-tools/basic-calculator.webp"
@@ -559,76 +629,28 @@ export default function BasicCalculatorClient() {
           ariaLabel="basic calculator illustration"
         />
 
-        {/* Features — matches other calculators */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 max-w-5xl mx-auto">
-              {FEATURES.map((f) => {
-                const Icon = f.icon;
-                return (
-                  <Card key={f.title} className="border-border/40 hover:border-border/80 transition-all h-full">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-primary/10 text-primary mb-3"><Icon className="h-4 w-4 sm:h-5 sm:w-5" /></div>
-                      <h3 className="text-sm sm:text-base font-bold text-foreground mb-1.5">{f.title}</h3>
-                      <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        {/* Features — unified "Why Choose Us" rows (ToolLanding kit) */}
+        <FeatureList title="The Best Free Basic Calculator" features={[...FEATURES]} band="light" />
 
-        {/* How It Works — canonical 3-step section (same as GeneratorToolShell calculators) */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Calculate in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 max-w-4xl mx-auto">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        {/* How It Works — unified numbered user-guide steps (ToolLanding kit) */}
+        <HowItWorksSteps
+          title="Calculate in 3 Steps"
+          steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))}
+          band="muted"
+        />
 
-        {/* FAQ — matches other calculators */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-3xl mx-auto">
-              <div className="space-y-2">
-                {FAQS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3"><span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span></summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* MORE TOOLS — unified family grid (same as every calculator page) */}
+        <RelatedToolGrid title="More Calculator Tools" tools={ALL_CALCULATOR_TOOLS} currentHref="/basic-calculator/" family="Calculators" />
+
+        {/* FAQ — unified "Frequently Asked Questions" (ToolLanding kit) */}
+        <ToolFaq title="Frequently Asked Questions" faqs={[...FAQS]} band="light" />
 
         {/* Final CTA — matches other calculators */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
             <h2 className="text-lg sm:text-2xl font-bold text-white mb-2">Ready to use the Basic Calculator?</h2>
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">Free, no signup, no watermark. 100% browser-based. Your data never leaves your device.</p>
-            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg no-underline">Open the tool <ArrowRight className="h-4 w-4" /></a>
+            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg no-underline">Open the tool <ArrowRight className="h-4 w-4" /></a>
           </div>
         </section>
 

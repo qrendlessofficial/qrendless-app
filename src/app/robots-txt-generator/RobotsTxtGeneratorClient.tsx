@@ -208,7 +208,6 @@ Allow: /</pre>
 
           <h3>Ready to Generate Your robots.txt?</h3>
           <p>You know how groups and wildcards really match, why Disallow is not security, when Crawl-delay works, and why the Sitemap line matters. Scroll back up, add your rules, and download a crawler-grade robots.txt in a minute — everything generated locally in your browser.</p>
-          <p><a href="#tool">Jump back to the robots.txt generator above ↑</a></p>
 
         </article>
       </div>
@@ -418,7 +417,7 @@ export default function RobotsTxtGeneratorClient() {
         },
       ]}
       toolArea={
-        <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
           {/* Left column: controls */}
           <div className="space-y-3">
             {/* datalist for user-agent suggestions — shared by all UA inputs */}

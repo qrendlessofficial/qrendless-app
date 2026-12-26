@@ -13,8 +13,38 @@
 #   frame-ancestors 'self' https://www.google.com -> 'self'
 #                                      (X-Frame-Options: SAMEORIGIN already declares this intent;
 #                                       nothing legit frames the site; Googlebot is never framed)
-#   NO report-uri on the ENFORCING policy — it stays collector-free. Reports
-#                                      go to the SEPARATE Report-Only header below (P1.2).
+#   NO report-uri on the ENFORCING policy — it stays collector-free. (The
+#                                      SEPARATE Report-Only header from P1.2 was
+#                                      REMOVED 2026-12-10 — speed fix: it generated
+#                                      12+ violation POSTs per page load.)
+#
+# WASM-ENABLEMENT delta (CSP audit 2026-12, verified by live reproduction):
+#   script-src: + 'wasm-unsafe-eval'
+#     The old policy blocked ALL WebAssembly compilation. Reproduced in the
+#     browser console under the mirrored production CSP:
+#       WebAssembly.instantiate(): "Compiling or instantiating WebAssembly
+#       module violates ... script-src ... 'unsafe-eval' is not an allowed
+#       source" — broke @undecaf/zbar-wasm + zxing-wasm decode engines
+#       (barcode scanner rescue ladder), tesseract.js-core (PDF OCR), and
+#       pdf.js 6.x WASM modules (openjpeg JPEG2000 / jbig2 fax scans / qcms).
+#     'wasm-unsafe-eval' is the narrowest CSP3 directive: it gates ONLY
+#     WebAssembly compilation. JS eval()/new Function() stay blocked
+#     ('unsafe-eval' remains a hard stop), script HOSTS are unchanged
+#     (no CDN scripts added — the tesseract worker/core is now SELF-HOSTED
+#     at /vendor/tesseract/), and no 'unsafe-inline'/'unsafe-eval' widening.
+#   connect-src: + tessdata.projectnaptha.com
+#     OCR language files (eng/spa/fra/deu/por/ita traineddata) are fetched
+#     read-only from the official tesseract.js tessdata CDN. Fetch-only host:
+#     it serves no scripts, so the executable surface is unchanged. Without
+#     it the OCR tool failed with a misleading "check your internet
+#     connection" error (verified live).
+#   Companion self-hosting (no CSP change, defense in depth):
+#     /wasm/ /cmaps/ /standard_fonts/ /iccs/ = pdf.js data (wasmUrl, cMapUrl,
+#     standardFontDataUrl, iccUrl now injected centrally in src/lib/pdfjs.ts —
+#     previously pdf.js 6.x threw "Ensure that the wasmUrl API parameter is
+#     provided" for JPX/JBIG2 PDFs and CJK/standard-14-font PDFs degraded).
+#     /vendor/tesseract/ = OCR worker.min.js + LSTM cores (simd + non-simd),
+#     replacing the cdn.jsdelivr.net script dependency.
 #
 # P1.1 delta (JSONP bypass closure):
 #   script-src: - https://www.google.com
@@ -88,12 +118,109 @@
 #                                       results are equivalent in practice)
 #   ZERO hosts removed — same allowlist as P2, 1569 bytes, restored under the
 #                                      proven-working 1740-byte threshold.
-default-src 'none'; script-src 'self' 'unsafe-inline' static.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com www.googleadservices.com googleads.g.doubleclick.net pagead2.googlesyndication.com tpc.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; script-src-attr 'none'; style-src-elem 'self' 'unsafe-inline' fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: www.google.com googleads.g.doubleclick.net www.googleadservices.com pagead2.googlesyndication.com tpc.googlesyndication.com qrendless.pro images.openfoodfacts.org covers.openlibrary.org *.adtrafficquality.google; font-src 'self' data: fonts.gstatic.com; connect-src 'self' cloudflareinsights.com *.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com *.google-analytics.com analytics.google.com *.analytics.google.com fonts.googleapis.com fonts.gstatic.com *.googleadservices.com googleads.g.doubleclick.net pagead2.googlesyndication.com tpc.googlesyndication.com www.google.com world.openfoodfacts.org openlibrary.org *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' challenges.cloudflare.com googleads.g.doubleclick.net www.google.com tpc.googlesyndication.com pagead2.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'; upgrade-insecure-requests
 #
-# ─── P1.2: Trusted Types Report-Only (SECOND header — independent, logs only) ─
-# Lives as its OWN header line in public/_headers, NEVER merged into the
-# enforcing policy above. report-uri targets the append-only, rate-limited,
-# query-string-stripping collector at functions/api/csp-report.js.
-# report-uri here is REQUIRED; report-uri in the ENFORCING policy above is
-# FORBIDDEN (both facts are asserted by scripts/verify-guardrails.sh).
-Content-Security-Policy-Report-Only: require-trusted-types-for 'script'; trusted-types 'none'; report-uri /api/csp-report
+# P4 delta (guardrail drift fix 2026-12-10 — byte-identity restored from the
+#                                      DEPLOYED public/_headers policy, which
+#                                      is the proven-working single source of
+#                                      truth; live == _headers verified by
+#                                      scripts/verify-guardrails.sh):
+#   + connect-src cdn.jsdelivr.net     (Image Upscaler /image-upscaler/ fetches
+#                                       the Real-ESRGAN model.json + weight
+#                                       shards from jsDelivr — 100% on-device
+#                                       inference; already live in _headers,
+#                                       docs were stale and broke the
+#                                       byte-identity check). Current size
+#                                       1587 bytes — still under the
+#                                       proven-working 1740-byte threshold.
+#
+# P5 delta (STAGE 2 — securityheaders.com A+ path, 2026-12-10):
+#   - script-src 'unsafe-inline' REMOVED. The cap-to-A warning ("policy
+#     contains 'unsafe-inline' which is dangerous in the script-src directive")
+#     was the ONLY remaining grade blocker — every other header scored full.
+#   + script-src 'sha256-8G3CRgBcBzRJHkwuMk7MNapBQTTjVh0eWNhCMhe2F7I='
+#                                       (QR print-window script pin. The tool
+#                                       writes this exact inline script into
+#                                       the about:blank print document, which
+#                                       inherits the page CSP — externalizers
+#                                       cannot reach it. scripts/externalize-
+#                                       inline-scripts.js re-derives the pin
+#                                       from src/lib/qr-generator.ts on every
+#                                       build (self-test T8): if the print
+#                                       string drifts, the build FAILS rather
+#                                       than silently breaking window.print().)
+#   THE MECHANISM (why a hash-per-page CSP was never an option):
+#     every executable inline <script> is externalized at build time by
+#     scripts/externalize-inline-scripts.js (last step of `bun run build`):
+#     RSC flight chunks (12-17 page-unique blocks, verified contiguous on 10
+#     real pages) merge into ONE /_next/static/inline/<sha256>.js per page at
+#     the run's first position; GA consent default / AdSense loader /
+#     next-themes dedupe globally. Immutable cache + nosniff via the existing
+#     /_next/static/* _headers rule; sw.js isStaticAsset() treats the dir as
+#     cache-first. Per-page hash CSPs were IMPOSSIBLE: Cloudflare silently
+#     drops header values > ~1740 bytes (P3) and ~10k-30k unique flight
+#     bodies cannot fit per-header budgets nor the 20,000-file deploy limit.
+#     Self-tests T1-T9 hard-fail the build on ANY mismatch (no silent CSP
+#     without externalized pages can ever ship). script-src now carries no
+#     'unsafe-inline' / 'unsafe-eval' / data: / blob:; style-src-elem and
+#     style-src-attr keep their 'unsafe-inline' (React inline style attrs +
+#     runtime <style>). Final size 1622 bytes — under the 1740 threshold.
+#   Hard stops unchanged (Section 0.2): 'strict-dynamic', nonce- sources,
+#   'unsafe-eval', sandbox, style-src-attr 'none'. The sha256- pin is a
+#   SINGLE allow-listed constant asserted byte-for-byte by the guardrails.
+#
+# P6 delta (2026-12-10 — live console CSP blocks, user report):
+#   + img-src *.google.co.in *.google.co.uk *.google.de *.google.fr
+#     *.google.co.jp *.google.com.br *.google.ru *.google.it *.google.es
+#     *.google.ca *.google.com.au *.google.com.mx *.google.pl
+#                                       (GA4's cookieless "ga-audiences"
+#                                       fallback pixel is served from the
+#                                       VISITOR's regional www.google.<TLD>
+#                                       host — www.google.com alone covered
+#                                       only US traffic, so users elsewhere
+#                                       (verified: India / www.google.co.in)
+#                                       got a blocked-img CSP console error
+#                                       on every page. IMG-SRC ONLY —
+#                                       script-src must NEVER list *.google.*
+#                                       hosts: regional Google domains also
+#                                       expose /complete/search JSONP
+#                                       endpoints, so adding them there would
+#                                       REOPEN the P1.1 JSONP callback bypass.)
+#   ~ wildcard consolidation (PROVEN SUPERSETS — every removed literal is a
+#                                       subdomain of the wildcard, matching
+#                                       can only widen toward the same
+#                                       Google-owned infrastructure; zero
+#                                       breakage possible):
+#       pagead2.googlesyndication.com + tpc.googlesyndication.com
+#                                        → *.googlesyndication.com
+#       googleads.g.doubleclick.net    → *.doubleclick.net
+#       www.googleadservices.com       → *.googleadservices.com
+#                                      (script-src / img-src / connect-src /
+#                                       frame-src). img-src qrendless.pro
+#                                       dropped (byte-redundant with 'self';
+#                                       all *.qrendless.pro subdomains 301 to
+#                                       the apex). Frees header bytes under
+#                                       the Cloudflare per-header size cliff
+#                                       (P3) while ADDING 13 hosts.
+#   Final size 1615 bytes (was 1624) — under the build gate (T5,
+#   MAX_CSP_BYTES = 1700) and the live drop threshold (~1740).
+#
+#   ⚠ KNOWN CONSOLE ITEM — Cloudflare "JavaScript Detections" (NOT a CSP
+#   bug; do NOT 'fix' it by adding 'unsafe-inline' to script-src): Cloudflare
+#   edge-injects an inline <script> carrying a PER-REQUEST ray id
+#   (__CF$cv$params + /cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=…)
+#   into every HTML response. Content differs on every request, so a hash pin
+#   is IMPOSSIBLE by design, and allowing inline scripts would destroy the
+#   hash-mode Stage 2 policy. Correct fix: Cloudflare dashboard → Speed →
+#   Optimization → Content Optimization → JavaScript Detections → OFF.
+#   Telemetry-only bot-signal collector — zero effect on caching, SEO, GA4,
+#   ads, tools, or any security header.
+default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'sha256-8G3CRgBcBzRJHkwuMk7MNapBQTTjVh0eWNhCMhe2F7I=' static.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com *.googleadservices.com *.doubleclick.net *.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; script-src-attr 'none'; style-src-elem 'self' 'unsafe-inline' fonts.googleapis.com; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: www.google.com *.googleadservices.com *.doubleclick.net *.googlesyndication.com images.openfoodfacts.org covers.openlibrary.org *.adtrafficquality.google *.google.co.in *.google.co.uk *.google.de *.google.fr *.google.co.jp *.google.com.br *.google.ru *.google.it *.google.es *.google.ca *.google.com.au *.google.com.mx *.google.pl; font-src 'self' data: fonts.gstatic.com; connect-src 'self' cdn.jsdelivr.net tessdata.projectnaptha.com cloudflareinsights.com *.cloudflareinsights.com challenges.cloudflare.com www.googletagmanager.com *.google-analytics.com analytics.google.com *.analytics.google.com fonts.googleapis.com fonts.gstatic.com *.googleadservices.com *.doubleclick.net *.googlesyndication.com www.google.com world.openfoodfacts.org openlibrary.org *.adtrafficquality.google fundingchoicesmessages.google.com adservice.google.com; media-src 'self' blob:; worker-src 'self' blob:; frame-src 'self' blob: challenges.cloudflare.com *.doubleclick.net www.google.com *.googlesyndication.com *.adtrafficquality.google fundingchoicesmessages.google.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; manifest-src 'self'; upgrade-insecure-requests
+#
+# ─── P1.2: Trusted Types Report-Only header — REMOVED (speed fix 2026-12-10) ──
+# The Report-Only header generated 12+ violation POSTs to /api/csp-report per
+# page load (extra bandwidth + a Pages-Function invocation each, competing
+# with page JS during load). Discovery data is sufficient; removing a
+# Report-Only header is a ZERO security regression (it never blocked
+# anything by definition). The enforcing policy above is UNCHANGED and the
+# collector endpoint at functions/api/csp-report.js stays live (204) for
+# back-compat with SW-cached legacy pages.

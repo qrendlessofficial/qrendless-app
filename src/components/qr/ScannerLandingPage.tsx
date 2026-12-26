@@ -133,10 +133,10 @@ function JsonLdSchemas() {
       },
       {
         '@type': 'Question',
-        name: 'Does the scanner work offline?',
+        name: 'Does anything I upload leave my device?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes, the scanner is 100% browser-based. Once the page loads, it works without an internet connection. All decoding happens locally using WebAssembly (ZXing) and JavaScript (jsQR) engines running in your browser. No data is ever uploaded to any server — your images and decoded content never leave your device.',
+          text: 'No. The scanner is 100% browser-based. All decoding happens locally using WebAssembly (ZXing) and JavaScript (jsQR) engines running in your browser. No data is ever uploaded to any server — your images and decoded content never leave your device.',
         },
       },
       {
@@ -1387,8 +1387,8 @@ function FAQSection() {
       a: 'Yes, every feature is completely free forever. No premium tiers, no subscriptions, no credit card required, no sign-up needed, no watermarks, no feature limits, and no usage caps.',
     },
     {
-      q: 'Does the scanner work offline?',
-      a: 'Yes, the scanner is 100% browser-based. Once the page loads, it works without an internet connection. All decoding happens locally using WebAssembly and JavaScript engines running in your browser.',
+      q: 'Does anything I upload leave my device?',
+      a: 'No. The scanner is 100% browser-based. All decoding happens locally using WebAssembly and JavaScript engines running in your browser.',
     },
     {
       q: 'Is my data safe when scanning QR codes?',
@@ -1509,7 +1509,7 @@ function FAQSection() {
 function FinalCTASection() {
   const badges = [
     { icon: Lock, text: 'Zero Data Uploads' },
-    { icon: Globe, text: 'Works Offline' },
+    { icon: Globe, text: 'Runs Locally' },
     { icon: Zap, text: 'No Sign-Up Needed' },
     { icon: QrCode, text: '13+ Barcode Formats' },
     { icon: Scan, text: '3 Scanning Modes' },
