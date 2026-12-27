@@ -898,7 +898,7 @@ export function ContactUsContent({ contactForm }: ContactUsContentProps) {
         ].map((info) => (
           <div key={info.label} className="bg-card rounded-2xl sm:rounded-3xl border border-border p-4 sm:p-6 shadow-sm min-w-0">
             <dt className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 mb-1.5">{info.label}</dt>
-            <dd className="text-sm font-black tracking-tight text-foreground break-all">
+            <dd className={`text-sm font-black tracking-tight text-foreground ${info.href ? 'break-all' : 'break-words'}`}>
               {info.href ? (
                 <Link href={info.href} className="text-primary-600 dark:text-primary-400 hover:underline underline-offset-4">{info.value}</Link>
               ) : (
