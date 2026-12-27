@@ -6,17 +6,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useQRStore } from '@/lib/qr-store';
 import { useModeStore } from '@/lib/mode-store';
-import { CATEGORIES, getActivePopularTypes, getTypeById } from '@/lib/qr-types';
-import { getCategorySlugById } from '@/lib/category-seo-config';
 import { INITIAL_QR_DOWNLOAD } from '@/lib/initial-qr-data';
 // SAGE AEO/GEO: single-source-of-truth FAQ + freshness dates — the SAME array
 // src/app/page.tsx renders into the FAQPage JSON-LD, so visible content and
 // schema can never drift apart (Google rich-result parity requirement).
 import { HOME_FAQS, HOME_LAST_UPDATED, HOME_LAST_UPDATED_LABEL } from '@/lib/home-faq-data';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 
 // v16: Tool-to-URL mapping (mirrors MODE_PATH in AppPageShell) for URL updates
 // on click. Lets us push the right URL synchronously without waiting for RSC.
@@ -33,24 +28,12 @@ const TOOL_URL_PATH: Record<string, string> = {
 import { Blocks } from 'lucide-react';
 import {
   QrCode,
-  Zap,
-  Shield,
-  Palette,
-  Layers,
-  ScanLine,
   Sparkles,
-  Code2,
   Globe,
-  Lock,
   ChevronRight,
-  Star,
   CheckCircle2,
-  ShieldCheck,
   Smartphone,
-  Wrench,
   Download,
-  Github,
-  EyeOff,
   BadgeCheck,
   Clock,
 } from '@/components/shared/sprite-icons';
@@ -85,131 +68,6 @@ const LATEST_BLOG_POSTS = [...BLOG_POSTS_META]
 // PERF (audit H-2): QR_TYPES.length on the lazy Proxy materialized the full
 // 14k-line array at module init. TOTAL_TYPES is a plain constant — same value,
 // zero allocation.
-
-// ─── Tool href mapping for Googlebot crawlability ────────────────────────────
-const TOOL_HREF: Record<string, string> = {
-  single: '/qr-generator/',
-  bulk: '/bulk-qr/',
-  customize: '/qr-customize/',
-  scanner: '/qr-scanner/',
-  converter: '/qr-enhancer/',
-  decoder: '/qr-decoder/',
-  // v50 SEO FIX: 'expiry' card existed in FEATURE_CARDS but had no entry here,
-  // so its <Link href={TOOL_HREF['expiry']}> rendered WITHOUT an href — an
-  // uncrawlable anchor (Lighthouse crawlable-anchors failure) and the only
-  // tool card Googlebot couldn't follow. Real destination, same as the tool.
-  expiry: '/qr-expiry-checker/',
-};
-
-const QUICK_CATEGORIES = [
-  { id: 1, icon: '💬', name: 'Communication', types: 24 },
-  { id: 33, icon: '🌐', name: 'URL & Website', types: 20 },
-  { id: 3, icon: '💳', name: 'Payment', types: 24 },
-  { id: 9, icon: '🍽️', name: 'Food & Restaurant', types: 162 },
-  { id: 4, icon: '🏢', name: 'Business', types: 28 },
-  { id: 2, icon: '📱', name: 'Social Media', types: 22 },
-  { id: 5, icon: '👤', name: 'Networking', types: 25 },
-  { id: 28, icon: '🤖', name: 'AI & Automation', types: 31 },
-  { id: 12, icon: '🏠', name: 'Real Estate', types: 96 },
-  { id: 29, icon: '📈', name: 'Marketing', types: 86 },
-  { id: 10, icon: '📦', name: 'Smart Packaging', types: 106 },
-  { id: 13, icon: '🚗', name: 'Automotive', types: 102 },
-] as const;
-
-// ─── Tool Finder (WebMCP siteSearch + real user feature) ──────────────────
-// SAGE "Agent Interactivity (WebMCP)" fix: a declarative WebMCP tool exposed
-// via standard form attributes (toolname / tooldescription /
-// toolparamdescription). React passes unknown lowercase string attributes
-// straight through to the DOM, so AI agents that understand WebMCP can drive
-// the form, while human users get a genuinely useful "find any tool" jump box.
-// The index is tiny and static — client-side matching, zero new dependencies.
-const WEBMCP_SEARCH_ATTRS: Record<string, string> = {
-  toolname: 'siteSearch',
-  tooldescription:
-    'Search the 260+ free QREndless tools (QR & barcode, calculators, image, PDF and generator tools) and jump straight to the matching tool page.',
-  toolparamdescription:
-    'Tool name, task, or keywords, e.g. "wifi qr code", "merge pdf", "bmi calculator", "resize image".',
-};
-
-const TOOL_FINDER_INDEX: { name: string; path: string; keywords: string }[] = [
-  { name: 'QR Code Generator', path: '/qr-generator/', keywords: 'qr code generator create make url wifi vcard upi text' },
-  { name: 'Bulk QR Generator', path: '/bulk-qr/', keywords: 'bulk qr many batch csv multiple codes' },
-  { name: 'QR Customize Studio', path: '/qr-customize/', keywords: 'customize style colors logo frame design qr' },
-  { name: 'QR Scanner', path: '/qr-scanner/', keywords: 'scan qr camera read qr' },
-  { name: 'QR Enhancer', path: '/qr-enhancer/', keywords: 'enhance upscale fix blurry qr converter' },
-  { name: 'QR Decoder', path: '/qr-decoder/', keywords: 'decode qr extract data json' },
-  { name: 'QR Expiry Checker', path: '/qr-expiry-checker/', keywords: 'expiry checker validate qr dead' },
-  { name: 'Barcode Generator', path: '/barcode-generator/', keywords: 'barcode ean upc code128 generate' },
-  { name: 'Barcode Scanner', path: '/barcode-scanner/', keywords: 'scan barcode camera read' },
-  { name: 'Bulk Barcode Generator', path: '/bulk-barcode/', keywords: 'bulk barcode batch csv' },
-  { name: 'Image Resizer', path: '/image-resizer/', keywords: 'resize image scale dimensions pixels' },
-  { name: 'Image Compressor', path: '/image-compressor/', keywords: 'compress image kb size jpeg png webp optimize' },
-  { name: 'Image Converter', path: '/image-converter/', keywords: 'convert image format jpg png webp tiff avif heic' },
-  { name: 'Bulk Image Resizer', path: '/bulk-image-resizer/', keywords: 'bulk resize many images batch' },
-  { name: 'Image Cropper', path: '/image-cropper/', keywords: 'crop image cut trim' },
-  { name: 'Image Rotator', path: '/image-rotator/', keywords: 'rotate image flip turn' },
-  { name: 'Image EXIF Remover', path: '/image-exif-remover/', keywords: 'exif metadata remove privacy photo' },
-  { name: 'Image to PDF', path: '/image-to-pdf/', keywords: 'image to pdf convert jpg png pdf' },
-  { name: 'Image Upscaler', path: '/image-upscaler/', keywords: 'upscale enlarge image hd 4k' },
-  { name: 'Image Watermark', path: '/image-watermark/', keywords: 'watermark image protect brand' },
-  { name: 'Image Splitter', path: '/image-splitter/', keywords: 'split image parts tiles' },
-  { name: 'PDF Merger', path: '/pdf-merger/', keywords: 'merge pdf combine join pdfs' },
-  { name: 'PDF Splitter', path: '/pdf-splitter/', keywords: 'split pdf separate extract pages' },
-  { name: 'PDF Compressor', path: '/pdf-compressor/', keywords: 'compress pdf reduce size shrink' },
-  { name: 'PDF to Word', path: '/pdf-to-word/', keywords: 'pdf to word docx convert' },
-  { name: 'PDF to JPG', path: '/pdf-to-jpg/', keywords: 'pdf to jpg image convert png' },
-  { name: 'JPG to PDF', path: '/jpg-to-pdf/', keywords: 'jpg to pdf convert image pdf' },
-  { name: 'PDF Editor', path: '/pdf-edit/', keywords: 'edit pdf modify change' },
-  { name: 'PDF Protect', path: '/pdf-protect/', keywords: 'protect pdf password lock encrypt' },
-  { name: 'PDF Unlock', path: '/pdf-unlock/', keywords: 'unlock pdf remove password decrypt' },
-  { name: 'PDF OCR', path: '/pdf-ocr/', keywords: 'ocr pdf text recognize searchable' },
-  { name: 'PDF Page Numbers', path: '/pdf-page-numbers/', keywords: 'page numbers pdf bates' },
-  { name: 'PDF Watermark', path: '/pdf-watermark/', keywords: 'watermark pdf stamp' },
-  { name: 'Word Counter', path: '/pdf-word-count/', keywords: 'word count pdf characters' },
-  { name: 'Interest Calculator', path: '/interest-calculator/', keywords: 'interest emi loan installment payment monthly simple rate' },
-  { name: 'Loan Calculator', path: '/loan-calculator/', keywords: 'loan interest payment amortization' },
-  { name: 'Mortgage Calculator', path: '/mortgage-calculator/', keywords: 'mortgage home loan payment' },
-  { name: 'Compound Interest Calculator', path: '/compound-interest-calculator/', keywords: 'compound interest savings growth' },
-  { name: 'Savings Calculator', path: '/savings-calculator/', keywords: 'savings goal investment returns compound plan' },
-  { name: 'VAT Calculator', path: '/vat-calculator/', keywords: 'vat gst tax invoice value added' },
-  { name: 'BMI Calculator', path: '/bmi-calculator/', keywords: 'bmi body mass health weight' },
-  { name: 'Age Calculator', path: '/age-calculator/', keywords: 'age birthday years days' },
-  { name: 'Percentage Calculator', path: '/percentage-calculator/', keywords: 'percentage percent change' },
-  { name: 'Scientific Calculator', path: '/scientific-calculator/', keywords: 'scientific math trigonometry' },
-  { name: 'Discount Calculator', path: '/discount-calculator/', keywords: 'discount sale price off' },
-  { name: 'Tip Calculator', path: '/tip-calculator/', keywords: 'tip gratuity bill split' },
-  { name: 'Currency Calculator', path: '/currency-calculator/', keywords: 'currency exchange rate convert money' },
-  { name: 'Password Generator', path: '/password-generator/', keywords: 'password secure random strong generate' },
-  { name: 'QR Code Types Guide', path: '/qr-generator/', keywords: 'types categories list qr all' },
-  { name: 'All Calculators', path: '/calculators/', keywords: 'calculators hub list all finance' },
-  { name: 'All PDF Tools', path: '/pdf/', keywords: 'pdf tools hub list all' },
-  { name: 'All Image Tools', path: '/image-tools/', keywords: 'image tools hub list all' },
-  { name: 'All Generators', path: '/generators/', keywords: 'generators hub list all' },
-];
-
-// Deep link for a popular QR type card — real crawlable href pointing to the
-// exact /qr-generator/<category>/<type>/ page (upgrades the previous hidden
-// sr-only link that pointed at the generic generator root).
-function popularTypeHref(typeId: number): string {
-  try {
-    const typeData = getTypeById(typeId);
-    if (typeData) {
-      const catSlug = getCategorySlugById(typeData.categoryId);
-      if (catSlug && typeData.filenamePrefix) {
-        return `/qr-generator/${catSlug}/${typeData.filenamePrefix}/`;
-      }
-    }
-  } catch {
-    // fall through to the generator root
-  }
-  return TOOL_HREF.single;
-}
-
-// ─── Category Demo Images — static QR demos for SEO + UX ─────────────────────
-// Maps category id → demo image path + descriptive alt text (SEO-critical)
-
-
-const POPULAR_TYPES = getActivePopularTypes();
 
 // ─── Lazy QR Code Generation ────────────────────────────────────────────────
 // v52: Dynamic import — moves the 200KB+ 'qrcode' library to a separate chunk
@@ -1417,67 +1275,6 @@ function detectInputType(input: string): DetectedType {
 
 // ─── Feature Cards ──────────────────────────────────────────────────────────
 
-// ─── Tool Cards — each maps to a real tool the user can open ────────────────
-const FEATURE_CARDS = [
-  {
-    icon: QrCode,
-    title: 'Generate QR Code',
-    description: 'Create any QR code for free — URL, WiFi, UPI, vCard, email, SMS & 1,420+ more types. No watermark.',
-    color: 'from-primary-gradient-from to-primary-gradient-to',
-    mode: 'single' as const,
-  },
-  {
-    icon: Palette,
-    title: 'Customize QR Design',
-    description: 'Add logo, change colors, pick dot styles, add frames & gradients. Branded QR codes for business.',
-    color: 'from-fuchsia-600 to-fuchsia-500',
-    mode: 'customize' as const,
-  },
-  {
-    icon: Layers,
-    title: 'Bulk QR Generator',
-    description: 'Create up to 5,000 QR codes at once from CSV data. Sequential numbering, split-ZIP downloads.',
-    color: 'from-amber-600 to-amber-500',
-    mode: 'bulk' as const,
-  },
-  {
-    icon: ScanLine,
-    title: 'QR Code Scanner',
-    description: 'Scan QR codes & barcodes with camera or image upload. URL validation, PII masking & bulk scan.',
-    color: 'from-teal-600 to-teal-500',
-    mode: 'scanner' as const,
-  },
-  {
-    icon: Code2,
-    title: 'QR Code Decoder',
-    description: 'Decode QR codes from images — extract data, analyze encoding, export to 9 formats including JSON & SVG.',
-    color: 'from-rose-600 to-rose-500',
-    mode: 'decoder' as const,
-  },
-  {
-    icon: Sparkles,
-    title: 'QR Code Enhancer',
-    description: 'Fix blurry QR codes, upscale to 4K, force B&W contrast, repair quiet zones. Restore scannability.',
-    color: 'from-violet-600 to-violet-500',
-    mode: 'converter' as const,
-  },
-  {
-    icon: ShieldCheck,
-    title: 'QR Expiry Checker',
-    description: 'Check if your QR code is static (never expires) or dynamic (may expire). Upload any QR image, instant results.',
-    color: 'from-teal-600 to-teal-500',
-    mode: 'expiry' as const,
-  },
-] as const;
-
-// ─── Marketing Stats — non-clickable, informational only ────────────────────
-const MARKETING_STATS = [
-  { icon: Zap, label: '1,420+ QR Types', detail: 'Biggest free type library online' },
-  { icon: Layers, label: '38 Categories', detail: 'Payment, Business, AI, Real Estate & more' },
-  { icon: Shield, label: '100% Browser-Based', detail: 'Zero server processing. Your data stays on device' },
-  { icon: Star, label: 'No Sign-up Needed', detail: 'Free forever. No watermarks, no tracking' },
-] as const;
-
 // ─── What's New — Extension, PWA & Tool Updates ──────────────────────────────
 // AdSense-safe, factual marketing copy. No aggressive CTAs, no clickbait,
 // no misleading claims. Each card links to a real, accessible destination.
@@ -1525,16 +1322,6 @@ const WHATS_NEW_CARDS = [
     mode: '' as const,
     accent: 'from-amber-600 to-amber-500',
   },
-] as const;
-
-// ─── Safety Badges — zero-harm guarantee strip ───────────────────────────────
-// AdSense-safe: factual disclosures about how the site operates, not
-// marketing fluff. Reinforces user trust and policy compliance.
-const SAFETY_BADGES = [
-  { icon: Github, label: 'GPL Open Source', detail: 'Source viewable, no proprietary lock-in' },
-  { icon: Lock, label: 'All On-Device', detail: 'No server processing of your data' },
-  { icon: EyeOff, label: 'No Tracking', detail: 'No cross-site cookies, no fingerprinting' },
-  { icon: BadgeCheck, label: 'No Ads in Tools', detail: 'Tools stay clean, ads only on content pages' },
 ] as const;
 
 
@@ -1657,9 +1444,6 @@ function PWAInstallCardContent() {
 // ─── Main PremiumHomePage Component ─────────────────────────────────────────
 
 export default function PremiumHomePage() {
-  const setSelectedCategory = useQRStore((s) => s.setSelectedCategory);
-  const setSelectedType = useQRStore((s) => s.setSelectedType);
-  const setStep = useQRStore((s) => s.setStep);
   const setMode = useModeStore((s) => s.setMode);
 
   // QR generator state
@@ -1675,8 +1459,6 @@ export default function PremiumHomePage() {
   }, []);
   const [selectedInputType] = useState<string | null>(null);
   const [selectedStylePreset] = useState<string>('t01');
-  // SAGE WebMCP tool finder ("Find Any Tool Fast" section) — query state.
-  const [toolFinderQuery, setToolFinderQuery] = useState('');
   // v37: per-field state for structured forms (WiFi/vCard/UPI/etc).
   const [formFields] = useState<Record<string, string>>({});
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1767,43 +1549,6 @@ export default function PremiumHomePage() {
 
 
 
-  const handleCategoryClick = useCallback(
-    (categoryId: number) => {
-      // v17: Sync state + pushState for INSTANT cross-tool nav.
-      // pushState updates the URL bar WITHOUT fetching a new RSC payload —
-      // no re-mount, no blink. The existing AppPageShell reacts to the
-      // Zustand mode change and renders the QR Generator tool instantly.
-      // SEO is preserved: each URL is a real crawlable route (Googlebot
-      // gets the full RSC payload on direct visit).
-      setSelectedCategory(categoryId);
-      setMode('single');
-      const slug = getCategorySlugById(categoryId);
-      if (slug) {
-        window.history.pushState({}, '', `/qr-generator/${slug}/`);
-      }
-    },
-    [setSelectedCategory, setMode]
-  );
-
-  const handlePopularTypeClick = useCallback(
-    (typeId: number) => {
-      // v17: pushState for instant nav
-      setSelectedType(typeId);
-      setStep('enter-data');
-      setMode('single');
-      const typeData = getTypeById(typeId);
-      if (typeData) {
-        const catSlug = getCategorySlugById(typeData.categoryId);
-        if (catSlug && typeData.filenamePrefix) {
-          window.history.pushState({}, '', `/qr-generator/${catSlug}/${typeData.filenamePrefix}/`);
-        } else {
-          window.history.pushState({}, '', '/qr-generator/');
-        }
-      }
-    },
-    [setSelectedType, setStep, setMode]
-  );
-
   const handleFeatureClick = useCallback(
     (mode: string) => {
       if (mode === 'single') {
@@ -1823,23 +1568,6 @@ export default function PremiumHomePage() {
     [setMode]
   );
 
-
-  // SAGE WebMCP siteSearch — submit handler for the "Find Any Tool Fast" form.
-  // Client-side matching over the static TOOL_FINDER_INDEX (no network call):
-  //   1. exact name match wins, then name-contains, then keyword match
-  //   2. fallback → the QR generator hub (never a dead end)
-  const handleToolFinderSubmit = useCallback((e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const q = toolFinderQuery.trim().toLowerCase();
-    if (!q) return;
-    const hit =
-      TOOL_FINDER_INDEX.find((t) => t.name.toLowerCase() === q) ??
-      TOOL_FINDER_INDEX.find((t) => t.name.toLowerCase().includes(q)) ??
-      TOOL_FINDER_INDEX.find((t) => t.keywords.includes(q));
-    const target = hit ? hit.path : TOOL_HREF.single;
-    setToolFinderQuery('');
-    window.location.assign(target);
-  }, [toolFinderQuery]);
 
   useEffect(() => {
     return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
@@ -1975,26 +1703,6 @@ export default function PremiumHomePage() {
             })}
           </div>
 
-          {/* Marketing stats — non-clickable, informational only */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mt-5 sm:mt-6">
-            {MARKETING_STATS.map((stat) => {
-              const Icon = stat.icon;
-              return (
-                <div
-                  key={stat.label}
-                  className="flex items-center gap-2 sm:gap-2.5 p-2.5 sm:p-3 rounded-lg bg-card/60 border border-border/20"
-                >
-                  <div className="inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-muted/60 shrink-0">
-                    <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />
-                  </div>
-                  <div className="min-w-0">
-                    <span className="text-[10px] sm:text-xs font-semibold text-foreground block leading-tight">{stat.label}</span>
-                    <span className="text-[8px] sm:text-[10px] text-muted-foreground/70 block leading-tight hidden sm:block">{stat.detail}</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
         </div>
       </section>
 
@@ -2112,33 +1820,6 @@ export default function PremiumHomePage() {
             })}
           </div>
 
-          {/* Safety strip — zero-harm guarantee */}
-          <div className="mt-5 sm:mt-8 rounded-xl border border-border/40 bg-muted/20 p-3 sm:p-5">
-            <div className="flex items-center gap-2 mb-2.5 sm:mb-3">
-              <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-              <span className="text-[11px] sm:text-xs font-semibold text-foreground">Full Safety — Zero Harm</span>
-              <span className="text-[9px] sm:text-[10px] text-muted-foreground/70 hidden sm:inline">How QREndless stays safe</span>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-              {SAFETY_BADGES.map((badge) => {
-                const Icon = badge.icon;
-                return (
-                  <div
-                    key={badge.label}
-                    className="flex items-start gap-2 sm:gap-2.5 p-2 sm:p-2.5 rounded-lg bg-card/60 border border-border/20"
-                  >
-                    <div className="inline-flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-md bg-muted/60 shrink-0">
-                      <Icon className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-muted-foreground" aria-hidden="true" />
-                    </div>
-                    <div className="min-w-0">
-                      <span className="text-[10px] sm:text-xs font-semibold text-foreground block leading-tight">{badge.label}</span>
-                      <span className="text-[8px] sm:text-[10px] text-muted-foreground/70 block leading-tight hidden sm:block">{badge.detail}</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
         </div>
       </section>
 
@@ -2154,92 +1835,6 @@ export default function PremiumHomePage() {
           QR hero section is NOT touched — this is BELOW the existing content.
           ═══════════════════════════════════════════════════════════════════ */}
       <WaveQrCategories />
-
-      {/* ═══════════════════════════════════════════════════════════════════
-          SECTION 5: POPULAR QR TYPES
-          ═══════════════════════════════════════════════════════════════════ */}
-      <section data-scroll-section className="relative bg-muted/20">
-        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-          <SectionHeader
-            badge="Popular Types"
-            title="Most Used QR Code Types"
-            subtitle="The most popular QR code types people search for — URL, WiFi, vCard, UPI, email, and more. Click any to create instantly."
-          />
-
-          <div
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-1.5 sm:gap-2 mt-5 sm:mt-8"
-          >
-            {POPULAR_TYPES.slice(0, 18).map((type) => (
-              /* SAGE a11y + SEO upgrade: was <button> + hidden sr-only
-                 tabIndex={-1} link. Now ONE real <Link> with a DEEP crawlable
-                 href (/qr-generator/<category>/<type>/) — a strict upgrade
-                 over the old generic hidden link. Same instant-nav click. */
-              <Link
-                key={type.id}
-                prefetch={false}
-                href={popularTypeHref(type.id)}
-                onClick={(e) => {
-                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                  e.preventDefault();
-                  handlePopularTypeClick(type.id);
-                }}
-                className="group flex items-center gap-2 p-2 sm:p-2.5 rounded-lg border border-border/30 bg-card hover:bg-accent/40 hover:border-border/70 transition-all text-left active:scale-95 min-h-[44px] no-underline"
-                style={{ touchAction: 'manipulation' }}
-              >
-                <span className="text-sm sm:text-base shrink-0">{type.icon}</span>
-                <span className="text-[10px] sm:text-[11px] font-medium text-foreground truncate group-hover:text-primary dark:group-hover:text-primary transition-colors">
-                  {type.name}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════════════════════════════════════════════════════════
-          SECTION 6: ALL CATEGORIES GRID (Expanded)
-          ═══════════════════════════════════════════════════════════════════ */}
-      <section data-scroll-section id="all-categories" className="relative bg-background scroll-mt-14">
-        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-          <SectionHeader
-            badge="Browse All"
-            title="All QR Code Categories"
-            subtitle="Browse all 38 QR code categories — from payments and WiFi to healthcare and smart cities."
-          />
-
-          <div
-            className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-1.5 sm:gap-2.5 mt-5 sm:mt-8"
-          >
-            {CATEGORIES.filter((c) => c.id !== 39).map((cat, _i) => (
-              /* SAGE a11y + SEO upgrade: was <button> + hidden sr-only
-                 tabIndex={-1} crawl link. Now ONE real <Link> — crawlable
-                 category URL, keyboard focusable, same instant-nav click. */
-              <Link
-                key={cat.id}
-                prefetch={false}
-                href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single}
-                onClick={(e) => {
-                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                  e.preventDefault();
-                  handleCategoryClick(cat.id);
-                }}
-                className="group flex items-center gap-2 p-2 sm:p-3 rounded-lg border border-border/30 bg-card hover:bg-accent/40 hover:border-border/70 transition-all text-left active:scale-95 min-h-[44px] no-underline"
-                style={{ touchAction: 'manipulation' }}
-              >
-                <span className="text-base sm:text-xl shrink-0">{cat.icon}</span>
-                <div className="flex-1 min-w-0">
-                  <span className="text-[10px] sm:text-[11px] font-medium text-foreground truncate block group-hover:text-primary dark:group-hover:text-primary transition-colors">
-                    {cat.name}
-                  </span>
-                  <span className="text-[9px] sm:text-[10px] text-muted-foreground/50 tabular-nums">
-                    {cat.typeCount} types
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
 
       <WaveWhyHighlights />
 
@@ -2530,84 +2125,6 @@ export default function PremiumHomePage() {
         <WaveFaqAccordion faqs={HOME_FAQS} />
       </div>
 
-      {/* ═══════════════════════════════════════════════════════════════════
-          HIDDEN SEO NAV — crawlable <Link prefetch={false} href> links for Googlebot
-          Visible section with crawlable links to all tools + popular categories.
-          Googlebot can follow these real <a href> links to discover all pages.
-          ═══════════════════════════════════════════════════════════════════ */}
-      <section data-scroll-section className="relative bg-muted/20" aria-label="QR code tools and categories">
-        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-          <h2 className="text-sm sm:text-base font-bold text-foreground mb-3 sm:mb-4">QR Code Tools &amp; Categories</h2>
-          <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs sm:text-sm text-muted-foreground">
-            {FEATURE_CARDS.map((feature) => {
-              const Icon = feature.icon;
-              return (
-                <Link prefetch={false}
-                  key={feature.mode}
-                  href={TOOL_HREF[feature.mode]}
-                  onClick={(e) => { e.preventDefault(); handleFeatureClick(feature.mode); }}
-                  className="inline-flex items-center min-h-[44px] sm:min-h-0 gap-1 hover:text-primary transition-colors no-underline text-muted-foreground"
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {feature.title}
-                </Link>
-              );
-            })}
-          </div>
-          <div className="mt-3 sm:mt-4 flex flex-wrap gap-x-3 gap-y-1.5 text-[11px] sm:text-xs text-muted-foreground/70">
-            {QUICK_CATEGORIES.map((cat) => (
-              <Link prefetch={false}
-                key={cat.id}
-                href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single}
-                onClick={(e) => { e.preventDefault(); handleCategoryClick(cat.id); }}
-                className="inline-flex items-center min-h-[44px] sm:min-h-0 gap-1 hover:text-primary transition-colors no-underline text-muted-foreground/70"
-              >
-                <span>{cat.icon}</span>
-                {cat.name} QR Codes
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════════════════════════════════════════════════════════
-          FIND ANY TOOL FAST — WebMCP declarative siteSearch (SAGE fix)
-          The form exposes standard WebMCP attributes (toolname /
-          tooldescription / toolparamdescription) so AI agents can drive it,
-          while human users get a genuinely useful jump-to-tool box.
-          React renders unknown lowercase string attributes verbatim.
-          ═══════════════════════════════════════════════════════════════════ */}
-      <section data-scroll-section className="relative bg-background" aria-label="Find a tool">
-        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-8">
-          <div className="max-w-2xl mx-auto">
-            <h2 className="text-sm sm:text-base font-bold text-foreground mb-1.5 sm:mb-2">Find Any Tool Fast</h2>
-            <p className="text-[11px] sm:text-xs text-muted-foreground mb-3">
-              Type what you need — &ldquo;wifi qr&rdquo;, &ldquo;merge pdf&rdquo;, &ldquo;bmi&rdquo; — and jump straight to the tool. No menus, no hunting.
-            </p>
-            <form
-              role="search"
-              onSubmit={handleToolFinderSubmit}
-              {...WEBMCP_SEARCH_ATTRS}
-              className="flex gap-2"
-            >
-              <Input
-                type="search"
-                value={toolFinderQuery}
-                onChange={(e) => setToolFinderQuery(e.target.value)}
-                placeholder="Search 260+ tools…"
-                aria-label="Search tools"
-                className="h-11 flex-1 text-sm"
-              />
-              <Button type="submit" className="h-11 px-4 sm:px-5 text-sm font-semibold shrink-0">
-                <Wrench className="h-3.5 w-3.5 sm:mr-1.5" />
-                <span className="hidden sm:inline">Find tool</span>
-                <span className="sr-only">Find tool</span>
-              </Button>
-            </form>
-          </div>
-        </div>
-      </section>
-
       {/* ═══ WAVE "Private by design." — final CTA banner (LAST section, WAVE order) ═══ */}
       <WavePrivateBanner />
 
@@ -2617,31 +2134,3 @@ export default function PremiumHomePage() {
   );
 }
 
-// ─── Reusable Section Header ────────────────────────────────────────────────
-
-function SectionHeader({
-  badge,
-  title,
-  subtitle,
-}: {
-  badge: string;
-  title: string;
-  subtitle: string;
-}) {
-  return (
-    <div className="text-center max-w-2xl mx-auto">
-      <Badge
-        variant="secondary"
-        className="mb-2 sm:mb-3 text-[10px] sm:text-[10px] font-medium gap-1 px-2.5 py-0.5"
-      >
-        {badge}
-      </Badge>
-      <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground">
-        {title}
-      </h2>
-      <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-        {subtitle}
-      </p>
-    </div>
-  );
-}
