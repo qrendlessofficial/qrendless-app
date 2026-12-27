@@ -23,12 +23,10 @@ import { filterBlogPosts } from '@/lib/blog-search';
 import { sanitizeHtmlSync } from '@/lib/secure-utils';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
-import { Badge } from '@/components/ui/badge';
 import {
-  ArrowLeft,
   Clock,
   Calendar,
-  Tag,
+  ChevronLeft,
   ChevronRight,
   Share2,
   Twitter,
@@ -37,6 +35,7 @@ import {
   Link2,
   Check,
   Search,
+  User,
 } from '@/components/shared/sprite-icons';
 import { notFound } from 'next/navigation';
 import PremiumFooter from '@/components/shared/PremiumFooter';
@@ -111,45 +110,53 @@ function ShareButtons({ title, slug }: { title: string; slug: string }) {
   ];
 
   return (
-    <section className="mt-8" aria-label="Share this article">
-      <div className="flex items-center gap-2 mb-3">
-        <Share2 className="h-4 w-4 text-muted-foreground" />
-        <span className="text-sm font-semibold text-foreground">Share this article</span>
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        {shareActions.map((action) => {
-          const Icon = action.icon;
-          return (
-            <button
-              key={action.name}
-              type="button"
-              onClick={() => openShare(action.href)}
-              aria-label={`Share on ${action.name}`}
-              className={`inline-flex items-center justify-center h-9 w-9 rounded-lg border border-border/50 bg-card text-muted-foreground transition-all active:scale-95 ${action.color}`}
-            >
-              <Icon className="h-4 w-4" />
-            </button>
-          );
-        })}
-        <button
-          onClick={handleCopyLink}
-          aria-label={copied ? 'Link copied' : 'Copy link'}
-          className={`inline-flex items-center justify-center h-9 px-3 rounded-lg border border-border/50 bg-card text-xs font-medium text-muted-foreground transition-all active:scale-95 hover:bg-primary/10 hover:text-primary hover:border-primary/30 gap-1.5 ${
-            copied ? 'text-emerald-600 border-emerald-500/30 bg-emerald-500/10' : ''
-          }`}
-        >
-          {copied ? (
-            <>
-              <Check className="h-3.5 w-3.5" />
-              Copied!
-            </>
-          ) : (
-            <>
-              <Link2 className="h-3.5 w-3.5" />
-              Copy Link
-            </>
-          )}
-        </button>
+    <section className="mt-10" aria-label="Share this article">
+      {/* WAVE share card */}
+      <div className="rounded-3xl bg-muted/40 dark:bg-card border border-border p-6 sm:p-8">
+        <div className="flex items-center gap-2.5 mb-1.5">
+          <Share2 className="h-5 w-5 text-primary" />
+          <h2 className="text-lg font-black uppercase tracking-tighter text-foreground">
+            Did you find this helpful?
+          </h2>
+        </div>
+        <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-5">
+          Share this guide with your network.
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          {shareActions.map((action) => {
+            const Icon = action.icon;
+            return (
+              <button
+                key={action.name}
+                type="button"
+                onClick={() => openShare(action.href)}
+                aria-label={`Share on ${action.name}`}
+                className={`inline-flex items-center justify-center h-10 w-10 rounded-xl border border-border bg-card text-muted-foreground transition-all active:scale-95 ${action.color}`}
+              >
+                <Icon className="h-4 w-4" />
+              </button>
+            );
+          })}
+          <button
+            onClick={handleCopyLink}
+            aria-label={copied ? 'Link copied' : 'Copy link'}
+            className={`inline-flex items-center justify-center h-10 px-4 rounded-xl text-xs font-black uppercase tracking-widest transition-all active:scale-95 gap-1.5 bg-primary text-white hover:bg-primary/90 ${
+              copied ? 'bg-emerald-600 hover:bg-emerald-600' : ''
+            }`}
+          >
+            {copied ? (
+              <>
+                <Check className="h-3.5 w-3.5" />
+                Copied
+              </>
+            ) : (
+              <>
+                <Link2 className="h-3.5 w-3.5" />
+                Copy Link
+              </>
+            )}
+          </button>
+        </div>
       </div>
     </section>
   );
@@ -218,61 +225,60 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
   return (
     <div className="min-h-dvh bg-background">
       <ContentPageHeader />
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 pb-[max(5rem,env(safe-area-inset-bottom)+5rem)]">
+      <div className="max-w-7xl mx-auto w-full px-3.5 sm:px-4 md:px-6 py-10 sm:py-12 md:py-16 pb-[max(5rem,env(safe-area-inset-bottom)+5rem)]">
         {/* Owner request: article left + sidebar right (small search + all-post
             boxes) so the blank space on both sides of the article is used.
             Mobile: sidebar stacks below the article. Same article content, same
             route, same metadata — zero URL/SEO/security change. */}
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-8 lg:gap-10 items-start">
-        <div className="min-w-0 max-w-3xl">
-        {/* Breadcrumb */}
-        <nav className="flex items-center gap-1.5 text-xs text-muted-foreground mb-6" aria-label="Breadcrumb">
-          <Link href="/" className="hover:text-foreground transition-colors">
-            Home
-          </Link>
-          <ChevronRight className="h-3 w-3" />
-          <Link href="/blog/" className="hover:text-foreground transition-colors">
-            Blog
-          </Link>
-          <ChevronRight className="h-3 w-3" />
-          <span className="text-foreground font-medium truncate">{meta.title}</span>
-        </nav>
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-8 lg:gap-10 items-start">
+        <div className="min-w-0">
+        {/* WAVE back link */}
+        <Link
+          href="/blog/"
+          className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors mb-6"
+        >
+          <ChevronLeft className="h-3.5 w-3.5" />
+          Back to Blog
+        </Link>
 
-        {/* Article header — TITLE FIRST, then image (Google/Cloudflare blog style) */}
-        <header className="mb-6">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 dark:bg-primary/15">
-              <Icon className="h-5 w-5 text-primary dark:text-foreground" />
-            </div>
-            <div>
-              <Badge variant="outline" className="text-[10px] px-2 py-0.5 border-0 bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground">
-                <Tag className="h-2.5 w-2.5 mr-1" />
-                {meta.category}
-              </Badge>
-            </div>
+        {/* Article header — solid category pill + H1 + author/meta row (WAVE order) */}
+        <header className="mb-8">
+          <div className="inline-flex items-center gap-2 bg-primary text-white text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full mb-4">
+            <Icon className="h-3.5 w-3.5" />
+            {meta.category}
           </div>
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-[-0.03em] text-foreground leading-tight mb-3">
+          <h1 className="text-3xl md:text-5xl font-black tracking-tighter text-foreground leading-tight break-words mb-4">
             {meta.title}
           </h1>
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed mb-4">
+          <p className="text-base md:text-lg font-medium text-muted-foreground leading-relaxed mb-6">
             {meta.description}
           </p>
-          <div className="flex items-center gap-4 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 text-xs font-black uppercase tracking-widest text-muted-foreground border-b border-border pb-6">
+            {/* WAVE author block */}
+            <span className="inline-flex items-center gap-2.5">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-primary-500 to-primary-700 text-white shrink-0">
+                <User size={18} />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xs font-black uppercase tracking-tight text-foreground">QREndless Team</span>
+                <span className="block text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70">Editorial Guides</span>
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-primary">
               <Clock className="h-3.5 w-3.5" />
               {meta.readTime}
             </span>
-            <span className="inline-flex items-center gap-1">
+            <span className="inline-flex items-center gap-1.5">
               <Calendar className="h-3.5 w-3.5" />
               {/* Published date (matches JSON-LD datePublished). When the meta
                   carries a real revision date, show it too so the visible
                   dates match schema dateModified. */}
-              Published {new Date(meta.publishedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+              {new Date(meta.publishedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
             </span>
             {meta.updatedAt && meta.updatedAt !== meta.publishedAt && (
-              <span className="inline-flex items-center gap-1">
+              <span className="inline-flex items-center gap-1.5">
                 <Calendar className="h-3.5 w-3.5" />
-                Updated {new Date(meta.updatedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                Updated {new Date(meta.updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
               </span>
             )}
           </div>
@@ -280,7 +286,7 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
 
         {/* Hero image — AFTER title (professional layout) */}
         <figure className="mb-8">
-          <div className="relative w-full aspect-[16/9] rounded-xl overflow-hidden bg-muted/30">
+          <div className="relative w-full aspect-[16/9] rounded-3xl border border-border overflow-hidden bg-muted/30">
             <Image
               src={meta.coverImage}
               alt={meta.coverImageAlt}
@@ -290,7 +296,7 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
               priority
             />
           </div>
-          <figcaption className="text-center text-xs text-muted-foreground mt-2 italic">
+          <figcaption className="text-center text-xs font-medium text-muted-foreground mt-2">
             {meta.coverImageAlt}
           </figcaption>
         </figure>
@@ -314,16 +320,16 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
         {/* Back link */}
         <Link
           href="/blog/"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:text-primary/80 transition-colors"
+          className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ChevronLeft className="h-3.5 w-3.5" />
           Back to Blog
         </Link>
 
         {/* Related posts */}
         {relatedPosts.length > 0 && (
           <section className="mt-10" aria-label="Related articles">
-            <h2 className="text-lg sm:text-xl font-bold text-foreground mb-4">
+            <h2 className="text-xl font-black uppercase tracking-tighter text-foreground mb-4">
               Related Articles
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -333,32 +339,19 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
                   <Link
                     key={relPost.slug}
                     href={`/blog/${relPost.slug}/`}
-                    className="group block rounded-xl border border-border/50 bg-card hover:bg-accent/5 hover:border-primary/20 transition-all overflow-hidden"
+                    className="group block rounded-3xl border border-border bg-card p-4 hover:border-primary-500 hover:shadow-xl transition-all"
                   >
-                    {/* Related post cover image */}
-                    <div className="relative w-full aspect-[16/9] overflow-hidden bg-muted/30">
-                      <Image
-                        src={relPost.coverImage}
-                        alt={relPost.coverImageAlt}
-                        fill
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                        className="object-cover transition-transform duration-300 group-hover:opacity-90"
-                        loading="lazy"
-                      />
-                    </div>
-                    <div className="p-3 sm:p-4">
-                      <div className="flex items-start gap-2">
-                        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 dark:bg-primary/15 shrink-0">
-                          <RelIcon className="h-3.5 w-3.5 text-primary dark:text-foreground" />
-                        </div>
-                        <div className="min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground group-hover:text-primary transition-colors leading-tight mb-1 line-clamp-2">
-                            {relPost.title}
-                          </h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-snug line-clamp-2">
-                            {relPost.description}
-                          </p>
-                        </div>
+                    <div className="flex items-start gap-2.5">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary-50 dark:bg-primary-900/30 text-primary shrink-0">
+                        <RelIcon className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="text-xs font-black uppercase tracking-tight text-foreground group-hover:text-primary transition-colors leading-snug mb-1 line-clamp-2">
+                          {relPost.title}
+                        </h3>
+                        <p className="text-[11px] text-muted-foreground leading-snug line-clamp-2">
+                          {relPost.description}
+                        </p>
                       </div>
                     </div>
                   </Link>
@@ -369,10 +362,11 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
         )}
         </div>
 
-        {/* ─── Sidebar: small search + every article as a small box (direct access) ─── */}
-        <aside className="lg:sticky lg:top-24 space-y-3" aria-label="Blog search and all articles">
+        {/* ─── Sidebar: WAVE styled card — small search + every article box ─── */}
+        <aside className="lg:sticky lg:top-24" aria-label="Blog search and all articles">
+          <div className="rounded-3xl border border-border bg-card p-5 shadow-sm">
           {/* Search — small, filters the list below instantly */}
-          <div className="relative">
+          <div className="relative mb-4">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
             <input
               type="search"
@@ -380,31 +374,35 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search articles…"
               aria-label="Search blog articles"
-              className="w-full h-9 rounded-lg border border-border/50 bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/40 transition-colors"
+              className="w-full h-11 rounded-xl border border-border bg-muted/40 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/40 transition-colors"
             />
           </div>
 
           {/* All posts — compact boxes with cover thumbnail + title */}
           <nav aria-label="All blog articles">
-            <div className="flex items-center justify-between mb-2">
-              <h2 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-foreground">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-[10px] font-black uppercase tracking-[0.2em] text-foreground">
                 All Articles
               </h2>
               <Link
                 href="/blog/"
-                className="text-[11px] font-medium text-primary hover:text-primary/80 transition-colors no-underline"
+                className="group inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-primary hover:text-primary-500 transition-colors no-underline"
               >
                 View all
+                <ChevronRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
               </Link>
             </div>
-            <div className="max-h-[420px] overflow-y-auto custom-scrollbar space-y-2 pr-1 -mr-1">
+            <div
+              className="max-h-[460px] overflow-y-auto custom-scrollbar space-y-2.5 pr-1 -mr-1"
+              data-lenis-prevent="true"
+            >
               {sidebarPosts.map((p) => (
                 <Link
                   key={p.slug}
                   href={`/blog/${p.slug}/`}
-                  className="group flex items-center gap-2.5 rounded-lg border border-border/50 bg-card p-2 hover:border-primary/25 hover:bg-accent/5 transition-all no-underline"
+                  className="group flex items-center gap-2.5 rounded-2xl bg-muted/40 border border-border/50 p-2.5 hover:border-primary hover:bg-primary-50 dark:hover:bg-primary-900/30 transition-all no-underline"
                 >
-                  <span className="relative h-11 w-16 shrink-0 rounded-md overflow-hidden bg-muted/30">
+                  <span className="relative h-12 w-16 shrink-0 rounded-xl overflow-hidden bg-muted/30">
                     <Image
                       src={p.coverImage}
                       alt={p.coverImageAlt}
@@ -415,22 +413,23 @@ export default function BlogArticlePage({ slug, contentHtml }: BlogArticlePagePr
                     />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-semibold text-foreground group-hover:text-primary transition-colors leading-snug line-clamp-2">
+                    <span className="block text-xs font-black text-foreground group-hover:text-primary transition-colors leading-snug line-clamp-2">
                       {p.title}
                     </span>
-                    <span className="mt-0.5 block text-[10px] text-muted-foreground">
+                    <span className="mt-1 block text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                       {p.readTime}
                     </span>
                   </span>
                 </Link>
               ))}
               {sidebarPosts.length === 0 && (
-                <p className="text-xs text-muted-foreground py-4 text-center">
-                  No articles match your search.
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground py-4 text-center">
+                  No matching articles
                 </p>
               )}
             </div>
           </nav>
+          </div>
         </aside>
         </div>
       </div>

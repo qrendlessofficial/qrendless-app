@@ -6,7 +6,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useInViewViewport } from '@/lib/scroll-root-context';
 import { ScrollFadeSection } from '@/components/ui/scroll-fade-section';
-import CategoryMarketingSections from '@/components/shared/CategoryMarketingSections';
 import { useQRStore } from '@/lib/qr-store';
 import { useModeStore } from '@/lib/mode-store';
 import { CATEGORIES, TOTAL_TYPES, getActivePopularTypes, getTypeById } from '@/lib/qr-types';
@@ -34,6 +33,7 @@ const TOOL_URL_PATH: Record<string, string> = {
   expiry: '/qr-expiry-checker/',
   decoder: '/qr-decoder/',
 };
+import { Blocks } from 'lucide-react';
 import {
   QrCode,
   Zap,
@@ -50,7 +50,6 @@ import {
   ChevronUp,
   ChevronDown,
   Star,
-  Users,
   CheckCircle2,
   ShieldCheck,
   Image as ImageIcon,
@@ -58,18 +57,27 @@ import {
   FileCode2,
   Loader2,
   X,
-  Puzzle,
   Smartphone,
   Download,
   Github,
   EyeOff,
   Wrench,
   BadgeCheck,
-  Package,
   Clock,
-  Calendar,
 } from '@/components/shared/sprite-icons';
 import PremiumFooter from '@/components/shared/PremiumFooter';
+import {
+  WaveHeroSearch,
+  WaveHubsStrip,
+  WavePopularModules,
+  WaveSuites,
+  WaveQrCategories,
+  WaveWhyHighlights,
+  WavePrivateBanner,
+  WaveFaqAccordion,
+  WAVE_TOTAL_TOOL_COUNT,
+} from '@/components/qr/PremiumHomeWaveSections';
+import { QR_FLAGSHIP_TOOLS } from '@/lib/features-registry';
 import { trackQRGenerate } from '@/lib/analytics';
 // Meta-only blog import (client-safe, audit H-3) — powers the homepage
 // "From the Blog" section. NEVER import blog-post-content.ts here (~1 MB).
@@ -80,7 +88,7 @@ import { BLOG_POSTS_META } from '@/lib/blog-data-meta';
 // full /blog/ library (51 guides) via the "View all" link.
 const LATEST_BLOG_POSTS = [...BLOG_POSTS_META]
   .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
-  .slice(0, 6);
+  .slice(0, 3);
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
@@ -210,23 +218,7 @@ function popularTypeHref(typeId: number): string {
 
 // ─── Category Demo Images — static QR demos for SEO + UX ─────────────────────
 // Maps category id → demo image path + descriptive alt text (SEO-critical)
-const CATEGORY_DEMO_IMAGES: Record<number, { src: string; alt: string; label: string }> = {
-  1:  { src: '/images/category-demos/communication.webp', alt: 'QR code for email communication — scan to send email instantly', label: 'Email QR Code' },
-  33: { src: '/images/category-demos/url-website.webp', alt: 'QR code for website URL — scan to open qrendless.pro', label: 'Website URL QR Code' },
-  3:  { src: '/images/category-demos/payment.webp', alt: 'QR code for UPI payment — scan to pay ₹100 via UPI', label: 'UPI Payment QR Code' },
-  9:  { src: '/images/category-demos/food-restaurant.webp', alt: 'QR code for restaurant menu — scan to view digital menu', label: 'Restaurant Menu QR Code' },
-  4:  { src: '/images/category-demos/business.webp', alt: 'QR code for business vCard — scan to save contact details', label: 'Business vCard QR Code' },
-  2:  { src: '/images/category-demos/social-media.webp', alt: 'QR code for Instagram social media — scan to follow profile', label: 'Social Media QR Code' },
-  5:  { src: '/images/category-demos/networking.webp', alt: 'QR code for networking contact — scan to connect on LinkedIn', label: 'Networking QR Code' },
-  28: { src: '/images/category-demos/ai-automation.webp', alt: 'QR code for AI automation API — scan to trigger smart action', label: 'AI Automation QR Code' },
-  12: { src: '/images/category-demos/real-estate.webp', alt: 'QR code for real estate virtual tour — scan to view property', label: 'Real Estate QR Code' },
-  29: { src: '/images/category-demos/marketing.webp', alt: 'QR code for marketing campaign — scan to claim special offer', label: 'Marketing QR Code' },
-  10: { src: '/images/category-demos/smart-packaging.webp', alt: 'QR code for smart packaging — scan to track shipment', label: 'Packaging QR Code' },
-  13: { src: '/images/category-demos/automotive.webp', alt: 'QR code for automotive service — scan to view vehicle info', label: 'Automotive QR Code' },
-};
 
-// Default demo shown when no category is hovered
-const DEFAULT_CATEGORY_DEMO = CATEGORY_DEMO_IMAGES[33]; // URL — most universal
 
 const POPULAR_TYPES = getActivePopularTypes();
 
@@ -1673,44 +1665,44 @@ const MARKETING_STATS = [
 // (no RSC fetch, no re-mount blink). Cards without `mode` use plain <a href>.
 const WHATS_NEW_CARDS = [
   {
-    icon: Puzzle,
-    badge: 'v1.0 · GPL',
+    icon: Blocks,
+    badge: 'Extension',
     title: 'Chrome Extension',
-    body: 'Generate, scan & customize QR codes from any web page. 6 tabs — Page QR, Text QR, Scan, WiFi, vCard & Batch. Runs 100% locally in your browser, no Web Store account required.',
-    cta: 'View extension',
+    body: 'Generate QR codes for any open browser tab, right-click highlighted text, or decode on-screen QR codes instantly.',
+    cta: 'Get Extension',
     href: '/chrome-extension/',
     mode: '' as const,
-    accent: 'from-violet-600 to-violet-500',
+    accent: 'from-primary-500 to-primary-700',
   },
   {
     icon: Smartphone,
-    badge: 'Free · No app store',
-    title: 'Install as Web App',
-    body: 'Add QREndless to your home screen. Installs straight from the browser, push notifications for tool updates, instant launch from app icon — no app store needed.',
+    badge: 'Web App',
+    title: 'QREndless Web Studio',
+    body: 'Upgraded zero-upload browser engine powering 264+ QR, barcode, PDF, image, and calculator modules locally.',
     cta: '', // handled by PWAInstallCard (dynamic install button)
-    href: '',
+    href: '/qr-generator/',
+    mode: '' as const,
+    accent: 'from-indigo-600 to-indigo-500',
+  },
+  {
+    icon: Globe,
+    badge: 'Plugin',
+    title: 'WordPress Plugin',
+    body: 'Embed crisp QR shortcodes, WooCommerce product barcodes, and digital cards directly in WordPress pages.',
+    cta: 'View Plugin',
+    href: '/wordpress-plugin/',
     mode: '' as const,
     accent: 'from-emerald-600 to-emerald-500',
   },
   {
-    icon: Wrench,
-    badge: 'Updated',
-    title: 'New in QR Tools',
-    body: 'QR Expiry Checker now decodes PDF files (renders first page), supports transparent PNG QR codes, and reads 6 image formats + SVG + PDF. Improved race-condition safety for async decoding.',
-    cta: 'Try updated tool',
-    href: '/qr-expiry-checker/',
-    mode: 'expiry' as const,
-    accent: 'from-amber-600 to-amber-500',
-  },
-  {
-    icon: Package,
-    badge: 'v1.0 · GPL v2',
-    title: 'WordPress Plugin',
-    body: '6 free QR tools as Gutenberg blocks + shortcodes. Auto-creates SEO pages, WP Cron automation for new posts & WooCommerce products. 100% browser-based, zero server processing.',
-    cta: 'View plugin',
-    href: '/wordpress-plugin/',
+    icon: Sparkles,
+    badge: 'Tool Updates',
+    title: 'Billing & QR Upgrades',
+    body: 'Added POS Barcode Billing Scanner with UPI QR receipts, Batch QR Enhancer, and GS1 Digital Link tools.',
+    cta: 'Explore Updates',
+    href: '/barcode-billing-scanner/',
     mode: '' as const,
-    accent: 'from-rose-600 to-rose-500',
+    accent: 'from-amber-600 to-amber-500',
   },
 ] as const;
 
@@ -1724,23 +1716,6 @@ const SAFETY_BADGES = [
   { icon: BadgeCheck, label: 'No Ads in Tools', detail: 'Tools stay clean, ads only on content pages' },
 ] as const;
 
-// ─── Popular Tools — quick-access links to the most-used tools.
-//     Rendered as the 5th card in the "What's New" grid (top 6 shown).
-//     All hrefs are existing tool routes (zero URL changes). ──
-const POPULAR_TOOLS = [
-  { name: 'QR Generator', href: '/qr-generator/', icon: QrCode },
-  { name: 'PDF Merger', href: '/pdf-merger/', icon: FileText },
-  { name: 'Image Resizer', href: '/image-resizer/', icon: ImageIcon },
-  { name: 'Password Generator', href: '/password-generator/', icon: Lock },
-  { name: 'QR Scanner', href: '/qr-scanner/', icon: ScanLine },
-  { name: 'QR Customize', href: '/qr-customize/', icon: Palette },
-  { name: 'Bulk QR', href: '/bulk-qr/', icon: Layers },
-  { name: 'QR Enhancer', href: '/qr-enhancer/', icon: Sparkles },
-  { name: 'QR Decoder', href: '/qr-decoder/', icon: Code2 },
-  { name: 'PDF Compressor', href: '/pdf-compressor/', icon: FileText },
-  { name: 'Image Cropper', href: '/image-cropper/', icon: ImageIcon },
-  { name: 'Expiry Checker', href: '/qr-expiry-checker/', icon: ShieldCheck },
-];
 
 // ─── TemplateThumbnail (v40) ────────────────────────────────────────────────
 // Generates a small QR preview (256px canvas → 22px display) for each
@@ -2479,8 +2454,8 @@ export default function PremiumHomePage() {
                     <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
                   </span>
                   <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-200 font-semibold">
-                    <Shield className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
-                    Free · No Signup
+                    <QrCode className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+                    Over {WAVE_TOTAL_TOOL_COUNT}+ Browser Modules Online
                   </span>
                 </div>
               </div>
@@ -2494,7 +2469,7 @@ export default function PremiumHomePage() {
                 className="mb-1 sm:mb-2"
               >
                 <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-[3.25rem] font-bold tracking-[-0.03em] text-white leading-[1.08]">
-                  Free 260+ Tools{' '}<span className="bg-gradient-to-r from-white to-white/70 bg-clip-text text-transparent">QR, Barcode, Calculator, Image &amp; PDF</span>
+                  QREndless{' '}<span className="bg-gradient-to-r from-white to-white/70 bg-clip-text text-transparent">QR &amp; Utility Studio</span>
                 </h2>
               </div>
 
@@ -2502,8 +2477,13 @@ export default function PremiumHomePage() {
               <p
                 className="text-xs sm:text-sm text-white/80 max-w-md mx-auto lg:mx-0 leading-relaxed tracking-tight"
               >
-                260+ free tools · QR & barcode, 150+ calculators, image, PDF & generator tools — 100% browser-based, no sign-up
+                Professional browser-based QR codes, barcodes, calculators, PDF, image, and generator tools. 100% private and zero data uploads.
               </p>
+
+              {/* ── WAVE hero search bar: live tool search + Launch (ZIP signature) ── */}
+              <div className="mt-5 sm:mt-6 text-left">
+                <WaveHeroSearch />
+              </div>
 
               {/* ── CTA Buttons (desktop only — on mobile, shown in separate section below) ── */}
               <div
@@ -2557,6 +2537,17 @@ export default function PremiumHomePage() {
               className="w-full lg:w-[500px] xl:w-[540px] shrink-0 lg:sticky lg:top-20"
             >
               <div className="sm:bg-black/40 sm:bg-transparent border border-white/[0.15] rounded-xl p-3 sm:p-5 ring-1 ring-white/15 sm:backdrop-blur-xl" style={{ backgroundColor: 'rgba(255,255,255,0.08)', boxShadow: '0 18px 44px -28px rgba(0,0,0,0.35)' }}>
+                {/* WAVE: Quick QR Generator heading + full customizer CTA */}
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-3">
+                  <div>
+                    <h2 className="text-base sm:text-lg font-black uppercase tracking-tighter text-white">Quick QR Generator</h2>
+                    <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-widest text-white/70 mt-0.5">Auto-detects 40+ data types — paste data, pick a theme &amp; download free.</p>
+                  </div>
+                  <Link prefetch={false} href="/qr-customize/" className="group inline-flex items-center gap-1.5 shrink-0 text-white font-black uppercase text-[10px] tracking-widest hover:opacity-80 transition-opacity">
+                    Open Full Customizer
+                    <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
+                  </Link>
+                </div>
                 {/* Input area */}
                 <div className="relative">
                   {/* Type selector chips - scrollable, bigger for visibility */}
@@ -3098,56 +3089,84 @@ export default function PremiumHomePage() {
       {/* ═══════════════════════════════════════════════════════════════════
           SECTION 2: CTA + STATS (mobile only — on desktop, these are in the hero)
           ═══════════════════════════════════════════════════════════════════ */}
-      <section data-scroll-section className="relative bg-background lg:hidden">
-        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-4 sm:py-6">
-          <div className="flex flex-col items-center">
-            {/* CTA Buttons */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-2.5 mb-4 sm:mb-6">
-              <Button
-                asChild
-                size="lg"
-                className="h-11 px-6 text-sm font-semibold bg-primary text-primary-foreground shadow-lg shadow-primary/25 rounded-xl active:scale-95 transition-transform w-full sm:w-auto"
-              >
-                <Link prefetch={false} href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }} aria-label="Create QR Code">
-                  <QrCode className="h-4.5 w-4.5 mr-2" />
-                  Create QR Code
-                  <ArrowRight className="h-4 w-4 ml-1.5" />
-                </Link>
-              </Button>
-              <Button
-                asChild
-                size="lg"
-                className="h-11 px-6 text-sm font-semibold bg-muted border-2 border-border text-foreground hover:bg-accent hover:border-border/80 rounded-xl active:scale-95 transition-all w-full sm:w-auto"
-              >
-                <Link prefetch={false} href={TOOL_HREF.customize} onClick={(e) => { e.preventDefault(); handleFeatureClick('customize'); }} aria-label="Customize Design">
-                  <Palette className="h-4 w-4 mr-2" />
-                  Customize Design
-                </Link>
-              </Button>
-            </div>
+      <WaveHubsStrip />
 
-            {/* Stats Row */}
-            <div className="grid grid-cols-4 gap-2 sm:gap-4 max-w-sm sm:max-w-md w-full">
-              {[
-                { value: TOTAL_TYPES.toLocaleString() + '+', label: 'QR Types', icon: QrCode },
-                { value: TOTAL_CATEGORIES.toString(), label: 'Categories', icon: Layers },
-                { value: '7', label: 'Power Tools', icon: Zap },
-                { value: '100%', label: 'Browser-Based', icon: Shield },
-              ].map((stat) => {
-                const Icon = stat.icon;
-                return (
-                  <div key={stat.label} className="flex flex-col items-center gap-0.5 text-center">
-                    <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-primary/10">
-                      <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" />
-                    </div>
-                    <span className="text-xs sm:text-lg font-bold text-foreground tabular-nums">
-                      {stat.value}
-                    </span>
-                    <span className="text-[8px] sm:text-[10px] text-muted-foreground font-medium leading-tight">{stat.label}</span>
-                  </div>
-                );
-              })}
+      {/* ═══════════════════════════════════════════════════════════════════
+          SECTION 3: TOOL CARDS + MARKETING STATS — Mobile-First
+          ═══════════════════════════════════════════════════════════════════ */}
+      <section data-scroll-section className="relative bg-muted/30">
+        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
+          {/* WAVE header — Complete QR Code Suite + Try Bulk QR CTA */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 mb-5 sm:mb-8">
+            <div className="max-w-2xl">
+              <h2 className="text-lg sm:text-2xl md:text-3xl font-black uppercase tracking-tighter text-foreground">
+                Complete QR Code Suite
+              </h2>
+              <p className="mt-1 sm:mt-2 text-[10px] sm:text-[11px] text-muted-foreground font-bold uppercase tracking-widest leading-relaxed">
+                All 7 flagship QR tools — create, brand, bulk generate, scan, enhance &amp; verify.
+              </p>
             </div>
+            <Link prefetch={false}
+              href="/bulk-qr/"
+              onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }}
+              className="group flex items-center gap-2 text-primary font-black uppercase text-[10px] tracking-widest shrink-0"
+            >
+              Try Bulk QR (Up to 5,000){' '}
+              <ChevronRight size={18} className="group-hover:translate-x-1 transition-transform" />
+            </Link>
+          </div>
+
+          {/* Tool cards — compact horizontal style (icon tile left + title right),
+              matches the owner-approved reference grid. All clickable, open real tools. */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mt-5 sm:mt-8">
+            {QR_FLAGSHIP_TOOLS.map((tool) => {
+              const ToolIcon = tool.icon;
+              return (
+                <Link prefetch={false}
+                  key={tool.href}
+                  href={tool.href}
+                  onClick={(e) => { e.preventDefault(); handleFeatureClick(tool.mode); }}
+                  className="group flex flex-col bg-card p-6 rounded-3xl border border-border hover:border-primary-500 transition-all shadow-sm hover:shadow-xl text-left active:scale-[0.99] no-underline min-w-0"
+                  style={{ touchAction: 'manipulation' }}
+                >
+                  <div className="flex items-center justify-between gap-3 mb-4">
+                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-primary-500 to-primary-700 text-white flex items-center justify-center shadow-md shadow-primary-500/20 group-hover:scale-110 transition-transform">
+                      <ToolIcon className="w-5 h-5" />
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full bg-primary-50 dark:bg-primary-900/30 text-primary dark:text-primary-400 border border-primary-100 dark:border-primary-800 text-[9px] font-black uppercase tracking-widest">
+                      {tool.badge}
+                    </span>
+                  </div>
+                  <h3 className="font-black text-foreground uppercase text-xs tracking-tight mb-2 group-hover:text-primary transition-colors">
+                    {tool.title}
+                  </h3>
+                  <p className="text-xs font-medium text-muted-foreground leading-relaxed flex-1">
+                    {tool.desc}
+                  </p>
+                </Link>
+              );
+            })}
+          </div>
+
+          {/* Marketing stats — non-clickable, informational only */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mt-5 sm:mt-6">
+            {MARKETING_STATS.map((stat) => {
+              const Icon = stat.icon;
+              return (
+                <div
+                  key={stat.label}
+                  className="flex items-center gap-2 sm:gap-2.5 p-2.5 sm:p-3 rounded-lg bg-card/60 border border-border/20"
+                >
+                  <div className="inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-muted/60 shrink-0">
+                    <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />
+                  </div>
+                  <div className="min-w-0">
+                    <span className="text-[10px] sm:text-xs font-semibold text-foreground block leading-tight">{stat.label}</span>
+                    <span className="text-[8px] sm:text-[10px] text-muted-foreground/70 block leading-tight hidden sm:block">{stat.detail}</span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -3170,23 +3189,28 @@ export default function PremiumHomePage() {
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[80%] h-32 pointer-events-none" style={{ background: 'radial-gradient(ellipse at center top, oklch(0.42 0.251 269 / 0.05) 0%, transparent 70%)' }} />
 
         <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-          {/* Header — left-aligned editorial style, matches Section 3 pattern */}
-          <div className="max-w-2xl mb-5 sm:mb-8">
-            <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary mb-1.5">
-              <Sparkles className="h-3 w-3" aria-hidden="true" />
-              What&apos;s New
+          {/* WAVE header — What's New + All Platforms CTA */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 mb-5 sm:mb-8">
+            <div className="max-w-2xl">
+              <h2 className="text-lg sm:text-2xl md:text-3xl font-black uppercase tracking-tighter text-foreground">
+                What&apos;s New
+              </h2>
+              <p className="mt-1 sm:mt-2 text-[10px] sm:text-[11px] text-muted-foreground font-bold uppercase tracking-widest leading-relaxed">
+                Extension, Web App, Plugin &amp; Tool Updates
+              </p>
             </div>
-            <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground">
-              Extension, Web App, Plugin &amp; Tool Updates
-            </h2>
-            <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-              Latest improvements — free Chrome extension, installable PWA, WordPress plugin, and new PDF &amp; transparent-PNG support in our QR tools. All on-device, zero tracking, zero harm.
-            </p>
+            <Link prefetch={false}
+              href="/sitemap-page/"
+              className="group flex items-center gap-2 text-primary font-black uppercase text-[10px] tracking-widest shrink-0"
+            >
+              All Platforms{' '}
+              <ChevronRight size={18} className="group-hover:translate-x-1 transition-transform" />
+            </Link>
           </div>
 
           {/* Highlight cards — 5 columns desktop / 2 columns tablet / 1 column mobile.
               Card padding kept at p-3 sm:p-4 for tighter 5-column fit on desktop. */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-3">
             {WHATS_NEW_CARDS.map((card) => {
               const Icon = card.icon;
               const isPWA = card.cta === ''; // PWA card uses dynamic install handler
@@ -3259,33 +3283,6 @@ export default function PremiumHomePage() {
                 </Link>
               );
             })}
-            {/* Popular Tools card — 5th grid item; quick access to the most-used tools.
-                Zero URL changes — every href is an existing tool route. */}
-            <div className="group flex flex-col p-3 sm:p-4 rounded-xl border border-border/40 bg-card shadow-sm hover:border-primary/30 hover:bg-accent/30 hover:-translate-y-1 hover:shadow-lg transition-all">
-              <div className="flex items-start gap-2.5 sm:gap-3 mb-2 sm:mb-3">
-                <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-primary/70 text-white shadow-sm shrink-0">
-                  <Zap className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-0.5 sm:mb-1 flex-wrap">
-                    <h3 className="text-[12px] sm:text-sm font-bold text-foreground leading-tight">Popular Tools</h3>
-                    <span className="inline-flex items-center text-[8px] sm:text-[9px] font-semibold px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border/40">Quick Access</span>
-                  </div>
-                  <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">The tools users reach for most.</p>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-1 mt-auto">
-                {POPULAR_TOOLS.slice(0, 6).map((t) => {
-                  const Icon = t.icon;
-                  return (
-                    <Link prefetch={false} key={t.href} href={t.href} className="flex items-center gap-1 px-1.5 py-1 rounded-md text-[10px] font-medium text-foreground hover:bg-primary/10 hover:text-primary transition-colors no-underline min-h-[44px] sm:min-h-[26px]" style={{ touchAction: 'manipulation' }}>
-                      <Icon className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
-                      <span className="truncate">{t.name}</span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
           </div>
 
           {/* Safety strip — zero-harm guarantee */}
@@ -3318,194 +3315,18 @@ export default function PremiumHomePage() {
         </div>
       </section>
 
-      {/* ═══════════════════════════════════════════════════════════════════
-          SECTION 3: TOOL CARDS + MARKETING STATS — Mobile-First
-          ═══════════════════════════════════════════════════════════════════ */}
-      <section data-scroll-section className="relative bg-muted/30">
-        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-          {/* Editorial left-aligned header — marketing hook first, brand name in sub */}
-          <div className="max-w-2xl mb-5 sm:mb-8">
-            <div className="text-[10px] sm:text-xs font-semibold text-primary mb-1.5">7 QR Tools · Free Forever</div>
-            <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground">
-              Create Your First QR Code in 30 Seconds
-            </h2>
-            <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-              Generate, customize, scan, decode and repair QR codes with the complete QREndless toolkit. No sign-up, no watermark — your data stays on your device.
-            </p>
-          </div>
+      <WavePopularModules />
 
-          {/* Tool cards — compact horizontal style (icon tile left + title right),
-              matches the owner-approved reference grid. All clickable, open real tools. */}
-          <div
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3 mt-5 sm:mt-8"
-          >
-            {FEATURE_CARDS.map((feature, i) => {
-              const Icon = feature.icon;
-              return (
-                <Link prefetch={false}
-                  key={feature.title}
-                  href={TOOL_HREF[feature.mode]}
-                  onClick={(e) => { e.preventDefault(); handleFeatureClick(feature.mode); }}
-                  className="group flex items-center gap-2.5 sm:gap-3 p-2.5 sm:p-3.5 rounded-lg border border-border/40 bg-card shadow-sm hover:bg-accent/30 hover:border-primary/40 hover:shadow-md transition-all text-left active:scale-[0.98] no-underline min-w-0"
-                  style={{ touchAction: 'manipulation' }}
-                >
-                  <div className={`inline-flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-md bg-gradient-to-br ${feature.color} text-white shadow-sm`}>
-                    <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="text-xs sm:text-sm font-bold text-foreground leading-tight group-hover:text-primary transition-colors">{feature.title}</h3>
-                    <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-snug line-clamp-2 mt-0.5">{feature.description}</p>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-
-          {/* Marketing stats — non-clickable, informational only */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 mt-5 sm:mt-6">
-            {MARKETING_STATS.map((stat) => {
-              const Icon = stat.icon;
-              return (
-                <div
-                  key={stat.label}
-                  className="flex items-center gap-2 sm:gap-2.5 p-2.5 sm:p-3 rounded-lg bg-card/60 border border-border/20"
-                >
-                  <div className="inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-muted/60 shrink-0">
-                    <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />
-                  </div>
-                  <div className="min-w-0">
-                    <span className="text-[10px] sm:text-xs font-semibold text-foreground block leading-tight">{stat.label}</span>
-                    <span className="text-[8px] sm:text-[10px] text-muted-foreground/70 block leading-tight hidden sm:block">{stat.detail}</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════════════════════════════════════════════════════════
-          SECTION 4: CATEGORIES — Split layout: grid left + demo QR right
-          ═══════════════════════════════════════════════════════════════════ */}
-      <section data-scroll-section id="categories-section" className="relative bg-background scroll-mt-14">
-        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-          <SectionHeader
-            badge={`${TOTAL_CATEGORIES} Categories`}
-            title="Choose Your QR Code Category"
-            subtitle="QR codes for payments, packaging, social media, business cards, WiFi, restaurants, healthcare, and more."
-          />
-
-          <div className="mt-5 sm:mt-8 flex flex-col lg:flex-row gap-5 sm:gap-6">
-            {/* Left: Category grid — v15: 3 columns on mobile too (was 2) */}
-            <div
-              className="flex-1 min-w-0 grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-3 gap-1.5 sm:gap-3"
-            >
-              {QUICK_CATEGORIES.map((cat) => (
-                /* SAGE a11y + SEO upgrade: was <button> + a hidden sr-only
-                   tabIndex={-1} crawl link (invalid <a>-in-<button> nesting,
-                   non-keyboard-accessible). Now ONE real <Link> — crawlable
-                   href with the exact category URL, keyboard focusable, same
-                   instant-nav click behavior (store sync + pushState).
-                   Modifier/auxiliary clicks (ctrl/cmd/middle → new tab)
-                   fall through to the default anchor behavior. */
-                <Link
-                  key={cat.id}
-                  prefetch={false}
-                  href={getCategorySlugById(cat.id) ? `/qr-generator/${getCategorySlugById(cat.id)}/` : TOOL_HREF.single}
-                  onClick={(e) => {
-                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-                    // v15: Single tap opens tool on ALL devices (mobile + desktop)
-                    e.preventDefault();
-                    handleCategoryClick(cat.id);
-                  }}
-                  onMouseEnter={() => !isMobile && setHoveredCategoryId(cat.id)}
-                  onMouseLeave={() => !isMobile && setHoveredCategoryId(null)}
-                  onFocus={() => !isMobile && setHoveredCategoryId(cat.id)}
-                  onBlur={() => !isMobile && setHoveredCategoryId(null)}
-                  className={`group flex items-start gap-2 sm:gap-3 p-2.5 sm:p-3.5 rounded-xl border transition-all text-left active:scale-[0.98] min-h-[52px] sm:min-h-[60px] no-underline ${
-                    hoveredCategoryId === cat.id
-                      ? 'border-primary/60 bg-primary/5 shadow-sm'
-                      : 'border-border/40 bg-card shadow-sm hover:bg-accent/30 hover:border-primary/40 hover:-translate-y-0.5 hover:shadow-md'
-                  }`}
-                  style={{ touchAction: 'manipulation' }}
-                >
-                  <span className="text-lg sm:text-2xl shrink-0 mt-0.5">{cat.icon}</span>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[10px] sm:text-xs font-semibold text-foreground truncate group-hover:text-primary dark:group-hover:text-primary transition-colors">
-                        {cat.name}
-                      </span>
-                      <ChevronRight className="h-3 w-3 text-muted-foreground/40 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
-                    </div>
-                    <span className="text-[9px] sm:text-[10px] text-muted-foreground/60 tabular-nums">
-                      {cat.types} types
-                    </span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-
-            {/* Right: Demo QR image — changes on hover, static for SEO */}
-            <div className="lg:w-[280px] xl:w-[300px] shrink-0">
-              <div className="sticky top-20 rounded-xl border border-border/40 bg-card p-4 sm:p-5 text-center">
-                {/* QR demo image with SEO alt text */}
-                <figure className="relative">
-                  <div className="relative w-full aspect-square rounded-lg scroll-clip bg-muted/20 border border-border/20">
-                    <Image
-                      src={(hoveredCategoryId ? CATEGORY_DEMO_IMAGES[hoveredCategoryId] ?? DEFAULT_CATEGORY_DEMO : DEFAULT_CATEGORY_DEMO).src}
-                      alt={(hoveredCategoryId ? CATEGORY_DEMO_IMAGES[hoveredCategoryId] ?? DEFAULT_CATEGORY_DEMO : DEFAULT_CATEGORY_DEMO).alt}
-                      fill
-                      sizes="280px"
-                      className="object-contain p-3 transition-all duration-300"
-                      priority
-                    />
-                  </div>
-                  <figcaption className="mt-3 text-xs sm:text-sm font-semibold text-foreground">
-                    {(hoveredCategoryId ? CATEGORY_DEMO_IMAGES[hoveredCategoryId] ?? DEFAULT_CATEGORY_DEMO : DEFAULT_CATEGORY_DEMO).label}
-                  </figcaption>
-                  <p className="mt-1 text-[10px] sm:text-[11px] text-muted-foreground leading-snug">
-                    <span className="md:hidden">Tap a category to preview, tap again to open</span>
-                    <span className="hidden md:inline">Hover a category to preview its QR code type</span>
-                  </p>
-                </figure>
-                {/* Hidden SEO images — all category demos rendered for crawler discovery */}
-                <div className="sr-only" aria-hidden="true">
-                  {QUICK_CATEGORIES.map((cat) => {
-                    const demo = CATEGORY_DEMO_IMAGES[cat.id];
-                    return demo ? (
-                      <Image key={cat.id} src={demo.src} alt={demo.alt} width={400} height={400} loading="lazy" />
-                    ) : null;
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* View all categories button */}
-          <div
-            className="mt-4 sm:mt-6 flex justify-center"
-          >
-            <Button
-              variant="outline"
-              onClick={() => {
-                const el = document.getElementById('all-categories');
-                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }}
-              className="gap-2 text-xs sm:text-sm rounded-xl active:scale-95 transition-transform"
-            >
-              View All {TOTAL_CATEGORIES} Categories
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Button>
-          </div>
-        </div>
-      </section>
+      <div id="categories-section" className="scroll-mt-14">
+        <WaveSuites />
+      </div>
 
       {/* ═══════════════════════════════════════════════════════════════════
           SECTION 4.5: CATEGORY MARKETING — Barcode, Calculators, Image, PDF, Generators
           Split-type layout (image one side, info other side) — matches iLovePDF/Smallpdf
           QR hero section is NOT touched — this is BELOW the existing content.
           ═══════════════════════════════════════════════════════════════════ */}
-      <CategoryMarketingSections />
+      <WaveQrCategories />
 
       {/* ═══════════════════════════════════════════════════════════════════
           SECTION 5: POPULAR QR TYPES
@@ -3593,66 +3414,7 @@ export default function PremiumHomePage() {
         </div>
       </section>
 
-      {/* ═══════════════════════════════════════════════════════════════════
-          SECTION 7: TRUST & PRIVACY
-          ═══════════════════════════════════════════════════════════════════ */}
-      <section data-scroll-section className="relative bg-muted/30">
-        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-          {/* Editorial left-aligned header — breaks the repetitive centered badge pattern */}
-          <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold text-primary mb-2">
-              <Lock className="h-3.5 w-3.5" />
-              Privacy First
-            </div>
-            <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground text-left">
-              Your Data Stays Yours
-            </h2>
-            <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed text-left">
-              Every QR code is generated entirely in your browser. No servers, no tracking, no sign-up — just private, instant results.
-            </p>
-          </div>
-
-          <div
-            className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mt-5 sm:mt-8"
-          >
-            {[
-              {
-                icon: Lock,
-                title: 'Generated In-Browser',
-                desc: 'QR codes are created on your device using WebAssembly. Your data never touches a server.',
-                accent: 'bg-primary/10 text-primary',
-              },
-              {
-                icon: Shield,
-                title: 'No Servers to Hack',
-                desc: 'There is no backend storing your inputs. Nothing to breach, nothing to leak, nothing to sell.',
-                accent: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-              },
-              {
-                icon: Globe,
-                title: 'Installable PWA',
-                desc: 'Add QREndless to your home screen — the full toolkit opens like a native app. Generate QR codes anywhere, anytime.',
-                accent: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-              },
-            ].map((item, i) => {
-              const Icon = item.icon;
-              return (
-                <div key={item.title}>
-                  <Card className="h-full border-border/30">
-                    <CardContent className="p-4 sm:p-6 flex flex-col items-start text-left">
-                      <div className={`flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-xl ${item.accent} mb-2 sm:mb-3`}>
-                        <Icon className="h-5 w-5 sm:h-5.5 sm:w-5.5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1 sm:mb-1.5">{item.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{item.desc}</p>
-                    </CardContent>
-                  </Card>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      <WaveWhyHighlights />
 
       {/* ═══════════════════════════════════════════════════════════════════
           SECTION 8: WHAT IS A QR CODE? (Educational)
@@ -3875,114 +3637,11 @@ export default function PremiumHomePage() {
         </div>
       </section>
 
-      {/* ═══════════════════════════════════════════════════════════════════
-          SECTION 8.5: FAQ — PAA-style Q&A sequence (SAGE AEO/GEO fix)
-          The questions/answers come from src/lib/home-faq-data.ts — the SAME
-          array src/app/page.tsx renders into the FAQPage JSON-LD schema, so
-          visible content and structured data always match (Google requirement).
-          Answers are 40-60 word paragraphs: featured-snippet + People-Also-Ask
-          + voice-assistant sized. .qre-speakable marks them for the WebPage
-          speakable schema.
-          ═══════════════════════════════════════════════════════════════════ */}
-      <section data-scroll-section id="faq" className="relative bg-muted/20 scroll-mt-14">
-        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-          <div className="max-w-3xl mx-auto">
-            <div className="mb-4 sm:mb-6">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary mb-1.5">Answers</div>
-              <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground">
-                Frequently Asked Questions
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Quick, direct answers to the questions people ask most about QREndless and its QR tools.
-              </p>
-            </div>
-            <div className="space-y-3 sm:space-y-4">
-              {HOME_FAQS.map((faq) => (
-                <div key={faq.question} className="rounded-xl border border-border/40 bg-card p-3.5 sm:p-5">
-                  <h3 className="text-sm sm:text-base font-bold text-foreground">{faq.question}</h3>
-                  <p className="mt-1.5 text-[11px] sm:text-sm text-muted-foreground leading-relaxed qre-speakable">
-                    {faq.answer}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
+      <div id="faq" className="scroll-mt-14">
+        <WaveFaqAccordion faqs={HOME_FAQS} />
+      </div>
 
-      {/* ═══════════════════════════════════════════════════════════════════
-          SECTION 9: FINAL CTA
-          ═══════════════════════════════════════════════════════════════════ */}
-      <section data-scroll-section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
-        {/* Decorative elements — radial-gradient instead of blur-3xl */}
-        <div className="hidden md:block absolute inset-0 pointer-events-none">
-          <div className="absolute -top-20 -left-20 w-64 h-64 rounded-full" style={{ background: 'radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 70%)' }} />
-          <div className="absolute -bottom-16 -right-16 w-56 h-56 rounded-full" style={{ background: 'radial-gradient(circle, oklch(0.42 0.251 269 / 0.05) 0%, transparent 70%)' }} />
-        </div>
-
-        <div className="relative z-10 px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-          <div className="flex flex-col items-center text-center">
-            <div
-            >
-              <Badge className="bg-white/15 text-white/90 border-white/20 gap-1.5 mb-3 sm:mb-4 sm:backdrop-blur-sm text-[10px] sm:text-[11px] min-h-[32px]">
-                <Zap className="h-3 w-3" />
-                Start Creating — It&apos;s Free
-              </Badge>
-
-              <h2 className="text-xl sm:text-3xl md:text-4xl font-bold text-white tracking-[-0.03em]">
-                Ready to Create Your QR Code?
-              </h2>
-              <p className="mt-2 sm:mt-3 text-sm sm:text-base text-white/80 max-w-lg mx-auto">
-                No sign-up. No limits. No cost. Create any QR code free in your browser.
-              </p>
-
-              <div className="mt-4 sm:mt-6 flex flex-col sm:flex-row items-center gap-2.5 sm:gap-3">
-                <Button
-                  asChild
-                  size="lg"
-                  className="h-12 sm:h-13 px-8 text-sm sm:text-base font-semibold bg-white text-primary hover:bg-white/90 hover:-translate-y-0.5 shadow-[0_6px_16px_-6px_rgba(0,0,0,0.35)] hover:shadow-[0_8px_22px_-6px_rgba(0,0,0,0.4)] rounded-lg active:scale-95 transition-all w-full sm:w-auto"
-                >
-                  <Link prefetch={false} href={TOOL_HREF.single} onClick={(e) => { e.preventDefault(); handleGetStarted(); }}>
-                    <QrCode className="h-5 w-5 mr-2" />
-                    Create QR Code Now
-                  </Link>
-                </Button>
-                <Button
-                  asChild
-                  size="lg"
-                  className="h-12 sm:h-13 px-6 text-sm sm:text-base font-medium bg-transparent border-2 border-white/30 text-white hover:bg-white/15 hover:border-white/50 shadow-[0_4px_14px_-6px_rgba(0,0,0,0.35)] rounded-lg active:scale-95 transition-all w-full sm:w-auto"
-                >
-                  <Link prefetch={false} href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }}>
-                    <Layers className="h-4.5 w-4.5 mr-2" />
-                    Try Bulk Mode
-                  </Link>
-                </Button>
-              </div>
-
-              {/* Trust line */}
-              <div className="mt-4 sm:mt-6 flex flex-col items-center gap-2">
-                <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 sm:gap-4 text-[10px] sm:text-[11px] text-white/70">
-                  <span className="flex items-center gap-1 min-h-[28px]">
-                    <CheckCircle2 className="h-3 w-3 text-emerald-300/70" />
-                    No signup
-                  </span>
-                  <span className="flex items-center gap-1 min-h-[28px]">
-                    <CheckCircle2 className="h-3 w-3 text-emerald-300/70" />
-                    No watermarks
-                  </span>
-                  <span className="flex items-center gap-1 min-h-[28px]">
-                    <CheckCircle2 className="h-3 w-3 text-emerald-300/70" />
-                    No data collection
-                  </span>
-                </div>
-                <p className="text-[10px] sm:text-[11px] text-white/60">
-                  Need many codes at once? Try our <Link prefetch={false} href={TOOL_HREF.bulk} onClick={(e) => { e.preventDefault(); handleFeatureClick('bulk'); }} className="text-white/90 underline underline-offset-2 hover:text-white transition-colors">Free Bulk QR Code Maker</Link>
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <WavePrivateBanner />
 
       {/* ═══════════════════════════════════════════════════════════════════
           HIDDEN SEO NAV — crawlable <Link prefetch={false} href> links for Googlebot
@@ -4062,101 +3721,65 @@ export default function PremiumHomePage() {
         </div>
       </section>
 
-      {/* ═══════════════════════════════════════════════════════════════════
-          FROM THE BLOG — newest 6 articles + "View all" link.
-          Marketing + user access: surfaces the full /blog/ library (51
-          guides) right on the homepage. Crawlable <Link prefetch={false} href> links (same
-          pattern as the SEO nav above — real links Googlebot can follow).
-          Card design mirrors the /blog/ listing (BlogPage) exactly.
-          ═══════════════════════════════════════════════════════════════════ */}
-      <section data-scroll-section className="relative bg-background" aria-label="Latest blog articles and guides">
-        <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 lg:py-16">
-          {/* Editorial header — magazine-style, same pattern as the Learn section */}
-          <div className="mb-5 sm:mb-8 flex items-end justify-between gap-4">
-            <div>
-              <div className="text-[10px] sm:text-xs font-semibold text-primary mb-1.5">Guides &amp; Tutorials</div>
-              <h2 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-[-0.03em] text-foreground">
-                From the Blog
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed max-w-xl">
-                Practical guides on QR codes, barcodes, and business use — written to help you get more from every scan.
-              </p>
-            </div>
-            <Link prefetch={false}
-              href="/blog/"
-              className="hidden sm:inline-flex items-center gap-1.5 shrink-0 text-sm font-medium text-primary hover:text-primary/80 transition-colors no-underline"
-            >
-              View all {BLOG_POSTS_META.length} articles
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+      {/* ═══ GUIDES & TUTORIALS — WAVE: 3 latest posts + Read Blog CTA ═══ */}
+      <section data-scroll-section className="relative max-w-7xl mx-auto w-full px-3.5 sm:px-4 md:px-6 py-12 sm:py-16 border-t border-border/60" aria-label="Latest blog articles and guides">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 mb-7 sm:mb-10 px-0.5 sm:px-1">
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tighter text-foreground leading-tight break-words">
+              Guides &amp; Tutorials
+            </h2>
+            <p className="text-muted-foreground font-bold uppercase text-[10px] tracking-widest mt-1">
+              Practical tips on QR design, GS1 standards, PDF &amp; privacy.
+            </p>
           </div>
-
-          {/* Article grid — mirrors the /blog/ listing card design */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-            {LATEST_BLOG_POSTS.map((post) => {
-              const Icon = post.icon;
-              return (
-                <Link prefetch={false}
-                  key={post.slug}
-                  href={`/blog/${post.slug}/`}
-                  className="group block min-h-[44px] sm:min-h-0 rounded-xl border border-border/50 bg-card hover:bg-accent/5 content-visibility-auto hover:border-primary/20 hover:shadow-md transition-all overflow-hidden no-underline"
-                >
-                  {/* Cover image — lazy, same aspect + sizing as /blog/ */}
-                  <div className="relative w-full aspect-[16/9] overflow-hidden bg-muted/30">
-                    <Image
-                      src={post.coverImage}
-                      alt={post.coverImageAlt}
-                      fill
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                      className="object-cover transition-transform duration-300 group-hover:opacity-90"
-                      loading="lazy"
-                    />
-                  </div>
-
-                  {/* Card content — same structure as the /blog/ listing */}
-                  <div className="p-4 sm:p-5">
-                    <div className="flex items-start gap-3 mb-2">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 dark:bg-primary/15 shrink-0">
-                        <Icon className="h-4 w-4 text-primary dark:text-foreground" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors leading-tight mb-1">
-                          {post.title}
-                        </h3>
-                        <div className="flex items-center gap-3 text-[10px] sm:text-[11px] text-muted-foreground">
-                          <span className="inline-flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
-                            {post.readTime}
-                          </span>
-                          <span className="inline-flex items-center gap-1">
-                            <Calendar className="h-3 w-3" />
-                            <time dateTime={post.publishedAt}>
-                              {new Date(post.publishedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                            </time>
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed line-clamp-2">
-                      {post.description}
-                    </p>
-                    <div className="mt-3">
-                      <Badge variant="secondary" className="text-[10px] font-medium">{post.category}</Badge>
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-
-          {/* Mobile "view all" — full-width 44px touch target */}
           <Link prefetch={false}
             href="/blog/"
-            className="sm:hidden mt-5 flex items-center justify-center gap-1.5 w-full min-h-[44px] rounded-xl border border-border/50 bg-card text-sm font-medium text-primary hover:bg-accent/5 transition-colors no-underline"
+            className="group inline-flex items-center gap-2 text-primary font-black uppercase text-[10px] tracking-widest shrink-0"
           >
-            View all {BLOG_POSTS_META.length} articles
-            <ArrowRight className="h-4 w-4" />
+            Read Blog <ChevronRight size={18} />
           </Link>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {LATEST_BLOG_POSTS.map((post) => {
+            return (
+              <Link prefetch={false}
+                key={post.slug}
+                href={`/blog/${post.slug}/`}
+                className="group flex flex-col bg-card rounded-3xl overflow-hidden border border-border hover:border-primary-500 hover:shadow-2xl transition-all no-underline"
+              >
+                <div className="aspect-video bg-muted/30 relative overflow-hidden">
+                  <Image
+                    src={post.coverImage}
+                    alt={post.coverImageAlt}
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    className="object-cover opacity-90 group-hover:scale-105 transition-transform duration-500"
+                    loading="lazy"
+                  />
+                  <div className="absolute top-4 left-4 bg-primary text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full">
+                    {post.category}
+                  </div>
+                </div>
+                <div className="p-6 flex-1 flex flex-col">
+                  <div className="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3">
+                    <span className="flex items-center gap-1">
+                      <Clock size={12} /> {post.readTime}
+                    </span>
+                  </div>
+                  <h3 className="text-base font-black text-foreground group-hover:text-primary transition-colors tracking-tight leading-snug mb-2">
+                    {post.title}
+                  </h3>
+                  <p className="text-xs font-medium text-muted-foreground line-clamp-2 mb-4 flex-1 leading-relaxed">
+                    {post.description}
+                  </p>
+                  <div className="inline-flex items-center gap-1.5 text-primary font-black uppercase text-[10px] tracking-widest group-hover:translate-x-1 transition-transform">
+                    Read Article <ChevronRight size={14} />
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
 

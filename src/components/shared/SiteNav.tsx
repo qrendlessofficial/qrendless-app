@@ -38,13 +38,12 @@ import Link from 'next/link';
  * hard logo shadow, hard active-pill shadow.
  */
 
-import { Fragment, memo, useCallback, useEffect, useRef, useState, startTransition } from 'react';
+import { Fragment, memo, useCallback, useEffect, useState } from 'react';
 import type { MouseEvent } from 'react';
+import { Menu } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import type { AppMode } from '@/lib/mode-store';
 import { useScrollLock } from '@/lib/scroll';
-import { MobileDrawerHeader } from '@/components/shared/MobileDrawerHeader';
-import { ToolSearchPill, ToolSearchIconButton, ToolSearchOverlay } from '@/components/shared/ToolSearch';
 import { Button } from '@/components/ui/button';
 import {
   QrCode,
@@ -54,13 +53,18 @@ import {
   Sparkles,
   Code2,
   ShieldCheck,
+  ArrowRight,
   Sun,
   Moon,
-  Monitor,
   Check,
+  X,
+  BookOpen,
+  Home as HomeIcon,
+  Eraser,
   Bookmark,
   History as HistoryIcon,
   ChevronDown,
+  ChevronRight,
   LayoutGrid,
   Barcode,
   Search,
@@ -139,7 +143,6 @@ import {
   Clock,
   Fuel,
   ShoppingCart,
-  BookOpen,
   Activity,
   Archive,
   ArrowLeftRight,
@@ -242,7 +245,7 @@ export const QR_TOOLS_NAV: ToolItem[] = [
 
 // ── Barcode tools ──
 export const BARCODE_TOOLS_NAV: ToolItem[] = [
-  { href: '/barcode/', label: 'View All Barcode Tools', icon: LayoutGrid, title: 'Free Barcode Tools — 16 Browser-Based Tools' },
+  { href: '/barcode/', label: 'Barcode Tools Home', icon: LayoutGrid, title: 'Free Barcode Tools — 16 Browser-Based Tools' },
   { href: '/barcode-generator/', label: 'Barcode Generator', icon: Barcode, title: 'Free Barcode Generator' },
   { href: '/barcode-scanner/', label: 'Barcode Scanner', icon: ScanLine, title: 'Free Barcode Scanner' },
   { href: '/barcode-billing-scanner/', label: 'Billing Scanner', icon: ShoppingCart, title: 'Free Barcode Billing Scanner — POS Cart, UPI QR & Receipts' },
@@ -262,7 +265,7 @@ export const BARCODE_TOOLS_NAV: ToolItem[] = [
 
 // ── Calculators ──
 export const CALCULATOR_TOOLS_NAV: ToolItem[] = [
-  { href: '/calculators/', label: 'View All Calculators', icon: LayoutGrid, title: 'Free Calculators — 160+ Browser-Based Calculators' },
+  { href: '/calculators/', label: 'Calculator Tools Home', icon: LayoutGrid, title: 'Free Calculators — 160+ Browser-Based Calculators' },
   { href: '/basic-calculator/', label: 'Basic', icon: Calculator, title: 'Free Basic Calculator' },
   { href: '/scientific-calculator/', label: 'Scientific', icon: FunctionSquare, title: 'Free Scientific Calculator' },
   { href: '/percentage-calculator/', label: 'Percentage', icon: Percent, title: 'Free Percentage Calculator' },
@@ -431,7 +434,7 @@ export const CALCULATOR_TOOLS_NAV: ToolItem[] = [
 
 // ── Image tools ──
 export const IMAGE_TOOLS_NAV: ToolItem[] = [
-  { href: '/image-tools/', label: 'View All Image Tools', icon: LayoutGrid, title: 'Free Image Tools — 21 Browser-Based Tools' },
+  { href: '/image-tools/', label: 'Image Tools Home', icon: LayoutGrid, title: 'Free Image Tools — 21 Browser-Based Tools' },
   { href: '/image-resizer/', label: 'Resizer', icon: Maximize, title: 'Free Image Resizer' },
   { href: '/image-compressor/', label: 'Compressor', icon: Gauge, title: 'Free Image Compressor — hit an exact KB target' },
   { href: '/image-converter/', label: 'Converter', icon: ArrowRightLeft, title: 'Free Image Converter — all formats in and out' },
@@ -446,7 +449,6 @@ export const IMAGE_TOOLS_NAV: ToolItem[] = [
   { href: '/book-cover-designer/', label: 'Book Cover', icon: BookOpen, title: 'Free Book Cover & Label Designer' },
   { href: '/label-cover-designer/', label: 'Label Designer', icon: Palette, title: 'Free Label & Cover Designer' },
   { href: '/image-to-oil-painting/', label: 'Oil Painting', icon: Brush, title: 'Free Oil Painting' },
-  { href: '/image-to-pdf/', label: 'Image→PDF', icon: FileText, title: 'Free Image to PDF' },
   { href: '/image-watermark/', label: 'Watermark', icon: Type, title: 'Free Image Watermark' },
   { href: '/image-border/', label: 'Border', icon: Square, title: 'Free Image Border' },
   { href: '/image-color-picker/', label: 'Color Picker', icon: Pipette, title: 'Free Color Picker' },
@@ -459,7 +461,7 @@ export const IMAGE_TOOLS_NAV: ToolItem[] = [
 
 // ── Generators ──
 export const GENERATOR_TOOLS_NAV: ToolItem[] = [
-  { href: '/generators/', label: 'View All Generators', icon: LayoutGrid, title: 'Free Generators — 16 Browser-Based Tools' },
+  { href: '/generators/', label: 'Generator Tools Home', icon: LayoutGrid, title: 'Free Generators — 16 Browser-Based Tools' },
   { href: '/password-generator/', label: 'Password', icon: KeyRound, title: 'Free Password Generator' },
   { href: '/passphrase-generator/', label: 'Passphrase', icon: ShieldCheck, title: 'Free Passphrase Generator' },
   { href: '/uuid-generator/', label: 'UUID', icon: Fingerprint, title: 'Free UUID Generator' },
@@ -477,9 +479,11 @@ export const GENERATOR_TOOLS_NAV: ToolItem[] = [
   { href: '/meta-tag-generator/', label: 'Meta Tags', icon: Tag, title: 'Free Meta Tag Generator' },
 ];
 
-// ── PDF tools — the 40-link superset (was 23 on QR pages, 40 elsewhere) ──
+// ── PDF tools — the 49-link superset, order locked to the QREndless WAVE design ──
 export const PDF_TOOLS_NAV: ToolItem[] = [
-  { href: '/pdf/', label: 'View All PDF Tools', icon: FileText, title: 'Free PDF Tools — 40 Browser-Based Tools' },
+  { href: '/pdf/', label: 'PDF Tools Home', icon: FileText, title: 'Free PDF Tools — 49 Browser-Based Tools' },
+  { href: '/document-scanner/', label: 'Document Scanner', icon: ScanLine, title: 'Free Document Scanner Online — Camera to PDF' },
+  { href: '/image-to-pdf/', label: 'Image→PDF', icon: Images, title: 'Free Image to PDF Converter Online' },
   { href: '/pdf-viewer/', label: 'Viewer', icon: BookOpen, title: 'Free PDF Viewer Online — Read with Search' },
   { href: '/pdf-reader/', label: 'Reader', icon: BookOpen, title: 'Free PDF Reader Online — Book Mode Reading' },
   { href: '/pdf-edit/', label: 'Editor', icon: Pencil, title: 'Free PDF Editor Online — Edit Text, Shapes, Images' },
@@ -497,12 +501,15 @@ export const PDF_TOOLS_NAV: ToolItem[] = [
   { href: '/pdf-unlock/', label: 'Unlock', icon: Unlock, title: 'Free PDF Unlock Online' },
   { href: '/pdf-to-jpg/', label: 'PDF→JPG', icon: FileImage, title: 'Free PDF to JPG Converter' },
   { href: '/jpg-to-pdf/', label: 'JPG→PDF', icon: FileText, title: 'Free JPG to PDF Converter' },
+  { href: '/pdf-to-word/', label: 'PDF→Word', icon: FileType, title: 'Free PDF to Word (.docx) Converter' },
+  { href: '/pdf-to-text/', label: 'PDF→Text', icon: AlignLeft, title: 'Free PDF to Text Converter' },
   { href: '/pdf-to-html/', label: 'PDF→HTML', icon: Code2, title: 'Free PDF to HTML Converter' },
   { href: '/html-to-pdf/', label: 'HTML→PDF', icon: FileCode, title: 'Free HTML to PDF Converter' },
   { href: '/pdf-to-markdown/', label: 'PDF→Markdown', icon: Braces, title: 'Free PDF to Markdown Converter' },
   { href: '/pdf-metadata/', label: 'Metadata', icon: Info, title: 'Free PDF Metadata Editor' },
   { href: '/pdf-organizer/', label: 'Organizer', icon: LayoutGrid, title: 'Free PDF Organizer Online' },
   { href: '/pdf-redact/', label: 'Redact', icon: EyeOff, title: 'Free PDF Redaction Online' },
+  { href: '/pdf-sanitize/', label: 'Sanitize', icon: Eraser, title: 'Free PDF Sanitizer Online' },
   { href: '/pdf-compare/', label: 'Compare', icon: GitCompareArrows, title: 'Free PDF Compare Online' },
   { href: '/pdf-extract-pages/', label: 'Extract Pages', icon: FileInput, title: 'Free PDF Extract Pages Online' },
   { href: '/pdf-add-text/', label: 'Add Text', icon: Type, title: 'Free Add Text to PDF Online' },
@@ -512,6 +519,8 @@ export const PDF_TOOLS_NAV: ToolItem[] = [
   { href: '/pdf-form-maker/', label: 'Form Maker', icon: Square, title: 'Free PDF Form Maker Online — Create Fillable Forms' },
   { href: '/pdf-grayscale/', label: 'Grayscale', icon: Contrast, title: 'Free PDF Grayscale Converter Online' },
   { href: '/pdf-header-footer/', label: 'Header-Footer', icon: AlignCenter, title: 'Free PDF Header and Footer Online — with Bates Numbering' },
+  { href: '/pdf-bates-numbering/', label: 'Bates Numbering', icon: Hash, title: 'Free PDF Bates Numbering Online' },
+  { href: '/pdf-background/', label: 'Background', icon: Palette, title: 'Free PDF Background Color Tool Online' },
   { href: '/pdf-image-extract/', label: 'Image Extract', icon: Images, title: 'Free PDF Image Extractor Online' },
   { href: '/pdf-annotate/', label: 'Annotate', icon: Brush, title: 'Free PDF Annotate Online — Highlight, Draw, Notes' },
   { href: '/pdf-sign/', label: 'Sign', icon: PenTool, title: 'Free PDF Sign Online — Type, Draw or Upload a Signature' },
@@ -549,7 +558,7 @@ export interface QrModeNav {
 // ─── Shared primitives (moved here verbatim — previously duplicated) ─────────
 
 export function ThemeToggle() {
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -558,95 +567,46 @@ export function ThemeToggle() {
 
   if (!mounted) {
     return (
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-11 w-11 sm:h-10 sm:w-10 rounded-lg text-muted-foreground"
-        aria-label="Toggle theme"
+      <button
+        type="button"
+        aria-label="Toggle Dark Mode"
+        className="relative w-9 h-9 flex items-center justify-center rounded-lg text-muted-foreground"
       >
-        <Sun className="h-4 w-4" />
-      </Button>
+        <Sun className="h-5 w-5" />
+      </button>
     );
   }
 
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-11 w-11 sm:h-10 sm:w-10 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent active:scale-[0.97] transition-transform duration-100"
-          aria-label="Toggle theme"
-        >
-          <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
-          <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => setTheme('light')} className="gap-2 cursor-pointer">
-          <Sun className="h-4 w-4" /> Light
-          {theme === 'light' && <Check className="h-3.5 w-3.5 ml-auto" />}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme('dark')} className="gap-2 cursor-pointer">
-          <Moon className="h-4 w-4" /> Dark
-          {theme === 'dark' && <Check className="h-3.5 w-3.5 ml-auto" />}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme('system')} className="gap-2 cursor-pointer">
-          <Monitor className="h-4 w-4" /> System
-          {theme === 'system' && <Check className="h-3.5 w-3.5 ml-auto" />}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
+  const isDark = resolvedTheme === 'dark';
 
-// GPU-composited hamburger (AppPageShell's transform-based version)
-function AnimatedHamburger({ isOpen, onClick }: { isOpen: boolean; onClick: () => void }) {
+  // WAVE design contract: direct binary light/dark toggle (no System option),
+  // 300ms Sun/Moon crossfade + active:scale-90 press feedback.
   return (
     <button
       type="button"
-      onClick={onClick}
-      className="lg:hidden h-11 w-11 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent flex items-center justify-center active:scale-[0.93] transition-transform duration-75 touch-manipulation"
-      style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
-      aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
-      aria-expanded={isOpen}
+      onClick={() => setTheme(isDark ? 'light' : 'dark')}
+      title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+      aria-label="Toggle Dark Mode"
+      className="relative w-9 h-9 flex items-center justify-center rounded-lg hover:bg-accent text-muted-foreground hover:text-primary-500 active:scale-90 transition-all duration-200 cursor-pointer"
     >
-      <span className="relative h-[18px] w-5" style={{ willChange: 'transform' }}>
-        <span
-          className="absolute left-0 h-[2px] w-full rounded-full bg-current origin-center"
-          style={{
-            top: '1px',
-            transform: isOpen ? 'translateY(8px) rotate(45deg)' : 'translateY(0) rotate(0deg)',
-            transition: 'transform 180ms cubic-bezier(0.4, 0, 0.2, 1)',
-            willChange: 'transform',
-            backfaceVisibility: 'hidden',
-          }}
-        />
-        <span
-          className="absolute left-0 h-[2px] w-full rounded-full bg-current origin-center"
-          style={{
-            top: '8px',
-            transform: isOpen ? 'scaleX(0)' : 'scaleX(1)',
-            opacity: isOpen ? 0 : 1,
-            transition: 'transform 150ms cubic-bezier(0.4, 0, 0.2, 1), opacity 120ms cubic-bezier(0.4, 0, 0.2, 1)',
-            willChange: 'transform, opacity',
-            backfaceVisibility: 'hidden',
-          }}
-        />
-        <span
-          className="absolute left-0 h-[2px] w-full rounded-full bg-current origin-center"
-          style={{
-            top: '15px',
-            transform: isOpen ? 'translateY(-8px) rotate(-45deg)' : 'translateY(0) rotate(0deg)',
-            transition: 'transform 180ms cubic-bezier(0.4, 0, 0.2, 1)',
-            willChange: 'transform',
-            backfaceVisibility: 'hidden',
-          }}
-        />
-      </span>
+      <Sun
+        className={`absolute h-5 w-5 transition-all duration-300 ease-out ${
+          isDark
+            ? 'opacity-100 rotate-0 scale-100'
+            : 'opacity-0 -rotate-90 scale-50 pointer-events-none'
+        }`}
+      />
+      <Moon
+        className={`absolute h-5 w-5 transition-all duration-300 ease-out ${
+          isDark
+            ? 'opacity-0 rotate-90 scale-50 pointer-events-none'
+            : 'opacity-100 rotate-0 scale-100'
+        }`}
+      />
     </button>
   );
 }
+
 
 // Category dropdown — AppPageShell's hard-shadow active state (matches footer).
 // Owner request (header cleanup): triggers are text + chevron only — the icon
@@ -661,7 +621,7 @@ function CategoryDropdown({ label, items, currentPath }: { label: string; items:
           className={`flex items-center gap-1 shrink-0 rounded-xl px-2.5 py-2 text-[10px] font-black uppercase tracking-widest whitespace-nowrap transition-colors duration-100 active:scale-[0.97] ${
             isActive
               ? 'bg-gradient-to-br from-primary-500 to-primary-700 text-white shadow-md shadow-primary-500/20'
-              : 'text-muted-foreground hover:text-primary-500 hover:bg-accent'
+              : 'text-muted-foreground hover:text-primary-500 hover:bg-accent data-[state=open]:text-primary data-[state=open]:bg-primary-50 dark:data-[state=open]:bg-primary-900/30'
           }`}
         >
           <span>{label}</span>
@@ -673,9 +633,9 @@ function CategoryDropdown({ label, items, currentPath }: { label: string; items:
           const ToolIcon = tool.icon;
           const active = currentPath === tool.href;
           return (
-            <DropdownMenuItem key={tool.href} asChild className="gap-2.5 cursor-pointer rounded-xl text-xs font-bold uppercase tracking-wider">
+            <DropdownMenuItem key={tool.href} asChild className="group gap-2.5 cursor-pointer rounded-xl text-xs font-bold uppercase tracking-wider">
               <Link href={tool.href} title={tool.title}>
-                <ToolIcon className="h-3.5 w-3.5 shrink-0" />
+                <ToolIcon className={`h-3.5 w-3.5 shrink-0 transition-colors ${active ? 'text-primary' : 'text-muted-foreground/70 group-hover:text-primary-500'}`} />
                 <span className="flex-1 truncate">{tool.label}</span>
                 {active && <Check className="h-3.5 w-3.5 text-primary" />}
               </Link>
@@ -713,7 +673,7 @@ function QrToolsDropdown({ qrMode, currentPath }: { qrMode?: QrModeNav; currentP
         <button className={`flex items-center gap-1 shrink-0 rounded-xl px-2.5 py-2 text-[10px] font-black uppercase tracking-widest whitespace-nowrap transition-colors duration-100 active:scale-[0.97] ${
           isActive
             ? 'bg-gradient-to-br from-primary-500 to-primary-700 text-white shadow-md shadow-primary-500/20'
-            : 'text-muted-foreground hover:text-primary-500 hover:bg-accent'
+            : 'text-muted-foreground hover:text-primary-500 hover:bg-accent data-[state=open]:text-primary data-[state=open]:bg-primary-50 dark:data-[state=open]:bg-primary-900/30'
         }`}>
           <span>QR</span>
           <ChevronDown className="h-3 w-3" />
@@ -726,9 +686,9 @@ function QrToolsDropdown({ qrMode, currentPath }: { qrMode?: QrModeNav; currentP
             ? QR_HREF_TO_MODE[tool.href] === qrMode.mode
             : currentPath === tool.href;
           return (
-            <DropdownMenuItem key={tool.href} asChild className="gap-2.5 cursor-pointer rounded-xl text-xs font-bold uppercase tracking-wider">
+            <DropdownMenuItem key={tool.href} asChild className="group gap-2.5 cursor-pointer rounded-xl text-xs font-bold uppercase tracking-wider">
               <Link href={tool.href} title={tool.title} onClick={(e) => handleItemClick(e, tool.href)}>
-                <ToolIcon className="h-3.5 w-3.5 shrink-0" />
+                <ToolIcon className={`h-3.5 w-3.5 shrink-0 transition-colors ${active ? 'text-primary' : 'text-muted-foreground/70 group-hover:text-primary-500'}`} />
                 <span className="flex-1 truncate">{tool.label}</span>
                 {active && <Check className="h-3.5 w-3.5 text-primary" />}
               </Link>
@@ -755,38 +715,36 @@ function SiteMobileDrawer({
   qrMode?: QrModeNav;
   currentPath: string | null;
 }) {
-  // Track animation state to prevent premature DOM removal
-  const [isVisible, setIsVisible] = useState(false);
-  const [isAnimating, setIsAnimating] = useState(false);
-  const prevOpenRef = useRef(false);
+  const [mobileQuery, setMobileQuery] = useState('');
+  const [expandedCat, setExpandedCat] = useState<string | null>('qr');
 
-  // Lock scroll on the inner container while drawer is open
+  // Lock scroll while the full-screen menu is open
   const { lock: lockScroll, unlock: unlockScroll } = useScrollLock();
 
   useEffect(() => {
-    const wasOpen = prevOpenRef.current;
-    prevOpenRef.current = isOpen;
-
-    if (isOpen && !wasOpen) {
+    if (isOpen) {
       lockScroll();
-      startTransition(() => setIsVisible(true));
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => setIsAnimating(true));
-      });
-    } else if (!isOpen && wasOpen) {
+    } else {
       unlockScroll();
-      startTransition(() => setIsAnimating(false));
+      setMobileQuery('');
     }
+    return () => unlockScroll();
   }, [isOpen, lockScroll, unlockScroll]);
 
-  // Unmount after close animation finishes
-  const handleTransitionEnd = useCallback(() => {
-    if (!isAnimating && !isOpen) {
-      setIsVisible(false);
-    }
-  }, [isAnimating, isOpen]);
+  // Escape closes the full-screen menu (WAVE parity)
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
 
   const isHome = qrMode ? qrMode.mode === 'home' : currentPath === '/';
+  const isBlog = !!currentPath && currentPath.startsWith('/blog');
 
   const handleQrLinkClick = (e: MouseEvent<HTMLAnchorElement>, href: string) => {
     const mode = QR_HREF_TO_MODE[href];
@@ -799,111 +757,248 @@ function SiteMobileDrawer({
     // No qrMode → plain navigation
   };
 
-  if (!isVisible) return null;
+  const handleOpenMyDesigns = () => {
+    onClose();
+    window.dispatchEvent(new CustomEvent('OPEN_MY_DESIGNS'));
+  };
+  const handleOpenHistory = () => {
+    onClose();
+    window.dispatchEvent(new CustomEvent('OPEN_HISTORY'));
+  };
 
-  const categorySections: { label: string; items: ToolItem[] }[] = [
-    { label: 'Barcode', items: BARCODE_TOOLS_NAV },
-    { label: 'Calculator', items: CALCULATOR_TOOLS_NAV },
-    { label: 'Image', items: IMAGE_TOOLS_NAV },
-    { label: 'Generator', items: GENERATOR_TOOLS_NAV },
-    { label: 'PDF', items: PDF_TOOLS_NAV },
+  const categorySections: { key: string; fullLabel: string; items: ToolItem[] }[] = [
+    { key: 'qr', fullLabel: 'QR Tools', items: QR_TOOLS_NAV },
+    { key: 'barcode', fullLabel: 'Barcode Tools', items: BARCODE_TOOLS_NAV },
+    { key: 'calculator', fullLabel: 'Calculators', items: CALCULATOR_TOOLS_NAV },
+    { key: 'image', fullLabel: 'Image Tools', items: IMAGE_TOOLS_NAV },
+    { key: 'generator', fullLabel: 'Generators', items: GENERATOR_TOOLS_NAV },
+    { key: 'pdf', fullLabel: 'PDF Tools', items: PDF_TOOLS_NAV },
   ];
 
+  // Flat search index across every category (WAVE parity: max 14 token matches)
+  const mobileSearchIndex = categorySections.flatMap((cat) =>
+    cat.items.map((item) => ({ ...item, categoryKey: cat.key, categoryLabel: cat.fullLabel }))
+  );
+
+  const mobileSearchResults = (() => {
+    const q = mobileQuery.trim().toLowerCase();
+    if (!q) return [];
+    const tokens = q.split(/\s+/).filter(Boolean);
+    return mobileSearchIndex.filter((item) => {
+      const hay = `${item.label} ${item.title} ${item.categoryLabel} ${item.href}`.toLowerCase();
+      return tokens.every((tok) => hay.includes(tok));
+    }).slice(0, 14);
+  })();
+
   return (
-    <>
-      {/* Overlay — pure opacity transition (GPU-composited) */}
-      {/* Nav overlay must sit ABOVE every tool-page floating layer (FABs z-[80], settings drawers z-[180]/[190], close buttons z-[200], menus z-[230]) — otherwise tool UI bleeds through the hamburger menu on mobile. */}
-      <div
-        onClick={onClose}
-        style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 300,
-          backgroundColor: 'rgba(0,0,0,0.4)',
-          opacity: isAnimating ? 1 : 0,
-          transition: 'opacity 160ms cubic-bezier(0.4, 0, 0.2, 1)',
-          willChange: 'opacity',
-          backfaceVisibility: 'hidden',
-          pointerEvents: isAnimating ? 'auto' : 'none',
-        }}
-        aria-hidden="true"
-      />
-      {/* Drawer panel — pure translateX (GPU-composited) */}
-      <nav
-        onTransitionEnd={handleTransitionEnd}
-        className="fixed inset-y-0 right-0 z-[310] h-full w-64 max-h-dvh bg-background border-l border-border/40 p-0 px-4 pb-4 pt-[max(0px,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain"
-        style={{
-          transform: isAnimating ? 'translateX(0)' : 'translateX(100%)',
-          transition: 'transform 200ms cubic-bezier(0.32, 0.72, 0, 1), box-shadow 200ms ease',
-          willChange: 'transform',
-          backfaceVisibility: 'hidden',
-          boxShadow: isAnimating ? '-4px 0 24px rgba(0,0,0,0.15)' : 'none',
-          display: 'flex',
-          flexDirection: 'column',
-        }}
-        aria-label="Mobile navigation"
-      >
-        {/* Brand header + Home link — ONE shared component (MobileDrawerHeader) */}
-        <MobileDrawerHeader homeActive={isHome} />
-
-        {/* Global tool search (⌘K) — instant search across every category */}
-        <div style={{ padding: '0 12px' }}>
-          <ToolSearchPill className="h-11" />
-        </div>
-
-        {/* Scrollable area: QR tools + all category sections */}
-        <div style={{ padding: '0 12px 12px', display: 'flex', flexDirection: 'column', gap: '12px', flex: 1, overflowY: 'auto' }}>
-          {/* QR Tools — 2-column grid */}
-          <div>
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">QR</p>
-            <div className="grid grid-cols-2 gap-1.5">
-              {QR_TOOLS_NAV.map((tool) => {
-                const ToolIcon = tool.icon;
-                const active = qrMode
-                  ? QR_HREF_TO_MODE[tool.href] === qrMode.mode
-                  : currentPath === tool.href;
-                return (
-                  <Link
-                    key={tool.href}
-                    href={tool.href}
-                    title={tool.title}
-                    onClick={(e) => handleQrLinkClick(e, tool.href)}
-                    className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline ${active ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`}
-                  >
-                    <ToolIcon className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{tool.label}</span>
-                  </Link>
-                );
-              })}
+    <div
+      className="lg:hidden fixed inset-0 z-[300] h-[100dvh] w-full bg-background flex flex-col overflow-hidden overscroll-none"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Mobile navigation"
+    >
+      {/* Solid Pinned Overlay Top Bar */}
+      <div className="h-14 sm:h-14 shrink-0 w-full bg-background border-b border-border">
+        <div className="h-full flex items-center justify-between gap-1.5 sm:gap-4 px-2 sm:px-4">
+          <Link
+            href="/"
+            onClick={onClose}
+            className="flex items-center gap-2 sm:gap-3 shrink-0 group no-underline"
+          >
+            <div className="w-9 h-9 sm:w-10 sm:h-10 bg-gradient-to-br from-primary-500 to-primary-700 rounded-xl flex items-center justify-center text-white shadow-lg shadow-primary-500/20 shrink-0">
+              <QrCode className="w-5 h-5" />
             </div>
+            <span className="hidden min-[360px]:inline text-xl sm:text-2xl font-black tracking-tighter text-foreground uppercase whitespace-nowrap leading-none">
+              QREndless<span className="text-primary-500">.</span>
+            </span>
+          </Link>
+
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleOpenMyDesigns}
+              title="My Designs"
+              aria-label="My Designs"
+              className="p-2 rounded-lg hover:bg-accent text-muted-foreground hover:text-primary-500 transition-colors cursor-pointer"
+            >
+              <Bookmark size={20} />
+            </button>
+            <button
+              type="button"
+              onClick={handleOpenHistory}
+              title="History"
+              aria-label="History"
+              className="p-2 rounded-lg hover:bg-accent text-muted-foreground hover:text-primary-500 transition-colors cursor-pointer"
+            >
+              <HistoryIcon size={20} />
+            </button>
+            <ThemeToggle />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close navigation menu"
+              className="p-2 rounded-lg hover:bg-accent text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            >
+              <X size={24} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Scrollable menu body */}
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain bg-background">
+        <div className="p-4 sm:p-6 pb-[max(3.5rem,env(safe-area-inset-bottom))] flex flex-col gap-2">
+          {/* Mobile-Only Search Bar Inside Hamburger Menu */}
+          <div className="mb-3">
+            <div className="flex items-center gap-2.5 bg-muted/60 border border-border rounded-2xl px-3.5 sm:px-4 py-2.5 focus-within:border-primary transition-colors">
+              <Search className="h-4 w-4 shrink-0 text-primary-500" aria-hidden="true" />
+              <input
+                type="search"
+                value={mobileQuery}
+                onChange={(e) => setMobileQuery(e.target.value)}
+                placeholder="Search 264+ tools..."
+                aria-label="Search tools in mobile menu"
+                className="w-full min-w-0 bg-transparent border-none outline-none text-base sm:text-sm font-bold text-foreground placeholder:text-muted-foreground"
+              />
+              {mobileQuery && (
+                <button
+                  type="button"
+                  onClick={() => setMobileQuery('')}
+                  aria-label="Clear mobile search"
+                  className="p-1 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+
+            {mobileQuery.trim().length > 0 && (
+              <div className="mt-2 rounded-2xl border border-border bg-muted/40 p-2 space-y-1 max-h-64 overflow-y-auto overscroll-contain">
+                {mobileSearchResults.length > 0 ? (
+                  mobileSearchResults.map((tool) => {
+                    const ToolIcon = tool.icon;
+                    return (
+                      <Link
+                        key={`${tool.categoryKey}-${tool.href}`}
+                        href={tool.href}
+                        onClick={() => {
+                          setMobileQuery('');
+                          onClose();
+                        }}
+                        className="flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl bg-background hover:bg-primary-50 dark:hover:bg-primary-900/30 transition-colors no-underline"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <ToolIcon className="h-4 w-4 shrink-0 text-primary-500" />
+                          <div className="min-w-0">
+                            <p className="text-xs font-black uppercase tracking-tight text-foreground truncate">
+                              {tool.label}
+                            </p>
+                            <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground truncate">
+                              {tool.categoryLabel}
+                            </p>
+                          </div>
+                        </div>
+                        <ArrowRight className="h-3.5 w-3.5 shrink-0 text-primary-500" />
+                      </Link>
+                    );
+                  })
+                ) : (
+                  <p className="py-4 text-center text-xs font-black uppercase tracking-widest text-muted-foreground">
+                    No matching tools found
+                  </p>
+                )}
+              </div>
+            )}
           </div>
 
-          {/* Category sections — one map, zero drift */}
-          {categorySections.map((section) => (
-            <div key={section.label}>
-              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5">{section.label}</p>
-              <div className="grid grid-cols-2 gap-1.5">
-                {section.items.map((tool) => {
-                  const ToolIcon = tool.icon;
-                  const active = currentPath === tool.href;
-                  return (
-                    <Link
-                      key={tool.href}
-                      href={tool.href}
-                      title={tool.title}
-                      className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium no-underline ${active ? 'bg-primary text-primary-foreground' : 'text-foreground hover:bg-accent'}`}
-                    >
-                      <ToolIcon className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">{tool.label}</span>
-                    </Link>
-                  );
-                })}
-              </div>
+          <Link
+            href="/"
+            onClick={onClose}
+            className={`p-4 text-2xl font-black uppercase tracking-tighter border-b border-border/60 flex items-center justify-between no-underline ${
+              isHome ? 'text-primary dark:text-primary-400' : 'text-foreground'
+            }`}
+          >
+            <span>Home</span>
+            <HomeIcon size={20} className="opacity-60" />
+          </Link>
+
+          {/* Bold Uppercase Tool Category Accordions inside Mobile Menu */}
+          <div className="pt-2 space-y-1">
+            {categorySections.map((section) => {
+              const isExpanded = expandedCat === section.key;
+              return (
+                <div key={section.key} className="border-b border-border/60">
+                  <button
+                    type="button"
+                    onClick={() => setExpandedCat((prev) => (prev === section.key ? null : section.key))}
+                    aria-expanded={isExpanded}
+                    className="w-full p-4 flex items-center justify-between text-xl font-black uppercase tracking-tighter text-foreground hover:text-primary-500 transition-colors cursor-pointer"
+                  >
+                    <span>{section.fullLabel}</span>
+                    <ChevronRight
+                      size={20}
+                      className={`transition-transform duration-200 text-muted-foreground ${
+                        isExpanded ? 'rotate-90 text-primary-500' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {isExpanded && (
+                    <div className="px-4 pb-4 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                      {section.items.map((tool) => {
+                        const ToolIcon = tool.icon;
+                        const active = qrMode && section.key === 'qr'
+                          ? QR_HREF_TO_MODE[tool.href] === qrMode.mode
+                          : currentPath === tool.href;
+                        return (
+                          <Link
+                            key={tool.href}
+                            href={tool.href}
+                            title={tool.title}
+                            onClick={(e) => {
+                              if (section.key === 'qr') handleQrLinkClick(e, tool.href);
+                              else onClose();
+                            }}
+                            className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-black uppercase tracking-tight transition-colors no-underline ${
+                              active
+                                ? 'bg-gradient-to-br from-primary-500 to-primary-700 text-white shadow-sm'
+                                : 'bg-muted/50 text-foreground hover:bg-primary-50 dark:hover:bg-primary-900/30 hover:text-primary'
+                            }`}
+                          >
+                            <ToolIcon
+                              className={`h-4 w-4 shrink-0 ${active ? 'text-white' : 'text-primary-500'}`}
+                            />
+                            <span className="truncate">{tool.label}</span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Blog placed cleanly at the end after all category accordions */}
+          <Link
+            href="/blog/"
+            onClick={onClose}
+            className={`p-4 text-2xl font-black uppercase tracking-tighter border-b border-border/60 flex items-center justify-between no-underline ${
+              isBlog ? 'text-primary dark:text-primary-400' : 'text-foreground'
+            }`}
+          >
+            <span>Blog</span>
+            <BookOpen size={20} className="opacity-60" />
+          </Link>
+
+          <div className="mt-6 px-4 pb-8">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-50 dark:bg-primary-900/30 text-primary text-[10px] font-black uppercase tracking-widest border border-primary-100 dark:border-primary-800">
+              <QrCode className="w-4 h-4" /> All 264+ Browser Tools Client-Side
             </div>
-          ))}
+          </div>
         </div>
-      </nav>
-    </>
+      </div>
+    </div>
   );
 }
 
@@ -940,13 +1035,13 @@ function SiteHeaderImpl({ qrMode }: { qrMode?: QrModeNav }) {
               onClick={qrMode?.onHomeClick}
               className="flex items-center gap-2 sm:gap-2.5 shrink-0 rounded-lg px-1.5 sm:px-2 py-1.5 sm:py-1 hover:bg-accent/50 active:scale-[0.97] transition-transform duration-100 touch-manipulation min-h-[44px] sm:min-h-[36px] no-underline"
             >
-              <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-primary-700 shadow-md shadow-primary-500/20 shrink-0">
-                <QrCode className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
+              <div className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-gradient-to-br from-primary-500 to-primary-700 shadow-lg shadow-primary-500/20 shrink-0 group-hover:scale-110 group-hover:rotate-3 transition-all duration-300">
+                <QrCode className="h-5 w-5 text-white" />
               </div>
               {/* Mobile-first: wordmark hidden below 360px so the 44px control row
                   (Bookmarks · History · Theme · Menu) can never overflow the
                   viewport on the smallest phones (320px). Icon logo stays. */}
-              <span className="hidden min-[360px]:inline text-sm sm:text-lg font-black uppercase tracking-tighter text-foreground leading-none whitespace-nowrap">QREndless<span className="text-primary-500">.</span></span>
+              <span className="hidden min-[360px]:inline text-xl sm:text-2xl font-black uppercase tracking-tighter text-foreground leading-none whitespace-nowrap">QREndless<span className="text-primary-500">.</span></span>
             </Link>
 
             {/* ── Desktop navigation: QR tools + category dropdowns ── */}
@@ -957,18 +1052,23 @@ function SiteHeaderImpl({ qrMode }: { qrMode?: QrModeNav }) {
               <CategoryDropdown label="Image" items={IMAGE_TOOLS_NAV} currentPath={currentPath} />
               <CategoryDropdown label="Generator" items={GENERATOR_TOOLS_NAV} currentPath={currentPath} />
               <CategoryDropdown label="PDF" items={PDF_TOOLS_NAV} currentPath={currentPath} />
+              {/* Blog link — WAVE design: sits after the PDF dropdown, active on /blog* */}
+              <Link
+                href="/blog/"
+                className={`px-2.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-colors whitespace-nowrap no-underline ${
+                  currentPath?.startsWith('/blog')
+                    ? 'text-primary dark:text-primary-400'
+                    : 'text-muted-foreground hover:text-primary-500'
+                }`}
+              >
+                Blog
+              </Link>
             </nav>
 
-            {/* ── Global tool search (Ctrl/Cmd+K) — desktop pill ── */}
-            <div className="hidden lg:flex flex-1 justify-end pl-4 pr-2 min-w-0">
-              <ToolSearchPill className="flex-1 max-w-md" />
-            </div>
+            <div className="flex-1" />
 
-            <div className="flex-1 lg:hidden" />
-
-            {/* Right side: Search + Persistence buttons + Theme toggle + Mobile hamburger */}
+            {/* Right side: Persistence buttons + Theme toggle + Mobile hamburger */}
             <div className="flex items-center gap-1 sm:gap-1 shrink-0">
-              <ToolSearchIconButton className="lg:hidden" />
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
@@ -1001,10 +1101,16 @@ function SiteHeaderImpl({ qrMode }: { qrMode?: QrModeNav }) {
               <div className="w-px h-5 bg-border/50 mx-0.5 hidden sm:block" />
 
               <ThemeToggle />
-              <AnimatedHamburger
-                isOpen={mobileMenuOpen}
+              <button
+                type="button"
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
-              />
+                aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                aria-expanded={mobileMenuOpen}
+                className="lg:hidden p-2 rounded-lg hover:bg-accent text-muted-foreground hover:text-foreground transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
+                style={{ touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent' }}
+              >
+                {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+              </button>
             </div>
           </div>
         </header>
@@ -1016,9 +1122,6 @@ function SiteHeaderImpl({ qrMode }: { qrMode?: QrModeNav }) {
           qrMode={qrMode}
           currentPath={currentPath}
         />
-        {/* Global tool search overlay (⌘K) — outside <header> so `contain: paint`
-            cannot clip its fixed positioning. */}
-        <ToolSearchOverlay />
       </Fragment>
     </TooltipProvider>
   );

@@ -23,36 +23,41 @@ export interface HomeFaq {
 
 // Every answer is a 40-60 word paragraph — the ideal length for featured
 // snippets, People-Also-Ask boxes, and voice-assistant answers.
+// WAVE parity (2026-12): questions/answers locked to the AI Studio "Wave"
+// source of truth (incoming/wave/config/featuresRegistry.ts HOME_FAQS) so the
+// homepage FAQ section matches the reference design word-for-word. The
+// FAQPage JSON-LD in src/app/page.tsx consumes this same array, so schema and
+// visible content stay perfectly in sync.
 export const HOME_FAQS: HomeFaq[] = [
   {
-    question: 'Is QREndless free to use?',
+    question: 'Do QR codes created on QREndless ever expire?',
     answer:
-      'Yes — every tool on QREndless is completely free. There is no sign-up, no subscription, no watermark, and no daily usage cap. All processing happens inside your own browser, so you can create as many QR codes, calculations, or file conversions as you need without ever paying or registering.',
+      'No. QREndless generates 100% static QR codes where your URL, WiFi credentials, vCard, or payment payload is embedded directly inside the QR matrix. Static QR codes never expire and work forever without any subscription.',
   },
   {
-    question: 'Do QR codes created on QREndless expire?',
+    question: 'Is my data or uploaded document sent to a server?',
     answer:
-      'No — every QR code you create here is static and never expires. The data is encoded directly into the image itself, so there is no redirect server that can shut down and no account that can be lost. Print it on packaging or a business card and it keeps scanning for life.',
+      'Never. All QR generation, PDF editing, barcode verification, image compression, and calculator math run strictly in your browser RAM with zero data uploads.',
   },
   {
-    question: 'Is my data uploaded to a server?',
+    question: 'Can I add logos, colors, or generate thousands of QR codes in bulk?',
     answer:
-      'No. QREndless is 100% browser-based: your text, files, and images are processed entirely on your own device using JavaScript and WebAssembly. Nothing is uploaded, stored, or logged on a server, which makes the tools safe for confidential contracts, financial documents, personal photos, and private business information.',
+      'Yes. Open the QR Customizer (/qr-customize/) to add center logos, brand colors, and gradients, or use Bulk QR (/bulk-qr/) to generate up to 5,000 QR codes from a spreadsheet in a single download.',
   },
   {
-    question: 'What export formats are supported?',
+    question: 'Which export formats are supported for print and digital design?',
     answer:
-      'QR codes export as PNG, SVG, PDF, JPEG, WebP, EPS, or transparent PNG — seven formats in total. SVG and EPS are vector formats that stay sharp at any print size, PNG and JPEG suit screens and social media, and PDF is ready for professional print shops. Documents and images keep their native formats.',
+      'You can export instant high-resolution PNG raster images as well as crisp lossless vector SVG files for Adobe Illustrator, Figma, Canva, posters, and product packaging.',
   },
   {
-    question: 'Do I need an account to start?',
+    question: 'Does QREndless include retail barcode and GS1 standards?',
     answer:
-      'No account is needed anywhere on the site. Open the page, choose a tool, and start working immediately — there is no email verification, no password to remember, and no personal information to hand over. The tool is fully functional the moment the page finishes loading.',
+      'Yes. QREndless provides 16 dedicated barcode utilities including EAN-13, UPC-A, Code 128, ITF-14, SSCC-18, GS1 Digital Link, ZPL thermal label generation, check-digit calculation, and a POS Billing Scanner.',
   },
   {
-    question: 'Can I create QR codes in bulk?',
+    question: 'How do the Chrome Extension and WordPress Plugin work?',
     answer:
-      'Yes — Bulk QR mode generates up to 5,000 unique codes in a single run from pasted lists or CSV files. Every row can use a different QR type, and the results download as a ZIP archive, a printable grid PDF, or ready-to-print label sheets in your own layout.',
+      'The Chrome Extension creates or decodes QR codes for any browser tab with one click, while the WordPress Plugin adds lightweight shortcodes and WooCommerce barcodes directly inside your WordPress site.',
   },
 ];
 

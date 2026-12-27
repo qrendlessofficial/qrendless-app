@@ -52,8 +52,7 @@ import {
   PDF_CATEGORIES,
 } from '@/lib/blog-data-meta';
 import { filterBlogPosts } from '@/lib/blog-search';
-import { Badge } from '@/components/ui/badge';
-import { ArrowLeft, ArrowRight, Clock, Calendar, Tag, Search } from '@/components/shared/sprite-icons';
+import { ChevronLeft, ArrowRight, Clock, Calendar, Search, BookOpen } from '@/components/shared/sprite-icons';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { ContentPageHeader } from '@/components/shared/ContentPageShell';
 
@@ -120,37 +119,43 @@ export default function BlogPage() {
                 ? (PDF_CATEGORIES as readonly string[])
                 : [];
 
-  // Button style helper
+  // WAVE design lock: filter chips are squared uppercase micro-labels with a
+  // solid primary active state (matches Home filter tabs + QR category strip).
   const btnClass = (active: boolean) =>
-    `px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all min-h-[36px] border ${
+    `px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all min-h-[44px] border cursor-pointer ${
       active
-        ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-        : 'bg-card text-muted-foreground hover:text-foreground hover:bg-muted border-border/50'
+        ? 'bg-primary text-white border-primary shadow-lg shadow-primary-500/20'
+        : 'bg-card text-muted-foreground border-border hover:border-primary hover:text-primary'
     }`;
+
+  const formatDate = (iso: string) =>
+    new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
   return (
     <div className="min-h-dvh bg-background">
       <ContentPageHeader />
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 pb-[max(5rem,env(safe-area-inset-bottom)+5rem)]">
+      <div className="max-w-7xl mx-auto w-full px-3.5 sm:px-4 md:px-6 py-10 sm:py-12 md:py-16 pb-[max(5rem,env(safe-area-inset-bottom)+5rem)]">
         {/* Back link */}
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6"
+          className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors mb-6"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ChevronLeft className="h-3.5 w-3.5" />
           Back to Home
         </Link>
 
-        {/* Branded Purple Hero */}
-        <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to shadow-lg shadow-primary/20 -mx-4 sm:mx-0 mb-6 sm:mb-8">
-          <div className="px-4 sm:px-8 py-8 sm:py-12 text-center">
-            <h1 className="text-white font-bold text-2xl sm:text-3xl lg:text-4xl tracking-tight mb-2">
-              Blog & Resources
-            </h1>
-            <p className="text-white/90 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-              Guides, tutorials, and best practices for QR codes, barcodes, calculators, generators, image tools, and PDF tools — from fundamentals to advanced techniques.
-            </p>
+        {/* ─── WAVE hero: count pill + brand H1 + lead copy (centered, transparent) ─── */}
+        <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-50 dark:bg-primary-900/30 text-primary text-[10px] font-black uppercase tracking-widest mb-5 border border-primary-100 dark:border-primary-800 max-w-full">
+            <BookOpen className="w-4 h-4 shrink-0" />
+            <span className="truncate">{BLOG_POSTS.length} Guides &amp; Tutorials</span>
           </div>
+          <h1 className="text-3xl min-[380px]:text-4xl md:text-6xl font-black text-foreground tracking-tighter uppercase leading-none break-words mb-4">
+            QREndless <span className="text-primary-500">Blog</span>
+          </h1>
+          <p className="text-sm min-[380px]:text-base md:text-lg font-medium leading-relaxed text-muted-foreground">
+            Expert guides, tutorials, and workflows for QR codes, barcodes, calculators, generators, image tools, and PDF utilities.
+          </p>
         </div>
 
         {/* ─── Featured article (upper section update) — newest post shown as a
@@ -159,10 +164,10 @@ export default function BlogPage() {
             link, same route pattern as the grid cards — zero URL/SEO change. ─── */}
         <Link
           href={`/blog/${FEATURED_POST.slug}/`}
-          className="group mb-6 sm:mb-8 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 lg:gap-8 items-center rounded-2xl border border-border/50 bg-card p-4 sm:p-5 lg:p-6 hover:border-primary/20 hover:shadow-md transition-all overflow-hidden"
+          className="group mb-6 sm:mb-8 grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 lg:gap-8 items-center rounded-3xl border border-border bg-card p-4 sm:p-6 md:p-8 hover:border-primary-500 hover:shadow-2xl transition-all overflow-hidden"
         >
-          {/* Cover image */}
-          <div className="relative w-full aspect-[16/9] rounded-xl overflow-hidden bg-muted/30">
+          {/* Cover image + Featured badge + category pill (WAVE: solid overlay) */}
+          <div className="relative w-full aspect-[16/9] rounded-2xl overflow-hidden bg-muted/30">
             <Image
               src={FEATURED_POST.coverImage}
               alt={FEATURED_POST.coverImageAlt}
@@ -171,22 +176,28 @@ export default function BlogPage() {
               priority
               className="object-cover transition-transform duration-300 group-hover:opacity-90"
             />
+            <div className="absolute top-4 left-4 bg-primary text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full">
+              Featured
+            </div>
           </div>
 
-          {/* Feature text — vertical stack: date → title → description → Read More */}
+          {/* Feature text — category · date → title → description → Read Article */}
           <div className="min-w-0 py-1">
-            <p className="text-[11px] sm:text-xs text-muted-foreground mb-1.5 sm:mb-2">
-              {new Date(FEATURED_POST.publishedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
-            </p>
-            <h2 className="text-lg sm:text-xl lg:text-2xl font-bold tracking-[-0.03em] text-foreground group-hover:text-primary transition-colors leading-tight mb-2">
+            <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-2">
+              <span className="text-primary">{FEATURED_POST.category}</span>
+              <span aria-hidden="true">·</span>
+              <Calendar className="h-3 w-3" />
+              <span>{formatDate(FEATURED_POST.publishedAt)}</span>
+            </div>
+            <h2 className="text-lg sm:text-xl lg:text-2xl font-black tracking-tight text-foreground group-hover:text-primary transition-colors leading-tight mb-2">
               {FEATURED_POST.title}
             </h2>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mb-3 sm:mb-4 line-clamp-3">
+            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mb-4 line-clamp-3">
               {FEATURED_POST.description}
             </p>
-            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition-all group-hover:gap-2.5">
-              Read More
-              <ArrowRight className="h-4 w-4" />
+            <span className="inline-flex items-center gap-1.5 text-primary font-black uppercase text-[10px] tracking-widest transition-all group-hover:translate-x-1">
+              Read Article
+              <ArrowRight className="h-3.5 w-3.5" />
             </span>
           </div>
         </Link>
@@ -201,7 +212,7 @@ export default function BlogPage() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search articles — try “restaurant”, “wifi”, “print”, “pdf”…"
+            placeholder="Search articles — try “qr”, “barcode”, “pdf”..."
             aria-label="Search blog articles"
             className="w-full h-11 rounded-full border border-border/50 bg-card pl-10 pr-11 text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/40 transition-colors"
           />
@@ -217,7 +228,7 @@ export default function BlogPage() {
           )}
         </div>
         {isSearching && (
-          <p className="text-xs text-muted-foreground mb-4" aria-live="polite">
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mb-4" aria-live="polite">
             {searchResults.length === 0
               ? 'No articles match your search.'
               : `${searchResults.length} article${searchResults.length === 1 ? '' : 's'} found`}
@@ -272,7 +283,7 @@ export default function BlogPage() {
 
         {/* ─── Level 2: Sub-category filter (conditional — only when QR or Barcode is selected) ─── */}
         {subCategories.length > 0 && (
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-8 sm:mb-10 pt-2 border-t border-border/30">
+          <div className="flex flex-wrap items-center justify-center gap-2 mb-10 pt-4 border-t border-border">
             <button
               onClick={() => setActiveCategory(null)}
               className={btnClass(activeCategory === null)}
@@ -291,17 +302,17 @@ export default function BlogPage() {
           </div>
         )}
 
-        {/* Article grid — 3 columns on desktop for better density */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+        {/* Article grid — WAVE: 3 columns, roomy gap */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mt-8">
           {filteredPosts.map((post) => {
             const Icon = post.icon;
             return (
               <Link
                 key={post.slug}
                 href={`/blog/${post.slug}/`}
-                className="group block rounded-xl border border-border/50 bg-card hover:bg-accent/5 content-visibility-auto hover:border-primary/20 hover:shadow-md transition-all overflow-hidden"
+                className="group block rounded-3xl border border-border bg-card content-visibility-auto hover:border-primary-500 hover:shadow-2xl transition-all overflow-hidden"
               >
-                {/* Cover image */}
+                {/* Cover image + solid category overlay (WAVE signature) */}
                 <div className="relative w-full aspect-[16/9] overflow-hidden bg-muted/30">
                   <Image
                     src={post.coverImage}
@@ -311,38 +322,36 @@ export default function BlogPage() {
                     className="object-cover transition-transform duration-300 group-hover:opacity-90"
                     loading="lazy"
                   />
+                  <div className="absolute top-4 left-4 bg-primary text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full">
+                    {post.category}
+                  </div>
                 </div>
 
-                {/* Card content */}
-                <div className="p-4 sm:p-5">
-                  <div className="flex items-start gap-3 mb-2">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 dark:bg-primary/15 shrink-0">
-                      <Icon className="h-4 w-4 text-primary dark:text-foreground" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h2 className="text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors leading-tight mb-1">
-                        {post.title}
-                      </h2>
-                      <div className="flex items-center gap-3 text-[10px] sm:text-[11px] text-muted-foreground">
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="h-3 w-3" />
-                          {post.readTime}
-                        </span>
-                        <span className="inline-flex items-center gap-1">
-                          <Calendar className="h-3 w-3" />
-                          {new Date(post.publishedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                        </span>
-                      </div>
-                    </div>
+                {/* Card content — meta row ABOVE title (WAVE order) */}
+                <div className="p-6">
+                  <div className="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3">
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar className="h-3 w-3" />
+                      {formatDate(post.publishedAt)}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3 w-3" />
+                      {post.readTime}
+                    </span>
                   </div>
-                  <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mb-3 line-clamp-2">
+                  <div className="flex items-start gap-3 mb-2">
+                    <div className="flex w-9 h-9 items-center justify-center rounded-xl bg-primary-50 dark:bg-primary-900/30 text-primary shrink-0">
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <h2 className="min-w-0 flex-1 text-lg font-black tracking-tight text-foreground group-hover:text-primary transition-colors leading-snug mb-1">
+                      {post.title}
+                    </h2>
+                  </div>
+                  <p className="text-sm font-medium text-muted-foreground leading-relaxed mb-4 line-clamp-3">
                     {post.description}
                   </p>
-                  <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="text-[10px] px-2 py-0.5 border-0 bg-primary/5 text-primary dark:bg-primary/10 dark:text-foreground">
-                      <Tag className="h-2.5 w-2.5 mr-1" />
-                      {post.category}
-                    </Badge>
+                  <div className="inline-flex items-center gap-1.5 text-primary font-black uppercase text-[10px] tracking-widest group-hover:translate-x-1 transition-transform">
+                    Read Article <ArrowRight className="h-3.5 w-3.5" />
                   </div>
                 </div>
               </Link>
@@ -351,15 +360,17 @@ export default function BlogPage() {
         </div>
 
         {filteredPosts.length === 0 && (
-          <div className="text-center py-12 text-muted-foreground">
-            <p className="text-sm">{isSearching ? 'No articles match your search — try a shorter word or clear the search.' : 'No articles found in this category.'}</p>
+          <div className="text-center py-20 rounded-3xl border border-border bg-card text-muted-foreground">
+            <p className="text-sm font-medium">
+              {isSearching ? 'No articles match your search.' : 'No articles found in this category.'}
+            </p>
             {isSearching && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                className="mt-3 inline-flex items-center rounded-full border border-border/50 bg-card px-4 py-2 text-xs font-medium text-foreground hover:bg-muted transition-colors min-h-[36px]"
+                className="mt-4 inline-flex items-center rounded-xl border border-border bg-card px-4 py-2.5 text-[10px] font-black uppercase tracking-widest text-foreground hover:border-primary hover:text-primary transition-colors min-h-[44px]"
               >
-                Clear search
+                Clear Search
               </button>
             )}
           </div>
