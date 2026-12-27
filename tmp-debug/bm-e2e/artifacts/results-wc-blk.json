@@ -1,0 +1,11 @@
+{
+  "results": [
+    {
+      "id": "E2E_BLK_05_DARK_PAPER_CONTRAST",
+      "status": "PASS",
+      "proof": "#1e293b dark paper + Dotted + numbers: preview dots/numbers render #cbd5e1 (light) and export cleanly",
+      "ms": 7592
+    }
+  ],
+  "consoleErrors": []
+}

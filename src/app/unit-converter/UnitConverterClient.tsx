@@ -264,7 +264,6 @@ const guideContent = (
 
           <h3>Ready to Convert Units?</h3>
           <p>You know how the base-unit math works, why temperature needs offsets, which US-vs-metric traps to watch, and what 1024-based storage really means. Scroll back up, pick a category, and get an exact conversion as you type — free, private, no signup.</p>
-          <p><a href="#tool">Jump back to the unit converter above ↑</a></p>
 
         </article>
       </div>
@@ -328,7 +327,7 @@ export default function UnitConverterClient() {
       bareTool
       icon={Ruler}
       statusNote="100% on-device"
-      tagline="Length, weight, temperature, area, volume, speed, data & time."
+      tagline="Length, weight, temperature, area, volume, speed & data."
       inlineNav={<ToolMoreNav tools={ALL_GENERATOR_TOOLS} currentHref="/unit-converter/" family="Generators" />}
       features={[
         { icon: Ruler, title: '7 Categories', desc: 'Length, weight, temperature, volume, area, speed, and digital storage. Each category lists its common units with their exact conversion factors relative to a base unit.' },
@@ -346,7 +345,7 @@ export default function UnitConverterClient() {
       toolArea={
         <div className="space-y-4">
           {/* ── Split: converter controls ⇄ result + reference ── */}
-          <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
             {/* Converter controls panel */}
             <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
               {/* Category tabs */}

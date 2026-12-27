@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -8,59 +9,17 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 
-import {
-  PdfToolWorkspace,
-  PdfFileCard,
-} from '@/components/shared/PdfToolWorkspace';
+import { PdfToolWorkspace, PdfFileCard,  } from '@/components/shared/PdfToolWorkspace';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { ToolDeepGuide } from '@/components/shared/ToolDeepGuide';
+import { PDF_DEEP_GUIDE } from '@/lib/pdf-deep-guide-content';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
-import {
-  FileText,
-  UploadCloud,
-  Download,
-  Loader2,
-  Zap,
-  Shield,
-  Globe,
-  Star,
-  Layers,
-  ArrowRight,
-  MousePointerClick,
-  Settings2,
-  FileDown,
-  Check,
-  Gauge,
-  Sparkles,
-  Mail,
-  HardDrive,
-  Briefcase,
-  CheckCircle2,
-  RotateCw,
-  Minimize2,
-  ArrowLeft,
-  Folder,
-  User,
-  Type,
-  PenTool,
-  ArrowLeftRight,
-  Grid3x3,
-  Scissors,
-  Image as ImageIcon,
-  Crop,
-  Trash2,
-  ArrowUpDown,
-  Hash,
-  Lock,
-  Unlock,
-  Info,
-  EyeOff,
-  GitCompare,
-  Code2,
-  Combine,
-  Stamp,
-} from '@/components/shared/sprite-icons';
+import { FileText, UploadCloud, Download, Loader2, Zap, Shield, Globe, Star, Layers, ArrowRight, MousePointerClick, Settings2, FileDown, Check, Gauge, Sparkles, Mail, HardDrive, Briefcase, CheckCircle2, RotateCw, Minimize2, ArrowLeft, Folder, User, Type, PenTool, ArrowLeftRight, Grid3x3, Scissors, Image as ImageIcon, Crop, Trash2, ArrowUpDown, Hash, Lock, Unlock, Info, EyeOff, GitCompare, Code2, Combine, Stamp,  } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -96,7 +55,7 @@ const FAQ_ITEMS = [
   { q: 'How much can the PDF size be reduced?', a: 'It depends on how the original PDF was made. PDFs exported from Word, PowerPoint, or a scanner often shrink a lot. PDFs already saved with compressed object streams may only shrink a little. You will see the original and the compressed size before you download.' },
   { q: 'Does compression reduce PDF quality?', a: 'Pages without images are untouched — text stays vector-sharp and selectable. Pages that contain images are flattened to a JPEG at the chosen quality: images look great at reading zoom, but text sitting on those pages becomes part of the image (still crisp at 90–150 DPI). If the rebuilt file would be bigger than a plain re-save, the tool automatically delivers the plain re-save instead.' },
   { q: 'Can I compress a password-protected PDF?', a: 'No. The tool cannot open or read password-protected PDFs. Remove the password in your PDF reader first, save a copy without a password, and then compress that copy here.' },
-  { q: 'What is the maximum PDF size I can compress?', a: 'There is no hard limit set by the tool. The limit is your device memory. Most modern phones and laptops can handle PDFs up to about 100 MB. Very large PDFs may take longer to process and may use a lot of memory while loading.' },
+  { q: 'What is the maximum PDF size I can compress?', a: 'Each PDF can be up to 100 MB. This guard protects your browser tab from memory crashes — larger files would exhaust device memory before compression finishes. Split very large PDFs first, then compress the parts.' },
 ];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -126,57 +85,12 @@ const QUALITY_STEPS: { label: string; value: number }[] = [
   { label: 'Maximum', value: 95 },
 ];
 
-// PDFCraft doc_optimize target_bytes ladder: progressively stronger image
-// settings — downsample to at most these DPI values, JPEG quality capped at
-// these values — retried until the copy fits the target size.
-const TARGET_LADDER: { dpi: number; quality: number }[] = [
-  { dpi: 110, quality: 45 },
-  { dpi: 96, quality: 35 },
-  { dpi: 72, quality: 28 },
-  { dpi: 54, quality: 20 },
-  { dpi: 36, quality: 12 },
-];
-
-// Parse "1-5, 8" into a sorted list of page numbers within 1..max.
-function parsePageList(input: string, max: number): number[] | null {
-  const s = input.trim();
-  if (!s) return null;
-  const out = new Set<number>();
-  for (const part of s.split(',')) {
-    const p = part.trim();
-    if (!p) continue;
-    const m = p.match(/^(\d+)(?:\s*-\s*(\d+))?$/);
-    if (!m) return null;
-    const a = parseInt(m[1], 10);
-    const b = m[2] ? parseInt(m[2], 10) : a;
-    const lo = Math.min(a, b);
-    const hi = Math.max(a, b);
-    if (lo < 1 || hi > max) return null;
-    for (let n = lo; n <= hi; n += 1) out.add(n);
-  }
-  return out.size > 0 ? Array.from(out).sort((x, y) => x - y) : null;
-}
-
-// Honest compression-hint shown below the level selector. Image pages are
-// really re-encoded (JPEG at the chosen quality); text-only pages are kept.
-const COMPRESSION_HINT =
-  'Re-encodes image pages as JPEG at the chosen quality, keeps text-only pages untouched, and delivers the smaller of both results — your file never grows.';
-
 // ─── Component ───────────────────────────────────────────────────────────────
 export default function PdfCompressorClient() {
   const [files, setFiles] = useState<File[]>([]);
   const [level, setLevel] = useState<CompressionLevel>('recommended');
   const [quality, setQuality] = useState<number>(70); // 1-100 quality slider
   const [mode, setMode] = useState<'preset' | 'manual'>('preset'); // preset = 3 levels, manual = slider
-  // PDFCraft parity options (PDF Optimizer):
-  const [manualDpi, setManualDpi] = useState<number>(120); // Manual mode target DPI (downsample to)
-  const [targetSizeMb, setTargetSizeMb] = useState<string>(''); // optional target file size in MB
-  const [removeMetadata, setRemoveMetadata] = useState<boolean>(false); // Discard document information and metadata
-  const [removeAnnotations, setRemoveAnnotations] = useState<boolean>(false); // Discard comments (annotations)
-  const [removeBookmarks, setRemoveBookmarks] = useState<boolean>(false); // Discard bookmarks
-  const [removeThumbnails, setRemoveThumbnails] = useState<boolean>(false); // Discard embedded page thumbnails
-  const [pages, setPages] = useState<string>(''); // page range to compress (empty = all)
-  const [targetNote, setTargetNote] = useState<string | null>(null); // target-size outcome note
   const [compressedBytes, setCompressedBytes] = useState<Uint8Array | null>(null);
   const [compressedSize, setCompressedSize] = useState<number>(0);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
@@ -184,9 +98,8 @@ export default function PdfCompressorClient() {
   const [error, setError] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<boolean>(false);
   const [hasResult, setHasResult] = useState<boolean>(false);
-  const [previewRotation, setPreviewRotation] = useState<number>(0);
   const [pageCount, setPageCount] = useState<number | null>(null);
-  const [rotations, setRotations] = useState<Record<number, number>>({}); // per-file rotation for bulk
+  const [rotations, setRotations] = useState<Record<number, number>>({}); // card rotate buttons — bake into the output (same-to-same with Merge PDF)
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false); // mobile-only settings drawer (same pattern as Merge PDF)
   // Instant drawer response: flip the drawer DOM synchronously in the tap frame.
   // React's async commit (measured ~40ms desktop dev; 100-300ms on phones) must
@@ -224,6 +137,11 @@ export default function PdfCompressorClient() {
     const pdfs = Array.from(newFiles).filter(
       (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
     );
+    const sizeErr = pdfBatchSizeRejection(pdfs);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (pdfs.length === 0) {
       setError('Please pick PDF files (.pdf).');
       return;
@@ -234,8 +152,6 @@ export default function PdfCompressorClient() {
     setCompressedBytes(null);
     setCompressedSize(0);
     setProgress(0);
-    setTargetNote(null);
-    setPreviewRotation(0);
     setPageCount(null);
     setRotations({});
     if (compressedUrlRef.current && compressedUrlRef.current.startsWith('blob:')) {
@@ -252,9 +168,7 @@ export default function PdfCompressorClient() {
     async function renderAllPreviews() {
       if (files.length === 0) return;
       try {
-        const pdfjs = await import('pdfjs-dist');
-        // @ts-expect-error – worker URL is fine at runtime
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const pdfjs = await loadPdfjs();
         // Render each file's first page to its canvas (queried by data attribute)
         for (let i = 0; i < files.length; i += 1) {
           if (cancelled) return;
@@ -359,31 +273,35 @@ export default function PdfCompressorClient() {
     setHasResult(false);
     setCompressedBytes(null);
     setCompressedSize(0);
-    setTargetNote(null);
     try {
-      const { PDFDocument, PDFName } = await import('pdf-lib');
+      const { PDFDocument, degrees } = await import('pdf-lib');
       const results: { name: string; bytes: Uint8Array }[] = [];
       const total = files.length;
-      const targetBytes = targetSizeMb.trim()
-        ? Math.max(1, Math.round(parseFloat(targetSizeMb) * 1024 * 1024))
-        : null;
       for (let i = 0; i < total; i += 1) {
         const f = files[i];
         const arrayBuffer = await f.arrayBuffer();
         const bytes = new Uint8Array(arrayBuffer);
         const isExtreme = level === 'extreme';
         const useObjectStreams = level !== 'less';
+        // Card rotate buttons bake into the output — same-to-same with Merge PDF:
+        // the preview Rotate spins the card AND the compressed PDF keeps that rotation.
+        const cardRotation = ((rotations[i] ?? 0) % 360 + 360) % 360;
 
         // Settings: preset levels map to render DPI + JPEG quality; manual mode
         // uses the quality slider (real effect) and the DPI chosen below.
-        const dpi = mode === 'manual' ? Math.min(2400, Math.max(9, manualDpi)) : level === 'extreme' ? 90 : level === 'mobile' ? 96 : level === 'recommended' ? 120 : 150;
+        const dpi = mode === 'manual' ? 120 : level === 'extreme' ? 90 : level === 'mobile' ? 96 : level === 'recommended' ? 120 : 150;
         const jpegQ = mode === 'manual'
           ? Math.min(0.95, Math.max(0.3, quality / 100))
           : level === 'extreme' ? 0.6 : level === 'mobile' ? 0.8 : level === 'recommended' ? 0.75 : 0.85;
         // Candidate A: structure re-save (never loses anything).
         const structDoc = await PDFDocument.load(bytes.slice(0), { ignoreEncryption: true });
         if (structDoc.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
-        if (isExtreme || removeMetadata) {
+        if (cardRotation !== 0) {
+          for (const pg of structDoc.getPages()) {
+            pg.setRotation(degrees((pg.getRotation().angle + cardRotation) % 360));
+          }
+        }
+        if (isExtreme) {
           try {
             structDoc.setProducer('');
             structDoc.setCreator('');
@@ -391,31 +309,11 @@ export default function PdfCompressorClient() {
             structDoc.setKeywords([]);
           } catch { /* no-op */ }
         }
-        // PDFCraft "Discard User Data / Discard Objects" toggles, applied on the
-        // structure copy only (the rasterized candidate is rebuilt from scratch).
-        if (removeAnnotations) {
-          try {
-            for (const pg of structDoc.getPages()) pg.node.delete(PDFName.of('Annots'));
-          } catch { /* keep going */ }
-        }
-        if (removeBookmarks) {
-          try {
-            structDoc.catalog.delete(PDFName.of('Outlines'));
-          } catch { /* keep going */ }
-        }
-        if (removeThumbnails) {
-          try {
-            for (const pg of structDoc.getPages()) pg.node.delete(PDFName.of('Thumb'));
-          } catch { /* keep going */ }
-        }
         const structBytes = await structDoc.save({ useObjectStreams, addDefaultPage: false, objectsPerTick: 50 });
 
         // Scan pages for real raster images (masks excluded so text pages with
         // a small logo mask stay vector). Only image pages need re-encoding.
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        }
+        const pdfjsLib = await loadPdfjs();
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(bytes.slice(0)), disableRange: true, disableStream: true });
         const pdf = await loadingTask.promise;
         const OPS = pdfjsLib.OPS;
@@ -423,10 +321,7 @@ export default function PdfCompressorClient() {
           [OPS.paintImageXObject, OPS.paintInlineImageXObject, OPS.paintJpegXObject].filter((o): o is number => typeof o === 'number'),
         );
         const imagePages = new Set<number>();
-        const scope = pages.trim() ? parsePageList(pages, pdf.numPages) : null;
-        const scopeSet = scope ? new Set(scope) : null;
         for (let p = 1; p <= pdf.numPages; p += 1) {
-          if (scopeSet && !scopeSet.has(p)) continue; // pages outside the range stay untouched
           try {
             const page = await pdf.getPage(p);
             const ops = await page.getOperatorList();
@@ -441,14 +336,13 @@ export default function PdfCompressorClient() {
         let finalBytes = structBytes;
         if (imagePages.size > 0) {
           // Candidate B: rebuild with image pages flattened at the chosen
-          // quality. Text-only pages and pages outside the range are copied
-          // through untouched.
+          // quality. Text-only pages are copied through untouched.
           const rebuildWith = async (useDpi: number, useQ: number): Promise<Uint8Array | null> => {
             try {
             const rebuilt = await PDFDocument.create();
             const scale = useDpi / 72;
             for (let p = 1; p <= pdf.numPages; p += 1) {
-              if (!imagePages.has(p) || (scopeSet && !scopeSet.has(p))) {
+              if (!imagePages.has(p)) {
                 const [copied] = await rebuilt.copyPages(structDoc, [p - 1]);
                 rebuilt.addPage(copied);
               } else {
@@ -471,6 +365,11 @@ export default function PdfCompressorClient() {
                 const jpg = await rebuilt.embedJpg(jpgBytes);
                 const np = rebuilt.addPage([baseViewport.width, baseViewport.height]);
                 np.drawImage(jpg, { x: 0, y: 0, width: baseViewport.width, height: baseViewport.height });
+                if (cardRotation !== 0) {
+                  // The raster was rendered from the ORIGINAL page box — the card
+                  // rotation is applied on top so the page displays rotated.
+                  np.setRotation(degrees(cardRotation));
+                }
                 canvas.width = 0;
                 canvas.height = 0;
                 try { await page.cleanup(); } catch { /* ignore */ }
@@ -489,38 +388,14 @@ export default function PdfCompressorClient() {
           if (rebuiltBytes && rebuiltBytes.length < structBytes.length) {
             finalBytes = rebuiltBytes;
           }
-          // PDFCraft target_bytes: if a target size was set and the copy is still
-          // bigger, retry with up to 5 progressively stronger image settings and
-          // stop at the first copy that fits (keeping the smallest otherwise).
-          if (targetBytes != null && finalBytes.length > targetBytes && rebuiltBytes) {
-            let best = finalBytes;
-            let reached = false;
-            for (const step of TARGET_LADDER) {
-              const stepDpi = Math.min(dpi, step.dpi);
-              const stepQ = Math.min(jpegQ, step.quality / 100);
-              const attempt = await rebuildWith(stepDpi, stepQ);
-              if (attempt && attempt.length < best.length) best = attempt;
-              if (attempt && attempt.length <= targetBytes) { reached = true; break; }
-            }
-            if (reached || best.length < finalBytes.length) finalBytes = best;
-            setTargetNote(reached
-              ? `Target size met (${targetSizeMb.trim()} MB).`
-              : `Target size not reached — this is the smallest result possible with the chosen settings.`);
-          } else if (targetBytes != null) {
-            setTargetNote(finalBytes.length <= targetBytes
-              ? `Target size met (${targetSizeMb.trim()} MB).`
-              : `Target size not reached — this is the smallest result possible with the chosen settings.`);
-          }
-        } else if (targetBytes != null) {
-          setTargetNote(finalBytes.length <= targetBytes
-            ? `Target size met (${targetSizeMb.trim()} MB).`
-            : `Target size not reached — this is the smallest result possible with the chosen settings.`);
         }
         try { await pdf.cleanup(); } catch { /* ignore */ }
         // Final never-bigger guarantee vs the ORIGINAL file too: a re-save can
         // inflate an already well-compressed PDF, so the original bytes win
         // whenever they are the smallest option (honest "saved 0%" result).
-        if (bytes.length <= finalBytes.length) {
+        // A card rotation is an explicit user edit — the original (unrotated)
+        // bytes may NOT override it, so the guarantee only applies unrotated.
+        if (cardRotation === 0 && bytes.length <= finalBytes.length) {
           finalBytes = bytes.slice(0);
         }
         results.push({ name: f.name, bytes: finalBytes });
@@ -550,14 +425,14 @@ export default function PdfCompressorClient() {
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (/encrypted|password/i.test(message)) {
-        setError('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+        setError('Password-protected PDF — remove the password first.');
       } else {
         setError(`Could not compress that PDF: ${message}`);
       }
     } finally {
       setIsProcessing(false);
     }
-  }, [files, level, mode, quality, manualDpi, targetSizeMb, removeMetadata, removeAnnotations, removeBookmarks, removeThumbnails, pages]);
+  }, [files, level, mode, quality, rotations]);
 
   // ─── Download compressed output (PDF for single, ZIP for bulk) ───
   const handleDownload = useCallback(() => {
@@ -599,8 +474,8 @@ export default function PdfCompressorClient() {
     setProgress(0);
     setHasResult(false);
     setIsProcessing(false);
-    setPreviewRotation(0);
     setPageCount(null);
+    setRotations({});
   }, []);
 
   // ─── Remove a single file from the bulk list ───
@@ -611,6 +486,12 @@ export default function PdfCompressorClient() {
   const savedPercent = originalSize > 0 && compressedSize > 0
     ? Math.max(0, Math.round((1 - compressedSize / originalSize) * 100))
     : 0;
+
+  // Shared desktop shortcuts: Ctrl+S / Ctrl+Enter fires the Compress CTA.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'PDF Compressor',
+    handlers: { onSave: handleCompress },
+  });
 
   return (
     <ContentPageShell>
@@ -632,7 +513,7 @@ export default function PdfCompressorClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!originalFile ? (
-                <div className="max-w-2xl mx-auto">
+                <div className="w-full">
                   {/* ── UPLOAD DROPZONE (ilovepdf pattern: icon + drop text + Select button + hint) ── */}
                   <PdfUploadDropzone
                     fileInputRef={fileInputRef}
@@ -685,9 +566,6 @@ export default function PdfCompressorClient() {
                           <div className="text-xs sm:text-sm font-bold text-primary tabular-nums">{savedPercent}%</div>
                         </div>
                       </div>
-                      {targetNote && (
-                        <p className="text-[10px] sm:text-xs text-muted-foreground text-center">{targetNote}</p>
-                      )}
                       <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-2 border-t border-primary/20">
                         <Button
                           variant="outline"
@@ -783,19 +661,20 @@ export default function PdfCompressorClient() {
                         Back
                       </button>
                     }
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
+                    leftPaneExtras={shortcuts.button}
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                         {files.length === 1 ? (
                           /* ── SINGLE FILE: 1 big preview card + rotate + Add more (centered) ── */
                           <div className="flex-1 flex flex-col items-center justify-center gap-3 py-2 min-h-full">
-                            <div className="group/card relative rounded-none bg-card dark:bg-slate-900 shadow-[3px_3px_0_0_rgba(25,28,35,0.25)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-border dark:border-slate-700 transition-shadow hover:shadow-[5px_5px_0_0_rgba(25,28,35,0.3)]">
+                            <div className="group/card relative rounded-none bg-card dark:bg-slate-900 shadow-sm dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] overflow-hidden w-full max-w-[200px] border border-border dark:border-slate-700 transition-shadow hover:shadow-md">
                               <div className="relative bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-3" style={{ minHeight: '160px', maxHeight: '240px', overflow: 'hidden' }}>
                                 <canvas
                                   ref={previewCanvasRef}
                                   data-file-idx={0}
                                   className="bg-white rounded-none shadow-sm border border-slate-200 dark:border-slate-600"
-                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${previewRotation}deg)`, transition: 'transform 0.3s ease' }}
+                                  style={{ maxWidth: '100%', maxHeight: '200px', transform: `rotate(${(rotations[0] ?? 0)}deg)`, transition: 'transform 0.3s ease' }}
                                 />
                                 {pageCount != null && pageCount > 0 ? (
                                   <span className="absolute top-2 left-2 inline-flex items-center justify-center h-6 min-w-6 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold tabular-nums">
@@ -822,7 +701,7 @@ export default function PdfCompressorClient() {
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() => setPreviewRotation((r) => (r + 90) % 360)}
+                                onClick={() => setRotations((prev) => ({ ...prev, [0]: ((prev[0] ?? 0) + 90) % 360 }))}
                                 className="inline-flex items-center gap-1.5 rounded-none border border-white/30 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 hover:border-white/50 transition-colors backdrop-blur-sm"
                                 aria-label="Rotate preview"
                               >
@@ -922,7 +801,7 @@ export default function PdfCompressorClient() {
                               key={lv}
                               type="button"
                               onClick={() => { setMode('preset'); setLevel(lv); }}
-                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
+                              className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors last:border-b-0 hover:bg-primary/5 -mx-1 ${active ? 'bg-primary/5' : ''}`}
                               aria-pressed={active}
                             >
                               <div className="min-w-0 flex-1">
@@ -944,7 +823,7 @@ export default function PdfCompressorClient() {
                         <button
                           type="button"
                           onClick={() => setMode('manual')}
-                          className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors hover:bg-primary/5 -mx-1 ${mode === 'manual' ? 'bg-primary/5' : ''}`}
+                          className={`group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors hover:bg-primary/5 -mx-1 ${mode === 'manual' ? 'bg-primary/5' : ''}`}
                           aria-pressed={mode === 'manual'}
                         >
                           <div className="min-w-0 flex-1">
@@ -987,91 +866,6 @@ export default function PdfCompressorClient() {
                               </button>
                             ))}
                           </div>
-                          {/* Target resolution — PDFCraft "Downsample to" ppi */}
-                          <div className="mt-3">
-                            <label htmlFor="pc-dpi" className="block text-[10px] font-bold uppercase tracking-wide text-foreground mb-1">
-                              Downsample to (DPI)
-                            </label>
-                            <input
-                              id="pc-dpi"
-                              type="number"
-                              min={9}
-                              max={2400}
-                              value={manualDpi}
-                              onChange={(e) => setManualDpi(Math.min(2400, Math.max(9, Number(e.target.value) || 120)))}
-                              disabled={mode !== 'manual'}
-                              className="w-24 h-8 rounded-md border border-border bg-background px-2 text-xs tabular-nums disabled:opacity-50"
-                              aria-label="Target resolution in DPI for image pages in manual mode"
-                            />
-                            <p className="mt-1 text-[10px] text-muted-foreground">Image pages are re-rendered at this resolution in manual mode.</p>
-                          </div>
-                          {/* Honest pre-compression note — exact result shown after compressing */}
-                          {originalSize > 0 ? (
-                            <div className="mt-2 text-[10px] text-muted-foreground leading-snug">
-                              Image-heavy PDFs shrink the most; the exact result size shows after you compress.
-                            </div>
-                          ) : null}
-                        </div>
-
-                        {/* ── PDFCraft parity: target size, page range and discard options ── */}
-                        <div className="mt-4 pt-4 border-t border-border/40 space-y-3">
-                          <div>
-                            <label htmlFor="pc-target" className="block text-[10px] font-bold uppercase tracking-wide text-foreground mb-1">
-                              Target file size (MB)
-                            </label>
-                            <input
-                              id="pc-target"
-                              type="number"
-                              min={0.1}
-                              step={0.1}
-                              value={targetSizeMb}
-                              onChange={(e) => setTargetSizeMb(e.target.value)}
-                              placeholder="No target"
-                              className="w-28 h-8 rounded-md border border-border bg-background px-2 text-xs tabular-nums"
-                              aria-label="Target file size in megabytes, left empty for no target"
-                            />
-                            <p className="mt-1 text-[10px] text-muted-foreground leading-snug">
-                              Optional. If the result is bigger, compression is retried up to five times with stronger settings until it fits.
-                            </p>
-                          </div>
-                          <div>
-                            <label htmlFor="pc-pages" className="block text-[10px] font-bold uppercase tracking-wide text-foreground mb-1">
-                              Pages
-                            </label>
-                            <input
-                              id="pc-pages"
-                              type="text"
-                              value={pages}
-                              onChange={(e) => setPages(e.target.value)}
-                              placeholder="All pages"
-                              className="w-32 h-8 rounded-md border border-border bg-background px-2 text-xs"
-                              aria-label="Page range to compress, for example 1-5, 8"
-                            />
-                            {pages.trim() && parsePageList(pages, pageCount ?? 1) === null ? (
-                              <p className="mt-1 text-[10px] text-red-500">Enter page numbers like 1-5, 8.</p>
-                            ) : (
-                              <p className="mt-1 text-[10px] text-muted-foreground">Only pages in the range are re-encoded; every other page stays untouched.</p>
-                            )}
-                          </div>
-                          <div>
-                            <span className="block text-[10px] font-bold uppercase tracking-wide text-foreground mb-1">Remove before saving</span>
-                            <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer py-0.5">
-                              <input type="checkbox" checked={removeMetadata} onChange={(e) => setRemoveMetadata(e.target.checked)} className="h-3 w-3" aria-label="Remove document metadata" />
-                              Metadata (author, producer, keywords)
-                            </label>
-                            <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer py-0.5">
-                              <input type="checkbox" checked={removeAnnotations} onChange={(e) => setRemoveAnnotations(e.target.checked)} className="h-3 w-3" aria-label="Remove comments and annotations" />
-                              Comments and annotations
-                            </label>
-                            <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer py-0.5">
-                              <input type="checkbox" checked={removeBookmarks} onChange={(e) => setRemoveBookmarks(e.target.checked)} className="h-3 w-3" aria-label="Remove bookmarks" />
-                              Bookmarks
-                            </label>
-                            <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer py-0.5">
-                              <input type="checkbox" checked={removeThumbnails} onChange={(e) => setRemoveThumbnails(e.target.checked)} className="h-3 w-3" aria-label="Remove embedded page thumbnails" />
-                              Embedded page thumbnails
-                            </label>
-                          </div>
                         </div>
                       </div>
                     }
@@ -1080,6 +874,7 @@ export default function PdfCompressorClient() {
                     isProcessing={isProcessing}
                     progress={isProcessing ? progress : null}
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}
@@ -1115,7 +910,7 @@ export default function PdfCompressorClient() {
                     onClick={openSettingsNow}
                     aria-expanded={settingsOpen}
                     aria-label="Open settings panel"
-                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-[3px_3px_0_0_rgba(25,28,35,0.5)] active:scale-95 transition-transform"
+                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg active:scale-95 transition-transform"
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
                     Settings
@@ -1137,106 +932,24 @@ export default function PdfCompressorClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Free PDF Compressor
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Three compression levels, instant preview, real savings. No signup, no watermark, no limits. 100% browser-based.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}>
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList title='The Best Free PDF Compressor' sub='Three compression levels, instant preview, real savings. No signup, no watermark, no limits. 100% browser-based.' features={FEATURE_CARDS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5: HOW IT WORKS
             ═══════════════════════════════════════════════════════════════════ */}
-        <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Compress a PDF in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <HowItWorksSteps title='Compress a PDF in 3 Steps' steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: USE CASES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Compress PDFs for Every Job
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From email attachments to web uploads — shrink your PDFs the easy way.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UseCaseList title='Compress PDFs for Every Job' sub='From email attachments to web uploads — shrink your PDFs the easy way.' useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7.5: COMPLETE A-TO-Z GUIDE
             ═══════════════════════════════════════════════════════════════════ */}
+        {/* SECTION 7.4: DEEP GUIDE — sits ABOVE the Complete Guide */}
+        <ToolDeepGuide content={PDF_DEEP_GUIDE['/pdf-compressor/']} />
+
         <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to compressing PDF files">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-4xl mx-auto">
@@ -1422,9 +1135,6 @@ export default function PdfCompressorClient() {
                 <p>
                   You now know what a PDF compressor is, how it works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your PDF onto the upload zone, pick a compression level, and click Compress. In a few seconds you will see the original size, the compressed size, and the percentage saved — and you can download the leaner copy. It is free, private, and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF compressor above ↑</a>
-                </p>
 
               </article>
             </div>
@@ -1439,29 +1149,7 @@ export default function PdfCompressorClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Common Questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
@@ -1476,7 +1164,7 @@ export default function PdfCompressorClient() {
             </p>
             <a
               href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <FileText className="h-4 w-4" /> Start Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />

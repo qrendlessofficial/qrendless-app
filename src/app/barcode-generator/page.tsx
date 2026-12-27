@@ -75,7 +75,7 @@ const faqSchema = {
     { '@type': 'Question', name: 'Is the barcode generator free?', acceptedAnswer: { '@type': 'Answer', text: 'Yes. No signup, no API key, no watermark. Generate unlimited barcodes in 100+ types. Free forever.' } },
     { '@type': 'Question', name: 'What barcode types are supported?', acceptedAnswer: { '@type': 'Answer', text: 'Code128, Code39, EAN-13, UPC-A, Data Matrix, PDF417, Aztec, GS1 DataBar, postal codes, and 100+ more types. All generated in your browser.' } },
     { '@type': 'Question', name: 'Can I download barcodes as SVG?', acceptedAnswer: { '@type': 'Answer', text: 'Yes. Download as PNG (raster) or SVG (vector, scalable for print). Both formats are free.' } },
-    { '@type': 'Question', name: 'Does it work offline?', acceptedAnswer: { '@type': 'Answer', text: 'The barcode generator runs 100% in your browser. If you install QREndless as a PWA, it works offline after first load.' } },
+    { '@type': 'Question', name: 'Does anything I upload leave my device?', acceptedAnswer: { '@type': 'Answer', text: 'No. All barcode generation happens locally in your browser. Nothing is uploaded to any server.' } },
   ],
 };
 

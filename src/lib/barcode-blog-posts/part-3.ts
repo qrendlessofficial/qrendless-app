@@ -42,7 +42,7 @@ export const PART_3_POSTS: BlogPost[] = [
 <ul>
 <li><strong>Supports every common barcode type:</strong> EAN-13, EAN-8, UPC-A, UPC-E, GTIN-13, GTIN-14, ISBN-10, ISBN-13, ISSN, and ITF-14.</li>
 <li><strong>100% free and unlimited:</strong> Calculate one check digit or one thousand. No signup, no daily limit, no premium tier.</li>
-<li><strong>Runs in your browser:</strong> The math runs locally on your device. No data is sent anywhere. You can use it offline once the page is loaded.</li>
+<li><strong>Runs in your browser:</strong> The math runs locally on your device. No data is sent anywhere.</li>
 <li><strong>Shows the step-by-step math:</strong> You do not just get the answer — you see every multiplication, addition, and subtraction so you can learn the formula as you go.</li>
 <li><strong>Catches bad input:</strong> Wrong length, letters in a number-only field, or an ISBN-10 "X" in the wrong place — the calculator flags these before it calculates.</li>
 <li><strong>No ads, no popups, no tracking:</strong> A clean tool that does one job well.</li>
@@ -223,7 +223,7 @@ export const PART_3_POSTS: BlogPost[] = [
 <li><strong>Shows the issuing GS1 office:</strong> Not just "Germany" — you also see "GS1 Germany" so you know exactly which organization issued the prefix.</li>
 <li><strong>Flags restricted-use prefixes:</strong> Some prefixes (020-029, 200-299) are for in-store use only. Our tool tells you when a barcode is not a real brand code so you do not draw the wrong conclusion.</li>
 <li><strong>Handles Bookland and Serials:</strong> Special prefixes 977, 978, and 979 are explained clearly so you know you are looking at a book or magazine, not a country.</li>
-<li><strong>Works offline:</strong> Once the page loads, all lookups run in your browser. No server round-trip, no rate limit.</li>
+<li><strong>Local lookups:</strong> Once the page loads, all lookups run in your browser. No server round-trip, no rate limit.</li>
 <li><strong>100% free and unlimited:</strong> Look up as many barcodes as you want. No signup, no cap, no ads.</li>
 </ul>
 <p>If you also need to calculate or verify the last digit of a barcode, pair this lookup with our <a href="/check-digit-calculator/">Check Digit Calculator</a> or <a href="/barcode-validator/">Barcode Validator</a>.</p>
@@ -393,7 +393,7 @@ export const PART_3_POSTS: BlogPost[] = [
 <li><strong>Shows the recalculated check digit:</strong> You do not just get a pass/fail. You see what the correct check digit should be so you can fix the typo.</li>
 <li><strong>Catches length errors:</strong> A 12-digit "EAN-13" or a 14-digit "UPC-A" is wrong before the math even starts. The tool flags these immediately.</li>
 <li><strong>100% free and unlimited:</strong> Validate one barcode or a thousand. No signup, no daily cap, no premium tier.</li>
-<li><strong>Runs in your browser:</strong> No data leaves your device. You can use the validator offline once the page has loaded.</li>
+<li><strong>Runs in your browser:</strong> No data leaves your device, and no server round-trip is needed.</li>
 </ul>
 <p>If you need to scan an existing barcode image to extract its digits first, use the <a href="/qr-scanner/">QR & Barcode Scanner</a> on your phone. Then paste the result into the validator.</p>
 

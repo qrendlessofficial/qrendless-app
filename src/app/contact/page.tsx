@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
-import { ArrowLeft } from '@/components/shared/sprite-icons';
-import Link from 'next/link';
+import LegalWaveShell from '@/components/shared/LegalWaveShell';
 import { ContentPageHeader } from '@/components/shared/ContentPageShell';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { ContactUsContent } from '@/components/shared/LegalContent';
@@ -8,7 +7,7 @@ import { ContactForm } from '@/components/shared/ContactForm';
 
 export const metadata: Metadata = {
   title: 'Contact Us — QREndless Support & Feedback',
-  description: 'Contact QREndless for questions, feedback or support about our free QR code tools. We respond within 24 hours.',
+  description: 'Contact QREndless for questions, feedback or support about our free QR code tools. We respond within 48 hours.',
   robots: { index: true, follow: true },
   alternates: {
     canonical: 'https://qrendless.pro/contact/',
@@ -19,7 +18,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: 'Contact Us — QREndless Support & Feedback',
-    description: 'Contact QREndless for questions, feedback or support about our free QR code tools. We respond within 24 hours.',
+    description: 'Contact QREndless for questions, feedback or support about our free QR code tools. We respond within 48 hours.',
     url: 'https://qrendless.pro/contact/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -27,7 +26,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Contact Us — QREndless Support & Feedback',
-    description: 'Contact QREndless for questions, feedback or support about our free QR code tools. We respond within 24 hours.',
+    description: 'Contact QREndless for questions, feedback or support about our free QR code tools. We respond within 48 hours.',
   },
 };
 
@@ -38,18 +37,20 @@ export default function ContactPage() {
           dropdowns, theme toggle, mobile drawer. */}
       <ContentPageHeader />
       <main className="flex-1">
-        <div className="mx-auto max-w-3xl px-4 sm:px-6 py-6 sm:py-10 pb-[max(2rem,env(safe-area-inset-bottom)+2rem)]">
-          <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6">
-            <ArrowLeft className="h-4 w-4" />
-            Back to Home
-          </Link>
+        {/* ─── WAVE THEME document layout (LegalDocumentLayout parity) ───
+            The ORIGINAL page content below is rendered verbatim; the shell adds
+            the wave chrome (back link, print button, pill hero, metadata cards,
+            On-This-Page TOC, related pages). Zero URL/metadata/SEO change.
+            Also fixes the legacy broken pb-ax(…) class via the shell padding. */}
+        <LegalWaveShell
+          title="Contact Us"
+          category="Support"
+          summary="Contact QREndless for questions, feedback or support about our free QR code tools. We respond within 48 hours."
+          effectiveDate="December 11, 2026"
+          lastUpdated="December 11, 2026"
+        >
           <ContactUsContent contactForm={<ContactForm />} />
-          <div className="mt-10 pt-6 border-t border-border/20 text-center">
-            <p className="text-[11px] text-muted-foreground/40">
-              © {new Date().getFullYear()} QREndless by Digital Tools Inc. All rights reserved.
-            </p>
-          </div>
-        </div>
+        </LegalWaveShell>
       </main>
       <div className="mt-auto">
         <PremiumFooter />

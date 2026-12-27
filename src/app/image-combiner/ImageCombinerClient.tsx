@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
@@ -100,6 +101,15 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+// The background hex comes from a free-text input (user can be mid-typing).
+// An invalid CSS color is silently ignored by canvas fillStyle, which would
+// leave the canvas BLACK on first render — so fall back to the documented
+// default (#ffffff) whenever the string is not a valid hex color.
+const HEX_COLOR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
+function safeBgColor(c: string): string {
+  return HEX_COLOR_RE.test(c) ? c : '#ffffff';
+}
+
 /** Cached decoded HTMLImageElement per item id (so we don't re-decode
  * on every redraw). Cleared on remove / reset / unmount. */
 function useImageCache() {
@@ -159,6 +169,7 @@ export default function ImageCombinerClient() {
       setLoadFailed(true);
       return;
     }
+    setImageHandoff(file);
     const url = URL.createObjectURL(file);
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
     const img = new Image();
@@ -176,6 +187,25 @@ export default function ImageCombinerClient() {
     };
     img.src = url;
   }, [imgCacheRef]);
+  // Dashboard carry-over: adopt an image the user brought from another image
+  // tool (arrived via the sidebar rail — imgDash flag set) into the list.
+  useAdoptImageHandoff(loadFile);
+
+  // Paste-from-clipboard support (the shared dropzone copy advertises
+  // "paste from your clipboard") — multi-image, mirrors sibling image tools.
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (!e.clipboardData) return;
+      Array.from(e.clipboardData.items)
+        .filter((it) => it.type.startsWith('image/'))
+        .forEach((it) => {
+          const f = it.getAsFile();
+          if (f) loadFile(f);
+        });
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, [loadFile]);
 
   const handleFileInput = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -317,7 +347,7 @@ export default function ImageCombinerClient() {
 
         // Fill background (covers entire canvas — transparent PNGs get a solid bg,
         // and the gap between images is the chosen color).
-        ctx.fillStyle = bgColor;
+        ctx.fillStyle = safeBgColor(bgColor);
         ctx.fillRect(0, 0, cw, ch);
 
         // Draw each image at its position with alignment offset on the
@@ -430,15 +460,8 @@ export default function ImageCombinerClient() {
     }
   }, [resultUrl, resultDims, format, layout, images, loadFailed]);
 
-  // Revoke resultUrl data URLs on unmount to free memory
-  useEffect(() => {
-    return () => {
-      if (resultUrl && resultUrl.startsWith('data:')) {
-        // data: URLs don't need revocation; this is a no-op placeholder
-        // for symmetry with object URLs (which ARE revoked elsewhere).
-      }
-    };
-  }, [resultUrl]);
+  // NOTE: results are data: URLs — they are garbage-collected with the
+  // component and need no revocation (object URLs ARE revoked elsewhere).
 
   // ─── Shell info props ──────────────────────────────────────────────────────
   const totalSize = images.reduce((sum, i) => sum + i.file.size, 0);
@@ -1034,9 +1057,6 @@ export default function ImageCombinerClient() {
           vertical layout, set the gap and background, and click Download. In a few seconds you
           will have a single combined PNG, JPG, or WebP that looks exactly the way you want.
           Free, private, and 100% inside your browser.
-        </p>
-        <p>
-          <a href="#tool">Jump back to the image combiner above ↑</a>
         </p>
       </>}
       demoImage={

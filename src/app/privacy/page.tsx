@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
-import { ArrowLeft } from '@/components/shared/sprite-icons';
-import Link from 'next/link';
+import LegalWaveShell from '@/components/shared/LegalWaveShell';
 import { ContentPageHeader } from '@/components/shared/ContentPageShell';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 import { PrivacyPolicyContent } from '@/components/shared/LegalContent';
@@ -37,18 +36,19 @@ export default function PrivacyPage() {
           dropdowns, theme toggle, mobile drawer. */}
       <ContentPageHeader />
       <main className="flex-1">
-        <div className="mx-auto max-w-3xl px-4 sm:px-6 py-6 sm:py-10 pb-[max(2rem,env(safe-area-inset-bottom)+2rem)]">
-          <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6">
-            <ArrowLeft className="h-4 w-4" />
-            Back to Home
-          </Link>
+        {/* ─── WAVE THEME document layout (LegalDocumentLayout parity) ───
+            The ORIGINAL page content below is rendered verbatim; the shell adds
+            the wave chrome (back link, print button, pill hero, metadata cards,
+            On-This-Page TOC, related pages). Zero URL/metadata/SEO change. */}
+        <LegalWaveShell
+          title="Privacy Policy"
+          category="Privacy"
+          summary="Privacy policy for QREndless. Your QR data never leaves your device. Full disclosure of cookies, Google Analytics consent mode, and Google AdSense."
+          effectiveDate="December 11, 2026"
+          lastUpdated="December 11, 2026"
+        >
           <PrivacyPolicyContent />
-          <div className="mt-10 pt-6 border-t border-border/20 text-center">
-            <p className="text-[11px] text-muted-foreground/40">
-              © {new Date().getFullYear()} QREndless by Digital Tools Inc. All rights reserved.
-            </p>
-          </div>
-        </div>
+        </LegalWaveShell>
       </main>
       <div className="mt-auto">
         <PremiumFooter />

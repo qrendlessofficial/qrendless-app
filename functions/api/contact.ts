@@ -85,7 +85,7 @@ async function verifyTurnstile(token: string, secret: string, ip: string): Promi
         remoteip: ip,
       }),
     });
-    const data = await res.json();
+    const data = (await res.json()) as { success?: boolean };
     return data.success === true;
   } catch {
     // If Turnstile verification fails (network error), reject the submission
@@ -109,6 +109,20 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
 
   // ─── Get client IP (Cloudflare provides this header) ────────────────────
   const clientIp = context.request.headers.get('CF-Connecting-IP') || 'unknown';
+
+  // ─── Automatic 90-day retention enforcement ──────────────────────────────
+  // Privacy-policy commitment: contact submissions are deleted PERMANENTLY
+  // within 90 days and never used for marketing. This lazy purge runs on
+  // every POST (best-effort — a purge failure never blocks a real
+  // submission; the next POST retries) so the retention window is enforced
+  // by code, not just promised in text.
+  try {
+    await context.env.DB.prepare(
+      `DELETE FROM contact_submissions WHERE created_at < datetime('now', '-90 days')`
+    ).run();
+  } catch {
+    // Swallow purge errors silently — submitter experience is unaffected.
+  }
 
   try {
     const body = await context.request.json().catch(() => null);

@@ -89,7 +89,7 @@ export default function UploadDropzone({
     : subtitle;
 
   return (
-    <div className={`mx-auto max-w-3xl ${className}`}>
+    <div className={`w-full ${className}`}>
       <div
         role="button"
         tabIndex={0}
@@ -109,8 +109,8 @@ export default function UploadDropzone({
         onDragLeave={() => setDragOver(false)}
         className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 px-6 py-14 text-center transition-colors duration-200 sm:px-10 sm:py-16 ${
           dragOver
-            ? 'border-solid border-primary bg-primary/5'
-            : 'border-dashed border-border bg-card hover:border-primary/60'
+            ? 'border-solid border-primary bg-primary/5 shadow-md'
+            : 'border-dashed border-border bg-card shadow-sm hover:border-primary/60'
         }`}
       >
         <input

@@ -147,9 +147,9 @@ const softwareSchema = {
     url: 'https://qrendless.pro',
   },
   description:
-    'Free WordPress plugin with 6 QR code tools — Generator (1,421+ types), Bulk QR (5,000 codes), Customizer (61 dot styles), Scanner (13+ formats), Enhancer (4K upscale), Decoder (9 code formats). 100% browser-based, GPL v2, unlimited use.',
+    'Free WordPress plugin with 6 QR code tools — Generator (1,420+ types), Bulk QR (5,000 codes), Customizer (61 dot styles), Scanner (13+ formats), Enhancer (4K upscale), Decoder (9 code formats). 100% browser-based, GPL v2, unlimited use.',
   featureList: [
-    'QR Code Generator — 1,421+ types, real-time preview, 7 export formats',
+    'QR Code Generator — 1,420+ types, real-time preview, 7 export formats',
     'Bulk QR Generator — 5,000 codes from CSV, Grid PDFs, ZIP export',
     'QR Code Customizer — 61 dot styles, 46 finder patterns, 25 frames',
     'QR Code Scanner — camera + image, 13+ barcode formats, PII masking',

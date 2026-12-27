@@ -25,7 +25,7 @@ type PdfToolHeroProps = {
 
 export default function PdfToolHero({ icon, title }: PdfToolHeroProps) {
   return (
-    <section className="border-b border-border bg-background">
+    <section className="bg-background">
       <div className="px-4 pb-3 pt-4 sm:px-6 sm:pb-4 sm:pt-5 lg:px-8 xl:px-12 2xl:px-16">
         <div className="flex items-center gap-3.5">
           {icon ? (

@@ -12,9 +12,10 @@
 import type { Metadata } from 'next';
 import AppPageShell from '@/components/qr/AppPageShell';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
+import QRToolLanding from '@/components/qr/QRToolLanding';
 
 export const metadata: Metadata = {
-  title: 'Free QR Code Generator — URL, WiFi, vCard & 1,421+ Types',
+  title: 'Free QR Code Generator — URL, WiFi, vCard & 1,420+ Types',
   description:
     'Free QR code generator online — create URL, WiFi, vCard and UPI codes. 7 export formats, no sign-up, no watermarks. 100% browser-based and private.', // TASK B: 149 raw (≤155)
   keywords: [
@@ -62,7 +63,7 @@ export const metadata: Metadata = {
     },
   },
   openGraph: {
-    title: 'Free QR Code Generator — URL, WiFi, vCard & 1,421+ Types',
+    title: 'Free QR Code Generator — URL, WiFi, vCard & 1,420+ Types',
     description:
       'Free QR code generator online — create URL, WiFi, vCard and UPI codes. 7 export formats, no sign-up, no watermarks. 100% browser-based and private.', // TASK B: 149 raw (≤155)
     url: 'https://qrendless.pro/qr-generator/',
@@ -80,7 +81,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Free QR Code Generator — URL, WiFi, vCard & 1,421+ Types',
+    title: 'Free QR Code Generator — URL, WiFi, vCard & 1,420+ Types',
     description:
       'Free QR code generator online — create URL, WiFi, vCard and UPI codes. 7 export formats, no sign-up, no watermarks. 100% browser-based and private.', // TASK B: 149 raw (≤155)
     images: ['/og-image.jpg'],
@@ -94,15 +95,15 @@ export default function QRGeneratorPage() {
       <ToolSeoContent
         headingTag="h2"
         toolPath="/qr-generator/"
-        h1="Free QR Code Generator — URL, WiFi, vCard & 1,421+ Types"
-        description="Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,421+ types. 7 export formats (PNG, SVG, PDF, JPEG, EPS, TXT, Base64). No sign-up, no watermarks, 100% browser-based — your data never leaves your device."
+        h1="Free QR Code Generator — URL, WiFi, vCard & 1,420+ Types"
+        description="Create free QR codes for URLs, WiFi, vCards, UPI payments & 1,420+ types. 7 export formats (PNG, SVG, PDF, JPEG, EPS, TXT, Base64). No sign-up, no watermarks, 100% browser-based — your data never leaves your device."
         features={[
-          '1,421+ QR types',
+          '1,420+ QR types',
           '7 export formats',
           'No watermarks',
           'No sign-up required',
           '100% browser-based',
-          'Offline capable',
+          'Runs Locally',
         ]}
         useCases={[
           'Business cards',
@@ -114,6 +115,7 @@ export default function QRGeneratorPage() {
           'Marketing campaigns',
         ]}
       />
+      <QRToolLanding initialMode="single" hiddenInitially />
     </>
   );
 }

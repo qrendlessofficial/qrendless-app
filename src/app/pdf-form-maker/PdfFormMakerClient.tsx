@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -8,39 +9,19 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { ToolDeepGuide } from '@/components/shared/ToolDeepGuide';
+import { PDF_DEEP_GUIDE } from '@/lib/pdf-deep-guide-content';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
 import { toast } from 'sonner';
-import {
-  ClipboardList,
-  Type,
-  CheckSquare,
-  ChevronDown,
-  CircleDot,
-  ChevronLeft,
-  ChevronRight,
-  Loader2,
-  Undo2,
-  Trash2,
-  X,
-  Download,
-  CheckCircle2,
-  RotateCw,
-  ArrowLeft,
-  ArrowRight,
-  Settings2,
-  Shield,
-  MousePointerClick,
-  FileDown,
-  FileText,
-  Layers,
-  Globe,
-  Briefcase,
-  ListOrdered,
-} from '@/components/shared/sprite-icons';
-import type { LucideIcon } from '@/components/shared/sprite-icons';
+import { PdfSettingsPageNav, PdfSettingsZoom } from '@/components/shared/pdf-settings-controls';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
+import { ClipboardList, Type, CheckSquare, ChevronDown, CircleDot, Loader2, Undo2, Trash2, X, Download, CheckCircle2, RotateCw, ArrowLeft, ArrowRight, Settings2, Shield, MousePointerClick, FileDown, FileText, Layers, Globe, Briefcase, ListOrdered, LucideIcon } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
+
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -133,12 +114,12 @@ const MIN_FIELD_PTS = 8;
 const FIELD_TYPES: FieldType[] = ['text', 'checkbox', 'dropdown', 'radio', 'listbox', 'button'];
 
 const FIELD_META: Record<FieldType, { label: string; prefix: string; icon: LucideIcon; hint: string; borderCls: string; chipCls: string; dragCls: string }> = {
-  text: { label: 'Text field', prefix: 'TextField', icon: Type, hint: 'Drag on the page to draw a text box people can type in. Font size adjusts automatically.', borderCls: 'border-sky-500', chipCls: 'bg-sky-600', dragCls: 'bg-sky-400/20' },
-  checkbox: { label: 'Checkbox', prefix: 'Checkbox', icon: CheckSquare, hint: 'Drag to draw a tick box. People click it later in their PDF reader to check or uncheck it.', borderCls: 'border-emerald-500', chipCls: 'bg-emerald-600', dragCls: 'bg-emerald-400/20' },
-  dropdown: { label: 'Dropdown', prefix: 'Dropdown', icon: ChevronDown, hint: 'Drag to draw the dropdown box, then type its choices one per line in the Fields list.', borderCls: 'border-amber-500', chipCls: 'bg-amber-600', dragCls: 'bg-amber-400/20' },
-  radio: { label: 'Radio group', prefix: 'RadioGroup', icon: CircleDot, hint: 'Draw one box per choice. Boxes with the same group name work together — pick one.', borderCls: 'border-violet-500', chipCls: 'bg-violet-600', dragCls: 'bg-violet-400/20' },
-  listbox: { label: 'List box', prefix: 'ListBox', icon: ListOrdered, hint: 'Drag to draw the list box, then type its choices one per line in the Fields list. Users can pick one or several.', borderCls: 'border-teal-500', chipCls: 'bg-teal-600', dragCls: 'bg-teal-400/20' },
-  button: { label: 'Push button', prefix: 'Button', icon: MousePointerClick, hint: 'Drag to draw a push button, then type its label in the Fields list.', borderCls: 'border-rose-500', chipCls: 'bg-rose-600', dragCls: 'bg-rose-400/20' },
+  text: { label: 'Text field', prefix: 'TextField', icon: Type, hint: 'Drag to draw a text box — font size adjusts.', borderCls: 'border-sky-500', chipCls: 'bg-sky-600', dragCls: 'bg-sky-400/20' },
+  checkbox: { label: 'Checkbox', prefix: 'Checkbox', icon: CheckSquare, hint: 'Drag to draw a tick box.', borderCls: 'border-emerald-500', chipCls: 'bg-emerald-600', dragCls: 'bg-emerald-400/20' },
+  dropdown: { label: 'Dropdown', prefix: 'Dropdown', icon: ChevronDown, hint: 'Drag the box, then type choices one per line.', borderCls: 'border-amber-500', chipCls: 'bg-amber-600', dragCls: 'bg-amber-400/20' },
+  radio: { label: 'Radio group', prefix: 'RadioGroup', icon: CircleDot, hint: 'Draw one box per choice, sharing a group name.', borderCls: 'border-violet-500', chipCls: 'bg-violet-600', dragCls: 'bg-violet-400/20' },
+  listbox: { label: 'List box', prefix: 'ListBox', icon: ListOrdered, hint: 'Drag the box, then type choices one per line.', borderCls: 'border-teal-500', chipCls: 'bg-teal-600', dragCls: 'bg-teal-400/20' },
+  button: { label: 'Push button', prefix: 'Button', icon: MousePointerClick, hint: 'Drag the button, then type its label.', borderCls: 'border-rose-500', chipCls: 'bg-rose-600', dragCls: 'bg-rose-400/20' },
 };
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -192,6 +173,9 @@ export default function PdfFormMakerClient() {
   const [pageNum, setPageNum] = useState(1);
   const [isRendering, setIsRendering] = useState(false);
   const [fitTick, setFitTick] = useState(0);
+  // View-only zoom multiplier (1 = fit width). Scales the preview render and
+  // the field overlay together; field boxes stay in PDF points for export.
+  const [zoom, setZoom] = useState(1);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   // Fields + editor state
@@ -265,6 +249,11 @@ export default function PdfFormMakerClient() {
     const pdfs = Array.from(newFiles).filter(
       (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
     );
+    const sizeErr = pdfBatchSizeRejection(pdfs);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (pdfs.length === 0) {
       setError('Please pick a PDF file (.pdf).');
       return;
@@ -279,6 +268,7 @@ export default function PdfFormMakerClient() {
     setDragRect(null);
     draftStartRef.current = null;
     setPageNum(1);
+    setZoom(1);
     setNumPages(0);
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
   }, [resetResult]);
@@ -344,10 +334,7 @@ export default function PdfFormMakerClient() {
     (async () => {
       setIsRendering(true);
       try {
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        }
+        const pdfjsLib = await loadPdfjs();
         const buf = await originalFile.arrayBuffer();
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
         const pdf = await loadingTask.promise;
@@ -363,7 +350,15 @@ export default function PdfFormMakerClient() {
         const dpr = Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
         const box = pageBoxRef.current;
         const cssW = Math.max(220, Math.min((box?.clientWidth ?? 640) - 24, 900));
-        const scale = Math.min(3, Math.max(0.5, (cssW * dpr) / Math.max(1, vp1.width)));
+        const fitScale = Math.min(3, Math.max(0.5, (cssW * dpr) / Math.max(1, vp1.width)));
+        // View-only zoom: canvas and field overlays scale together from one
+        // px-per-point value. Drag hit-testing stays accurate at any zoom
+        // because it normalizes against the displayed canvas size
+        // (canvasPointFromEvent). At zoom 1 this is the exact fit scale the
+        // tool has always rendered.
+        const pxPerPt = fitScale * zoom;
+        // Backing-store clamp: never blow past ~5000px on the long edge.
+        const scale = Math.min(pxPerPt, Math.max(fitScale, 5000 / Math.max(vp1.width, vp1.height)));
         renderScaleRef.current = scale;
         const vp = page.getViewport({ scale });
         const canvas = canvasRef.current;
@@ -373,8 +368,8 @@ export default function PdfFormMakerClient() {
         }
         canvas.width = Math.max(1, Math.floor(vp.width));
         canvas.height = Math.max(1, Math.floor(vp.height));
-        canvas.style.width = `${Math.round(vp.width / dpr)}px`;
-        canvas.style.height = `${Math.round(vp.height / dpr)}px`;
+        canvas.style.width = `${Math.round((vp1.width * pxPerPt) / dpr)}px`;
+        canvas.style.height = `${Math.round((vp1.height * pxPerPt) / dpr)}px`;
         const ctx = canvas.getContext('2d');
         if (!ctx || cancelled) {
           try { await loadingTask.destroy(); } catch { /* ignore */ }
@@ -397,7 +392,7 @@ export default function PdfFormMakerClient() {
       cancelled = true;
       try { renderTaskRef.current?.cancel(); } catch { /* ignore */ }
     };
-  }, [originalFile, pageNum, fitTick]);
+  }, [originalFile, pageNum, fitTick, zoom]);
 
   // Re-render on container resize (keeps fit-width correct)
   useEffect(() => {
@@ -816,6 +811,7 @@ export default function PdfFormMakerClient() {
     setFiles([]);
     setNumPages(0);
     setPageNum(1);
+    setZoom(1);
     setFields([]);
     setSelectedId(null);
     setRadioGroupName('RadioGroup1');
@@ -885,6 +881,35 @@ export default function PdfFormMakerClient() {
   const navBtnCls =
     'inline-flex items-center gap-1 rounded-md border border-white/30 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20 disabled:opacity-40 disabled:pointer-events-none transition-colors';
 
+  // ─── Desktop keyboard shortcuts (additive shared engine) ───
+  // This tool registers no keyboard shortcuts of its own (no existing keydown
+  // handlers), so there is no double-binding risk and nothing to list via
+  // extraShortcuts. Undo (Ctrl/Cmd+Z) is free to wire; zoom steps match the
+  // sidebar control (min 0.5 / max 4, +/- 0.25); Ctrl/Cmd+Wheel zooms
+  // exponentially, clamped to the same min/max.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Prepare a Form',
+    handlers: {
+      onSave: () => { void handleBuild(); },
+      onUndo: undoLastField,
+      onZoomIn: () => setZoom((z) => Math.min(4, Math.round((z + 0.25) * 100) / 100)),
+      onZoomOut: () => setZoom((z) => Math.max(0.5, Math.round((z - 0.25) * 100) / 100)),
+      onZoomReset: () => setZoom(1),
+      onWheelZoom: (deltaY) =>
+        setZoom((z) => {
+          const next = z * Math.exp(-deltaY * 0.0015);
+          return Math.min(4, Math.max(0.5, Math.round(next * 100) / 100));
+        }),
+      onNextPage: () => goToPage(pageNum + 1),
+      onPrevPage: () => goToPage(pageNum - 1),
+      onFirstPage: () => goToPage(1),
+      onLastPage: () => goToPage(numPages),
+      onEscape: () => {
+        if (selectedId !== null) setSelectedId(null);
+      },
+    },
+  });
+
   return (
     <ContentPageShell>
       <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -899,7 +924,7 @@ export default function PdfFormMakerClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
             {!originalFile ? (
-              <div className="max-w-2xl mx-auto">
+              <div className="w-full">
                 <PdfUploadDropzone
                   fileInputRef={fileInputRef}
                   onDrop={handleDrop}
@@ -990,6 +1015,7 @@ export default function PdfFormMakerClient() {
                   <PdfToolWorkspace
                     title="Prepare a Form"
                     icon={<ClipboardList className="h-5 w-5" />}
+                    leftPaneExtras={shortcuts.button}
                     headerBadge={
                       <button
                         type="button"
@@ -1000,7 +1026,7 @@ export default function PdfFormMakerClient() {
                         Back
                       </button>
                     }
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     progress={isProcessing ? progress : null}
                     actionLabel="Create Form & Save"
                     onAction={handleBuild}
@@ -1008,46 +1034,14 @@ export default function PdfFormMakerClient() {
                     actionDisabled={actionDisabled}
                     actionHint={
                       fields.length > 0
-                        ? `${fields.length} field${fields.length === 1 ? '' : 's'} on ${pagesWithFields} page${pagesWithFields === 1 ? '' : 's'} will become fillable.`
-                        : 'Pick a field type, then drag on the page to add your first field.'
+                        ? `${fields.length} field${fields.length === 1 ? '' : 's'} on ${pagesWithFields} page${pagesWithFields === 1 ? '' : 's'}`
+                        : 'No fields yet.'
                     }
-                    infoText="Pick a field type, then drag on the page preview. Every field becomes a real fillable box in any PDF reader — nothing is uploaded."
+                    infoText="Real fillable boxes — nothing is uploaded."
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0">
-                        {/* Page nav + per-page field actions */}
+                        {/* Per-page field actions (page changer + zoom live in the sidebar) */}
                         <div className="flex items-center justify-center gap-2 py-2 px-3 border-b border-white/15 bg-black/10 shrink-0 flex-wrap">
-                          <button
-                            type="button"
-                            onClick={() => goToPage(pageNum - 1)}
-                            disabled={pageNum <= 1}
-                            className={navBtnCls}
-                            aria-label="Previous page"
-                          >
-                            <ChevronLeft className="h-3.5 w-3.5" /> Prev
-                          </button>
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-white tabular-nums">
-                            Page
-                            <input
-                              type="number"
-                              min={1}
-                              max={numPages || 1}
-                              value={pageNum}
-                              onChange={(e) => goToPage(parseInt(e.target.value, 10) || 1)}
-                              className="w-14 h-7 rounded-md border border-white/30 bg-white/10 px-1.5 text-center text-xs text-white tabular-nums focus:outline-none focus:ring-1 focus:ring-white/50"
-                              aria-label="Go to page number"
-                            />
-                            of {numPages || '—'}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => goToPage(pageNum + 1)}
-                            disabled={numPages <= 0 || pageNum >= numPages}
-                            className={navBtnCls}
-                            aria-label="Next page"
-                          >
-                            Next <ChevronRight className="h-3.5 w-3.5" />
-                          </button>
-                          <span className="w-px h-5 bg-white/25 mx-1" aria-hidden="true" />
                           <button
                             type="button"
                             onClick={undoLastField}
@@ -1123,11 +1117,23 @@ export default function PdfFormMakerClient() {
                       </div>
                     }
                     rightPane={
-                      <div className="w-full space-y-5">
+                      <div className="w-full">
+                        {/* ─── PAGE — standard section, same position in every PDF tool ─── */}
+                        <div className="py-4 border-b border-border/70">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Page</div>
+                          <PdfSettingsPageNav page={pageNum} numPages={numPages} onPageChange={goToPage} />
+                        </div>
+
+                        {/* ─── ZOOM — standard section, same position in every PDF tool ─── */}
+                        <div className="py-4 border-b border-border/70">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-2">Zoom</div>
+                          <PdfSettingsZoom zoom={zoom} onZoomChange={(z) => setZoom(z)} min={0.5} max={4} onFit={() => setZoom(1)} />
+                        </div>
+
                         {/* Field type */}
-                        <div>
-                          <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Field type</div>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Pick a type, then drag on the page to place it.</p>
+                        <div className="py-4 border-b border-border/70">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Field type</div>
+                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Pick a type, then drag on the page.</p>
                           <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="Field type">
                             {FIELD_TYPES.map((t) => {
                               const meta = FIELD_META[t];
@@ -1165,16 +1171,16 @@ export default function PdfFormMakerClient() {
                                 className="mt-1.5 h-9 text-sm"
                               />
                               <p className="text-[11px] text-muted-foreground mt-1">
-                                Draw one box per choice. Boxes with the same group name work together — pick one. Each box gets a value like Choice 1, Choice 2.
+                                One box per choice — same group name works together.
                               </p>
                             </div>
                           )}
                         </div>
 
                         {/* Appearance */}
-                        <div>
-                          <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Field appearance</div>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Border and fill colors for every field you create.</p>
+                        <div className="py-4 border-b border-border/70">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Field appearance</div>
+                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Border and fill colors for new fields.</p>
                           <div className="grid grid-cols-2 gap-2">
                             <label className="block">
                               <span className="text-[11px] font-semibold text-muted-foreground">Border color</span>
@@ -1200,9 +1206,9 @@ export default function PdfFormMakerClient() {
                         </div>
 
                         {/* Text field table (PDFCraft form_add_field_table) */}
-                        <div>
-                          <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Text field table</div>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Adds a grid of text fields on the page you are viewing.</p>
+                        <div className="py-4 border-b border-border/70">
+                          <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Text field table</div>
+                          <p className="text-[11px] text-muted-foreground mt-0.5 mb-2">Adds a grid of text fields on this page.</p>
                           <div className="grid grid-cols-2 gap-2">
                             <label className="block">
                               <span className="text-[11px] font-semibold text-muted-foreground">Rows</span>
@@ -1275,9 +1281,9 @@ export default function PdfFormMakerClient() {
                         </div>
 
                         {/* Fields list */}
-                        <div>
+                        <div className="py-4 border-b border-border/70">
                           <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <div className="text-[11px] font-bold uppercase tracking-wider text-foreground">Fields ({fields.length})</div>
+                            <div className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Fields ({fields.length})</div>
                             <div className="flex items-center gap-2">
                               <button
                                 type="button"
@@ -1305,14 +1311,14 @@ export default function PdfFormMakerClient() {
                           )}
                           {hasUnnamed && (
                             <p className="mt-2 text-[11px] text-red-600 dark:text-red-400">
-                              Every field needs a name — type one in the list.
+                              Every field needs a name.
                             </p>
                           )}
 
                           {fields.length === 0 ? (
                             <div className="mt-2 rounded border border-dashed border-border/60 p-4 text-center">
                               <ClipboardList className="h-6 w-6 text-muted-foreground mx-auto mb-2" />
-                              <p className="text-xs text-muted-foreground">No fields yet — pick a field type and drag on the page.</p>
+                              <p className="text-xs text-muted-foreground">No fields yet.</p>
                             </div>
                           ) : (
                             <div className="mt-2 space-y-2">
@@ -1430,7 +1436,7 @@ export default function PdfFormMakerClient() {
                                           className="min-h-[48px] text-xs"
                                           aria-label={`Dropdown options for ${f.name || 'unnamed field'}`}
                                         />
-                                        <p className="text-[10px] text-muted-foreground mt-1">Type one choice per line — these become the dropdown options.</p>
+                                        <p className="text-[10px] text-muted-foreground mt-1">One choice per line.</p>
                                       </div>
                                     )}
                                     {f.type === 'dropdown' && moreOptions(f, (
@@ -1453,7 +1459,7 @@ export default function PdfFormMakerClient() {
                                           className="min-h-[48px] text-xs"
                                           aria-label={`List box options for ${f.name || 'unnamed field'}`}
                                         />
-                                        <p className="text-[10px] text-muted-foreground mt-1">Type one choice per line — these become the list box options.</p>
+                                        <p className="text-[10px] text-muted-foreground mt-1">One choice per line.</p>
                                       </div>
                                     )}
                                     {f.type === 'listbox' && moreOptions(f, (
@@ -1499,17 +1505,37 @@ export default function PdfFormMakerClient() {
                           )}
                         </div>
 
-                        {/* Mobile settings pill */}
-                        <button
-                          type="button"
-                          onClick={openSettingsNow}
-                          className="lg:hidden fixed bottom-20 right-4 z-[180] inline-flex items-center gap-1.5 rounded-full bg-primary text-primary-foreground px-4 py-2.5 text-sm font-semibold shadow-lg"
-                        >
-                          <Settings2 className="h-4 w-4" /> Fields
-                        </button>
                       </div>
                     }
                   />
+                  {shortcuts.modal}
+                  {/* Mobile-only drawer controls — siblings of the workspace so the
+                      fixed-position buttons are never caught by the drawer transform. */}
+                  <div
+                    className="pdf-drawer-backdrop lg:hidden fixed inset-0 top-[57px] z-[180] bg-black/45"
+                    style={{ display: settingsOpen ? 'block' : 'none' }}
+                    onClick={closeSettingsNow}
+                    aria-hidden="true"
+                  />
+                  <button
+                    type="button"
+                    onClick={closeSettingsNow}
+                    className="lg:hidden fixed top-[68px] right-3 z-[200] inline-flex h-9 w-9 items-center justify-center rounded-full bg-card/95 dark:bg-slate-800/95 text-foreground dark:text-slate-200 shadow-lg border border-border dark:border-slate-700"
+                    style={{ display: settingsOpen ? 'inline-flex' : 'none' }}
+                    aria-label="Close settings panel"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openSettingsNow}
+                    aria-expanded={settingsOpen}
+                    aria-label="Open settings panel"
+                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg active:scale-95 transition-transform"
+                  >
+                    <Settings2 className="h-4 w-4" />
+                    Fields
+                  </button>
                 </div>
               </div>
             )}
@@ -1518,87 +1544,18 @@ export default function PdfFormMakerClient() {
 
         {!originalFile && (
           <>
-            <section className="bg-background">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto">
-                  {FEATURE_CARDS.map((f, i) => (
-                    <Card key={i} className="border-border/40">
-                      <CardContent className="p-4 sm:p-5">
-                        <div className={`inline-flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br ${f.color} text-white mb-3`}>
-                          <f.icon className="h-5 w-5" />
-                        </div>
-                        <h3 className="text-sm font-bold text-foreground mb-1">{f.title}</h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{f.desc}</p>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              </div>
-            </section>
+            <FeatureList title="The Best Free PDF Form Maker" features={FEATURE_CARDS} band="light" />
 
-            <section className="bg-muted/20">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-6xl mx-auto">
-                  <div className="text-center mb-6 sm:mb-10">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Three Steps to a Fillable Form</h2>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    {HOW_IT_WORKS.map((s, i) => (
-                      <div key={i} className="rounded-lg border border-border/40 bg-card p-4 sm:p-5">
-                        <s.icon className="h-6 w-6 text-primary mb-3" />
-                        <h3 className="text-sm font-bold text-foreground mb-1.5">{s.title}</h3>
-                        <p className="text-xs sm:text-[13px] text-muted-foreground leading-relaxed">{s.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            <HowItWorksSteps title="Three Steps to a Fillable Form" steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
-            <section className="bg-background">
-              <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-                <div className="max-w-6xl mx-auto">
-                  <div className="text-center mb-6 sm:mb-10">
-                    <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-                    <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Who Makes Fillable PDF Forms?</h2>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {USE_CASES.map((u, i) => (
-                      <div key={i} className="rounded-lg border border-border/40 bg-card p-4">
-                        <u.icon className="h-5 w-5 text-primary mb-2" />
-                        <h3 className="text-sm font-bold text-foreground mb-1">{u.name}</h3>
-                        <p className="text-xs text-muted-foreground leading-relaxed">{u.desc}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
+            <UseCaseList title="Who Makes Fillable PDF Forms?" useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
           </>
         )}
 
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">Common Questions</h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* SECTION: DEEP GUIDE — six-part capability block, sits ABOVE the FAQ (guide/FAQ/More-Tools untouched) */}
+        <ToolDeepGuide content={PDF_DEEP_GUIDE['/pdf-form-maker/']} />
+
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
@@ -1606,7 +1563,7 @@ export default function PdfFormMakerClient() {
             <p className="text-xs sm:text-sm text-white/70 mb-4 max-w-lg mx-auto">
               Free, no signup, no watermark. Draw fields on the page, download a fillable PDF. 100% browser-based.
             </p>
-            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline">
+            <a href="#tool" className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline">
               <ClipboardList className="h-4 w-4" /> Start Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />
             </a>

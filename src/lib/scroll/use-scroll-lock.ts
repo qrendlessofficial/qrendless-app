@@ -8,28 +8,60 @@ import { useResolveScrollEl } from './scroll-container-context';
 // Uses reference counting so that nested overlays (e.g. a dialog inside a drawer)
 // don't accidentally unlock when the inner one closes.
 //
-// This targets the REAL scroll container (.overflow-y-auto div), NOT window/body,
-// which is critical because the app's root has overflow:hidden.
+// TWO layers (both always applied together on first lock):
+//  1. The REAL scroll container (.overflow-y-auto div) gets overflow:hidden —
+//     critical because the app's root shells scroll a nested div, not the body.
+//  2. html + body get overflow:hidden as belt & braces — iOS Safari partially
+//     ignores container-only locks (rubber-band chaining), and body-scrolled
+//     pages (blog / utility pages) have no nested container at all, so without
+//     layer 2 an overlay there could not freeze anything.
+//
+// Longhand (overflowX/overflowY) save/restore for html/body: restoring the
+// shorthand would WIPE unrelated inline longhands set elsewhere (e.g.
+// ContentPageShell's body.style.overflowY = 'hidden' on mount).
 
 const lockSet = new Set<string>(); // active lock IDs
 let savedOverflow = '';
 let savedOverscroll = '';
+let savedHtmlOverflowX = '';
+let savedHtmlOverflowY = '';
+let savedBodyOverflowX = '';
+let savedBodyOverflowY = '';
 
-function applyLock(el: HTMLElement) {
+function applyLock(el: HTMLElement | null) {
   if (lockSet.size === 1) {
-    // First lock — save and override
-    savedOverflow = el.style.overflow;
-    savedOverscroll = el.style.overscrollBehavior;
-    el.style.overflow = 'hidden';
-    el.style.overscrollBehavior = 'contain';
+    if (el) {
+      // First lock — save and override the nested scroll container
+      savedOverflow = el.style.overflow;
+      savedOverscroll = el.style.overscrollBehavior;
+      el.style.overflow = 'hidden';
+      el.style.overscrollBehavior = 'contain';
+    }
+    // And freeze html/body (saved as longhands, restored as longhands)
+    const html = document.documentElement;
+    const body = document.body;
+    savedHtmlOverflowX = html.style.overflowX;
+    savedHtmlOverflowY = html.style.overflowY;
+    savedBodyOverflowX = body.style.overflowX;
+    savedBodyOverflowY = body.style.overflowY;
+    html.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
   }
 }
 
-function releaseLock(el: HTMLElement) {
+function releaseLock(el: HTMLElement | null) {
   if (lockSet.size === 0) {
-    // Last lock released — restore
-    el.style.overflow = savedOverflow;
-    el.style.overscrollBehavior = savedOverscroll;
+    // Last lock released — restore everything
+    if (el) {
+      el.style.overflow = savedOverflow;
+      el.style.overscrollBehavior = savedOverscroll;
+    }
+    const html = document.documentElement;
+    const body = document.body;
+    html.style.overflowX = savedHtmlOverflowX;
+    html.style.overflowY = savedHtmlOverflowY;
+    body.style.overflowX = savedBodyOverflowX;
+    body.style.overflowY = savedBodyOverflowY;
   }
 }
 
@@ -55,11 +87,10 @@ export function useScrollLock() {
   const lock = useCallback(() => {
     if (lockIdRef.current) return; // already locked by this instance
     const el = resolveEl();
-    if (!el) return;
     const id = `scroll-lock-${++lockCounter}`;
     lockIdRef.current = id;
     lockSet.add(id);
-    applyLock(el);
+    applyLock(el); // el may be null — html/body layer still applies
   }, [resolveEl]);
 
   const unlock = useCallback(() => {
@@ -68,7 +99,7 @@ export function useScrollLock() {
     const el = resolveEl();
     lockSet.delete(id);
     lockIdRef.current = null;
-    if (el) releaseLock(el);
+    releaseLock(el);
   }, [resolveEl]);
 
   // Cleanup on unmount — if still locked, release
@@ -79,7 +110,7 @@ export function useScrollLock() {
       const el = resolveEl();
       lockSet.delete(id);
       lockIdRef.current = null;
-      if (el) releaseLock(el);
+      releaseLock(el);
     };
   }, [resolveEl]);
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
@@ -7,33 +8,17 @@ import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import {
-  PdfToolWorkspace,
-} from '@/components/shared/PdfToolWorkspace';
+import { PdfToolWorkspace,  } from '@/components/shared/PdfToolWorkspace';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { ToolDeepGuide } from '@/components/shared/ToolDeepGuide';
+import { PDF_DEEP_GUIDE } from '@/lib/pdf-deep-guide-content';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
-import {
-  Scissors,
-  UploadCloud,
-  Download,
-  Settings2,
-  Zap,
-  Shield,
-  Globe,
-  ArrowRight,
-  ArrowLeft,
-  MousePointerClick,
-  FileDown,
-  FileText,
-  Eye,
-  Smartphone,
-  Boxes,
-  RotateCw,
-  CheckCircle2,
-  Loader2,
-} from '@/components/shared/sprite-icons';
+import { Scissors, UploadCloud, Download, Settings2, Zap, Shield, Globe, ArrowRight, ArrowLeft, MousePointerClick, FileDown, FileText, Eye, Smartphone, Boxes, RotateCw, CheckCircle2, Loader2,  } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -222,6 +207,11 @@ export default function PdfExtractPagesClient() {
     const pdfs = Array.from(newFiles).filter(
       (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
     );
+    const sizeErr = pdfBatchSizeRejection(pdfs);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (pdfs.length === 0) {
       setError('Please pick PDF files (.pdf).');
       return;
@@ -296,10 +286,7 @@ export default function PdfExtractPagesClient() {
     setIsGeneratingThumbs(true);
     (async () => {
       try {
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        }
+        const pdfjsLib = await loadPdfjs();
         const buf = await originalFile.arrayBuffer();
         const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf), disableRange: true, disableStream: true });
         const pdf = await loadingTask.promise;
@@ -343,9 +330,7 @@ export default function PdfExtractPagesClient() {
     async function renderAllPreviews() {
       if (files.length === 0) return;
       try {
-        const pdfjs = await import('pdfjs-dist');
-        // @ts-expect-error – worker URL is fine at runtime
-        pdfjs.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
+        const pdfjs = await loadPdfjs();
         for (let i = 0; i < files.length; i += 1) {
           if (cancelled) return;
           const f = files[i];
@@ -476,7 +461,7 @@ export default function PdfExtractPagesClient() {
     }
     // PDFCraft refuses a delete that would leave the source without pages.
     if (deleteAfter && ordered.length >= pageCount) {
-      setError('Deleting these pages would leave the source PDF with no pages. Uncheck "Delete extracted pages from the source" or pick fewer pages.');
+      setError('This would leave the source PDF empty — pick fewer pages.');
       return;
     }
     setError(null);
@@ -494,11 +479,18 @@ export default function PdfExtractPagesClient() {
     setTrimmedUrl(null);
     setTrimmedSize(0);
     try {
-      const { PDFDocument } = await import('pdf-lib');
+      const { PDFDocument, degrees } = await import('pdf-lib');
       setProgress(20);
       const bytes = await originalFile.arrayBuffer();
       const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
       if (src.isEncrypted) throw new Error('That PDF looks password-protected. Remove the password in your PDF reader first, then try again.');
+      // Card rotate buttons bake into the output — same-to-same with Merge PDF.
+      // Single-file view keys rotations by page index; bulk view keys by file
+      // index (only files[0] is extracted, so its card rotation covers all pages).
+      const cardRotationFor = (zeroBasedPage: number): number => {
+        if (files.length === 1) return ((rotations[zeroBasedPage] ?? 0) % 360 + 360) % 360;
+        return ((rotations[0] ?? 0) % 360 + 360) % 360;
+      };
       if (outputMode === 'separate') {
         // ── Separate files mode (PDFCraft parity): one PDF per selected page, zipped ──
         const JSZip = (await import('jszip')).default;
@@ -507,6 +499,10 @@ export default function PdfExtractPagesClient() {
         for (let i = 0; i < ordered.length; i++) {
           const one = await PDFDocument.create();
           const [copied] = await one.copyPages(src, [ordered[i] - 1]);
+          const rot = cardRotationFor(ordered[i] - 1);
+          if (rot !== 0) {
+            copied.setRotation(degrees((copied.getRotation().angle + rot) % 360));
+          }
           one.addPage(copied);
           const pageBytes = await one.save();
           // PDFCraft names each separate file <stem>-page<n>.pdf (n = the source page).
@@ -527,8 +523,12 @@ export default function PdfExtractPagesClient() {
         const newPdf = await PDFDocument.create();
         const zeroBased = ordered.map((p) => p - 1);
         const pages = await newPdf.copyPages(src, zeroBased);
-        for (const p of pages) {
-          newPdf.addPage(p);
+        for (let j = 0; j < pages.length; j += 1) {
+          const rot = cardRotationFor(zeroBased[j]);
+          if (rot !== 0) {
+            pages[j].setRotation(degrees((pages[j].getRotation().angle + rot) % 360));
+          }
+          newPdf.addPage(pages[j]);
         }
         setProgress(85);
         const outBytes = await newPdf.save();
@@ -544,6 +544,14 @@ export default function PdfExtractPagesClient() {
       if (deleteAfter) {
         setProgress(90);
         const trimmedDoc = await PDFDocument.load(new Uint8Array(bytes.slice(0)), { ignoreEncryption: true });
+        // Remaining pages keep their card rotation too (same-to-same with the extracted output).
+        const tPages = trimmedDoc.getPages();
+        for (let pi = 0; pi < tPages.length; pi += 1) {
+          const rot = cardRotationFor(pi);
+          if (rot !== 0) {
+            tPages[pi].setRotation(degrees((tPages[pi].getRotation().angle + rot) % 360));
+          }
+        }
         for (const pageNum of [...ordered].sort((a, b) => b - a)) {
           trimmedDoc.removePage(pageNum - 1);
         }
@@ -564,7 +572,7 @@ export default function PdfExtractPagesClient() {
     } finally {
       setIsProcessing(false);
     }
-  }, [originalFile, pageCount, pageRange, outputMode, deleteAfter]);
+  }, [originalFile, pageCount, pageRange, outputMode, deleteAfter, files.length, rotations]);
 
   // ─── Download the trimmed source (delete-after extraction) ───
   const handleDownloadTrimmed = useCallback(() => {
@@ -619,8 +627,33 @@ export default function PdfExtractPagesClient() {
 
   // ─── Remove a single file from the bulk list ───
   const removeFile = useCallback((idx: number) => {
-    setFiles((prev) => prev.filter((_, i) => i !== idx));
+    setFiles((prev) => {
+      const next = prev.filter((_, i) => i !== idx);
+      // Bulk → single-file view switches the rotation keys from file index back
+      // to page index — clear the store so the two meanings never mix.
+      if (next.length === 1) setRotations({});
+      return next;
+    });
   }, []);
+
+  // ─── Desktop shortcuts (shared engine) ───
+  // Ctrl+A selects every page through the tool's own selection state (the
+  // "Pages to extract" text input is the single source of truth, so the
+  // handler writes a full 1-N range through the same onRangeChange path the
+  // page boxes use); Ctrl+S runs the extract CTA. Nothing else applies.
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'Extract Pages',
+    handlers: {
+      onSelectAll: () => {
+        if (!pageCount || pageCount <= 0) return false;
+        const all: number[] = [];
+        for (let p = 1; p <= pageCount; p += 1) all.push(p);
+        onRangeChange(formatPageRangeLoose(all));
+        return true;
+      },
+      onSave: handleExtract,
+    },
+  });
 
   return (
     <ContentPageShell>
@@ -646,7 +679,7 @@ export default function PdfExtractPagesClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!originalFile ? (
-                <div className="max-w-2xl mx-auto">
+                <div className="w-full">
                   {/* ── UPLOAD DROPZONE (gold-standard shared component) ── */}
                   <PdfUploadDropzone
                     fileInputRef={fileInputRef}
@@ -790,7 +823,8 @@ export default function PdfExtractPagesClient() {
                         Back
                       </button>
                     }
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    leftPaneExtras={shortcuts.button}
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                         {files.length === 1 ? (
@@ -812,21 +846,34 @@ export default function PdfExtractPagesClient() {
                               <div className="flex-1 grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-3 content-start">
                                 {thumbs.map((t) => {
                                   const selected = selectedSet.has(t.pageNum);
+                                  const pageRotation = rotations[t.pageNum - 1] ?? 0;
                                   return (
-                                    <button
+                                    <div
                                       key={t.pageNum}
-                                      type="button"
+                                      role="button"
+                                      tabIndex={0}
                                       onClick={() => togglePage(t.pageNum)}
+                                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePage(t.pageNum); } }}
                                       aria-pressed={selected}
                                       aria-label={`Page ${t.pageNum}${selected ? ' (selected for extraction)' : ''}`}
-                                      className={`text-center group rounded-lg p-1 transition-all border-2 ${selected ? 'border-primary bg-primary/10' : 'border-transparent hover:border-border/60 hover:bg-muted/30'}`}
+                                      className={`text-center group cursor-pointer rounded-lg p-1 transition-all border-2 outline-none focus-visible:ring-2 focus-visible:ring-primary ${selected ? 'border-primary bg-primary/10' : 'border-transparent hover:border-border/60 hover:bg-muted/30'}`}
                                     >
                                       <div className="relative aspect-[3/4] bg-muted/30 rounded-md overflow-hidden border border-border/40 flex items-center justify-center p-1">
-                                        <img src={t.url} alt={`Page ${t.pageNum}`} className="max-w-full max-h-full object-contain" />
+                                        <img src={t.url} alt={`Page ${t.pageNum}`} className="max-w-full max-h-full object-contain" style={{ transform: `rotate(${pageRotation}deg)`, transition: 'transform 0.3s ease' }} />
                                         {/* Page number badge (top-left) */}
                                         <span className={`absolute top-1 left-1 inline-flex h-5 min-w-5 px-1 items-center justify-center rounded-full text-[10px] font-bold tabular-nums ${selected ? 'bg-primary text-primary-foreground' : 'bg-black/60 text-white'}`}>
                                           {t.pageNum}
                                         </span>
+                                        {/* Rotate button (bottom-right, hover) — same-to-same with Merge PDF cards:
+                                            spins this page AND the rotation bakes into the extracted output. */}
+                                        <button
+                                          type="button"
+                                          onClick={(e) => { e.stopPropagation(); setRotations((prev) => ({ ...prev, [t.pageNum - 1]: ((prev[t.pageNum - 1] ?? 0) + 90) % 360 })); }}
+                                          className="absolute bottom-1 right-1 inline-flex h-6 w-6 items-center justify-center rounded-full bg-card/90 dark:bg-slate-800/90 text-muted-foreground dark:text-slate-300 shadow-sm border border-border dark:border-slate-700 opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white hover:text-primary"
+                                          aria-label={`Rotate page ${t.pageNum}`}
+                                        >
+                                          <RotateCw className="h-3 w-3" />
+                                        </button>
                                         {/* Check / add button (top-right) */}
                                         <span className={`absolute top-1 right-1 inline-flex h-5 w-5 items-center justify-center rounded-full text-white text-[10px] font-bold transition-all ${selected ? 'bg-primary' : 'bg-black/40 opacity-0 group-hover:opacity-100'}`}>
                                           {selected ? (
@@ -845,7 +892,7 @@ export default function PdfExtractPagesClient() {
                                       <div className={`text-[10px] mt-1 font-semibold ${selected ? 'text-primary' : 'text-foreground'}`}>
                                         Page {t.pageNum}
                                       </div>
-                                    </button>
+                                    </div>
                                   );
                                 })}
                                 {/* Add more card — box type, SAME structure as page thumbnails */}
@@ -867,7 +914,7 @@ export default function PdfExtractPagesClient() {
                             )}
                             {pageCount != null && pageCount > MAX_THUMBS && (
                               <p className="mt-3 text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed text-center">
-                                Showing first {MAX_THUMBS} of {pageCount} pages. To extract pages past page {MAX_THUMBS}, type the page numbers in the Pages to extract field.
+                                First {MAX_THUMBS} of {pageCount} pages shown.
                               </p>
                             )}
                           </div>
@@ -936,7 +983,7 @@ export default function PdfExtractPagesClient() {
                     rightPane={
                       <div className="w-full">
                         {/* Pages to extract input — bordered section (compressor pattern) */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <label htmlFor="page-range" className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-1.5">
                             Pages to extract
                           </label>
@@ -950,9 +997,6 @@ export default function PdfExtractPagesClient() {
                             autoComplete="off"
                             spellCheck={false}
                           />
-                          <p className="mt-2 text-[11px] text-muted-foreground leading-snug">
-                            Click page thumbnails on the left to pick pages, or type them here. Use commas for single pages and hyphens for ranges. Page numbers start at 1. Whitespace is ignored. Out-of-range pages are skipped.
-                          </p>
                           {pageRange.trim() && (
                             <div className="mt-3 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2">
                               <div className="flex items-center justify-between gap-2">
@@ -975,7 +1019,7 @@ export default function PdfExtractPagesClient() {
                           )}
                         </div>
                         {/* Output mode selector — One PDF (default) vs Separate files (PDFCraft parity) */}
-                        <div className="border-b border-border/70 py-4 px-3 -mx-1">
+                        <div className="border-b border-border/70 py-4">
                           <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block mb-2">
                             Output
                           </label>
@@ -988,7 +1032,7 @@ export default function PdfExtractPagesClient() {
                             >
                               <span className="min-w-0 flex-1">
                                 <span className="block text-xs font-bold text-foreground">One PDF</span>
-                                <span className="mt-0.5 block text-[11px] text-muted-foreground leading-snug">All selected pages combined into one new PDF, in your chosen order</span>
+                                <span className="mt-0.5 block text-[11px] text-muted-foreground leading-snug">All selected pages in one file</span>
                               </span>
                               <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all ${outputMode === 'single' ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60'}`}>
                                 {outputMode === 'single' && (
@@ -1004,7 +1048,7 @@ export default function PdfExtractPagesClient() {
                             >
                               <span className="min-w-0 flex-1">
                                 <span className="block text-xs font-bold text-foreground">Separate files</span>
-                                <span className="mt-0.5 block text-[11px] text-muted-foreground leading-snug">One PDF file per selected page, all zipped together for one download</span>
+                                <span className="mt-0.5 block text-[11px] text-muted-foreground leading-snug">One PDF per page, zipped</span>
                               </span>
                               <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition-all ${outputMode === 'separate' ? 'bg-primary border-primary text-primary-foreground' : 'border-border/60'}`}>
                                 {outputMode === 'separate' && (
@@ -1015,7 +1059,7 @@ export default function PdfExtractPagesClient() {
                           </div>
                         </div>
                         {/* Delete after extract — PDFCraft page_extract delete: true */}
-                        <div className="py-4 px-3 -mx-1 space-y-2">
+                        <div className="py-4 space-y-2">
                           <div className="flex items-start gap-2">
                             <input
                               id="extract-delete-after"
@@ -1029,7 +1073,7 @@ export default function PdfExtractPagesClient() {
                                 Delete extracted pages from the source
                               </label>
                               <p className="mt-0.5 text-[10px] text-muted-foreground leading-snug">
-                                You get a second download: the source PDF with the extracted pages removed. The source file on your device is never changed.
+                                Second download: source PDF minus the extracted pages.
                               </p>
                             </div>
                           </div>
@@ -1041,8 +1085,13 @@ export default function PdfExtractPagesClient() {
                     isProcessing={isProcessing}
                     progress={isProcessing ? progress : null}
                     actionDisabled={!pageCount || selectedCount === 0}
-                    actionHint={pageCount ? `${pageCount} page${pageCount === 1 ? '' : 's'} in source · ${formatBytes(originalSize)} · ${outputMode === 'separate' ? 'Output is a ZIP with one PDF per selected page.' : 'Output is a single PDF with just the pages you pick.'}` : 'Reading PDF…'}
+                    actionHint={!pageCount
+                      ? 'Reading PDF…'
+                      : selectedCount === 0
+                        ? `${pageCount} page${pageCount === 1 ? '' : 's'} loaded — tap page thumbnails to pick pages`
+                        : `${selectedCount} selected · ${pageCount} page${pageCount === 1 ? '' : 's'} in source · ${formatBytes(originalSize)}`}
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}
@@ -1078,7 +1127,7 @@ export default function PdfExtractPagesClient() {
                     onClick={openSettingsNow}
                     aria-expanded={settingsOpen}
                     aria-label="Open settings panel"
-                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-[3px_3px_0_0_rgba(25,28,35,0.5)] active:scale-95 transition-transform"
+                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg active:scale-95 transition-transform"
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
                     Settings
@@ -1100,106 +1149,24 @@ export default function PdfExtractPagesClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Features</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Why Pick Our PDF Page Extractor
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Fast, private, flexible syntax. No signup, no watermark, no limits. 100% browser-based.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}>
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList title='Why Pick Our PDF Page Extractor' sub='Fast, private, flexible syntax. No signup, no watermark, no limits. 100% browser-based.' features={FEATURE_CARDS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5: HOW IT WORKS
             ═══════════════════════════════════════════════════════════════════ */}
-        <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Extract Pages from a PDF in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <HowItWorksSteps title='Extract Pages from a PDF in 3 Steps' steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: USE CASES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Pull Just the Pages You Need
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From sharing a section to printing a single page — extract any page from any PDF.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UseCaseList title='Pull Just the Pages You Need' sub='From sharing a section to printing a single page — extract any page from any PDF.' useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7.5: A-TO-Z GUIDE (long-form SEO content)
             ═══════════════════════════════════════════════════════════════════ */}
+        {/* SECTION 7.4: DEEP GUIDE — sits ABOVE the Complete Guide */}
+        <ToolDeepGuide content={PDF_DEEP_GUIDE['/pdf-extract-pages/']} />
+
         <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to extracting pages from a PDF">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-4xl mx-auto">
@@ -1494,9 +1461,6 @@ export default function PdfExtractPagesClient() {
                   only the pages you picked, in the order you typed. It is free, private, and
                   runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF Extract Pages tool above ↑</a>
-                </p>
 
               </article>
             </div>
@@ -1511,29 +1475,7 @@ export default function PdfExtractPagesClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Common Questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
@@ -1548,7 +1490,7 @@ export default function PdfExtractPagesClient() {
             </p>
             <a
               href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <Scissors className="h-4 w-4" /> Start Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />

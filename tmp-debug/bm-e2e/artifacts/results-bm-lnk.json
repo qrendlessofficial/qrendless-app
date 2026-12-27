@@ -1,0 +1,41 @@
+{
+  "results": [
+    {
+      "id": "E2E_LNK_01_PAGE_LINK_TARGET_ACCURACY",
+      "status": "PASS",
+      "proof": "page-1 /Link /Dest → page 3's object ref (destPage=3, NOT 1); rect=[146.9,106.5,416.2,179.9]",
+      "ms": 10550
+    },
+    {
+      "id": "E2E_LNK_02_XSS_SCHEME_REJECTION",
+      "status": "PASS",
+      "proof": "javascript:alert(1) blocked with user-facing message; links list stays 0; URI never written",
+      "ms": 10596
+    },
+    {
+      "id": "E2E_LNK_03_IMPORTED_LINK_NO_DUPLICATE_AND_SIDEBAR_DELETE",
+      "status": "PASS",
+      "proof": "2 imported → sidebar trash deleted #1 → export has exactly 1 /Link (link-two.example), zero duplicates",
+      "ms": 8995
+    },
+    {
+      "id": "E2E_LNK_04_AUTO_LINK_AND_UNDO",
+      "status": "PASS",
+      "proof": "\"Find addresses in text\" detected 8 links (https://example.com + test@example.com on every page); Ctrl+Z reverted to 0 new links",
+      "ms": 9410
+    },
+    {
+      "id": "E2E_LNK_05_COPY_TO_ALL_PAGES",
+      "status": "PASS",
+      "proof": "\"Copy to all pages\" → 3 links; export has 1 link on each page 1/2/3 at identical /Rect ±0.5pt",
+      "ms": 10073
+    },
+    {
+      "id": "E2E_LNK_06_MOVE_AND_RESIZE_LINK_EXPORT",
+      "status": "PASS",
+      "proof": "dragged +50px & resized +40px → exported /Rect=208.11,91.81,526.37,179.9 matches overlay geometry within 0.08pt",
+      "ms": 12589
+    }
+  ],
+  "consoleErrors": []
+}

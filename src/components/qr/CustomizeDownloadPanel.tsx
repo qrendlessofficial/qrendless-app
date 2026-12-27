@@ -1911,7 +1911,7 @@ export default function CustomizeDownloadPanel() {
                   <p className="col-span-2 text-center text-xs text-muted-foreground py-3">No fonts match your search.</p>
                 )}
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">Premium Google Fonts · loaded on demand · works offline with fallback</p>
+              <p className="mt-1 text-xs text-muted-foreground">Premium Google Fonts · loaded on demand · with automatic system-font fallback</p>
             </div>
 
             {/* ─── Color (solid + paste + gradient toggle) ─── */}

@@ -84,7 +84,7 @@ ${n} QR codes are static, meaning the encoded data is fixed at generation time a
     `Browser-based privacy — your ${n.toLowerCase()} data is processed locally`,
     `Seven export formats — PNG, SVG, PDF, EPS, JPG, WebP, transparent PNG`,
     `Static QR that never expires — works forever with no per-scan cost`,
-    `Works offline as a PWA — install and generate ${n.toLowerCase()} QR codes without internet`,
+    `Runs 100% locally in your browser — generate ${n.toLowerCase()} QR codes with no server upload`,
   ];
 
   const faqs = [
@@ -96,7 +96,7 @@ ${n} QR codes are static, meaning the encoded data is fixed at generation time a
     { q: `Can I customize how my ${n} QR code looks?`, a: `Yes. Open the Customize tool to choose from 61 dot styles, 46 finder patterns, 25 frame templates, gradient colors, and a logo overlay. The Scannability Score confirms the code stays readable as you design.` },
   ];
 
-  const features = [`Free ${n} QR code`, 'No sign-up required', 'No watermark', '100% browser-based', 'Export PNG, SVG, PDF, EPS', 'Works offline (PWA)'];
+  const features = [`Free ${n} QR code`, 'No sign-up required', 'No watermark', '100% browser-based', 'Export PNG, SVG, PDF, EPS', 'Runs Locally'];
 
   const jl = { '@context': 'https://schema.org', '@type': 'WebApplication', name: `${n} QR Code Generator`, description: td.typeDescription, url: u, applicationCategory: 'UtilityApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, creator: { '@type': 'Organization', name: 'QREndless', url: BASE_URL } };
   const fjl = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
@@ -151,7 +151,7 @@ ${n} QR codes are static, meaning the encoded data is fixed at generation time a
             <li><strong className="text-foreground">Code type:</strong> static — never expires, no per-scan cost</li>
             <li><strong className="text-foreground">Export formats:</strong> PNG, SVG, PDF, EPS, JPG, WebP, transparent PNG</li>
             <li><strong className="text-foreground">Privacy:</strong> 100% local processing — data never leaves your device</li>
-            <li><strong className="text-foreground">Offline:</strong> works as an installed PWA without internet</li>
+            <li><strong className="text-foreground">Local:</strong> all generation happens in your browser</li>
           </ul>
         </section>
         <section className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 border-t">

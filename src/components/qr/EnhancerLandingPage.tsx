@@ -156,10 +156,10 @@ function JsonLdSchemas() {
       },
       {
         '@type': 'Question',
-        name: 'Does the enhancer work offline?',
+        name: 'Does anything I upload leave my device?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'Yes, the enhancer is 100% browser-based. All decoding, QR code generation, and image processing happen locally in your browser using JavaScript and OffscreenCanvas Web Workers. No data is uploaded to any server. The only exception is a server-side fallback for QR decoding if the browser-based jsQR engine fails, but this is rarely needed.',
+          text: 'No. The enhancer is 100% browser-based. All decoding, QR code generation, and image processing happen locally in your browser using JavaScript and OffscreenCanvas Web Workers. No data is uploaded to any server. The only exception is a server-side fallback for QR decoding if the browser-based jsQR engine fails, but this is rarely needed.',
         },
       },
       {
@@ -874,7 +874,7 @@ function SecuritySection() {
   const points = [
     { icon: Lock, title: '100% Browser-Based', description: 'All QR code decoding, enhancement, and generation happens in your browser. No images are uploaded to any server.' },
     { icon: Shield, title: 'Zero Data Uploads', description: 'Your QR code images and decoded content never leave your device. No server processing, no API calls for enhancement.' },
-    { icon: Globe, title: 'Works Offline', description: 'Once the page loads, the enhancer works without an internet connection. QR generation and enhancement are fully local.' },
+    { icon: Globe, title: 'Runs Locally', description: 'Everything runs locally in your browser — QR generation and enhancement are fully local.' },
     { icon: Cpu, title: 'Web Worker Processing', description: 'Heavy pixel processing runs in a background Web Worker using OffscreenCanvas, keeping the main thread smooth at 60fps.' },
   ];
 
@@ -1131,7 +1131,7 @@ function FreeFeaturesSection() {
     'Live regeneration when settings change',
     'Bulk enhancement for multiple QR codes',
     'Save and restore enhancement settings as JSON',
-    'Works offline — 100% browser-based processing',
+    'Runs entirely in your browser — 100% local processing',
     'Zero data uploads — your images never leave your device',
   ];
 
@@ -1198,7 +1198,7 @@ function FAQSection() {
     { q: 'Is this QR code enhancer free?', a: 'Yes, every feature is completely free forever. No premium tiers, no subscriptions, no sign-up needed, no watermarks, no resolution limits, and no usage caps. Download All bulk export is also free.' },
     { q: 'What is black and white contrast forcing?', a: 'It converts every pixel to pure black or pure white, removing all JPEG artifacts, anti-aliasing blur, and gray sub-pixels. This guarantees maximum contrast for reliable phone scanning.' },
     { q: 'What is a quiet zone in QR codes?', a: 'The quiet zone is the mandatory white border (at least 4 modules wide) around a QR code. Without it, phone cameras cannot detect the QR code. The enhancer auto-detects and adds missing quiet zones.' },
-    { q: 'Does the enhancer work offline?', a: 'Yes, all processing happens locally in your browser using JavaScript and Web Workers. No data is uploaded to any server. The only server call is a fallback for QR decoding if the browser engine fails.' },
+    { q: 'Does anything I upload leave my device?', a: 'No. All processing happens locally in your browser using JavaScript and Web Workers. No data is uploaded to any server. The only server call is a fallback for QR decoding if the browser engine fails.' },
     { q: 'Can I enhance multiple QR codes at once?', a: 'Yes, upload multiple images by selecting or dragging a batch. Each is processed with progress tracking, and all enhanced QR codes are available for individual download or bulk export with Download All.' },
     { q: 'How to make QR code scan better when printed?', a: 'Use 2K or 4K resolution, High or Ultra enhancement, H error correction, and download as SVG or PDF for vector print quality. These settings produce QR codes that scan reliably even on low-quality prints.' },
     { q: 'What image formats can I upload?', a: 'PNG, JPEG, WebP, BMP, and GIF up to 50MB each. Screenshots, camera photos, and downloaded images all work. SVG is not accepted for security reasons.' },
@@ -1260,7 +1260,7 @@ function FAQSection() {
 function FinalCTASection() {
   const badges = [
     { icon: Lock, text: 'Zero Data Uploads' },
-    { icon: Globe, text: 'Works Offline' },
+    { icon: Globe, text: 'Runs Locally' },
     { icon: Zap, text: 'No Sign-Up Needed' },
     { icon: QrCode, text: '7 Download Formats' },
     { icon: Maximize2, text: 'Up to 4K Resolution' },

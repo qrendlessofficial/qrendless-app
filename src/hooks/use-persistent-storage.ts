@@ -7,8 +7,7 @@
  * WHY THIS MATTERS:
  *   Without persistent storage, browsers classify origin data as "best-effort"
  *   and may silently evict it under storage pressure (e.g., disk > 80% full).
- *   This would destroy all auto-saved QR code drafts, customization state,
- *   and the Workbox precache — effectively breaking offline mode.
+ *   This would destroy all auto-saved QR code drafts and customization state.
  *
  *   With persistent storage granted, the browser treats the origin's data as
  *   "persistent" and will NOT evict it without explicit user consent.
@@ -76,7 +75,7 @@ export function usePersistentStorage(): void {
 
         if (granted) {
           // eslint-disable-next-line no-console -- intentional developer log
-          console.log('✅ Storage Persisted — offline data is protected from browser eviction');
+          console.log('✅ Storage Persisted — saved data is protected from browser eviction');
         } else {
           // eslint-disable-next-line no-console -- intentional developer log
           console.warn('⚠️ Temporary Storage — data may be evicted under storage pressure');

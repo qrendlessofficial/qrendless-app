@@ -8,7 +8,7 @@
  * and already used by 10+ existing PDF tools (pdf-organizer, pdf-merger,
  * pdf-splitter, pdf-crop, pdf-redact, pdf-page-reorder, pdf-metadata,
  * pdf-to-jpg, …). The PDF worker is served locally from /public/pdf-worker.min.mjs
- * (no CDN, PWA/offline-safe — same pattern as every existing PDF tool).
+ * (no CDN — same pattern as every existing PDF tool).
  *
  * This file does NOT add a new dependency. It reuses the project's existing
  * PDF rendering stack for INPUT only. The scanner ENGINE (image processing,
@@ -17,6 +17,8 @@
  *
  * Safety: self-contained new file. Does not modify existing pdf-render.ts.
  */
+
+import { loadPdfjs } from '@/lib/pdfjs';
 
 export interface PdfPageRender {
   imageData: ImageData;
@@ -55,13 +57,7 @@ export async function renderPdfAllPages(
 ): Promise<PdfPageRender[]> {
   // Dynamic import — keeps pdf.js out of the initial bundle (same pattern
   // as src/lib/pdf-render.ts and every existing PDF tool client).
-  const pdfjs = await import('pdfjs-dist');
-
-  // Use the LOCAL worker served from /public (offline-safe, no CDN).
-  const workerUrl = '/pdf-worker.min.mjs';
-  if (pdfjs.GlobalWorkerOptions) {
-    pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-  }
+  const pdfjs = await loadPdfjs();
 
   const arrayBuffer = await file.arrayBuffer();
   const loadingTask = pdfjs.getDocument({

@@ -1,5 +1,8 @@
 'use client';
 
+import { imageSizeRejection } from '@/lib/image-size-guard';
+import { pdfSizeRejection } from '@/lib/pdf-size-guard';
+
 /**
  * Document Scanner — main client component.
  *
@@ -380,6 +383,20 @@ export default function DocumentScannerClient() {
     if (pdfs.length === 0 && images.length === 0) {
       setError('Please pick image files (JPG, PNG, HEIC) or PDF documents.');
       return;
+    }
+    for (const f of pdfs) {
+      const msg = pdfSizeRejection(f.size, f.name);
+      if (msg) {
+        setError(msg);
+        return;
+      }
+    }
+    for (const f of images) {
+      const msg = imageSizeRejection(f.size, f.name);
+      if (msg) {
+        setError(msg);
+        return;
+      }
     }
     setError(null);
 
@@ -782,7 +799,7 @@ export default function DocumentScannerClient() {
           ═══════════════════════════════════════════════════════════════════ */}
       <section id="tool" className="bg-background scroll-mt-14 flex-1 flex flex-col">
         <div className={inWorkspace ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
-          <div className={inWorkspace ? 'w-full flex-1 flex flex-col' : 'max-w-2xl mx-auto w-full'}>
+          <div className={inWorkspace ? 'w-full flex-1 flex flex-col' : 'w-full'}>
 
             {/* Hidden file input — always mounted so the workspace's "Add more"
                 buttons can trigger it even when the dropzone isn't shown. */}
@@ -876,7 +893,7 @@ export default function DocumentScannerClient() {
                   <PdfToolWorkspace
                     title="Adjust & Enhance"
                     icon={<ScanLine className="h-5 w-5" />}
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     infoText="Drag the four corner handles to fit the page edges — the preview re-processes as you adjust."
                     actionLabel="Add to Document"
                     onAction={addCurrentToDocument}
@@ -941,7 +958,7 @@ export default function DocumentScannerClient() {
                   <PdfToolWorkspace
                     title="Document Scanner"
                     icon={<ScanLine className="h-5 w-5" />}
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     infoText="Pages download in the order shown — each card is numbered. Rotate, move, or remove pages from the cards."
                     actionLabel={`Download ${pages.length} page${pages.length === 1 ? '' : 's'} PDF`}
                     onAction={buildPdf}

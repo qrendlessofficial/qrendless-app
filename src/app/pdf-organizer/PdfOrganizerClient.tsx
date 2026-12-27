@@ -1,5 +1,6 @@
 'use client';
 
+import { pdfBatchSizeRejection } from '@/lib/pdf-size-guard';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { toast } from 'sonner';
@@ -10,37 +11,16 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { PdfToolWorkspace } from '@/components/shared/PdfToolWorkspace';
+import { FeatureList, HowItWorksSteps, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { ToolDeepGuide } from '@/components/shared/ToolDeepGuide';
+import { PDF_DEEP_GUIDE } from '@/lib/pdf-deep-guide-content';
 import PdfToolNavRail from '@/components/shared/PdfToolNavRail';
 import PdfToolHero from '@/components/shared/PdfToolHero';
 import PdfUploadDropzone from '@/components/shared/PdfUploadDropzone';
 import RelatedPdfTools from '@/components/shared/RelatedPdfTools';
-import {
-  Download,
-  Loader2,
-  Shield,
-  Globe,
-  Layers,
-  ArrowRight,
-  ArrowLeft,
-  MousePointerClick,
-  Settings2,
-  FileDown,
-  Boxes,
-  RotateCw,
-  RotateCcw,
-  Trash2,
-  GripVertical,
-  Eye,
-  Wand2,
-  CheckCircle2,
-  Copy,
-  Plus,
-  LayoutGrid,
-  ArrowLeftRight,
-  FileInput,
-  FileText,
-  X,
-} from '@/components/shared/sprite-icons';
+import { Download, Loader2, Shield, Globe, Layers, ArrowRight, ArrowLeft, MousePointerClick, Settings2, FileDown, Boxes, RotateCw, RotateCcw, Trash2, GripVertical, Eye, Wand2, CheckCircle2, Copy, Plus, LayoutGrid, ArrowLeftRight, FileInput, FileText, X,  } from '@/components/shared/sprite-icons';
+import { loadPdfjs } from '@/lib/pdfjs';
+import { usePdfDesktopShortcuts } from '@/hooks/use-pdf-desktop-shortcuts';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -216,6 +196,10 @@ export default function PdfOrganizerClient() {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvasContext: ctx, viewport, canvas }).promise;
     const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.6));
+    // Detach the canvas backing store immediately (mobile memory hygiene —
+    // this runs sequentially per page in thumbnail batches).
+    canvas.width = 0;
+    canvas.height = 0;
     try { await page.cleanup(); } catch { /* ignore */ }
     if (!blob) return null;
     return URL.createObjectURL(blob);
@@ -226,6 +210,11 @@ export default function PdfOrganizerClient() {
     const pdfs = Array.from(newFiles).filter(
       (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
     );
+    const sizeErr = pdfBatchSizeRejection(pdfs);
+    if (sizeErr) {
+      setError(sizeErr);
+      return;
+    }
     if (pdfs.length === 0) {
       setError('Please pick PDF files (.pdf).');
       return;
@@ -250,10 +239,7 @@ export default function PdfOrganizerClient() {
     setTimeout(() => document.getElementById('tool')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
     (async () => {
       try {
-        const pdfjsLib = await import('pdfjs-dist');
-        if (pdfjsLib.GlobalWorkerOptions) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-        }
+        const pdfjsLib = await loadPdfjs();
         const buf = await file.arrayBuffer();
         // pdf.js transfers/detaches the ArrayBuffer handed to getDocument() (v6, unconditional),
         // so the app keeps a private copy — preview re-renders (rotate/reset) must never rely
@@ -395,10 +381,7 @@ export default function PdfOrganizerClient() {
     }));
     if (srcIndex < 0) return;
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const buf = srcBytesRef.current;
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf.slice()), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
@@ -426,10 +409,7 @@ export default function PdfOrganizerClient() {
     }));
     if (srcIndex < 0) return;
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const buf = srcBytesRef.current;
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf.slice()), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
@@ -460,10 +440,7 @@ export default function PdfOrganizerClient() {
     if (!entry || entry.blank || entry.inserted) return;
     let thumbUrl: string | null = null;
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const buf = srcBytesRef.current;
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf.slice()), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
@@ -739,10 +716,7 @@ export default function PdfOrganizerClient() {
         .map((p) => ({ ...p, deleted: false, addedRotation: 0 as 0 | 90 | 180 | 270 }))
     );
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const buf = srcBytesRef.current;
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buf.slice()), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
@@ -772,10 +746,7 @@ export default function PdfOrganizerClient() {
     if (start >= nextLimit) return;
     setIsRenderingThumbs(true);
     try {
-      const pdfjsLib = await import('pdfjs-dist');
-      if (pdfjsLib.GlobalWorkerOptions) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf-worker.min.mjs';
-      }
+      const pdfjsLib = await loadPdfjs();
       const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(bytes.slice(0)), disableRange: true, disableStream: true });
       const pdf = await loadingTask.promise;
       for (let i = start; i < nextLimit; i += 1) {
@@ -873,6 +844,46 @@ export default function PdfOrganizerClient() {
     link.click();
   }, [resultBlobUrl, originalFile]);
 
+  // ─── Desktop shortcuts (shared engine) ───
+  // "Marked" pages are the soft-deleted cards. Rotate/duplicate act on the
+  // marked set through the tool's own per-page handlers (clean no-op when
+  // nothing is marked); Delete commits the marked pages; Ctrl+S runs the
+  // organize CTA.
+  const rotateMarkedPages = useCallback(async (dir: 'cw' | 'ccw') => {
+    const marked = pages.filter((p) => p.deleted && !p.blank && !p.inserted && p.srcIndex >= 0);
+    for (const p of marked) {
+      if (dir === 'cw') await handleRotatePage(p.id);
+      else await handleRotatePageCounter(p.id);
+    }
+  }, [pages, handleRotatePage, handleRotatePageCounter]);
+
+  const duplicateMarkedPages = useCallback(async () => {
+    const marked = pages.filter((p) => p.deleted && !p.blank && !p.inserted && p.srcIndex >= 0);
+    for (const p of marked) {
+      await handleDuplicatePage(p.id);
+    }
+  }, [pages, handleDuplicatePage]);
+
+  const deleteMarkedPages = useCallback((): boolean => {
+    const marked = pages.filter((p) => p.deleted);
+    if (marked.length === 0) return false;
+    // Release the removed cards' blob thumbnails (same hygiene as handleReset).
+    marked.forEach((p) => { if (p.thumbUrl?.startsWith('blob:')) URL.revokeObjectURL(p.thumbUrl); });
+    setPages((prev) => prev.filter((p) => !p.deleted));
+    return true;
+  }, [pages]);
+
+  const shortcuts = usePdfDesktopShortcuts({
+    toolName: 'PDF Organizer',
+    handlers: {
+      onSave: handleOrganize,
+      onRotateCW: () => { void rotateMarkedPages('cw'); },
+      onRotateCCW: () => { void rotateMarkedPages('ccw'); },
+      onDuplicate: () => { void duplicateMarkedPages(); },
+      onDelete: deleteMarkedPages,
+    },
+  });
+
   return (
     <ContentPageShell>
       <div className={originalFile ? 'flex flex-col h-full min-h-0' : 'flex min-h-dvh flex-col'}>
@@ -897,7 +908,7 @@ export default function PdfOrganizerClient() {
         <section id="tool" className="bg-background scroll-mt-14">
           <div className={originalFile ? 'px-0 sm:px-0 lg:px-0 xl:px-0 2xl:px-0 py-0' : 'px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-2 sm:py-4'}>
               {!originalFile ? (
-                <div className="max-w-2xl mx-auto">
+                <div className="w-full">
                   {/* ── UPLOAD DROPZONE (gold-standard shared component) ── */}
                   <PdfUploadDropzone
                     fileInputRef={fileInputRef}
@@ -1050,7 +1061,8 @@ export default function PdfOrganizerClient() {
                         Back
                       </button>
                     }
-                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to lg:grid-cols-[minmax(0,65fr)_minmax(0,35fr)]! xl:grid-cols-[minmax(0,68fr)_minmax(0,32fr)]! rounded-none! border-0"
+                    leftPaneExtras={shortcuts.button}
+                    className="bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to! dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to rounded-none! border-0"
                     leftPane={
                       <div className="flex flex-col h-full w-full min-h-0 overflow-y-auto p-3 sm:p-4">
                         {pages.length === 0 && isReading ? (
@@ -1251,7 +1263,7 @@ export default function PdfOrganizerClient() {
                               Render next {Math.min(THUMB_BATCH, Math.max(0, pages.length - thumbLimit - tailInsertedCount))} thumbnails
                             </button>
                             <span className="text-[10px] sm:text-xs text-muted-foreground leading-snug text-center">
-                              All {pages.length} pages are in the document — thumbnails render in batches to keep big PDFs fast. Nothing is cut from the output.
+                              All {pages.length} pages in the document.
                             </span>
                           </div>
                         )}
@@ -1268,12 +1280,12 @@ export default function PdfOrganizerClient() {
                         <button
                           type="button"
                           onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors -mx-1 bg-primary/5"
                           aria-pressed={true}
                         >
                           <div className="min-w-0 flex-1">
                             <p className="text-sm font-bold uppercase tracking-wide text-primary">Total pages</p>
-                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">All pages in the source PDF (drag to reorder)</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Pages in the source PDF</p>
                           </div>
                           <div className="flex items-center gap-3">
                             <span className="text-base font-bold text-foreground tabular-nums">{pages.filter((p) => !p.inserted).length}</span>
@@ -1285,7 +1297,7 @@ export default function PdfOrganizerClient() {
                         <button
                           type="button"
                           onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors -mx-1 bg-primary/5"
                           aria-pressed={true}
                         >
                           <div className="min-w-0 flex-1">
@@ -1302,7 +1314,7 @@ export default function PdfOrganizerClient() {
                         <button
                           type="button"
                           onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors -mx-1 bg-primary/5"
                           aria-pressed={true}
                         >
                           <div className="min-w-0 flex-1">
@@ -1319,7 +1331,7 @@ export default function PdfOrganizerClient() {
                         <button
                           type="button"
                           onClick={() => {}}
-                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 px-3 text-left transition-colors -mx-1 bg-primary/5"
+                          className="group flex w-full items-center justify-between gap-3 border-b border-border/70 py-4 text-left transition-colors -mx-1 bg-primary/5"
                           aria-pressed={true}
                         >
                           <div className="min-w-0 flex-1">
@@ -1334,7 +1346,7 @@ export default function PdfOrganizerClient() {
                           </div>
                         </button>
                         {/* Insert from file + Reverse order — additive sequence actions */}
-                        <div className="py-4 px-3 -mx-1 space-y-2">
+                        <div className="py-4 space-y-2">
                           <Button
                             variant="outline"
                             onClick={handleReverseOrder}
@@ -1352,11 +1364,11 @@ export default function PdfOrganizerClient() {
                             {isInsertingFile ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileInput className="h-3.5 w-3.5" />} Insert from file
                           </Button>
                           <p className="text-[10px] sm:text-xs text-muted-foreground leading-snug">
-                            Pick a PDF — its pages are added where you drop the card in the sequence. Use the file button on any card to insert the new PDF right after that page.
+                            Pages are inserted after the selected card.
                           </p>
                         </div>
                         {/* Blank page size — PDFCraft insert_blank defaults to the neighbouring page */}
-                        <div className="border-t border-border/70 py-4 px-3 -mx-1 space-y-2">
+                        <div className="border-t border-border/70 py-4 space-y-2">
                           <div className="flex items-start gap-2">
                             <Checkbox
                               id="organizer-blank-neighbour"
@@ -1369,11 +1381,11 @@ export default function PdfOrganizerClient() {
                             </Label>
                           </div>
                           <p className="text-[10px] text-muted-foreground leading-snug">
-                            On (default): a new blank page uses the neighbouring page&apos;s size, like PDFCraft&apos;s Insert blank page. Off: blank pages are A4 portrait.
+                            On: match previous page&apos;s size. Off: A4 portrait.
                           </p>
                         </div>
                         {/* Quick selection actions — PDFCraft organize select (odd/even) + delete */}
-                        <div className="border-t border-border/70 py-4 px-3 -mx-1 space-y-2">
+                        <div className="border-t border-border/70 py-4 space-y-2">
                           <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">Quick select</p>
                           <div className="flex flex-wrap gap-2">
                             <Button
@@ -1408,11 +1420,11 @@ export default function PdfOrganizerClient() {
                             </Button>
                           </div>
                           <p className="text-[10px] text-muted-foreground leading-snug">
-                            Marks pages 1, 3, 5 … or 2, 4, 6 … for deletion by their current position. Undo any card one by one, or undo all marks here.
+                            Marks odd (1, 3, 5 …) or even (2, 4, 6 …) pages.
                           </p>
                         </div>
                         {/* Reset all changes — outline action */}
-                        <div className="py-4 px-3 -mx-1">
+                        <div className="py-4">
                           <Button
                             variant="outline"
                             onClick={handleResetPages}
@@ -1429,8 +1441,9 @@ export default function PdfOrganizerClient() {
                     isProcessing={isProcessing}
                     actionDisabled={pages.filter((p) => !p.deleted).length === 0}
                     progress={isProcessing ? progress : null}
-                    actionHint={isProcessing && progressLabel ? progressLabel : `${originalFile.name} · ${formatBytes(originalSize)} · ${keptOutputPages} page${keptOutputPages === 1 ? '' : 's'} kept · Drag thumbnails to reorder. Click X to delete. Click rotate to turn a page 90°.`}
+                    actionHint={isProcessing && progressLabel ? progressLabel : `${originalFile.name} · ${formatBytes(originalSize)} · ${keptOutputPages} page${keptOutputPages === 1 ? '' : 's'} kept`}
                   />
+                  {shortcuts.modal}
                   {error && !isProcessing && (
                     <div className="text-xs text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-lg px-3 py-2">
                       {error}
@@ -1466,7 +1479,7 @@ export default function PdfOrganizerClient() {
                     onClick={openSettingsNow}
                     aria-expanded={settingsOpen}
                     aria-label="Open settings panel"
-                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-[3px_3px_0_0_rgba(25,28,35,0.5)] active:scale-95 transition-transform"
+                    className="lg:hidden fixed bottom-24 right-4 z-[80] inline-flex h-11 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-bold text-primary-foreground shadow-lg active:scale-95 transition-transform"
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" y1="6" x2="20" y2="6" /><circle cx="9" cy="6" r="2.2" /><line x1="4" y1="12" x2="20" y2="12" /><circle cx="15" cy="12" r="2.2" /><line x1="4" y1="18" x2="20" y2="18" /><circle cx="7" cy="18" r="2.2" /></svg>
                     Settings
@@ -1488,106 +1501,24 @@ export default function PdfOrganizerClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Why Choose Us</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Free PDF Organizer
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Three actions in one tool. Visual thumbnails. No signup, no watermark. 100% browser-based.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}>
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList title='The Best Free PDF Organizer' sub='Three actions in one tool. Visual thumbnails. No signup, no watermark. 100% browser-based.' features={FEATURE_CARDS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5: HOW IT WORKS
             ═══════════════════════════════════════════════════════════════════ */}
-        <section id="how-it-works" className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">How It Works</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Organize a PDF in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <HowItWorksSteps title='Organize a PDF in 3 Steps' steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 6: USE CASES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">Use Cases</div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Organize PDFs for Every Job
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From fixing page order to dropping blank pages — organize PDFs fast.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">{uc.desc}</p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UseCaseList title='Organize PDFs for Every Job' sub='From fixing page order to dropping blank pages — organize PDFs fast.' useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7.5: A-TO-Z GUIDE (long-form SEO content)
             ═══════════════════════════════════════════════════════════════════ */}
+        {/* SECTION 7.4: DEEP GUIDE — sits ABOVE the Complete Guide */}
+        <ToolDeepGuide content={PDF_DEEP_GUIDE['/pdf-organizer/']} />
+
         <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to organizing a PDF">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
             <div className="max-w-4xl mx-auto">
@@ -1884,9 +1815,6 @@ export default function PdfOrganizerClient() {
                   Download. In a few seconds you will have a clean new PDF. It is free, private,
                   and runs fully inside your browser.
                 </p>
-                <p>
-                  <a href="#tool">Jump back to the PDF Organizer above ↑</a>
-                </p>
 
               </article>
             </div>
@@ -1901,29 +1829,7 @@ export default function PdfOrganizerClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">FAQ</div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Common Questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details key={i} className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors">
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
@@ -1938,7 +1844,7 @@ export default function PdfOrganizerClient() {
             </p>
             <a
               href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <Wand2 className="h-4 w-4" /> Start Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />

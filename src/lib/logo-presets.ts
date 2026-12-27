@@ -348,7 +348,7 @@ export function getPresetDataUrl(key: string): string | null {
 //
 //   2. FALLBACK — SVG renderer (buildTextLogoSvg): if canvas is unavailable
 //      or document.fonts hasn't loaded yet, falls back to an SVG with system
-//      font stacks. This keeps text logos working fully offline and in
+//      font stacks. This keeps text logos working with zero font downloads and in
 //      legacy browsers.
 //
 // IMPORTANT: both outputs are consumed as data: URLs by the existing drawImage()

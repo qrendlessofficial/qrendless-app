@@ -36,8 +36,8 @@ export interface QRFrameTemplate {
 // Each entry: key (display name) → CSS font-family stack.
 // Google Fonts are loaded dynamically by CustomizeQRApp via a <link> tag.
 //
-// Offline fallback (Item 2.2): every stack ends in an explicit system font so
-// that if the Google Font can't be fetched (user offline, CDN slow), the
+// Font fallback (Item 2.2): every stack ends in an explicit system font so
+// that if the Google Font fetch fails (CDN slow or unreachable), the
 // browser falls back gracefully:
 //   - serif fonts  → Georgia, serif
 //   - sans fonts   → Arial, sans-serif

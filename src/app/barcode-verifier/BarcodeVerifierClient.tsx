@@ -4,10 +4,11 @@ import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { StarButton } from '@/components/shared/GeneratorToolShell';
-import ToolMoreNav from '@/components/shared/ToolMoreNav';
-import { ALL_BARCODE_TOOLS } from '@/components/shared/RelatedBarcodeTools';
+import RelatedBarcodeTools from '@/components/shared/RelatedBarcodeTools';
+import { FeatureList, HowItWorksSteps, ToolFaq } from '@/components/shared/ToolLanding';
 import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { decodeBarcodeFromImage } from '@/lib/barcode-decode';
 import { Button } from '@/components/ui/button';
 import {
   ScanLine,
@@ -152,39 +153,8 @@ interface VerificationResult {
   };
 }
 
-// ─── Barcode format name lookup (ZXing BarcodeFormat enum) ─────────────────
-// Reference: https://github.com/zxing/zxing/blob/master/core/src/main/java/com/google/zxing/BarcodeFormat.java
-const BARCODE_FORMAT_NAMES: Record<number, string> = {
-  0: 'Aztec',
-  1: 'Codabar',
-  2: 'Code 39',
-  3: 'Code 93',
-  4: 'Code 128',
-  5: 'Data Matrix',
-  6: 'EAN-8',
-  7: 'EAN-13',
-  8: 'ITF',
-  9: 'MaxiCode',
-  10: 'PDF417',
-  11: 'QR Code',
-  12: 'GS1 DataBar',
-  13: 'GS1 DataBar Expanded',
-  14: 'UPC-A',
-  15: 'UPC-E',
-  16: 'UPC/EAN Extension',
-};
-
-function formatBarcodeName(fmt: unknown): string {
-  if (fmt === null || fmt === undefined) return 'Unknown';
-  if (typeof fmt === 'string' && fmt.length > 0) {
-    // Already a readable name like "CODE_128" or "Code 128"
-    return fmt.replace(/_/g, ' ');
-  }
-  if (typeof fmt === 'number') {
-    return BARCODE_FORMAT_NAMES[fmt] || `Format #${fmt}`;
-  }
-  return 'Unknown';
-}
+// (Barcode format naming now shared via @/lib/barcode-decode / ZX_FORMAT_NAMES
+// so the verifier, scanner and any future decoding tool report identical labels.)
 
 // ─── Grade helpers ─────────────────────────────────────────────────────────
 const GRADE_ORDER: Grade[] = ['A', 'B', 'C', 'D', 'F'];
@@ -611,11 +581,17 @@ export default function BarcodeVerifierClient() {
       // Load into Image element (used later for ZXing + canvas drawing)
       const img = new Image();
       img.decoding = 'async';
-      await new Promise<void>((resolve, reject) => {
-        img.onload = () => resolve();
-        img.onerror = () => reject(new Error('Image load failed'));
-        img.src = url;
-      });
+      try {
+        await new Promise<void>((resolve, reject) => {
+          img.onload = () => resolve();
+          img.onerror = () => reject(new Error('Image load failed'));
+          img.src = url;
+        });
+      } catch (err) {
+        // Image failed to load — revoke the object URL so it doesn't leak.
+        URL.revokeObjectURL(url);
+        throw err;
+      }
       hiddenImgRef.current = img;
 
       // Thumbnail (separate small data URL just for the upload zone preview)
@@ -787,11 +763,12 @@ export default function BarcodeVerifierClient() {
       let decodedText: string | null = null;
       let decodedFormat: string | null = null;
       try {
-        const { BrowserMultiFormatReader } = await import('@zxing/library');
-        const reader = new BrowserMultiFormatReader();
-        const result = await reader.decodeFromImageElement(img);
-        decodedText = result.getText();
-        decodedFormat = formatBarcodeName(result.getBarcodeFormat?.());
+        // Shared decode ladder (as-is -> quiet-zone white-border rescue ->
+        // TRY_HARDER -> PURE_BARCODE -> inverted). Tight screenshot crops and
+        // marginless renders that a single attempt rejected now decode fairly.
+        const result = await decodeBarcodeFromImage(img);
+        decodedText = result.text;
+        decodedFormat = result.format;
         decoded = !!decodedText;
       } catch {
         decoded = false;
@@ -953,7 +930,7 @@ export default function BarcodeVerifierClient() {
               <div className="min-w-0">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Gauge className="h-5 w-5" /></div>
-                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">Barcode Verifier — Soft-Verify Any Barcode</h1>
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-[1.15] sm:mb-1.5">Barcode Verifier</h1>
                 </div>
                 <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">Soft-verify barcode quality: check edge sharpness, modulation, defect rate, and quiet zones. Visual grading like a verifier wand.</p>
               </div>
@@ -989,7 +966,7 @@ export default function BarcodeVerifierClient() {
                 </div>
               </div>
 
-              <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
                 {/* ── LEFT: Upload zone + actions ── */}
                 <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
                   <div className="mb-3 font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">Input</div>
@@ -1357,12 +1334,6 @@ export default function BarcodeVerifierClient() {
           </div>
         </section>
 
-        {/* More-in + Prev/Next — right after the tool */}
-        <section className="qre-grid">
-          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
-            <ToolMoreNav tools={ALL_BARCODE_TOOLS} currentHref="/barcode-verifier/" family="Barcode Tools" />
-          </div>
-        </section>
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 3.5: HERO IMAGE (Google Discover friendly)
@@ -1389,109 +1360,24 @@ export default function BarcodeVerifierClient() {
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 4: FEATURES
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Why Choose Us
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Free Soft Barcode Verifier
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                A 6-parameter soft grade, decoded via ZXing, analyzed via Canvas pixel analysis — free and private.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div
-                        className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}
-                      >
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList title="The Best Free Soft Barcode Verifier" sub="A 6-parameter soft grade, decoded via ZXing, analyzed via Canvas pixel analysis — free and private." features={FEATURE_CARDS} band="light" />
+
+
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 5: HOW IT WORKS
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                How It Works
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Three Steps to a Soft A–F Grade
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm shrink-0">
-                          <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                        </div>
-                        <div className="min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{step.title}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
-                            {step.desc}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <HowItWorksSteps title="Three Steps to a Soft A–F Grade" steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))} band="muted" />
+
+
+
+        <RelatedBarcodeTools currentHref="/barcode-verifier/" />
 
         {/* ═══════════════════════════════════════════════════════════════════
             SECTION 7: FAQ
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  FAQ
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Frequently Asked Questions
-                </h2>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details
-                    key={i}
-                    className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors"
-                  >
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>        {/* ═══════════════════════════════════════════════════════════════════
+        <ToolFaq title="Frequently Asked Questions" faqs={FAQ_ITEMS} band="light" />
+        {/* ═══════════════════════════════════════════════════════════════════
             SECTION 8: FINAL CTA
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
@@ -1503,7 +1389,7 @@ export default function BarcodeVerifierClient() {
 
             <a
               href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <Gauge className="h-4 w-4" /> Open the Verifier
               <ArrowRight className="h-3.5 w-3.5 ml-1" />

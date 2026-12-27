@@ -5,7 +5,7 @@ import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
   title: buildSeoTitle('Free PDF Watermark Online — Add Watermark to PDF'),
-  description: buildSeoDescription('Free online PDF watermark. Add a text watermark to every page of a PDF. Pick text, font size, color, opacity, position, and rotation. No signup, no watermark from us, no server upload — 100% browser-based with pdf-lib.'),
+  description: buildSeoDescription('Free online PDF watermark. Add a text or logo watermark to every page of a PDF. Pick text or an image logo, font size, color, opacity, position, rotation, and page range. No signup, no watermark from us, no server upload — 100% browser-based with pdf-lib.'),
   keywords: [
     'pdf watermark',
     'add watermark to pdf',
@@ -75,7 +75,7 @@ const softwareSchema = {
   '@type': 'SoftwareApplication',
   name: 'PDF Watermark',
   description:
-    'Free online PDF watermark. Upload a PDF, type your watermark text, pick a font size, color, opacity, position, and rotation, then download a new PDF with the watermark drawn on every page. 100% browser-based using pdf-lib — no server upload, no signup, no watermark from us.',
+    'Free online PDF watermark. Upload a PDF, type your watermark text or upload a logo image, pick a font size, color, opacity, position, rotation, and page range, then download a new PDF with the watermark drawn on the pages you picked. 100% browser-based using pdf-lib — no server upload, no signup, no watermark from us.',
   url: 'https://qrendless.pro/pdf-watermark/',
   applicationCategory: 'UtilityApplication',
   operatingSystem: 'Any (Web Browser)',
@@ -88,11 +88,13 @@ const softwareSchema = {
   publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Add a text watermark to every page of a PDF',
+    'Add a logo image watermark (PNG, JPG, WebP, GIF, BMP, SVG — PNG keeps transparency)',
     'Pick the watermark text, font size, and color',
     'Set opacity from 10% to 100%',
-    'Choose a position: center, corner, or edge',
+    'Choose a position: center, corner, or edge — or drag it anywhere in the live preview',
     'Rotate the watermark by any angle',
-    'Apply to all pages in one click',
+    'Apply to all pages or a custom page range',
+    'Preview any page before you stamp',
     '100% browser-based using pdf-lib',
     'No signup, no watermark from us, no server upload',
   ],
@@ -155,15 +157,23 @@ const faqSchema = {
       name: 'What font does the watermark use?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'The tool uses the Helvetica Bold standard PDF font, which is built into every PDF viewer. Your watermark will look the same on every device. We do not embed a custom font because that would bloat your file.',
+        text: 'You pick the font. There are 17 choices: three standard PDF fonts (Helvetica, Times, Courier — each with bold and italic variants, built into every PDF viewer so they add almost nothing to the file size) plus 14 premium fonts (sans, serif, signature scripts, and display faces). Premium fonts are embedded into the watermarked PDF, so they display correctly on any device even without the font installed.',
       },
     },
     {
       '@type': 'Question',
-      name: 'Can I add an image watermark instead of text?',
+      name: 'Can I add an image or logo watermark instead of text?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'No. This tool adds text watermarks only. For an image watermark or logo stamp, use a dedicated PDF editor. This tool is the easy, free way to add a text watermark — DRAFT, CONFIDENTIAL, your name, a date, or a brand.',
+        text: 'Yes. Switch the Watermark type toggle to Logo (image) and upload your image — PNG (keeps transparent backgrounds), JPG, WebP, GIF, BMP, or SVG. Set the logo size, opacity, position, rotation, and Mosaic tiling exactly like a text watermark. The image is embedded into the PDF right in your browser — it is never uploaded to a server.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Can I watermark only specific pages?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. In the Apply to pages section pick Custom range, set From and To, and tap Add — add as many ranges as you need. Only those pages get the stamp and the rest stay clean. All pages (the default) keeps stamping every page.',
       },
     },
   ],

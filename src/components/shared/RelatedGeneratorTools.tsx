@@ -76,7 +76,7 @@ export default function RelatedGeneratorTools({ currentHref }: RelatedGeneratorT
   return (
     <section className="bg-muted/20 scroll-mt-14">
       <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-        <div className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b-2 border-foreground/80 pb-3 sm:mb-6">
+        <div className="mb-5 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-border/60 pb-3 sm:mb-6">
           <h2 className="text-lg font-bold tracking-[-0.03em] text-foreground sm:text-2xl">More Free Generator Tools</h2>
           <span className="rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-bold text-muted-foreground">{ALL_GENERATOR_TOOLS.length - 1}</span>
           <span className="text-[11px] text-muted-foreground sm:ml-auto sm:text-xs">Pick the right tool for the job.</span>

@@ -1,12 +1,13 @@
 'use client';
 
+import Link from 'next/link';
+
 import {
   QrCode,
   Shield,
   Lock,
   Mail,
   Cookie,
-  ChevronDown,
 } from '@/components/shared/sprite-icons';
 import {
   Accordion,
@@ -49,7 +50,7 @@ export function PrivacyPolicyContent() {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
       <h1 className="text-foreground font-bold text-2xl sm:text-3xl mb-2">Privacy Policy</h1>
-      <p className="text-foreground font-semibold">Last updated: October 28, 2026</p>
+      <p className="text-foreground font-semibold">Last updated: December 11, 2026</p>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">1. What This Page Is About</h3>
@@ -57,15 +58,16 @@ export function PrivacyPolicyContent() {
       </section>
 
       <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">2. We Do Not Collect Your QR Data</h3>
-        <p>QREndless runs 100% in your browser. All QR codes are created, changed, scanned, and downloaded on your device. We do not see, store, or send your QR code data to any server.</p>
+        <h3 className="text-foreground font-bold text-lg mb-3">2. We Do Not Collect Your Tool Data</h3>
+        <p>QREndless runs 100% in your browser. QR codes are created, changed, scanned, and downloaded on your device — and the same is true for every other tool on this site (PDF, image, calculator, generator, and barcode tools): your files are opened and processed locally, and we do not see, store, or send them to any server.</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
           <li>Your QR code content stays on your device only</li>
           <li>We do not track what you type or create</li>
-          <li>Images you upload for scanning never leave your device</li>
+          <li>Images and PDFs you process never leave your device</li>
           <li>CSV files for bulk QR stay on your device</li>
           <li>Your session data is cleared when you close the browser</li>
         </ul>
+        <p className="mt-3">The only requests a tool can make to an address other than this site are listed in Section 6 (Third-Party Services) — each one is user-initiated and disclosed there.</p>
         <div className="mt-3 p-3 rounded-lg bg-muted/50 border border-border/30">
                    <p className="text-foreground font-semibold text-xs">Share Links — rare exception for very complex designs</p>
                    <p className="text-xs mt-1">When you share a QR design link, small designs are encoded directly in the URL — no server involved. Only if the design is very large (highly customized with many effects) does the system store the compressed state on our server (Cloudflare D1) to create a short link. This auto-deletes after <strong className="text-foreground">30 days</strong>. The Share button (native sharing via WhatsApp, email, etc.) never touches our server — it works entirely in your browser.</p>
@@ -79,8 +81,10 @@ export function PrivacyPolicyContent() {
           <li><strong className="text-foreground">Your name</strong> — so we know who to reply to</li>
           <li><strong className="text-foreground">Your email</strong> — so we can reply to you</li>
           <li><strong className="text-foreground">Your message</strong> — your question or feedback</li>
+          <li><strong className="text-foreground">Your IP address and the submission time</strong> — used only for abuse prevention (the form allows a maximum of 3 submissions per IP and 2 per email address per hour)</li>
         </ul>
-        <p className="mt-3">We store this safely in our database (Cloudflare D1) and use it only to reply to you. We regularly review and remove old messages, and retain them no longer than necessary. We never use your contact data for ads or marketing. If you prefer not to share this info, you can email us directly at <strong className="text-foreground">hello@qrendless.pro</strong>.</p>
+        <p className="mt-3">This data is stored in our Cloudflare D1 database. Before submission, the form loads Cloudflare Turnstile, a human-verification widget from challenges.cloudflare.com; the verification token is checked against Cloudflare&apos;s servers. Our server may also notify our own staff inbox by email (via Cloudflare Email Routing) so we can reply — your message goes to us, never to any advertising platform.</p>
+        <p className="mt-3"><strong className="text-foreground">Retention:</strong> contact submissions are deleted permanently within 90 days. <strong className="text-foreground">We never use your contact data for ads, marketing, or newsletters</strong>, and we never sell or share it. If you prefer not to use the form, you can email us directly at <strong className="text-foreground">hello@qrendless.pro</strong>.</p>
       </section>
 
       <section>
@@ -90,29 +94,61 @@ export function PrivacyPolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">5. Chrome Extension &amp; WordPress Plugin</h3>
-        <p>QREndless is also available as a <a href="/chrome-extension/" className="text-primary underline">Chrome extension</a> and a <a href="/wordpress-plugin/" className="text-primary underline">WordPress plugin</a>. Both follow the same privacy-first rules as this site:</p>
+        <p>QREndless is also available as a <Link href="/chrome-extension/" className="text-primary underline">Chrome extension</Link> and a <Link href="/wordpress-plugin/" className="text-primary underline">WordPress plugin</Link>. Both follow the same privacy-first rules as this site:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
-          <li><strong className="text-foreground">Chrome Extension</strong> — 100% offline. Every QR code is generated and scanned inside your own browser. The extension does not send any data to our servers, does not include analytics or ads, and does not set cookies. Your settings stay in your browser&apos;s local storage and are never uploaded.</li>
+          <li><strong className="text-foreground">Chrome Extension</strong> — 100% local. Every QR code is generated and scanned inside your own browser. The extension does not send any data to our servers, does not include analytics or ads, and does not set cookies. Your settings stay in your browser&apos;s local storage and are never uploaded.</li>
           <li><strong className="text-foreground">WordPress Plugin</strong> — runs entirely on your own WordPress site. All QR codes are created in your browser; no QR data is ever sent to us. The plugin only talks to WordPress.org to receive standard plugin updates, which is handled by WordPress under its own privacy policy.</li>
           <li><strong className="text-foreground">No accounts, no ads, no third-party tracking</strong> — neither product collects, sells, or shares personal data.</li>
         </ul>
       </section>
 
       <section>
-        <h3 className="text-foreground font-bold text-lg mb-3">6. Third-Party Services We Use</h3>
-        <p>We use a few trusted services to run and improve our site. These services may collect some data (like your IP address or browser type) when you visit. We do not control what they collect — please check their policies for details.</p>
+        <h3 className="text-foreground font-bold text-lg mb-3">6. Third-Party Services We Use (Complete List)</h3>
+        <p>The list below is exhaustive for code shipped on this site. Your browser never talks to any other outside service through our tools. Each entry states which feature loads what, from where, and when.</p>
         <div className="mt-3 space-y-3">
           <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-xs">Google Analytics 4</p>
-            <p className="text-xs mt-1">We use Google Analytics to understand how visitors use our site — which pages are popular, how people find us, and what devices they use. It uses cookies to collect this data. For EU/EEA/UK/CH visitors, analytics are only activated after you allow them in Google&apos;s consent message (see Section 7). For visitors outside those regions, analytics are enabled automatically. We use Google Consent Mode v2 so no ad or analytics data is collected until you consent. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy →</a></p>
+            <p className="text-foreground font-semibold text-xs">Google Analytics 4 — site-wide</p>
+            <p className="text-xs mt-1">Loaded from www.googletagmanager.com and reporting endpoints at google-analytics.com / analytics.google.com to understand how visitors use our site — which pages are popular, how people find us, and what devices they use. It uses cookies. For EU/EEA/UK/CH visitors, analytics are only activated after you allow them in Google&apos;s consent message (see Section 7). For visitors outside those regions, analytics are enabled automatically unless you have Global Privacy Control active. Consent Mode v2 defaults everything to denied before any choice. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy →</a></p>
           </div>
           <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-xs">Google Search Console</p>
-            <p className="text-xs mt-1">We use this to see how our site appears in Google search results. It helps us fix issues and improve our pages. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy →</a></p>
+            <p className="text-foreground font-semibold text-xs">Google AdSense — site-wide</p>
+            <p className="text-xs mt-1">Ad code loads from pagead2.googlesyndication.com (plus Google&apos;s related ad-serving domains) so we can show ads to keep the site free. How we handle ads depends on where you are — see Section 7 below for the full details. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy →</a></p>
           </div>
           <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-xs">Google AdSense (Ads by Google)</p>
-            <p className="text-xs mt-1">We show ads to keep our site free. How we handle ads depends on where you are — see Section 7 below for the full details. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy →</a></p>
+            <p className="text-foreground font-semibold text-xs">Google Search Console — site operator only</p>
+            <p className="text-xs mt-1">We use this to see how our site appears in Google search results. It runs in our Google account and collects nothing from your browser. <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy →</a></p>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs">Cloudflare Web Analytics — site-wide</p>
+            <p className="text-xs mt-1">Cookieless, privacy-friendly traffic metrics served by Cloudflare (static.cloudflareinsights.com). It records page views without cookies and without collecting personal data.</p>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs">Google Fonts — on-demand in design features</p>
+            <p className="text-xs mt-1">Font families are fetched from fonts.googleapis.com (CSS) and fonts.gstatic.com (font files) only when you use a feature that needs them: the QR Customize text-logo fonts, QR frame-template fonts, the Label &amp; Cover Designer and Book Cover Designer font library, and the Barcode Billing Scanner interface font. When your browser fetches a font, Google sees the request (your IP and browser type) but no file or design content of yours.</p>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs">Cloudflare Turnstile — contact form only</p>
+            <p className="text-xs mt-1">The human-verification widget loads from challenges.cloudflare.com when you open the contact form. Turnstile is cookieless; the verification token is checked server-side against Cloudflare&apos;s API (see Section 3).</p>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs">Tesseract language data — /pdf-ocr/</p>
+            <p className="text-xs mt-1">The OCR engine itself (tesseract.js worker and core) is served from this website&apos;s own files, so no third-party code runs. Recognition language data is fetched from tessdata.projectnaptha.com (the official tesseract.js data CDN) on first use and cached by your browser. Your PDF pages are processed in your browser after these files load; the document content itself is never sent anywhere.</p>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs">jsDelivr CDN — /image-upscaler/</p>
+            <p className="text-xs mt-1">The ESRGAN upscaling model weights are fetched from cdn.jsdelivr.net. The model then runs on your device; your images are never uploaded.</p>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs">Public product databases — /barcode-lookup/</p>
+            <p className="text-xs mt-1">When you look up a barcode, your browser sends the barcode number directly to world.openfoodfacts.org (food products) or openlibrary.org (books with ISBN-13 978/979 prefixes). The request goes from your browser to those databases — we do not proxy, log, or store the barcodes you search. Your recent lookups are saved only in your own browser local storage.</p>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs">Addresses you give us — user-initiated fetches</p>
+            <p className="text-xs mt-1">A few tools fetch an address only when you ask them to, straight from your browser to that address (not through us): the QR Expiry Checker and QR Scanner/Decoder contact the exact URL encoded in a QR code to check whether it works; Bulk QR can import rows from a Google Sheets CSV link you paste; HTML-to-PDF can fetch images from URLs you provide. What happens at that address is governed by that site, and your own IP address is visible to it — as with any direct web request.</p>
+          </div>
+          <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
+            <p className="text-foreground font-semibold text-xs">What we do NOT use</p>
+            <p className="text-xs mt-1">No ad networks other than Google AdSense, no social-media pixels or trackers, no data brokers, no analytics tools other than Google Analytics and Cloudflare Web Analytics, and no external APIs beyond the ones listed above. The currency calculator, for example, uses built-in European Central Bank reference rates stored in the page — it makes no network request at all.</p>
           </div>
         </div>
       </section>
@@ -123,28 +159,28 @@ export function PrivacyPolicyContent() {
 
         <div className="mt-4 space-y-3">
           <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200/50 dark:border-emerald-800/50">
-            <p className="text-foreground font-semibold text-xs">🌍 Visitors outside EU/EEA/UK/Switzerland</p>
+            <p className="text-foreground font-semibold text-xs">Visitors outside EU/EEA/UK/Switzerland</p>
             <p className="text-xs mt-1">We show personalized ads based on your browsing. No consent dialog is shown because your region does not require it by law. This gives us better ad revenue to keep the site free.</p>
           </div>
           <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200/50 dark:border-blue-800/50">
-            <p className="text-foreground font-semibold text-xs">🇪🇺 EU/EEA/UK/CH visitors — You Consent</p>
+            <p className="text-foreground font-semibold text-xs">EU/EEA/UK/CH visitors — You Consent</p>
             <p className="text-xs mt-1">If you click &quot;Consent&quot; in Google&apos;s consent message, we show personalized ads. These are more relevant to your interests.</p>
           </div>
           <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200/50 dark:border-amber-800/50">
-            <p className="text-foreground font-semibold text-xs">🇪🇺 EU/EEA/UK/CH visitors — You Do Not Consent</p>
+            <p className="text-foreground font-semibold text-xs">EU/EEA/UK/CH visitors — You Do Not Consent</p>
             <p className="text-xs mt-1">If you click &quot;Do not consent&quot;, Google serves only non-personalized ads — based on the page content, not on you — or no ads at all, depending on the granular choices you make under &quot;Manage options&quot;. No profile is built about you.</p>
           </div>
           <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-xs">🇪🇺 EU/EEA/UK/CH visitors — No choice yet</p>
+            <p className="text-foreground font-semibold text-xs">EU/EEA/UK/CH visitors — No choice yet</p>
             <p className="text-xs mt-1">Until you make a choice, Google Consent Mode keeps ads and analytics denied. We wait for your consent first.</p>
           </div>
           <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-xs">🇺🇸 Regulated US states (e.g., California)</p>
+            <p className="text-foreground font-semibold text-xs">Regulated US states (e.g., California)</p>
             <p className="text-xs mt-1">Google automatically shows a &quot;Do Not Sell or Share My Personal Information&quot; link that lets you opt out of the sale or sharing of your personal data. You can also manage US-state privacy choices anytime from this link.</p>
           </div>
         </div>
 
-        <p className="mt-4">You can change or withdraw your consent anytime via the <strong className="text-foreground">Privacy Options</strong> link in our footer (EU/EEA/UK/CH) — see our <a href="/cookies/" className="text-primary underline">Cookie Policy</a> for details. This setup is fully compliant with GDPR and ePrivacy laws. <a href="https://policies.google.com/technologies/ads" className="text-primary underline" target="_blank" rel="noopener noreferrer">Learn more about Google AdSense NPA →</a></p>
+        <p className="mt-4">You can change or withdraw your consent anytime via the <strong className="text-foreground">Privacy Options</strong> link in our footer (EU/EEA/UK/CH) — see our <Link href="/cookies/" className="text-primary underline">Cookie Policy</Link> for details. This setup is fully compliant with GDPR and ePrivacy laws. <a href="https://policies.google.com/technologies/ads" className="text-primary underline" target="_blank" rel="noopener noreferrer">Learn more about Google AdSense NPA →</a></p>
 
         <p className="mt-3">You can opt out of personalized ads anytime through these links:</p>
         <ul className="list-disc pl-5 mt-2 space-y-1">
@@ -174,16 +210,17 @@ export function PrivacyPolicyContent() {
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">10. Data Storage &amp; Transfers</h3>
         <p>Google may store data on servers outside your country. Google follows approved data transfer rules (like the EU-US Data Privacy Framework). See <a href="https://policies.google.com/privacy/frameworks" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Data Transfer Frameworks →</a>.</p>
-        <p className="mt-2">All QR code creation and processing happens in your browser — we do not have a server-side database for QR data. Only two features store data on our server (Cloudflare D1):</p>
+        <p className="mt-2">All QR code creation and file processing happens in your browser — we do not have a server-side database for QR data or documents. Only three features store data on our server (Cloudflare D1 / R2):</p>
         <ul className="list-disc pl-5 mt-2 space-y-1">
-          <li><strong className="text-foreground">Contact form</strong> — your name, email, and message stored in D1, reviewed and removed when no longer needed (see Section 3)</li>
+          <li><strong className="text-foreground">Contact form</strong> — your name, email, message, IP address and timestamp stored in D1, deleted permanently within 90 days and never used for marketing (see Section 3)</li>
           <li><strong className="text-foreground">Large QR Share Links</strong> — only for very complex designs that cannot fit in a URL. Compressed design state stored in D1, auto-deleted after 30 days (see Section 2). Most share links do not use the server at all</li>
+          <li><strong className="text-foreground">Self-hosted crash reports</strong> — if a tool crashes, our own error monitor (not a third-party service) receives a technical report with personal data scrubbed before storage. Raw reports are sampled and expire after 7 days; they are used only to fix bugs</li>
         </ul>
       </section>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">11. Security</h3>
-        <p>All QR code creation, scanning, decoding, and enhancement happens on your device — nothing is sent to our servers unless you use the Share feature (see Section 2). Google services use their own security measures as described in their policies.</p>
+        <p>All QR code creation, scanning, decoding, file processing, and enhancement happens on your device — nothing is sent to our servers unless you use a feature listed in Section 10. The site is served over HTTPS through Cloudflare, insecure requests are upgraded to HTTPS, and our server APIs (contact form, share links, crash reports) only accept same-origin requests from this site. Google services use their own security measures as described in their policies.</p>
       </section>
 
       <section>
@@ -213,12 +250,12 @@ export function TermsOfServiceContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">2. What We Offer</h3>
-        <p>QREndless is a free QR code toolkit that works in your browser. You can create, customize, scan, decode, enhance, and check the expiry of QR codes — all without signing up or paying anything. We support 1,421+ QR types across 38 categories, 7 tools, and 7 download formats (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG).</p>
+        <p>QREndless is a free toolkit that works in your browser. You can create, customize, scan, decode, enhance, and check the expiry of QR codes — all without signing up or paying anything. We support 1,420+ QR types across 39 categories, 260+ free tools, and 7 QR download formats (PNG, SVG, PDF, JPG, WebP, EPS, Transparent PNG).</p>
       </section>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">3. Chrome Extension &amp; WordPress Plugin</h3>
-        <p>These Terms also cover the QREndless <a href="/chrome-extension/" className="text-primary underline">Chrome extension</a> and <a href="/wordpress-plugin/" className="text-primary underline">WordPress plugin</a>:</p>
+        <p>These Terms also cover the QREndless <Link href="/chrome-extension/" className="text-primary underline">Chrome extension</Link> and <Link href="/wordpress-plugin/" className="text-primary underline">WordPress plugin</Link>:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
           <li><strong className="text-foreground">Chrome Extension</strong> — free, GPL open-source, provided &quot;as is&quot;. Install it at your own risk and follow your browser&apos;s extension policies.</li>
           <li><strong className="text-foreground">WordPress Plugin</strong> — free, GPL v2, listed on WordPress.org. You are responsible for your own WordPress site, backups, and compatibility with other plugins and themes.</li>
@@ -269,8 +306,9 @@ export function TermsOfServiceContent() {
         <ul className="list-disc pl-5 mt-3 space-y-2">
           <li><strong className="text-foreground">Google Analytics 4</strong> — helps us understand site usage, traffic sources, and popular pages. Gated by consent for EU/EEA/UK/CH visitors via Google&apos;s consent message (Consent Mode v2)</li>
           <li><strong className="text-foreground">Google Search Console</strong> — helps us understand how Google sees our site</li>
-          <li><strong className="text-foreground">Google AdSense</strong> — shows ads to keep the site free. Non-EU visitors see personalized ads. EU/EEA/UK/CH visitors decide in Google&apos;s consent message: those who consent see personalized ads; those who do not consent see non-personalized (or no) ads. See our <a href="/cookies/" className="text-primary underline">Cookie Policy</a> for details</li>
+          <li><strong className="text-foreground">Google AdSense</strong> — shows ads to keep the site free. Non-EU visitors see personalized ads. EU/EEA/UK/CH visitors decide in Google&apos;s consent message: those who consent see personalized ads; those who do not consent see non-personalized (or no) ads. See our <Link href="/cookies/" className="text-primary underline">Cookie Policy</Link> for details</li>
         </ul>
+        <p className="mt-3">Some features also load libraries, fonts, AI models, or public product data from the third parties disclosed in full (with exact domains and triggers) in Section 6 of our <Link href="/privacy/" className="text-primary underline">Privacy Policy</Link> — for example Google Fonts for design tools, the jsDelivr CDN for the OCR engine and image upscaler, and OpenFoodFacts / Open Library for barcode lookup.</p>
         <p className="mt-3">By using our site, you also agree to <a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> and <a href="https://policies.google.com/terms" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Terms of Service</a>.</p>
       </section>
 
@@ -307,7 +345,7 @@ export function AboutUsContent() {
             About QREndless
           </h1>
           <p className="text-white/90 text-sm sm:text-base mt-2 max-w-2xl mx-auto">
-            The most comprehensive, privacy-first QR code platform on the web — 100% free, browser-based, no sign-up.
+            A privacy-first toolkit of 260+ free browser tools — QR codes, barcodes, PDF, image and calculator utilities. 100% free, browser-based, no sign-up.
           </p>
         </div>
       </div>
@@ -315,8 +353,8 @@ export function AboutUsContent() {
       {/* ─── Stats Row ─── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
         {[
-          { value: '1,421+', label: 'QR Code Types' },
-          { value: '6', label: 'Free Tools' },
+          { value: '1,420+', label: 'QR Code Types' },
+          { value: '260+', label: 'Free Tools' },
           { value: '7', label: 'Export Formats' },
           { value: '100%', label: 'Free Forever' },
         ].map((stat) => (
@@ -341,7 +379,7 @@ export function AboutUsContent() {
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary text-xs font-bold">2</span>
             Our Mission
           </h3>
-          <p>We believe powerful tools should be free and accessible to everyone. Our mission is to provide the most comprehensive, privacy-first QR code platform on the web — 1,421+ QR types, 7 free tools, 7 export formats — without compromises, without data collection, without server processing.</p>
+          <p>We believe powerful tools should be free and accessible to everyone. Our mission is to keep privacy-respecting tools free for everyone — 1,420+ QR types across 39 categories, 260+ free tools, 7 export formats — without compromises, without data collection, without server processing.</p>
         </div>
       </div>
 
@@ -356,9 +394,7 @@ export function AboutUsContent() {
           generation, full design customization, scanning, decoding, enhancement, and an expiry checker.
         </p>
         <p className="mt-3">
-          Everything on this site is tested before it ships. Every one of the 1,421+ QR types is
-          self-verified to encode and scan, every barcode in the generator is rendered through the same
-          self-test pipeline, and the Chrome extension works fully offline. When something breaks, fixing it
+          Everything on this site is tested before it ships. The QR library ships with ready sample values for all 1,420+ types, every barcode sample is verified to render without error, and the Chrome extension runs fully locally. When something breaks, fixing it
           and re-testing is the first job on my list. That is the standard I hold this platform to — free,
           private, and reliable, with no sign-up between you and the file you came for.
         </p>
@@ -369,9 +405,9 @@ export function AboutUsContent() {
         <h3 className="text-foreground font-bold text-lg sm:text-xl mb-4 text-center">What Makes Us Different</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           {[
-            { title: '1,421+ QR Types', desc: 'The largest QR code type library available, covering everything from URLs and WiFi to UPI payments, vCards, geo location, and 38 specialized categories.' },
+            { title: '1,420+ QR Types', desc: 'A comprehensive QR code type library covering everything from URLs and WiFi to UPI payments, vCards, geo location, and 39 specialized categories.' },
             { title: '7 Free Tools', desc: 'Generator, Bulk QR (up to 5,000 codes), Customize, Scanner, Decoder (9 code formats), Enhancer (4K upscale), and Expiry Checker (static vs dynamic) — all in one platform.' },
-            { title: 'Premium Customization', desc: '61 dot styles, 46 finder/eye patterns, 25 frame templates, gradient colors (linear, radial, conic), logo overlay with Smart ECC H, and Scannability Score (0–100%).' },
+            { title: 'Premium Customization', desc: '65+ dot styles, 85+ finder & eye styles, 140+ frame templates, gradient colors (linear, radial, conic), logo overlay with Smart ECC H, and Scannability Score (0–100%).' },
             { title: '7 Export Formats', desc: 'PNG, SVG, PDF, JPG, WebP, EPS, and Transparent PNG. Download all formats as ZIP in one click.' },
             { title: '100% Browser-Based', desc: 'All QR code generation, scanning, decoding, and enhancement happens in your browser. No data ever leaves your device (unless you use the optional Share feature, which temporarily stores your design for 30 days so others can view it via a link).' },
             { title: 'No Signup Required', desc: 'Just visit and start creating. No accounts, no emails, no watermarks — and none of your QR input data is tracked or uploaded. Free forever — no premium tiers, no hidden charges, no feature gates.' },
@@ -392,9 +428,9 @@ export function AboutUsContent() {
         <h3 className="text-foreground font-bold text-lg sm:text-xl mb-4 text-center">Our 7 Free Tools</h3>
         <div className="grid grid-cols-2 gap-3">
           {[
-            { name: 'QR Generator', desc: 'Create any of 1,421+ QR code types across 38 categories with real-time preview and smart forms' },
+            { name: 'QR Generator', desc: 'Create any of 1,420+ QR code types across 39 categories with real-time preview and smart forms' },
             { name: 'Bulk QR', desc: 'Generate up to 5,000 QR codes at once from CSV import, Power Paste, and UTM Sequencer' },
-            { name: 'Customize', desc: 'Design with 61 dot styles, 46 finder patterns, 25 frames, gradient colors, and logo overlay' },
+            { name: 'Customize', desc: 'Design with 65+ dot styles, 85+ finder & eye styles, 140+ frames, gradient colors, and logo overlay' },
             { name: 'Scanner', desc: 'Scan QR codes & barcodes from camera or images with triple-engine decoding (13+ formats)' },
             { name: 'Decoder', desc: 'Decode any QR/barcode to 9 code formats: JSON, Python, JavaScript, SVG, HTML, CSS, Markdown, Base64, Raw' },
             { name: 'Enhancer', desc: 'Fix blurry QR codes, upscale to 4K resolution, repair damaged codes with ECC Level H' },
@@ -424,20 +460,20 @@ export function AboutUsContent() {
       <div>
         <h3 className="text-foreground font-bold text-lg sm:text-xl mb-4 text-center">Beyond the Website</h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-          <a href="/chrome-extension/" className="block rounded-xl bg-card border border-border/30 p-4 shadow-sm hover:shadow-md hover:border-primary/30 transition-all no-underline group">
+          <Link href="/chrome-extension/" className="block rounded-xl bg-card border border-border/30 p-4 shadow-sm hover:shadow-md hover:border-primary/30 transition-all no-underline group">
             <p className="text-foreground font-semibold text-sm flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
               Chrome Extension
             </p>
-            <p className="text-xs text-muted-foreground/80 mt-1.5 leading-relaxed group-hover:text-foreground/80">QREndless QR Toolkit for Chrome, Edge, and Brave — generate and scan QR codes from any page. 100% offline, no tracking, 96KB.</p>
-          </a>
-          <a href="/wordpress-plugin/" className="block rounded-xl bg-card border border-border/30 p-4 shadow-sm hover:shadow-md hover:border-primary/30 transition-all no-underline group">
+            <p className="text-xs text-muted-foreground/80 mt-1.5 leading-relaxed group-hover:text-foreground/80">QREndless QR Toolkit for Chrome, Edge, and Brave — generate and scan QR codes from any page. 100% local, no tracking, 96KB.</p>
+          </Link>
+          <Link href="/wordpress-plugin/" className="block rounded-xl bg-card border border-border/30 p-4 shadow-sm hover:shadow-md hover:border-primary/30 transition-all no-underline group">
             <p className="text-foreground font-semibold text-sm flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
               WordPress Plugin
             </p>
-            <p className="text-xs text-muted-foreground/80 mt-1.5 leading-relaxed group-hover:text-foreground/80">QREndless QR Tools for WordPress — 6 tools, Gutenberg blocks, shortcodes, and auto-created SEO pages. Live on WordPress.org.</p>
-          </a>
+            <p className="text-xs text-muted-foreground/80 mt-1.5 leading-relaxed group-hover:text-foreground/80">QREndless QR Tools for WordPress — 6 tools, Gutenberg blocks, shortcodes, and auto-created SEO pages. Free download from our WordPress plugin page.</p>
+          </Link>
         </div>
       </div>
 
@@ -456,7 +492,7 @@ export function DisclaimerContent() {
   return (
     <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
       <h1 className="text-foreground font-bold text-2xl sm:text-3xl mb-2">Disclaimer</h1>
-      <p className="text-foreground font-semibold">Last updated: October 27, 2026</p>
+      <p className="text-foreground font-semibold">Last updated: December 11, 2026</p>
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">1. General Disclaimer</h3>
@@ -488,7 +524,7 @@ export function DisclaimerContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">5. Third-Party Services</h3>
-        <p>We use third-party services (Google Analytics 4, Google Search Console, Google AdSense) to run and improve the site. We do not control these services. Check their policies for details:</p>
+        <p>We use third-party services (Google Analytics 4, Google Search Console, Google AdSense) to run and improve the site, and some features load libraries, fonts, AI models, or public product data from other third parties (such as Google Fonts, the jsDelivr CDN, Tesseract language data, and the OpenFoodFacts / Open Library databases). The full list, with exact domains and when each is used, is in Section 6 of our <Link href="/privacy/" className="text-primary underline">Privacy Policy</Link>. We do not control these services. Check their policies for details:</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
           <li><a href="https://policies.google.com/privacy" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a></li>
           <li><a href="https://policies.google.com/terms" className="text-primary underline" target="_blank" rel="noopener noreferrer">Google Terms of Service</a></li>
@@ -499,7 +535,7 @@ export function DisclaimerContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">6. Chrome Extension &amp; WordPress Plugin</h3>
-        <p>The QREndless <a href="/chrome-extension/" className="text-primary underline">Chrome extension</a> and <a href="/wordpress-plugin/" className="text-primary underline">WordPress plugin</a> are provided free of charge, &quot;as is&quot;, without any guarantee of perfect functioning on every browser, device, or WordPress setup.</p>
+        <p>The QREndless <Link href="/chrome-extension/" className="text-primary underline">Chrome extension</Link> and <Link href="/wordpress-plugin/" className="text-primary underline">WordPress plugin</Link> are provided free of charge, &quot;as is&quot;, without any guarantee of perfect functioning on every browser, device, or WordPress setup.</p>
         <ul className="list-disc pl-5 mt-3 space-y-2">
           <li>Always test QR codes created with the extension or plugin before relying on them in production.</li>
           <li>We are not responsible for conflicts between the WordPress plugin and other plugins, themes, or hosting configurations.</li>
@@ -555,15 +591,15 @@ export function CookiePolicyContent() {
 
         <div className="mt-4 space-y-3">
           <div className="p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200/50 dark:border-emerald-800/50">
-            <p className="text-foreground font-semibold text-xs">🌍 Outside EU/EEA/UK/Switzerland</p>
+            <p className="text-foreground font-semibold text-xs">Outside EU/EEA/UK/Switzerland</p>
             <p className="text-xs mt-1">Your region does not require consent by law, so ads and analytics are granted automatically and you see personalized ads. No consent dialog is shown.</p>
           </div>
           <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200/50 dark:border-blue-800/50">
-            <p className="text-foreground font-semibold text-xs">🇪🇺 Inside EU/EEA/UK/Switzerland</p>
+            <p className="text-foreground font-semibold text-xs">Inside EU/EEA/UK/Switzerland</p>
             <p className="text-xs mt-1">Google shows a consent message and waits for your choice. Only essential functionality runs before you choose. <strong className="text-foreground">Consent</strong> = personalized ads + analytics. <strong className="text-foreground">Do not consent</strong> = non-personalized (or no) ads. <strong className="text-foreground">Manage options</strong> = your granular choice, applied instantly.</p>
           </div>
           <div className="p-3 rounded-lg bg-muted/50 border border-border/30">
-            <p className="text-foreground font-semibold text-xs">🇺🇸 Regulated US states</p>
+            <p className="text-foreground font-semibold text-xs">Regulated US states</p>
             <p className="text-xs mt-1">Google automatically shows a &quot;Do Not Sell or Share My Personal Information&quot; link so you can opt out of the sale or sharing of your personal data.</p>
           </div>
         </div>
@@ -613,7 +649,7 @@ export function CookiePolicyContent() {
                 </tr>
                 <tr>
                   <td className="p-2 font-mono text-[11px]">Service Worker (sw.js)</td>
-                  <td className="p-2">PWA cache — stores static assets for offline use and faster loading</td>
+                  <td className="p-2">App shell only — enables app installation. It does not cache or store any page content or assets.</td>
                   <td className="p-2">Until updated</td>
                   <td className="p-2">First-party</td>
                 </tr>
@@ -749,7 +785,7 @@ export function CookiePolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">8. Chrome Extension &amp; WordPress Plugin — No Cookies</h3>
-        <p>The QREndless <a href="/chrome-extension/" className="text-primary underline">Chrome extension</a> and <a href="/wordpress-plugin/" className="text-primary underline">WordPress plugin</a> do <strong className="text-foreground">not</strong> set any cookies and do not include analytics or advertising. The extension saves your settings in your browser&apos;s local storage; the plugin saves settings in your own WordPress database. Neither product sends data to us.</p>
+        <p>The QREndless <Link href="/chrome-extension/" className="text-primary underline">Chrome extension</Link> and <Link href="/wordpress-plugin/" className="text-primary underline">WordPress plugin</Link> do <strong className="text-foreground">not</strong> set any cookies and do not include analytics or advertising. The extension saves your settings in your browser&apos;s local storage; the plugin saves settings in your own WordPress database. Neither product sends data to us.</p>
       </section>
 
       <section>
@@ -759,7 +795,7 @@ export function CookiePolicyContent() {
 
       <section>
         <h3 className="text-foreground font-bold text-lg mb-3">10. Questions?</h3>
-        <p>Email us at <strong className="text-foreground">hello@qrendless.pro</strong> or visit our <a href="/privacy/" className="text-primary underline">Privacy Policy</a> for more details.</p>
+        <p>Email us at <strong className="text-foreground">hello@qrendless.pro</strong> or visit our <Link href="/privacy/" className="text-primary underline">Privacy Policy</Link> for more details.</p>
       </section>
     </div>
   );
@@ -773,7 +809,7 @@ interface ContactUsContentProps {
 
 export function ContactUsContent({ contactForm }: ContactUsContentProps) {
   const faqs = [
-    { q: 'QR Code not generating?', a: 'Check that your input data is valid and within the character limit for the selected QR type. URL-type QR codes support up to 4,296 characters. If your data is too long, try shortening it or using a URL shortener first.' },
+    { q: 'QR Code not generating?', a: 'Check that your input data is valid and within the character limit for the selected QR type. URL-type QR codes hold up to 2,953 bytes, so very long URLs may not fit. If your data is too long, try shortening it or using a URL shortener first.' },
     { q: 'Scanner not detecting codes?', a: 'Ensure good lighting and a clear, unobstructed view of the QR code. High-resolution codes scan more reliably. If scanning from a screen, increase the QR code size and avoid glare. Our scanner supports 13+ barcode formats including QR, EAN-13, UPC-A, Code 128, Data Matrix, Aztec, and PDF417.' },
     { q: 'Bulk download issues?', a: 'Large batches (100+) may take a few moments. Each QR is generated individually for quality. If your download doesn\'t start, check your browser\'s download settings and popup blocker. Bulk exports are available as Grid PDFs for printing and ZIP archives for digital use.' },
     { q: 'Customize tool not saving?', a: 'Your settings are auto-saved locally using browser storage. If you cleared browser data or are using incognito mode, settings may need to be reconfigured. Customized designs (colors, logos, frames) are saved per session and can be re-applied anytime.' },
@@ -844,7 +880,7 @@ export function ContactUsContent({ contactForm }: ContactUsContentProps) {
         </div>
         <div className="mt-3 rounded-xl bg-gradient-to-br from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/20 border border-primary/20 p-4 text-center">
           <p className="text-xs text-muted-foreground">
-            <strong className="text-foreground">Privacy &amp; data:</strong> Questions about how we handle your data. Your QR data is never uploaded — the tools run entirely in your browser. Full details in our <a href="/privacy/" className="text-primary underline">Privacy Policy</a>.
+            <strong className="text-foreground">Privacy &amp; data:</strong> Questions about how we handle your data. Your QR data is never uploaded — the tools run entirely in your browser. Full details in our <Link href="/privacy/" className="text-primary underline">Privacy Policy</Link>.
           </p>
         </div>
       </div>
@@ -860,7 +896,7 @@ export function ContactUsContent({ contactForm }: ContactUsContentProps) {
           <div key={info.label} className="rounded-xl bg-muted/50 border border-border/30 p-3 text-center">
             <p className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider mb-1">{info.label}</p>
             {info.href ? (
-              <a href={info.href} className="text-xs font-medium text-primary underline hover:text-primary/80">{info.value}</a>
+              <Link href={info.href} className="text-xs font-medium text-primary underline hover:text-primary/80">{info.value}</Link>
             ) : (
               <p className="text-xs font-medium text-foreground">{info.value}</p>
             )}
@@ -872,10 +908,10 @@ export function ContactUsContent({ contactForm }: ContactUsContentProps) {
       <div className="rounded-xl bg-muted/30 border border-border/30 p-4 sm:p-6">
         <h3 className="text-foreground font-bold text-base sm:text-lg mb-3">Before You Write</h3>
         <div className="space-y-1.5">
-          <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">✅</span> Check the Quick Answers above — your question may already be answered.</p>
-          <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">✅</span> Try refreshing the page or clearing your browser cache — many issues resolve with a fresh load.</p>
-          <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">✅</span> Make sure you&apos;re using a modern browser (Chrome, Firefox, Safari, Edge) — QREndless works best on the latest versions.</p>
-          <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">✅</span> Our tools work offline as a PWA — if you installed QREndless, try updating it from your browser&apos;s app settings.</p>
+          <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">•</span> Check the Quick Answers above — your question may already be answered.</p>
+          <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">•</span> Try refreshing the page or clearing your browser cache — many issues resolve with a fresh load.</p>
+          <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">•</span> Make sure you&apos;re using a modern browser (Chrome, Firefox, Safari, Edge) — QREndless works best on the latest versions.</p>
+          <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">•</span> If you installed QREndless as an app (PWA), make sure you have an internet connection and open the site once — the installed app always loads the newest version from the network.</p>
         </div>
       </div>
 

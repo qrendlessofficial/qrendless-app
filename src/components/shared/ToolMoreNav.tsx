@@ -9,6 +9,7 @@
  * lists (no new URLs). Uses design tokens only — fonts & colours untouched.
  */
 
+import Link from 'next/link';
 import { ArrowLeft, ArrowRight } from '@/components/shared/sprite-icons';
 
 type NavTool = { href: string; label: string };
@@ -29,27 +30,27 @@ export default function ToolMoreNav({ tools, currentHref, family }: ToolMoreNavP
   const others = tools.filter((t) => t.href !== currentHref);
 
   return (
-    <div className="mx-auto mt-6 max-w-5xl border-t-2 border-foreground/80 pt-5 sm:mt-8">
+    <div className="mx-auto mt-6 max-w-5xl border-t border-border/60 pt-5 sm:mt-8">
       {/* More in {family} — quick chips */}
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <span className="mr-1 text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground sm:text-[11px]">
           More in {family}
         </span>
         {others.slice(0, 8).map((t) => (
-          <a
+          <Link
             key={t.href}
             href={t.href}
-            className="inline-flex items-center rounded-full border border-border bg-card px-3 py-1.5 text-[11.5px] font-semibold text-muted-foreground no-underline transition-all hover:-translate-y-px hover:border-foreground/50 hover:text-foreground"
+            className="inline-flex items-center min-h-[44px] sm:min-h-0 rounded-full border border-border bg-card px-3 py-1.5 text-[11.5px] font-semibold text-muted-foreground no-underline transition-all hover:-translate-y-px hover:border-foreground/50 hover:text-foreground"
           >
             {t.label}
-          </a>
+          </Link>
         ))}
       </div>
 
       {/* Previous / Next */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         {prev ? (
-          <a
+          <Link
             href={prev.href}
             className="group flex items-center gap-2.5 rounded-md border border-border bg-card px-3.5 py-2.5 no-underline shadow-sm transition-all hover:-translate-y-0.5 hover:border-foreground/50 hover:shadow-md"
           >
@@ -60,12 +61,12 @@ export default function ToolMoreNav({ tools, currentHref, family }: ToolMoreNavP
               </span>
               <span className="block text-[13px] font-bold text-foreground">{prev.label}</span>
             </span>
-          </a>
+          </Link>
         ) : (
           <span />
         )}
         {next ? (
-          <a
+          <Link
             href={next.href}
             className="group flex items-center gap-2.5 rounded-md border border-border bg-card px-3.5 py-2.5 text-right no-underline shadow-sm transition-all hover:-translate-y-0.5 hover:border-foreground/50 hover:shadow-md"
           >
@@ -76,7 +77,7 @@ export default function ToolMoreNav({ tools, currentHref, family }: ToolMoreNavP
               <span className="block text-[13px] font-bold text-foreground">{next.label}</span>
             </span>
             <ArrowRight className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" />
-          </a>
+          </Link>
         ) : null}
       </div>
     </div>

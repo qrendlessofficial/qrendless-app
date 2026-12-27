@@ -31,7 +31,7 @@
  *
  * Combined with `createAutoSave(useMyStore, key)` in the store file, this gives
  * any tool — existing or future — full persistence + 5 UI features in ONE line.
- * Works offline, zero server calls, silent fail on quota/private mode.
+ * Fully local, zero server calls, silent fail on quota/private mode.
  */
 
 import { useEffect, useRef, useState, useCallback } from 'react';

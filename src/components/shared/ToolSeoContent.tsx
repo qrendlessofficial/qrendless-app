@@ -50,7 +50,11 @@ export default function ToolSeoContent({ h1, description, features, useCases, br
       <nav aria-label="Breadcrumb" className="mb-4">
         <ol className="flex items-center gap-1.5 text-xs sm:text-sm text-muted-foreground">
           <li>
-            <Link href="/" className="inline-flex items-center gap-1 hover:text-foreground transition-colors">
+            <Link
+              href="/"
+              className="relative inline-flex items-center gap-1 hover:text-foreground transition-colors before:content-[''] before:absolute before:-inset-4 sm:before:hidden"
+              aria-label="Home"
+            >
               <Home className="h-3 w-3" />
               <span className="sr-only">Home</span>
             </Link>
@@ -103,6 +107,10 @@ export default function ToolSeoContent({ h1, description, features, useCases, br
 
       {/* SEO FIX: SoftwareApplication JSON-LD — tells Google this page is a tool/app
           Helps with "software application" rich results in SERP */}
+      {/* SAGE AEO/GEO audit: added screenshot (recommended property — Google's
+          SoftwareApplication validator) + publisher logo. aggregateRating
+          deliberately NOT added: no real review system exists on the site, and
+          fabricating ratings violates the owner's no-false-claims rule. */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -120,10 +128,24 @@ export default function ToolSeoContent({ h1, description, features, useCases, br
             description: description.slice(0, 200),
             featureList: features,
             url: pageUrl,
+            screenshot: {
+              "@type": "ImageObject",
+              url: "https://qrendless.pro/demo-images/home-demo.png",
+              width: 864,
+              height: 1152,
+              caption: "QREndless free browser tool interface",
+            },
+            isAccessibleForFree: true,
             publisher: {
               "@type": "Organization",
               name: "QREndless",
               url: "https://qrendless.pro/",
+              logo: {
+                "@type": "ImageObject",
+                url: "https://qrendless.pro/icon-512.png",
+                width: 512,
+                height: 512,
+              },
             },
           }),
         }}

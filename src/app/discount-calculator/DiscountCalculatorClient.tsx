@@ -4,24 +4,14 @@ import { useState, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
 import { StarButton } from '@/components/shared/GeneratorToolShell';
-import ToolMoreNav from '@/components/shared/ToolMoreNav';
+import { FeatureList, HowItWorksSteps, RelatedToolGrid, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
 import { ALL_CALCULATOR_TOOLS } from '@/components/shared/RelatedCalculatorTools';
-import { Card, CardContent } from '@/components/ui/card';
 import { NumberInput } from '@/components/ui/number-input';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CompareBars, ChartLabel, CHART_INK, CHART_SIGNAL, CHART_PRIMARY } from '@/components/shared/ToolCharts';
-import {
-  BadgePercent,
-  DollarSign,
-  Tag,
-  TrendingDown,
-  ArrowRight,
-  Calculator,
-  Percent,
-  Receipt,
-} from '@/components/shared/sprite-icons';
+import { BadgePercent, DollarSign, Tag, TrendingDown, ArrowRight, Calculator, Percent, Receipt,  } from '@/components/shared/sprite-icons';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
@@ -48,7 +38,7 @@ const HOW_IT_WORKS = [
   {
     icon: Receipt,
     title: "3. See Sale Price",
-    desc: "Sale price, dollar amount saved, and final total with optional sales tax appear instantly.",
+    desc: "Sale price, dollar amount saved, and percent saved appear instantly.",
   },
 ];
 
@@ -82,6 +72,14 @@ function fmtUSD(n: number): string {
     minimumFractionDigits: 2, maximumFractionDigits: 2,
   }).format(n);
 }
+
+// ——— Use Cases: unified rows ———
+const USE_CASES = [
+    { icon: Tag, title: 'Sale Price Comparisons', desc: 'Stack a percent-off coupon on top of a sale price and see the true final price — never fall for inflated list prices again.' },
+    { icon: Receipt, title: 'Budgeting & Receipt Checks', desc: 'Verify checkout discounts and receipts line by line — catch scan errors before you leave the store.' },
+    { icon: DollarSign, title: 'Reverse Discount Markups', desc: 'Know the original price from the sale price and discount percent — spot fake pricing in seconds.' },
+    { icon: TrendingDown, title: 'Bulk & Tiered Negotiations', desc: 'Model supplier discounts and tiered pricing to see the real per-unit cost before committing to an order.' },
+];
 
 export default function DiscountCalculatorClient() {
   const [mode, setMode] = useState<'forward' | 'reverse'>('forward');
@@ -131,7 +129,7 @@ export default function DiscountCalculatorClient() {
               </h1>
               </div>
               <p className="mt-1.5 text-[13px] sm:text-sm text-muted-foreground max-w-xl leading-relaxed">
-                Find the sale price after a discount, the percent saved, or the original price before a markdown. Handles BOGO, stacked discounts, and sales tax.
+                Find the sale price after a discount, the percent saved, or the original price before a markdown. Model BOGO at 50% off, and stacked discounts in two quick passes.
               </p>
               </div>
               <div className="mt-1 flex shrink-0 items-center gap-3">
@@ -149,7 +147,7 @@ export default function DiscountCalculatorClient() {
               {/* Blueprint Bench tool area — canonical two-column layout:
                   LEFT = controls + live results, RIGHT = live compare chart */}
               <div className="space-y-4">
-                <div className="grid gap-4 lg:grid-cols-2 lg:items-stretch">
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
                   {/* LEFT — inputs + live results */}
                   <div className="flex flex-col rounded-xl border border-border bg-card p-5 sm:p-6">
                     <div className="space-y-4">
@@ -269,106 +267,45 @@ export default function DiscountCalculatorClient() {
         </section>
 
         {/* More-in + Prev/Next — right after the tool (reference position) */}
-        <section className="qre-grid">
-          <div className="px-4 py-5 sm:px-6 sm:py-6 lg:px-8 xl:px-12 2xl:px-16">
-            <ToolMoreNav tools={ALL_CALCULATOR_TOOLS} currentHref="/discount-calculator/" family="Calculators" />
-          </div>
-        </section>
+        
 
                 <ToolDemoImage src="/images/calculator-tools/discount-calculator.webp" alt="Free online discount calculator showing sale price after a percent-off discount, plus original price reverse calculation" ariaLabel="discount calculator illustration" />
 
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Why Choose Us
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Discount Calculator
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                Sale price, percent saved, original price. Stacked discounts and BOGO. Pure JavaScript percentage math.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+                <FeatureList
+          title="The Best Discount Calculator"
+          sub="Sale price, percent saved, original price. Stacked discounts and BOGO. Pure JavaScript percentage math."
+          features={FEATURE_CARDS}
+          band="light"
+        />
 
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                How It Works
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Calculate Discounts in 3 Steps
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              {HOW_IT_WORKS.map((step, i) => {
-                const Icon = step.icon;
-                return (
-                  <Card key={i} className="border-border/40">
-                    <CardContent className="p-4 sm:p-5">
-                      <div className="inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm mb-2 sm:mb-3">
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{step.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{step.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+                <HowItWorksSteps
+          title="Calculate Discounts in 3 Steps"
+          steps={HOW_IT_WORKS.map((s) => ({ title: s.title.replace(/^\d+\.\s*/, ''), desc: s.desc }))}
+          band="muted"
+        />
 
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 pt-8 sm:pt-12 pb-0 sm:pb-0">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  FAQ
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Frequently Asked Questions
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about percent-off math and BOGO.
-                </p>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details
-                    key={i}
-                    className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors"
-                  >
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-90 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* USE CASES — unified rows */}
+        <UseCaseList
+          title="Discount Calculator for Every Job"
+          sub="From checkout receipts to supplier quotes — never overpay because of confusing percent math."
+          useCases={USE_CASES}
+          band="light"
+        />
+
+        {/* MORE TOOLS — unified family grid (same as every calculator page) */}
+        <RelatedToolGrid
+          title="More Calculator Tools"
+          tools={ALL_CALCULATOR_TOOLS}
+          currentHref="/discount-calculator/"
+          family="Calculators"
+        />
+
+                <ToolFaq
+          title="Frequently Asked Questions"
+          sub="Everything you need to know about percent-off math and BOGO."
+          faqs={FAQ_ITEMS}
+          band="light"
+        />
 
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
@@ -379,7 +316,7 @@ export default function DiscountCalculatorClient() {
 
             <a
               href="#tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <Calculator className="h-4 w-4" /> Open the Calculator
               <ArrowRight className="h-3.5 w-3.5 ml-1" />

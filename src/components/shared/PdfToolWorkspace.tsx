@@ -35,16 +35,18 @@
  *   />
  */
 
-import { ReactNode } from 'react';
+import { CSSProperties, ReactNode, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
-import { Info, Loader2, ArrowRight, ArrowLeft } from '@/components/shared/sprite-icons';
+import {
+  Loader2, ArrowRight, ArrowLeft, Minimize2, Square, Maximize2,
+} from '@/components/shared/sprite-icons';
 
 export interface PdfToolWorkspaceProps {
   /** Tool title shown in the sidebar header (e.g. "Compress PDF") */
   title: string;
   /** Tool icon node (rendered inside a rounded primary/10 chip) */
   icon: ReactNode;
-  /** Info alert box text — shown in a sky-blue callout below the title. Omit to hide. */
+  /** @deprecated kept for call-site compatibility — no longer rendered (iLovePDF parity: clean sidebar, no helper text blocks). */
   infoText?: string;
   /**
    * Left pane content — file card(s), page thumbnails, range preview, etc.
@@ -76,20 +78,131 @@ export interface PdfToolWorkspaceProps {
   actionHint?: string;
   /** Optional badge node rendered in the sidebar header (e.g. "N files") */
   headerBadge?: ReactNode;
+  /**
+   * Optional extra node rendered in the sidebar header row next to the badge.
+   * Purely additive — tools that do not pass it render exactly as before.
+   * Desktop-only content should hide itself below md.
+   */
+  headerExtras?: ReactNode;
+  /**
+   * Optional desktop-only node pinned to the TOP-RIGHT of the LEFT (document)
+   * pane — mirrors the pdf-viewer model, where the "? Shortcuts" button lives
+   * in the document toolbar, NEVER inside the settings section. Purely
+   * additive and layout-neutral (absolute, hidden below md): tools that do
+   * not pass it render exactly as before.
+   */
+  leftPaneExtras?: ReactNode;
   /** Optional progress value (0-100). When set, a Progress bar renders above the button */
   progress?: number | null;
+  /**
+   * Optional secondary icon action rendered RIGHT NEXT to the sticky primary
+   * action button (e.g. a Download icon beside Print). Purely additive —
+   * tools that do not pass it render exactly as before, same sidebar height.
+   */
+  secondaryAction?: {
+    label: string;
+    icon: ReactNode;
+    onClick: () => void;
+    disabled?: boolean;
+    title?: string;
+  };
   /** ClassName override for the outer grid */
   className?: string;
   /** Back button handler — when set, a "Back to upload" button renders at the bottom-left of the left pane */
   onBack?: () => void;
   /** Back button label (defaults to "Back to upload") */
   backLabel?: string;
+  /**
+   * Full-bleed left pane — removes the padding frame so the left pane content
+   * fills the ENTIRE workspace edge-to-edge (reader/viewer-style tools whose
+   * page canvas IS the pane). Other tools are untouched (default false).
+   */
+  fullBleed?: boolean;
+}
+
+/* ─── Settings rail size control (Small / Medium / Large) ─────────────────── */
+
+type SidebarSize = 'small' | 'medium' | 'large';
+
+/** Desktop rail widths — Small / Medium / Large (desktop only). */
+const SIDEBAR_WIDTH_PX: Record<SidebarSize, string> = {
+  small: '304px',
+  medium: '344px',
+  large: '416px',
+};
+
+const SIDEBAR_SIZE_KEY = 'pdf-sidebar-size';
+const SIDEBAR_SIZE_EVENT = 'pdf-sidebar-size-change';
+
+/** localStorage-backed rail size — shared across every tool page (one pref). */
+function readSidebarSize(): SidebarSize {
+  try {
+    const raw = window.localStorage.getItem(SIDEBAR_SIZE_KEY);
+    return raw === 'small' || raw === 'medium' || raw === 'large' ? raw : 'medium';
+  } catch {
+    return 'medium'; // storage unavailable (private mode) — default
+  }
+}
+
+function subscribeSidebarSize(onChange: () => void) {
+  // Own-tab writes dispatch the custom event; other tabs fire 'storage'.
+  window.addEventListener(SIDEBAR_SIZE_EVENT, onChange);
+  window.addEventListener('storage', onChange);
+  return () => {
+    window.removeEventListener(SIDEBAR_SIZE_EVENT, onChange);
+    window.removeEventListener('storage', onChange);
+  };
+}
+
+function getSidebarSizeSnapshot(): SidebarSize {
+  // Deterministic between events (localStorage never changes silently in-tab).
+  return readSidebarSize();
+}
+
+function getSidebarSizeServerSnapshot(): SidebarSize {
+  return 'medium'; // SSR / first hydration paint — no layout flash, no mismatch
+}
+
+const SIDEBAR_SIZE_META: { id: SidebarSize; label: string; icon: typeof Minimize2 }[] = [
+  { id: 'small', label: 'Compact settings panel', icon: Minimize2 },
+  { id: 'medium', label: 'Default settings panel', icon: Square },
+  { id: 'large', label: 'Wide settings panel', icon: Maximize2 },
+];
+
+function SidebarSizeControl({ size, onChange }: { size: SidebarSize; onChange: (s: SidebarSize) => void }) {
+  return (
+    // Width is meaningless on stacked mobile layouts — desktop-only control.
+    <div
+      className="hidden lg:inline-flex shrink-0 items-center rounded-lg border border-border bg-muted/50 p-0.5"
+      role="group"
+      aria-label="Settings panel size"
+    >
+      {SIDEBAR_SIZE_META.map(({ id, label, icon: Icon }) => (
+        <button
+          key={id}
+          type="button"
+          onClick={() => onChange(id)}
+          aria-pressed={size === id}
+          aria-label={label}
+          title={label}
+          className={
+            'inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-md transition-colors ' +
+            (size === id
+              ? 'bg-background text-foreground shadow-sm'
+              : 'text-muted-foreground hover:text-foreground')
+          }
+        >
+          <Icon className="h-3.5 w-3.5" />
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export function PdfToolWorkspace({
   title,
-  icon,
-  infoText,
+  icon: _icon,
+  infoText: _infoText,
   leftPane,
   rightPane,
   actionLabel,
@@ -99,16 +212,35 @@ export function PdfToolWorkspace({
   mobileFab = true,
   actionHint,
   headerBadge,
+  headerExtras,
+  leftPaneExtras,
   progress,
+  secondaryAction,
   className,
   onBack,
   backLabel = 'Back to upload',
+  fullBleed = false,
 }: PdfToolWorkspaceProps) {
+  // Settings rail size (S/M/L) — external localStorage store (useSyncExternalStore).
+  // SSR and the first paint render "medium"; the stored preference applies right
+  // after — no hydration mismatch, no layout flash.
+  const sidebarSize = useSyncExternalStore(subscribeSidebarSize, getSidebarSizeSnapshot, getSidebarSizeServerSnapshot);
+
+  const applySize = (s: SidebarSize) => {
+    try { window.localStorage.setItem(SIDEBAR_SIZE_KEY, s); } catch { /* ignore */ }
+    window.dispatchEvent(new Event(SIDEBAR_SIZE_EVENT));
+  };
+
+  const outerStyle = { '--pdf-sw': SIDEBAR_WIDTH_PX[sidebarSize] } as CSSProperties;
+
   return (
     <div
+      style={outerStyle}
       className={
-        // ilovepdf pattern: 65/35 split, light gray bg, fills viewport below nav
-        'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_clamp(340px,34vw,420px)] ' +
+        // ilovepdf pattern: 65/35 split, light gray bg, fills viewport below nav.
+        // Desktop rail width is owned by this component (--pdf-sw) and animates
+        // between the S/M/L sizes.
+        'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_var(--pdf-sw)] [transition:grid-template-columns_260ms_ease] ' +
         'gap-0 overflow-hidden rounded-2xl border border-border/60 bg-muted/30 ' +
         'dark:bg-slate-950/40 ' +
         'min-h-[calc(100dvh-57px)] lg:min-h-[calc(100dvh-57px)] ' +
@@ -116,7 +248,14 @@ export function PdfToolWorkspace({
       }
     >
       {/* ─── LEFT: file cards / thumbnails / preview ─── */}
-      <div className="relative p-4 sm:p-6 lg:p-8 min-h-[280px] sm:min-h-[360px] flex flex-col">
+      <div
+        className={
+          'relative flex flex-col ' +
+          (fullBleed
+            ? 'p-0 min-h-[240px]'
+            : 'p-4 sm:p-6 lg:p-8 min-h-[280px] sm:min-h-[360px]')
+        }
+      >
         {/* Back button — top-left text link (ilovepdf pattern) */}
         {onBack ? (
           <button
@@ -128,33 +267,37 @@ export function PdfToolWorkspace({
             {backLabel}
           </button>
         ) : null}
-        <div className="flex-1 flex flex-col justify-center">{leftPane}</div>
+        <div className={'flex-1 flex flex-col ' + (fullBleed ? 'min-h-0' : 'justify-center')}>{leftPane}</div>
+
+        {/* Desktop-only extras pinned to the top-right of the document pane
+            (pdf-viewer model: shortcuts button lives HERE, not in the
+            settings sidebar). Absolute — zero layout shift, hidden < md. */}
+        {leftPaneExtras ? (
+          <div className="absolute right-3 top-3 z-20 hidden md:flex items-center gap-2">
+            {leftPaneExtras}
+          </div>
+        ) : null}
       </div>
 
       {/* ─── RIGHT: options sidebar + sticky action ─── */}
       <aside className="relative flex flex-col bg-background dark:bg-card border-t lg:border-t-0 lg:border-l border-border">
         <div className="flex-1 p-5 sm:p-6 lg:p-7 flex flex-col overflow-y-auto">
-          {/* Header: title only (no icon — ilovepdf pattern) + optional badge */}
+          {/* Header: title only (no icon — ilovepdf pattern) + optional badge
+              + S/M/L settings-rail size control (desktop-only, feature-add). */}
           <div className="flex items-center justify-between mb-5">
             <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.03em] leading-tight text-foreground">
               {title}
             </h2>
-            {headerBadge ? (
-              <div>{headerBadge}</div>
-            ) : null}
+            <div className="flex items-center gap-3 shrink-0">
+              {headerExtras ? <div className="flex items-center gap-2">{headerExtras}</div> : null}
+              {headerBadge ? (
+                <div>{headerBadge}</div>
+              ) : null}
+              <SidebarSizeControl size={sidebarSize} onChange={applySize} />
+            </div>
           </div>
 
-          {/* Info alert box (optional, subtle) */}
-          {infoText ? (
-            <div className="flex items-start gap-2 rounded-lg bg-muted/60 dark:bg-muted/20 border border-border/60 px-3 py-2.5 mb-5">
-              <Info className="h-4 w-4 mt-0.5 text-muted-foreground shrink-0" />
-              <p className="text-xs text-muted-foreground leading-snug">
-                {infoText}
-              </p>
-            </div>
-          ) : null}
-
-          {/* Options panel */}
+          {/* Options panel (iLovePDF parity: no helper/info text blocks — clean sidebar only) */}
           <div className="flex-1">{rightPane}</div>
 
           {/* Progress bar (when processing) */}
@@ -182,24 +325,38 @@ export function PdfToolWorkspace({
 
         {/* STICKY primary action button — pinned to bottom of sidebar */}
         <div className="sticky bottom-0 z-10 mt-auto border-t border-border bg-background/95 dark:bg-card/95 backdrop-blur p-4 sm:p-5 lg:p-6">
-          <Button
-            type="button"
-            onClick={onAction}
-            disabled={isProcessing || actionDisabled}
-            className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base shadow-lg gap-2"
-          >
-            {isProcessing ? (
-              <>
-                <Loader2 className="h-5 w-5 animate-spin" />
-                Processing…
-              </>
-            ) : (
-              <>
-                {actionLabel}
-                <ArrowRight className="h-5 w-5" />
-              </>
-            )}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              onClick={onAction}
+              disabled={isProcessing || actionDisabled}
+              className="w-full h-12 flex-1 min-w-0 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base shadow-lg gap-2"
+            >
+              {isProcessing ? (
+                <>
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                  Processing…
+                </>
+              ) : (
+                <>
+                  {actionLabel}
+                  <ArrowRight className="h-5 w-5" />
+                </>
+              )}
+            </Button>
+            {secondaryAction ? (
+              <button
+                type="button"
+                onClick={secondaryAction.onClick}
+                disabled={secondaryAction.disabled}
+                title={secondaryAction.title ?? secondaryAction.label}
+                aria-label={secondaryAction.label}
+                className="h-12 w-12 shrink-0 inline-flex items-center justify-center rounded-xl border border-border bg-card text-foreground hover:bg-muted/60 active:scale-95 transition-all disabled:opacity-40 disabled:pointer-events-none"
+              >
+                {secondaryAction.icon}
+              </button>
+            ) : null}
+          </div>
         </div>
       </aside>
 
@@ -217,7 +374,7 @@ export function PdfToolWorkspace({
             type="button"
             onClick={onAction}
             disabled={isProcessing || actionDisabled}
-            className="h-12 rounded-xl bg-card pl-5 pr-4 text-sm font-bold text-foreground border border-border/80 shadow-[3px_3px_0_0_color-mix(in_oklab,var(--foreground)_70%,transparent)] hover:bg-card/95 hover:shadow-[4px_4px_0_0_color-mix(in_oklab,var(--foreground)_70%,transparent)] disabled:opacity-60 active:scale-95 transition-all gap-2"
+            className="h-12 rounded-xl bg-card pl-5 pr-4 text-sm font-bold text-foreground border border-border/80 shadow-sm hover:bg-card/95 hover:shadow-md disabled:opacity-60 active:scale-95 transition-all gap-2"
             aria-label={actionLabel}
           >
             {isProcessing ? (
@@ -260,7 +417,7 @@ export function PdfFileCard({
   return (
     // ilovepdf pattern: larger white card, A4 portrait aspect, soft shadow, no visible border.
     // Remove X hidden by default — appears on hover (top-right corner).
-    <div className="group/card relative rounded-2xl bg-card dark:bg-slate-900 shadow-[4px_4px_0_0_rgba(25,28,35,0.18)] dark:shadow-[0_10px_40px_rgba(0,0,0,0.4)] transition-shadow hover:shadow-[6px_6px_0_0_rgba(25,28,35,0.24)] overflow-hidden w-full max-w-[300px]">
+    <div className="group/card relative rounded-2xl bg-card dark:bg-slate-900 shadow-sm dark:shadow-[0_10px_40px_rgba(0,0,0,0.4)] transition-shadow hover:shadow-md overflow-hidden w-full max-w-[300px]">
       {/* Thumbnail area — A4 portrait aspect (1:1.414) */}
       <div className="aspect-[1/1.414] bg-muted/60 dark:bg-slate-800 flex items-center justify-center p-4 relative">
         {thumbnail ?? (

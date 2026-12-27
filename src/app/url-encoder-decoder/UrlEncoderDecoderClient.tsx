@@ -151,7 +151,6 @@ const guideContent = (
 
           <h3>Ready to Encode or Decode?</h3>
           <p>You know what percent-encoding is, when to reach for encodeURIComponent behavior vs encodeURI, why spaces have two spellings, and how to unwind double-encoded URLs. Scroll back up, paste your text, and convert it live — nothing leaves your browser.</p>
-          <p><a href="#tool">Jump back to the URL encoder/decoder above ↑</a></p>
 
         </article>
       </div>

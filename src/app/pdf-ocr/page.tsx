@@ -144,7 +144,7 @@ const faqSchema = {
       name: 'Why is internet needed the first time?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'The OCR engine and the language file (about 10-15 MB) load from a public CDN on first use. After that your browser caches them, so later runs are faster and can work offline.',
+        text: 'The OCR engine and the language file (about 10-15 MB) load from a public CDN on first use. After that your browser caches them, so later runs are faster and no re-download is needed.',
       },
     },
   ],

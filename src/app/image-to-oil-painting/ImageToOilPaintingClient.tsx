@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Download, Zap, Shield, Star, Globe, Brush, Droplets, Layers } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
@@ -197,6 +198,7 @@ export default function ImageToOilPaintingClient() {
     originalUrlRef.current = url;
     if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
     setOriginalUrl(url); setOriginalFile(file);
+    setImageHandoff(file);
     setResultUrl(null);
     const img = new Image();
     img.onload = () => {
@@ -215,6 +217,9 @@ export default function ImageToOilPaintingClient() {
     };
     img.src = url;
   }, []);
+  // Dashboard carry-over: adopt the image the user brought from another
+  // image tool (arrived via the sidebar rail — imgDash flag set).
+  useAdoptImageHandoff(loadFile);
 
   // Revoke the object URL on unmount (revoke hygiene).
   useEffect(() => {
@@ -244,11 +249,14 @@ export default function ImageToOilPaintingClient() {
       (async () => {
         try {
           setErrorMsg(null);
-          // Working-canvas cap: Oil/Impasto 800px (Kuwahara is O(w*h*r²)),
-          // Watercolor 1200px (separable box blur is fast).
+          // Working-canvas cap on the LONG side: Oil/Impasto 800px (Kuwahara is
+          // O(w*h*r²)), Watercolor 1200px (separable box blur is fast).
+          // The old code capped width only, so portrait images got working
+          // canvases far above the documented cap and a much smaller radius.
           const cap = style === 'watercolor' ? 1200 : 800;
-          const w = Math.min(originalDims.width, cap);
-          const h = Math.round((originalDims.height / originalDims.width) * w);
+          const scale = Math.min(1, cap / Math.max(originalDims.width, originalDims.height));
+          const w = Math.max(1, Math.round(originalDims.width * scale));
+          const h = Math.max(1, Math.round(originalDims.height * scale));
           if (w <= 0 || h <= 0) {
             setErrorMsg('Image dimensions could not be read. Please try a different file.');
             return;
@@ -353,21 +361,46 @@ export default function ImageToOilPaintingClient() {
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       return;
     }
-    // For PDF/BMP: use shared download utility (renders to a fresh canvas first)
-    if (format === 'pdf' || format === 'bmp') {
+    // For BMP: browsers don't support toDataURL('image/bmp') and the spec
+    // silently re-encodes as PNG — download with the honest extension,
+    // same behavior as image-to-blur / image-to-pixel.
+    if (format === 'bmp') {
+      const isPngFallback = resultUrl.startsWith('data:image/png');
+      const a = document.createElement('a');
+      a.href = resultUrl;
+      a.download = `${originalFile?.name?.replace(/\.[^.]+$/, '') || 'image'}-${style}-painting.${isPngFallback ? 'png' : 'bmp'}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      return;
+    }
+    // For PDF: use shared download utility (renders to a fresh canvas first)
+    // Guarded end-to-end — load errors, canvas failures and encode errors all
+    // surface to the user (no silent failure, no uncaught exception).
+    if (format === 'pdf') {
       const img = new Image();
       img.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        if (formatNeedsBg(format)) {
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalWidth;
+          canvas.height = img.naturalHeight;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            setErrorMsg('Could not prepare the PDF download. Please try again.');
+            return;
+          }
+          if (formatNeedsBg(format)) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+          }
+          ctx.drawImage(img, 0, 0);
+          downloadCanvasAsFormat(canvas, format, originalFile?.name?.replace(/\.[^.]+$/, '') || 'image', originalFile, originalFile?.type || null);
+        } catch {
+          setErrorMsg('Could not build the PDF (image may be too large). Try a smaller style output or the PNG format.');
         }
-        ctx.drawImage(img, 0, 0);
-        downloadCanvasAsFormat(canvas, format, originalFile?.name?.replace(/\.[^.]+$/, '') || 'image', originalFile, originalFile?.type || null);
+      };
+      img.onerror = () => {
+        setErrorMsg('Could not load the painted image for the PDF. Please try again.');
       };
       img.src = resultUrl;
       return;
@@ -730,9 +763,6 @@ export default function ImageToOilPaintingClient() {
           brush-size slider, and click Download. In a couple of seconds you will have a
           painted PNG, JPG, or WebP that looks like art — free, private, and 100% inside your
           browser.
-        </p>
-        <p>
-          <a href="#tool">Jump back to the oil painting converter above ↑</a>
         </p>
       </>}
       demoImage={

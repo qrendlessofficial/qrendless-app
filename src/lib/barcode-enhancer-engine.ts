@@ -1601,7 +1601,6 @@ async function convertItemToHQ(
     let finalDataUrl: string | null = null;
     let quietZoneAdded = false;
     let svgString: string | null = null;
-    let moduleCount = 0;
     // v15: removed usedOriginalBlob flag (zero-change path removed)
 
     if (shouldRegenerate) {
@@ -1634,7 +1633,6 @@ async function convertItemToHQ(
 
       finalDataUrl = result.dataUrl ?? null;
       svgString = result.svgString ?? null;
-      moduleCount = result.moduleCount ?? 0;
     } else {
       // ── PRESERVE PATH (v14: Zero-Change) ──
       // We have the original blob in BlobCache. We'll use it directly
@@ -1794,7 +1792,6 @@ async function convertItemToHQ(
       previewDataUrl,
       hqBlobKey,
       hqSvgString: svgString,
-      moduleCount,
       status: 'done',
       error: null,
       quietZoneAdded,

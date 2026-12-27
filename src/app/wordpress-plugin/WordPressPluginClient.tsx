@@ -4,16 +4,14 @@ import Link from 'next/link';
 import { useState, useEffect, useCallback } from 'react';
 import { safeCopyToClipboard } from '@/lib/clipboard';
 import { toast } from 'sonner';
-import { Download, Shield, Zap, CheckCircle2, QrCode, Boxes, Palette, ScanLine, Sparkles, Code2, X, Clock, Copy, Check, ExternalLink, ArrowRight, Monitor, Upload, Play } from '@/components/shared/sprite-icons';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Download, Shield, Zap, CheckCircle2, QrCode, Boxes, Palette, ScanLine, Sparkles, Code2, X, Clock, Copy, Check, ExternalLink, ChevronLeft, ShieldCheck, Globe } from '@/components/shared/sprite-icons';
 import { ContentPageHeader } from '@/components/shared/ContentPageShell';
 import PremiumFooter from '@/components/shared/PremiumFooter';
 
 
 
 const tools = [
-  { icon: QrCode, name: 'QR Generator', desc: '1,421+ types, real-time preview, 7 export formats' },
+  { icon: QrCode, name: 'QR Generator', desc: '1,420+ types, real-time preview, 7 export formats' },
   { icon: Boxes, name: 'Bulk QR', desc: '5,000 codes from CSV, Grid PDFs, ZIP export' },
   { icon: Palette, name: 'Customize', desc: '61 dot styles, 46 finder patterns, 25 frames' },
   { icon: ScanLine, name: 'Scanner', desc: 'Camera + image, 13+ barcode formats, PII masking' },
@@ -153,93 +151,142 @@ export default function WordPressPluginPage() {
       <ContentPageHeader />
 
       <main className="flex-1">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 py-4 sm:py-8 pb-[max(2rem,env(safe-area-inset-bottom)+2rem)]">
+        {/* ─── WAVE document shell (ExtensionPluginPage parity, max-w-5xl) ─── */}
+        <article className="max-w-5xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-16 sm:pb-24">
 
-          {/* Hero */}
-          <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to shadow-lg shadow-primary/20 -mx-4 sm:mx-0 mb-4 sm:mb-8">
-            <div className="px-4 sm:px-8 py-4 sm:py-8 text-center">
-              <Badge variant="outline" className="mb-3 px-3 py-1 text-xs font-medium border-0 bg-white/20 text-white">
-                ✅ Now Live on WordPress.org · v1.0.5 · GPL v2
-              </Badge>
-              <h1 className="text-white font-bold text-2xl sm:text-3xl lg:text-4xl tracking-tight mb-3">
-                QREndless QR Tools
-              </h1>
-              <p className="text-white/90 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
-                6 free QR code tools for WordPress. Auto-creates SEO pages, Gutenberg blocks, shortcodes, and WP Cron automation. 100% browser-based — zero server processing.
-              </p>
-              <div className="mt-6 flex flex-wrap justify-center gap-3">
+          {/* WAVE Top Bar — back link */}
+          <div className="mb-8">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 text-muted-foreground hover:text-primary text-xs font-black uppercase tracking-widest group transition-colors no-underline"
+            >
+              <ChevronLeft className="h-4 w-4 group-hover:-translate-x-0.5 transition-transform" /> Back to Home
+            </Link>
+          </div>
+
+          {/* WAVE Hero Header */}
+          <header className="mb-12">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 text-[10px] font-black uppercase tracking-widest border border-primary-100 dark:border-primary-800 mb-5">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>QREndless · CMS Plugin</span>
+            </div>
+
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8">
+              <div>
+                <h1 className="text-3xl min-[380px]:text-4xl md:text-6xl font-black text-foreground tracking-tighter uppercase leading-none break-words mb-3">
+                  QREndless QR Tools
+                </h1>
+                <p className="text-sm min-[380px]:text-base md:text-lg font-medium leading-relaxed text-muted-foreground max-w-2xl">
+                  6 free QR code tools for WordPress. Auto-creates SEO pages, Gutenberg blocks, shortcodes, and WP Cron automation. 100% browser-based — zero server processing.
+                </p>
+              </div>
+              <div className="shrink-0">
                 <a
                   href="https://wordpress.org/plugins/qrendlesspro-qr-tools/"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3 rounded-xl bg-white text-primary text-sm font-bold hover:bg-white/90 active:scale-95 transition-all shadow-lg"
+                  className="inline-flex items-center gap-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-2xl text-sm font-black uppercase tracking-widest shadow-lg shadow-primary-500/20 px-8 py-4 transition-colors min-h-[44px]"
                 >
                   <ExternalLink className="h-5 w-5" />
                   Install from WordPress.org
                 </a>
-                <button
-                  onClick={handleDownload}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3 rounded-xl bg-white/15 backdrop-blur-sm text-white text-sm font-semibold hover:bg-white/25 transition-all"
-                >
-                  <Download className="h-5 w-5" />
-                  Download .zip
-                </button>
-                <a
-                  href="https://qrendless.pro"
-                  target="_blank"
-                  rel="noopener"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 sm:px-6 sm:py-3 rounded-xl bg-white/10 border border-white/20 text-white text-sm font-medium hover:bg-white/20 transition-all"
-                >
-                  Try Tools Live
-                </a>
-              </div>
-              <p className="text-white/70 text-[10px] mt-2">1-click install from WordPress.org · Requires WordPress 5.8+ · PHP 7.4+</p>
-            </div>
-          </div>
-
-          {/* 6 Tools */}
-          <h2 className="text-xl sm:text-2xl font-bold text-foreground text-center mb-6">6 Tools Included</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-            {tools.map((tool) => {
-              const Icon = tool.icon;
-              return (
-                <Card key={tool.name} className="border border-border/30 shadow-sm hover:shadow-md transition-shadow">
-                  <CardContent className="p-4 flex items-start gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 shrink-0">
-                      <Icon className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
-                      <p className="font-semibold text-foreground text-sm">{tool.name}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">{tool.desc}</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-
-          {/* Features */}
-          <h2 className="text-xl sm:text-2xl font-bold text-foreground text-center mb-6">Plugin Features</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8">
-            {features.map((feature) => (
-              <div key={feature.title} className="rounded-xl bg-muted/50 border border-border/30 p-4">
-                <div className="flex items-start gap-2">
-                  <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-semibold text-foreground text-sm">{feature.title}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">{feature.desc}</p>
-                  </div>
+                <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleDownload}
+                    className="inline-flex items-center gap-1.5 bg-card border border-border text-foreground hover:border-primary-500 hover:text-primary rounded-2xl text-[10px] font-black uppercase tracking-widest px-4 py-2 transition-colors cursor-pointer min-h-[40px]"
+                  >
+                    <Download className="h-4 w-4" />
+                    Download .zip
+                  </button>
+                  <a
+                    href="https://qrendless.pro"
+                    target="_blank"
+                    rel="noopener"
+                    className="inline-flex items-center gap-1.5 bg-card border border-border text-foreground hover:border-primary-500 hover:text-primary rounded-2xl text-[10px] font-black uppercase tracking-widest px-4 py-2 transition-colors no-underline min-h-[40px]"
+                  >
+                    Try Tools Live
+                  </a>
                 </div>
+                <p className="text-[11px] font-bold text-muted-foreground mt-2 text-center">
+                  Now live on WordPress.org · GPL v2
+                </p>
               </div>
-            ))}
-          </div>
+            </div>
+
+            {/* WAVE Specs Bar */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="bg-card rounded-2xl border border-border p-5 shadow-sm">
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 mb-1">Version</p>
+                <p className="text-sm font-black text-foreground">v1.0.5</p>
+              </div>
+              <div className="bg-card rounded-2xl border border-border p-5 shadow-sm">
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 mb-1">Package Size</p>
+                <p className="text-sm font-black text-foreground">23 KB</p>
+              </div>
+              <div className="bg-card rounded-2xl border border-border p-5 shadow-sm">
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 mb-1">Compatibility</p>
+                <p className="text-sm font-black text-foreground">WordPress 5.8+ · PHP 7.4+</p>
+              </div>
+            </div>
+          </header>
+
+          {/* WAVE Tools Card — 6 Tools Included */}
+          <section className="bg-card rounded-3xl border border-border p-6 sm:p-10 mb-12 shadow-sm">
+            <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-foreground mb-6 flex items-center gap-3">
+              <span className="flex h-10 w-10 rounded-xl bg-primary-600 text-white items-center justify-center shadow-md shrink-0">
+                <Globe className="h-5 w-5" />
+              </span>
+              <span>6 Tools Included</span>
+            </h2>
+            <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {tools.map((tool) => {
+                const Icon = tool.icon;
+                return (
+                  <li
+                    key={tool.name}
+                    className="flex items-start gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800"
+                  >
+                    <Icon className="h-5 w-5 text-primary-600 dark:text-primary-400 shrink-0 mt-0.5" />
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200 leading-relaxed">
+                      <span className="font-black uppercase tracking-tight text-foreground">{tool.name}</span>
+                      {' — '}
+                      {tool.desc}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          {/* WAVE Features Card — Plugin Features */}
+          <section className="bg-card rounded-3xl border border-border p-6 sm:p-10 mb-12 shadow-sm">
+            <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight text-foreground mb-6 flex items-center gap-3">
+              <span className="flex h-10 w-10 rounded-xl bg-primary-600 text-white items-center justify-center shadow-md shrink-0">
+                <Sparkles className="h-5 w-5" />
+              </span>
+              <span>Plugin Features</span>
+            </h2>
+            <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {features.map((feature) => (
+                <li key={feature.title} className="flex items-start gap-3 p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800">
+                  <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 leading-relaxed">
+                    <span className="font-black uppercase tracking-tight text-foreground">{feature.title}</span>
+                    {' — '}
+                    {feature.desc}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
 
           {/* Super Easy Install — Connect to my WordPress */}
-          <h2 className="text-xl sm:text-2xl font-bold text-foreground text-center mb-2">Install on Your WordPress Site</h2>
-          <p className="text-sm text-muted-foreground text-center mb-6">Enter your WordPress URL — we'll open your admin plugin upload page and start the download for you. You then upload and activate. <strong className="text-foreground">Works with standard WordPress installations.</strong></p>
+          <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tighter text-foreground mb-2">Install on Your WordPress Site</h2>
+          <p className="text-sm text-muted-foreground mb-6">Enter your WordPress URL — we'll open your admin plugin upload page and start the download for you. You then upload and activate. <strong className="text-foreground">Works with standard WordPress installations.</strong></p>
 
-          <Card className="border-2 border-primary/20 shadow-lg mb-4">
-            <CardContent className="p-5 sm:p-6">
+          <div className="bg-card rounded-3xl border-2 border-primary-500/30 shadow-lg mb-4">
+            <div className="p-5 sm:p-8">
               {/* Connect input */}
               <div className="space-y-3">
                 <div className="flex flex-col sm:flex-row gap-2">
@@ -299,74 +346,82 @@ export default function WordPressPluginPage() {
                   </div>
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
           {/* Fallback: Manual download */}
           <div className="text-center mb-8">
             <p className="text-xs text-muted-foreground mb-2">Prefer manual install?</p>
             <button
+              type="button"
               onClick={handleDownload}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline cursor-pointer"
             >
               <Download className="h-4 w-4" />
               Download .zip manually
             </button>
           </div>
 
-          {/* WP-CLI option for advanced users */}
-          <Card className="border border-border/30 shadow-sm mb-8">
-            <CardContent className="p-4 sm:p-6">
-              <p className="text-sm font-semibold text-foreground mb-2 flex items-center gap-2">
-                <Code2 className="h-4 w-4 text-primary" />
+          {/* WP-CLI option for advanced users — WAVE card */}
+          <div className="bg-card rounded-3xl border border-border shadow-sm mb-8">
+            <div className="p-4 sm:p-6">
+              <p className="text-sm font-black uppercase tracking-tight text-foreground mb-2 flex items-center gap-2">
+                <Code2 className="h-4 w-4 text-primary-600" />
                 Advanced: Install via WP-CLI
               </p>
-              <div className="flex items-center gap-2 bg-muted/50 rounded-lg p-3 border border-border/30">
+              <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800">
                 <code className="text-xs sm:text-sm text-foreground font-mono flex-1 overflow-x-auto">
                   wp plugin install qrendlesspro-qr-tools --activate
                 </code>
                 <button
+                  type="button"
                   onClick={copyInstallCommand}
-                  className="shrink-0 inline-flex items-center justify-center h-8 w-8 rounded-lg border border-border/40 hover:bg-muted transition-colors"
+                  className="shrink-0 inline-flex items-center justify-center h-8 w-8 rounded-lg border border-border hover:bg-muted transition-colors cursor-pointer"
                   aria-label="Copy command"
                 >
                   {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4 text-muted-foreground" />}
                 </button>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
-          {/* Trust badges */}
+          {/* Trust badges — WAVE chips */}
           <div className="grid grid-cols-3 gap-3 mb-8">
-            <div className="text-center p-3 rounded-xl bg-muted/30 border border-border/20">
+            <div className="text-center p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
               <Shield className="h-6 w-6 text-emerald-600 dark:text-emerald-400 mx-auto mb-1" />
-              <p className="text-[10px] font-semibold text-foreground">Zero Harm</p>
+              <p className="text-[10px] font-black uppercase tracking-tight text-foreground">Zero Harm</p>
               <p className="text-[9px] text-muted-foreground">Main site untouched</p>
             </div>
-            <div className="text-center p-3 rounded-xl bg-muted/30 border border-border/20">
+            <div className="text-center p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
               <Zap className="h-6 w-6 text-amber-600 dark:text-amber-400 mx-auto mb-1" />
-              <p className="text-[10px] font-semibold text-foreground">Super Fast</p>
+              <p className="text-[10px] font-black uppercase tracking-tight text-foreground">Super Fast</p>
               <p className="text-[9px] text-muted-foreground">23KB total size</p>
             </div>
-            <div className="text-center p-3 rounded-xl bg-muted/30 border border-border/20">
-              <CheckCircle2 className="h-6 w-6 text-primary mx-auto mb-1" />
-              <p className="text-[10px] font-semibold text-foreground">AdSense Ready</p>
+            <div className="text-center p-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              <CheckCircle2 className="h-6 w-6 text-primary-600 mx-auto mb-1" />
+              <p className="text-[10px] font-black uppercase tracking-tight text-foreground">AdSense Ready</p>
               <p className="text-[9px] text-muted-foreground">6 SEO pages</p>
             </div>
           </div>
 
-          {/* Download CTA */}
-          <div className="rounded-2xl bg-gradient-to-br from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/20 border border-primary/20 p-6 text-center">
-            <h3 className="text-lg font-bold text-foreground mb-2">Ready to Install?</h3>
-            <p className="text-sm text-muted-foreground mb-4">Get the free plugin and add 6 QR code tools to your WordPress site in minutes.</p>
+          {/* WAVE Bottom CTA Banner — dark slate with primary glow */}
+          <div className="bg-slate-900 dark:bg-slate-950 rounded-3xl p-8 sm:p-12 text-center text-white relative overflow-hidden shadow-2xl">
+            <div className="absolute top-0 right-0 w-96 h-96 bg-primary-600/10 blur-[120px] rounded-full pointer-events-none" />
+            <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight mb-4 relative">
+              Ready to streamline your workflow?
+            </h2>
+            <p className="text-slate-400 text-sm max-w-xl mx-auto mb-8 relative font-medium leading-relaxed">
+              Empower your WordPress site with lightweight, high-performance QR and barcode shortcodes. Get the free plugin and add 6 QR code tools in minutes.
+            </p>
             <button
+              type="button"
               onClick={handleDownload}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 active:scale-95 transition-all shadow-lg"
+              className="relative inline-flex items-center gap-2 bg-white text-primary-700 px-8 py-4 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-slate-100 transition-all shadow-xl cursor-pointer min-h-[44px]"
             >
-              <Download className="h-5 w-5" />
+              <Download className="h-4 w-4" />
               Get the Plugin
             </button>
-            <p className="text-xs text-muted-foreground/60 mt-3">Free · GPL v2 · No registration required</p>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500 mt-4 relative">Free · GPL v2 · No registration required</p>
           </div>
 
           {/* Footer */}
@@ -375,7 +430,7 @@ export default function WordPressPluginPage() {
               © {new Date().getFullYear()} QREndless. Plugin powered by <Link href="/" className="text-primary underline">qrendless.pro</Link> — 100% browser-based QR tools.
             </p>
           </div>
-        </div>
+        </article>
       </main>
 
       {/* Site-wide footer (same as every QREndless page); mt-auto pins it to

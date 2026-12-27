@@ -163,7 +163,7 @@ const faqSchema = {
       name: 'What is the maximum PDF size I can merge?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'There is no hard limit set by the tool. The limit is your device memory. Most modern phones and laptops can handle PDFs up to about 100 MB each. Very large files may take longer to process.',
+        text: 'Each file can be up to 100 MB, with a combined batch limit of 300 MB. This guard protects your browser tab from memory crashes — larger batches would exhaust device memory while merging. Split very large PDFs first, then merge the parts.',
       },
     },
   ],

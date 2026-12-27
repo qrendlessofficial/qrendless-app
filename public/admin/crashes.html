@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<!--
+  QREndless Crash Monitor — Admin Dashboard (static, zero SEO surface)
+  ─────────────────────────────────────────────────────────────────────────────
+  This page lives in public/admin/ — it is NOT a Next.js route: it never
+  appears in sitemap.xml, robots.txt, or the static export route list, so it
+  cannot affect the site's SEO or URL structure in any way.
+
+  Auth: Authorization: Bearer <crash monitor key>. Key resolution lives in
+  functions/api/crash/_lib/admin.ts: the dedicated SITE_CRASH_MONITOR variable
+  wins, the shared ADMIN_TOKEN is the fallback (sandbox default:
+  qrendless-admin-dev).
+  The key is kept in sessionStorage only and never leaves the browser except
+  in the Authorization header to this same origin.
+
+  HARDENED IDENTITY: the page reveals NOTHING until a valid token connects —
+  title/brand stay generic ("QREndless"), the whole app stays hidden, and the
+  real labels are injected by crashes.js only after a 200 auth check. Wrong
+  tokens trigger an exponential retry lockout (up to 30s). Logout wipes the
+  session and reverts to the generic locked state. robots.txt disallows
+  /admin/ for every allowed crawler and _headers adds X-Robots-Tag + no-store.
+
+  Production:  /admin/crashes.html            → /api/crash/* (Pages Functions)
+  Sandbox dev: /admin/crashes.html            → auto-detects ?XTransformPort=3030
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>QREndless</title>
+  <link rel="stylesheet" href="/admin/crashes.css?v=2" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">!</span>
+      <div>
+        <h1 id="brandTitle">QREndless</h1>
+        <p class="sub" id="brandSub">Restricted area — sign in to continue</p>
+      </div>
+    </div>
+    <div class="conn">
+      <input id="adminKey" type="password" placeholder="Admin token" autocomplete="off" aria-label="Admin token" />
+      <button id="connectBtn" class="btn primary">Connect</button>
+      <button id="logoutBtn" class="btn subtle" hidden>Logout</button>
+      <span id="connState" class="pill" data-state="off">offline</span>
+    </div>
+  </header>
+
+  <main id="app" class="wrap" hidden>
+    <!-- Controls -->
+    <section class="controls" aria-label="Controls">
+      <button id="refreshBtn" class="btn">Refresh</button>
+      <label class="switch"><input id="autoRefresh" type="checkbox" checked /><span>Auto 15s</span></label>
+      <label class="switch"><input id="notifyToggle" type="checkbox" /><span>Alerts</span></label>
+      <button id="cleanupBtn" class="btn subtle">Cleanup now</button>
+      <button id="testCrashBtn" class="btn subtle">Send test crash</button>
+      <select id="statusFilter" aria-label="Status filter">
+        <option value="active">Active (open + regressed)</option>
+        <option value="open">Open</option>
+        <option value="regressed">Regressed</option>
+        <option value="resolved">Resolved</option>
+        <option value="all">All</option>
+      </select>
+      <input id="searchBox" type="search" placeholder="Filter by text, URL, OS..." aria-label="Search issues" />
+    </section>
+
+    <!-- Stats -->
+    <section class="stats" id="statsRow" aria-label="Statistics"></section>
+    <section class="breakdown" id="breakdownRow" aria-label="Device breakdown"></section>
+
+    <!-- Issue list -->
+    <section id="issuesList" class="issues" aria-label="Issues"></section>
+    <p id="emptyState" class="empty" hidden>No issues recorded. Zero crashes — the monitor is armed and watching.</p>
+    <p class="foot">
+      Retention: raw events auto-delete after 7 days (sampled max 5/day per issue) and their archives are deleted
+      with them; a 90-day orphan sweep in Cleanup now removes any archive whose delete ever failed.
+      Grouped issues are permanent until resolved. Fixed bugs reappearing in a new deploy flip to <strong>regressed</strong> automatically.
+    </p>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="/admin/crashes.js?v=6"></script>
+</body>
+</html>

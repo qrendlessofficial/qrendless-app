@@ -68,7 +68,7 @@ export default function CategoryTypeLinks({
           <Link
             key={key}
             href={`/qr-generator/${key}/`}
-            className="rounded-lg bg-muted/50 border border-border/30 px-3 py-2 text-xs sm:text-sm text-foreground hover:border-primary/40 hover:bg-muted transition-colors"
+            className="flex items-center min-h-[44px] sm:min-h-0 rounded-lg bg-muted/50 border border-border/30 px-3 py-2 text-xs sm:text-sm text-foreground hover:border-primary/40 hover:bg-muted transition-colors"
             title={td.typeDescription}
           >
             {td.cleanName || td.typeName}

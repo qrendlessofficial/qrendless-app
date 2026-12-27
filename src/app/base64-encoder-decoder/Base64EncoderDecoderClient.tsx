@@ -303,13 +303,17 @@ const guideContent = (
 
           <h3>Ready to Encode or Decode?</h3>
           <p>You know how the 6-bit mapping works, why UTF-8 handling decides whether emoji survive, how to spot URL-safe variants, and what the tool does with binary payloads. Scroll back up, paste your input, and convert it in a keystroke — entirely in your browser, nothing uploaded.</p>
-          <p><a href="#tool">Jump back to the Base64 encoder/decoder above ↑</a></p>
 
         </article>
       </div>
     </div>
   </section>
 );
+
+// Security: file size limit — a giant file becomes a base64 string well over
+// 2x its size in memory, which can OOM-kill the tab. 100 MB is generous for
+// any realistic encode while keeping the tab safe.
+const MAX_ENCODE_FILE_SIZE = 100 * 1024 * 1024; // 100 MB
 
 export default function Base64EncoderDecoderClient() {
   const [mode, setMode] = useState<Mode>('encode');
@@ -539,7 +543,14 @@ export default function Base64EncoderDecoderClient() {
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
-    if (f) setFile(f);
+    if (f) {
+      if (f.size > MAX_ENCODE_FILE_SIZE) {
+        setError('File is too large (over 100 MB). Encode a smaller file to keep the browser safe from memory crashes.');
+        e.target.value = '';
+        return;
+      }
+      setFile(f);
+    }
     // Reset the input so picking the same file again still fires onChange
     e.target.value = '';
   }, []);
@@ -548,7 +559,13 @@ export default function Base64EncoderDecoderClient() {
     e.preventDefault();
     setIsDragging(false);
     const f = e.dataTransfer.files?.[0];
-    if (f) setFile(f);
+    if (f) {
+      if (f.size > MAX_ENCODE_FILE_SIZE) {
+        setError('File is too large (over 100 MB). Encode a smaller file to keep the browser safe from memory crashes.');
+        return;
+      }
+      setFile(f);
+    }
   }, []);
 
   const handleRemoveFile = useCallback(() => {

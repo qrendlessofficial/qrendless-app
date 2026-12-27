@@ -1,0 +1,11 @@
+import { chromium } from 'playwright';
+const page = await (await chromium.launch({ args: ['--no-sandbox'] })).newPage({ acceptDownloads: true });
+await page.route('**/cdn-cgi/**', (r) => r.fulfill({ status: 204, body: '' }));
+await page.goto('http://localhost:3000/pdf-bookmarks/', { waitUntil: 'load' });
+await page.waitForTimeout(5000);
+console.log('title:', await page.title());
+console.log('select-pdf buttons:', await page.locator('button:has-text("Select PDF")').count());
+console.log('workspace bookmarks heading:', await page.getByText('Bookmarks (').count());
+console.log('result screen:', await page.getByText('Your PDF is ready!').count());
+await page.screenshot({ path: '/tmp/dbg4.png' });
+process.exit(0);

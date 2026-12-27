@@ -12,6 +12,7 @@
 import type { Metadata } from 'next';
 import AppPageShell from '@/components/qr/AppPageShell';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
+import QRToolLanding from '@/components/qr/QRToolLanding';
 
 export const metadata: Metadata = {
   title: 'Bulk QR Code Generator — 5,000+ Codes, CSV, Free Online',
@@ -109,6 +110,7 @@ export default function BulkQRPage() {
           'Product packaging',
         ]}
       />
+      <QRToolLanding initialMode="bulk" hiddenInitially />
     </>
   );
 }

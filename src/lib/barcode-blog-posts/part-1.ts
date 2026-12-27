@@ -120,8 +120,8 @@ export const PART_1_POSTS: BlogPost[] = [
 <h3>Can I use the barcodes for commercial work?</h3>
 <p>Yes. The barcodes you make are yours. You can put them on products you sell, shipping labels, packaging, store signs, and printed documents. You do not need to credit the tool or pay a license. The tool simply turns your data into a standard barcode image.</p>
 
-<h3>Does the barcode generator work offline?</h3>
-<p>After the page loads, yes. The barcode drawing runs inside your browser as JavaScript. Once the page is open, you can keep making barcodes even if your internet drops. The page does not need to talk to a server for each barcode.</p>
+<h3>Does the barcode generator send my data anywhere?</h3>
+<p>No. The barcode drawing runs inside your browser as JavaScript. The page does not need to talk to a server for each barcode — nothing you type or paste is uploaded at any point.</p>
 
 <h3>Does the tool save my data?</h3>
 <p>No. Your numbers and text stay in your browser. Nothing is uploaded to a server, and nothing is saved in a database. When you close the page, your data is gone. This makes the tool safe for product codes, order numbers, and customer data.</p>

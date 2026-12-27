@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+const page = await (await chromium.launch({ args: ['--no-sandbox'] })).newPage({ acceptDownloads: true });
+await page.route('**/cdn-cgi/**', (r) => r.fulfill({ status: 204, body: '' }));
+await page.goto('http://localhost:3000/pdf-bookmarks/', { waitUntil: 'domcontentloaded' });
+await page.locator('div[role="button"]:has-text("Select PDF")').first().waitFor({ timeout: 60000 });
+await page.waitForTimeout(800);
+await page.locator('input[type="file"][accept*="pdf"]').first().setInputFiles('/home/z/my-project/tmp-debug/bm-e2e/plain4.pdf');
+await page.locator('button[aria-label="Add bookmark"]').first().waitFor({ timeout: 30000 });
+await page.waitForTimeout(600);
+await page.locator('button[aria-label="Add bookmark"]').first().click();
+const inp = page.locator('input[aria-label="Bookmark title"]').last();
+await inp.waitFor();
+await inp.fill('Row One', { timeout: 6000 }).then(() => console.log('FILL OK')).catch((e) => console.log('FILL FAIL:', String(e).split('\n').slice(0, 12).join(' | ')));
+process.exit(0);

@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Download, Zap, Shield, Star, Aperture } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
@@ -12,7 +13,8 @@ import { jsPDF } from 'jspdf';
  *
  * Blur types:
  *  - Gaussian: uses the Canvas 2D `ctx.filter = 'blur(Npx)'` (native, fast,
- *    smooth).
+ *    smooth). Browsers without ctx.filter support (Safari < 18) fall back to
+ *    the manual box blur so the image is still actually blurred.
  *  - Box: manual separable box-blur. Two passes (horizontal then vertical),
  *    each pass averages a 2*radius+1 neighborhood per pixel. O(w*h*radius)
  *    per pass.
@@ -222,6 +224,7 @@ export default function ImageToBlurClient() {
     if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
     setOriginalUrl(url);
     setOriginalFile(file);
+    setImageHandoff(file);
     setResultUrl(null);
     setResultDims(null);
     const img = new Image();
@@ -242,6 +245,9 @@ export default function ImageToBlurClient() {
     };
     img.src = url;
   }, []);
+  // Dashboard carry-over: adopt the image the user brought from another
+  // image tool (arrived via the sidebar rail — imgDash flag set).
+  useAdoptImageHandoff(loadFile);
 
   // Revoke the object URL on unmount (revoke hygiene).
   useEffect(() => {
@@ -309,38 +315,51 @@ export default function ImageToBlurClient() {
 
           const radius = Math.max(1, Math.min(50, Math.floor(blurRadius)));
 
+          // Safari < 18 does not implement ctx.filter — assigning it is a
+          // silent no-op, so "Gaussian" would output the UNBLURRED image.
+          // Detect support and fall back to the manual separable box blur
+          // (a close approximation) so every browser gets a real blur.
+          const supportsCanvasFilter = typeof ctx.filter === 'string';
+          const manualType: 'box' | 'motion' | 'radial' =
+            blurType === 'gaussian' ? 'box' : blurType;
+
           // Ops-budget guard for the manual JS modes (O(w·h·r) — at 4096px
           // and a large radius this can reach ~1e9 ops / multi-second freeze).
-          // Cap the effective radius for the image and tell the user.
+          // Cap the effective radius for the image and tell the user. Also
+          // applies when Gaussian falls back to the manual box blur.
           let effectiveRadius = radius;
-          let notice: string | null = null;
-          if (blurType !== 'gaussian') {
-            const capped = capRadiusForBudget(outW, outH, radius, blurType);
+          const notices: string[] = [];
+          if (blurType === 'gaussian' && !supportsCanvasFilter) {
+            notices.push('This browser does not support the native Gaussian canvas filter — using a box blur approximation instead.');
+          }
+          if (blurType !== 'gaussian' || !supportsCanvasFilter) {
+            const capped = capRadiusForBudget(outW, outH, radius, manualType);
             if (capped < radius) {
               effectiveRadius = capped;
-              notice = `Large image — ${blurType} blur radius limited to ${capped}px (requested ${radius}px) to keep the preview responsive.`;
+              notices.push(`Large image — ${blurType === 'gaussian' ? 'blur' : blurType} radius limited to ${capped}px (requested ${radius}px) to keep the preview responsive.`);
             }
           }
-          setNoticeMsg(notice);
+          setNoticeMsg(notices.length > 0 ? notices.join(' ') : null);
 
           // Yield to the event loop so the UI can paint before the heavy
           // pixel loops block the main thread.
           await new Promise<void>((resolve) => setTimeout(resolve, 0));
           if (cancelled) return;
 
-          if (blurType === 'gaussian') {
+          if (blurType === 'gaussian' && supportsCanvasFilter) {
             // Native Canvas filter — fast, smooth
             ctx.filter = `blur(${radius}px)`;
             ctx.drawImage(imgRef.current, 0, 0, outW, outH);
             ctx.filter = 'none';
           } else {
-            // Manual pixel algorithms (box / motion / radial)
+            // Manual pixel algorithms (box / motion / radial, or the box-blur
+            // fallback for browsers without ctx.filter support)
             ctx.drawImage(imgRef.current, 0, 0, outW, outH);
             const imageData = ctx.getImageData(0, 0, outW, outH);
             let out: Uint8ClampedArray;
-            if (blurType === 'box') {
+            if (manualType === 'box') {
               out = boxBlur(imageData.data, outW, outH, effectiveRadius);
-            } else if (blurType === 'motion') {
+            } else if (manualType === 'motion') {
               out = motionBlur(imageData.data, outW, outH, effectiveRadius);
             } else {
               out = radialBlur(imageData.data, outW, outH, effectiveRadius);
@@ -393,13 +412,19 @@ export default function ImageToBlurClient() {
     if (!resultUrl || !resultDims) return;
 
     // PDF — use jsPDF with the PNG data URL of the processed canvas.
+    // Guarded: a giant canvas can throw (OOM / encoding) — never let that
+    // reach the user as an uncaught error (no silent failure).
     if (format === 'pdf') {
-      const { w, h } = resultDims;
-      const orientation = w >= h ? 'landscape' : 'portrait';
-      const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
-      pdf.addImage(resultUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
-      const filename = `${baseName}-${suffix}.pdf`;
-      pdf.save(filename);
+      try {
+        const { w, h } = resultDims;
+        const orientation = w >= h ? 'landscape' : 'portrait';
+        const pdf = new jsPDF({ orientation, unit: 'px', format: [w, h], compress: true });
+        pdf.addImage(resultUrl, 'PNG', 0, 0, w, h, undefined, 'FAST');
+        const filename = `${baseName}-${suffix}.pdf`;
+        pdf.save(filename);
+      } catch {
+        setErrorMsg('Could not build the PDF (image may be too large). Try a smaller blur output or the PNG format.');
+      }
       return;
     }
 
@@ -652,9 +677,6 @@ export default function ImageToBlurClient() {
           <h3>Ready to Blur Your Images?</h3>
           <p>
             You now know what an image to blur converter is, how each of the four blur algorithms works, who uses it, and what mistakes to avoid. The next step is to try it yourself. Open the tool above, drop your image onto the upload zone, pick a blur type, drag the radius, and click Download. In a few seconds you will have a blurred image ready to use. It is free, private, and runs entirely inside your browser.
-          </p>
-          <p>
-            <a href="#tool">Jump back to the blur tool above ↑</a>
           </p>
         </>
       )}

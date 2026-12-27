@@ -1,17 +1,28 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useLayoutEffect } from 'react';
+import { usePathname } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import ContentPageShell from '@/components/shared/ContentPageShell';
+import ImageToolNavRail from '@/components/shared/ImageToolNavRail';
+import {
+  exitDashboardMode,
+  getImageDashboard,
+  IMAGE_DASH_EVENT,
+  markDashboardEntry,
+  peekRailArrival,
+  resolveDashboardArrival,
+  setImageDashboard,
+} from '@/lib/image-dashboard';
+import { setImageHandoff, useAdoptImageHandoff, clearImageHandoff, getImageHandoffSync, type HandoffPreview } from '@/lib/image-handoff';
+import ImageCarryOverWorkspace from '@/components/shared/ImageCarryOverWorkspace';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
-import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import {
   RotateCw,
   RotateCcw,
-  RotateCw as Rotate180,
   Download,
   Loader2,
   AlertTriangle,
@@ -27,14 +38,14 @@ import {
   Newspaper,
   Rotate3d,
   Sparkles,
-  Scissors,
   RefreshCw,
   ArrowLeft,
   FileImage,
-  ChevronDown,
   Image as ImageIcon,
 } from '@/components/shared/sprite-icons';
 import { jsPDF } from 'jspdf';
+import { FeatureList, HowItWorksSteps, RelatedToolGrid, ToolFaq, UseCaseList } from '@/components/shared/ToolLanding';
+import { DEFAULT_RELATED_TOOLS } from '@/components/shared/ImageToolShell';
 
 const PremiumFooter = dynamic(() => import('@/components/shared/PremiumFooter'));
 
@@ -119,28 +130,53 @@ const FORMAT_DESCRIPTIONS: Record<OutputFormat, string> = {
   webp: 'Modern, smallest, transparent',
   pdf: 'Document — single page',
   bmp: 'Uncompressed, opaque (white bg)',
-  original: 'Download the original (un-modified) source file',
+  original: 'Same format as your image — no format change',
 };
 
-function mimeForFormat(format: OutputFormat): string {
+// Short sub-labels for the Output Format boxes
+const FORMAT_SHORT: Record<OutputFormat, string> = {
+  original: 'Keep source',
+  png: 'Lossless',
+  jpg: 'Smallest',
+  webp: 'Modern',
+  pdf: 'Document',
+  bmp: 'Archive',
+};
+
+const FORMATS = ['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const;
+
+function mimeForFormat(format: OutputFormat, originalMime: string | null): string {
   switch (format) {
     case 'png': return 'image/png';
     case 'jpg': return 'image/jpeg';
     case 'webp': return 'image/webp';
     case 'bmp': return 'image/bmp';
     case 'pdf': return 'image/png'; // preview only
-    case 'original': return 'image/png'; // preview only
+    case 'original': {
+      // "Original" = keep the uploaded file's own format — no format change.
+      if (originalMime === 'image/jpeg') return 'image/jpeg';
+      if (originalMime === 'image/webp') return 'image/webp';
+      if (originalMime === 'image/bmp') return 'image/bmp';
+      if (originalMime === 'image/png') return 'image/png';
+      return 'image/png'; // GIF & unknown → PNG fallback (canvas cannot encode GIF)
+    }
   }
 }
 
-function extForFormat(format: OutputFormat): string {
+function extForFormat(format: OutputFormat, originalMime: string | null): string {
   switch (format) {
     case 'png': return 'png';
     case 'jpg': return 'jpg';
     case 'webp': return 'webp';
     case 'bmp': return 'bmp';
     case 'pdf': return 'pdf';
-    case 'original': return 'original';
+    case 'original': {
+      if (originalMime === 'image/jpeg') return 'jpg';
+      if (originalMime === 'image/webp') return 'webp';
+      if (originalMime === 'image/bmp') return 'bmp';
+      if (originalMime === 'image/png') return 'png';
+      return 'png'; // GIF & unknown → PNG fallback
+    }
   }
 }
 
@@ -154,7 +190,7 @@ interface ImageDimensions {
 /**
  * Rotate an image by any angle (degrees). The canvas is resized so the entire
  * rotated image fits — nothing gets cut off. Transparent corners are left
- * empty (so PNG preserves them, and auto-trim can crop them away).
+ * empty (so PNG exports preserve them).
  */
 function rotateImage(img: HTMLImageElement, angle: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
@@ -164,61 +200,20 @@ function rotateImage(img: HTMLImageElement, angle: number): HTMLCanvasElement {
   const cos = Math.abs(Math.cos(rad));
   const w = img.naturalWidth || img.width;
   const h = img.naturalHeight || img.height;
-  canvas.width = Math.max(1, Math.round(w * cos + h * sin));
-  canvas.height = Math.max(1, Math.round(w * sin + h * cos));
+  // Ceil (with a tiny fp tolerance so exact 90/180/270° still land on the
+  // exact integer size despite sin/cos rounding) — Math.round could round the
+  // bounding box DOWN and silently clip up to half a pixel of the image edge
+  // on non-90° angles. Ceil guarantees the whole rotated image fits.
+  const boundW = w * cos + h * sin;
+  const boundH = w * sin + h * cos;
+  canvas.width = Math.max(1, Math.ceil(boundW - 1e-9));
+  canvas.height = Math.max(1, Math.ceil(boundH - 1e-9));
   const ctx = canvas.getContext('2d');
   if (!ctx) return canvas;
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.rotate(rad);
   ctx.drawImage(img, -w / 2, -h / 2);
   return canvas;
-}
-
-/**
- * Crop away transparent (alpha = 0) pixels around the visible content.
- * Useful after a non-90° rotation, where transparent corners appear.
- */
-function trimCanvas(source: HTMLCanvasElement): HTMLCanvasElement {
-  const ctx = source.getContext('2d');
-  if (!ctx) return source;
-  const { width, height } = source;
-  if (width === 0 || height === 0) return source;
-  const imageData = ctx.getImageData(0, 0, width, height);
-  const data = imageData.data;
-  let minX = width;
-  let minY = height;
-  let maxX = -1;
-  let maxY = -1;
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const alpha = data[(y * width + x) * 4 + 3];
-      if (alpha > 0) {
-        if (x < minX) minX = x;
-        if (x > maxX) maxX = x;
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
-      }
-    }
-  }
-  // Nothing visible — return the original.
-  if (maxX < 0 || maxY < 0) return source;
-  const trimmed = document.createElement('canvas');
-  trimmed.width = maxX - minX + 1;
-  trimmed.height = maxY - minY + 1;
-  const tctx = trimmed.getContext('2d');
-  if (!tctx) return source;
-  tctx.drawImage(
-    source,
-    minX,
-    minY,
-    trimmed.width,
-    trimmed.height,
-    0,
-    0,
-    trimmed.width,
-    trimmed.height,
-  );
-  return trimmed;
 }
 
 /**
@@ -239,19 +234,17 @@ function fillBackground(source: HTMLCanvasElement, bgColor: string): HTMLCanvasE
 }
 
 /**
- * Run the full rotation → trim → background pipeline and return the final
- * canvas. Shared by the preview renderer and the download handler so the user
+ * Run the full rotation → background pipeline and return the final canvas.
+ * Shared by the preview renderer and the download handler so the user
  * sees exactly what they will download.
  */
 function buildResultCanvas(
   img: HTMLImageElement,
   angle: number,
-  autoTrim: boolean,
-  outputFormat: OutputFormat,
+  needsBg: boolean,
 ): HTMLCanvasElement {
   let canvas = rotateImage(img, angle);
-  if (autoTrim) canvas = trimCanvas(canvas);
-  if (outputFormat === 'jpg' || outputFormat === 'bmp') {
+  if (needsBg) {
     canvas = fillBackground(canvas, '#ffffff');
   }
   return canvas;
@@ -259,16 +252,23 @@ function buildResultCanvas(
 
 // ─── Component ──────────────────────────────────────────────────────────────
 export default function ImageRotatorClient() {
+  const pathname = usePathname();
   // ── Image state ──
   const [imageSrc, setImageSrc] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string>('image');
 
   // ── Rotation + output state ──
   const [angle, setAngle] = useState<number>(0);
-  const [autoTrim, setAutoTrim] = useState<boolean>(false);
-  const [outputFormat, setOutputFormat] = useState<OutputFormat>('png');
+  // Default format = "Original": a JPG upload rotates to a JPG download —
+  // no silent format change. Converting happens only when the user picks
+  // another format on purpose.
+  const [outputFormat, setOutputFormat] = useState<OutputFormat>('original');
   // Quality is fixed at 92% — good default for JPG/WebP. Slider removed (this is a rotator, not a compressor).
   const quality = 92;
+  // PDF-rotator-style spin animation: each tap spins its arrow icon a further
+  // 90° in the direction it turns (repeated-tap stacking visible at a glance).
+  const [spinCw, setSpinCw] = useState<number>(0);
+  const [spinCcw, setSpinCcw] = useState<number>(0);
 
   // ── UI state ──
   const [error, setError] = useState<string | null>(null);
@@ -284,7 +284,6 @@ export default function ImageRotatorClient() {
     if (noticeTimerRef.current) window.clearTimeout(noticeTimerRef.current);
   }, []);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
-  const [resultDimensions, setResultDimensions] = useState<ImageDimensions | null>(null);
   const [originalDimensions, setOriginalDimensions] = useState<ImageDimensions | null>(null);
   const [originalFileSize, setOriginalFileSize] = useState<number>(0);
   const [isDragging, setIsDragging] = useState<boolean>(false);
@@ -312,6 +311,7 @@ export default function ImageRotatorClient() {
     }
     setError(null);
     setNotice(null);
+    setImageHandoff(file);
     originalFileRef.current = file;
     const reader = new FileReader();
     reader.onload = () => {
@@ -322,7 +322,8 @@ export default function ImageRotatorClient() {
         imgRef.current = imgEl;
         setImageSrc(imgEl.src);
         setAngle(0);
-        setAutoTrim(false);
+        setSpinCw(0);
+        setSpinCcw(0);
         setFileName((file.name || 'image').replace(/\.[^.]+$/, '') || 'image');
         setOriginalDimensions({ w: imgEl.naturalWidth || imgEl.width, h: imgEl.naturalHeight || imgEl.height });
         setOriginalFileSize(file.size);
@@ -376,6 +377,9 @@ export default function ImageRotatorClient() {
     };
     reader.readAsDataURL(file);
   }, [showNotice]);
+  // Dashboard carry-over: adopt the image the user brought from another
+  // image tool (arrived via the sidebar rail — imgDash flag set).
+  useAdoptImageHandoff(loadFile);
 
   // ── File input change handler ──
   const handleFileChange = useCallback(
@@ -432,16 +436,14 @@ export default function ImageRotatorClient() {
   // ── Quick rotate handlers (modular arithmetic, always 0-359) ──
   const rotate90Left = useCallback(() => {
     setAngle((a) => (a - 90 + 360) % 360);
+    setSpinCcw((s) => s - 90);
   }, []);
   const rotate90Right = useCallback(() => {
     setAngle((a) => (a + 90) % 360);
-  }, []);
-  const rotate180 = useCallback(() => {
-    setAngle((a) => (a + 180) % 360);
+    setSpinCw((s) => s + 90);
   }, []);
   const resetAngle = useCallback(() => {
     setAngle(0);
-    setAutoTrim(false);
   }, []);
 
   // ── Slider change (single-value radix slider) ──
@@ -453,7 +455,6 @@ export default function ImageRotatorClient() {
   // ── Re-render preview whenever inputs change ──
   useEffect(() => {
     if (!imageSrc || !imgRef.current) {
-      setResultDimensions(null);
       return;
     }
     // Snapshot the image so TS can prove the value is non-null inside the rAF callback.
@@ -463,12 +464,15 @@ export default function ImageRotatorClient() {
     if (rafRef.current) cancelAnimationFrame(rafRef.current);
     rafRef.current = requestAnimationFrame(() => {
       try {
-        const canvas = buildResultCanvas(
-          img,
-          angle,
-          autoTrim,
-          outputFormat,
-        );
+        // White background only when the chosen output has no alpha channel.
+        // 'original' resolves through the uploaded file's MIME type.
+        const effFormat: 'jpg' | 'bmp' | 'other' =
+          outputFormat === 'jpg' ||
+          (outputFormat === 'original' && originalFileRef.current?.type === 'image/jpeg') ||
+          (outputFormat === 'original' && originalFileRef.current?.type === 'image/bmp')
+            ? 'jpg'
+            : outputFormat === 'bmp' ? 'bmp' : 'other';
+        const canvas = buildResultCanvas(img, angle, effFormat !== 'other');
         const preview = previewCanvasRef.current;
         if (preview) {
           preview.width = canvas.width;
@@ -479,7 +483,6 @@ export default function ImageRotatorClient() {
             ctx.drawImage(canvas, 0, 0);
           }
         }
-        setResultDimensions({ w: canvas.width, h: canvas.height });
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Failed to rotate the image.');
       } finally {
@@ -489,38 +492,18 @@ export default function ImageRotatorClient() {
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [imageSrc, angle, autoTrim, outputFormat]);
+  }, [imageSrc, angle, outputFormat]);
 
   // ── Download the rotated image ──
   // Wrapped in try/catch so any canvas/jsPDF failure surfaces as a visible
   // message instead of an unhandled console error.
   const handleDownload = useCallback(() => {
     try {
-      // ── 'original' format → download the unmodified source file bytes ──
-      // (Overrides any angle/trim — the user explicitly chose "Original".)
-      if (outputFormat === 'original') {
-        const file = originalFileRef.current;
-        if (!file) {
-          setError('No original file loaded.');
-          return;
-        }
-        const url = URL.createObjectURL(file);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = file.name;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        return;
-      }
-
       // ── Download actual original file when no transformation (no re-encoding) ──
       // This preserves EXIF, original quality, and file size — no canvas compression.
-      // (Only applies when outputFormat is not 'original' — handled above —
-      // AND the working image wasn't downscaled at load; if it was, the
-      // preview shows the scaled image, so download must match.)
-      if (angle === 0 && !autoTrim && !scaledRef.current && originalFileRef.current) {
+      // (Skipped when the working image was downscaled at load — the preview
+      // shows the scaled image, so download must match.)
+      if (angle === 0 && !scaledRef.current && originalFileRef.current) {
         const file = originalFileRef.current;
         const url = URL.createObjectURL(file);
         const a = document.createElement('a');
@@ -534,12 +517,13 @@ export default function ImageRotatorClient() {
       }
       if (!imgRef.current) return;
 
-      const canvas = buildResultCanvas(
-        imgRef.current,
-        angle,
-        autoTrim,
-        outputFormat,
-      );
+      // 'original' resolves through the uploaded file's MIME type — a JPG
+      // upload rotates to a JPG download (no format change), at 100% quality.
+      const originalMime = originalFileRef.current?.type ?? null;
+      const mime = mimeForFormat(outputFormat, originalMime);
+      const effFormat: 'jpg' | 'bmp' | 'other' =
+        mime === 'image/jpeg' ? 'jpg' : mime === 'image/bmp' ? 'bmp' : 'other';
+      const canvas = buildResultCanvas(imgRef.current, angle, effFormat !== 'other');
 
       // PDF — embed the rotated canvas as a PNG data URL into a jsPDF page
       // sized to the result pixel dimensions.
@@ -555,8 +539,9 @@ export default function ImageRotatorClient() {
         return;
       }
 
-      const mime = mimeForFormat(outputFormat);
-      const qualityArg = (outputFormat === 'jpg' || outputFormat === 'webp') ? quality / 100 : undefined;
+      const qualityArg = (mime === 'image/jpeg' || mime === 'image/webp')
+        ? (outputFormat === 'original' ? 1 : quality / 100)
+        : undefined;
       let dataUrl: string;
       try {
         dataUrl = canvas.toDataURL(mime, qualityArg);
@@ -567,8 +552,8 @@ export default function ImageRotatorClient() {
           throw new Error('Conversion failed');
         }
       }
-      const isBmpFallback = outputFormat === 'bmp' && dataUrl.startsWith('data:image/png');
-      const ext = isBmpFallback ? 'png' : extForFormat(outputFormat);
+      const isBmpFallback = mime === 'image/bmp' && dataUrl.startsWith('data:image/png');
+      const ext = isBmpFallback ? 'png' : extForFormat(outputFormat, originalMime);
       const a = document.createElement('a');
       a.href = dataUrl;
       a.download = `${fileName || 'image'}-rotated-${angle}deg.${ext}`;
@@ -580,18 +565,24 @@ export default function ImageRotatorClient() {
         ? e.message
         : 'Could not export the image. Try a different format or a smaller image.');
     }
-  }, [angle, autoTrim, outputFormat, quality, fileName]);
+  }, [angle, outputFormat, quality, fileName]);
 
   // ── Reset everything ──
   const handleReset = useCallback(() => {
+    // Back/reset = the user is DONE with the carried image: drop the handoff
+    // AND the whole dashboard session (flag + history-entry marker) so no
+    // other image tool re-adopts it afterwards and the next visit shows the
+    // normal full landing (ImageToolShell parity).
+    clearImageHandoff();
+    exitDashboardMode();
     setImageSrc(null);
     setFileName('image');
     setAngle(0);
-    setAutoTrim(false);
-    setOutputFormat('png');
+    setSpinCw(0);
+    setSpinCcw(0);
+    setOutputFormat('original');
     setError(null);
     setNotice(null);
-    setResultDimensions(null);
     setOriginalDimensions(null);
     setOriginalFileSize(0);
     imgRef.current = null;
@@ -601,6 +592,56 @@ export default function ImageRotatorClient() {
 
   // ── Derived display state ──
   const hasImage = !!imageSrc && !!imgRef.current;
+  // ── Dashboard mode ('imgDash' sessionStorage flag — session-gated, same
+  // rules as ImageToolShell): arriving via the nav rail keeps the dashboard
+  // open with a SMALL "add image" upload box instead of the full landing.
+  // Direct URL access / hub links / crawlers always render the landing
+  // (stale flags cleared, SSR untouched). Closing the rail without a carried
+  // image exits the session.
+  const [dashMode, setDashMode] = useState(false);
+  const useDashSync = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+  useDashSync(() => {
+    // Mount-time session resolution; event re-syncs read the flag only.
+    const arrived = resolveDashboardArrival();
+    const sync = () => {
+      if (!hasImage) setDashMode(getImageDashboard());
+    };
+    if (!hasImage) setDashMode(arrived);
+    window.addEventListener(IMAGE_DASH_EVENT, sync);
+    return () => window.removeEventListener(IMAGE_DASH_EVENT, sync);
+  }, [hasImage]);
+  // A workspace with a loaded image IS the dashboard: publish that state so
+  // EVERY tool-switch affordance keeps the dashboard + carried image alive
+  // (ImageToolShell parity).
+  useEffect(() => {
+    if (hasImage) {
+      setImageDashboard(true);
+      markDashboardEntry();
+    }
+  }, [hasImage]);
+  // ── Carry-over frame (dashboard rail hop — ImageCarryOverWorkspace) ──
+  // While this tool re-adopts the carried image after a sidebar switch, the
+  // frame keeps the workspace visually OPEN (rail + carried image + settings
+  // skeleton) instead of flashing the upload box — the page reads as "only
+  // the settings section changed" (ImageToolShell parity). Rail hops only:
+  // peekRailArrival() is an in-memory stamp the nav rail sets at click time;
+  // reloads / direct visits get a fresh module, so they never take this path.
+  const [carryOver, setCarryOver] = useState<HandoffPreview | null>(null);
+  useDashSync(() => {
+    if (!hasImage && peekRailArrival()) {
+      const p = getImageHandoffSync();
+      if (p) setCarryOver(p);
+    }
+    // (deps intentionally empty: one-shot mount-time read)
+  }, []);
+  // Failsafes — never a stuck skeleton: adoption completes (hasImage flips
+  // and the real workspace branch takes over), the blob fails to render
+  // (img onError), or adoption stalls (timeout → normal dashboard upload box).
+  useEffect(() => {
+    if (!carryOver) return;
+    const t = window.setTimeout(() => setCarryOver(null), 3000);
+    return () => window.clearTimeout(t);
+  }, [carryOver]);
 
   // ── Mobile-only settings drawer — same-to-same pattern as ImageToolShell
   // (Settings pill → right drawer slides in; ✕ button or backdrop tap closes).
@@ -642,7 +683,73 @@ export default function ImageRotatorClient() {
             tile with signal-orange line glyph, bold label, mono format line,
             mono tip below.
             ═══════════════════════════════════════════════════════════════════ */}
-        {!hasImage && (
+        {!hasImage && carryOver && dashMode ? (
+          /* ═══════════════════════════════════════════════════════════
+              CARRY-OVER (dashboard rail hop): the workspace frame renders
+              instantly with the carried image — nothing closes while
+              switching tools; only the settings section swaps once this
+              tool's validated adoption lands (hasImage flips → real
+              workspace below). Rail hops only; every other path untouched.
+              ═══════════════════════════════════════════════════════════ */
+          <ImageCarryOverWorkspace
+            activeHref="/image-rotator/"
+            title="Image Rotator"
+            handoff={carryOver}
+            onImageError={() => setCarryOver(null)}
+            onBack={handleReset}
+          />
+        ) : !hasImage && dashMode ? (
+          /* ═══════════════════════════════════════════════════════════
+              DASHBOARD MODE ('imgDash' — arrived via the nav rail): rail stays
+              open + a SMALL "add image" upload box (PDF add-more-box parity).
+              Same handlers/engine as the big dropzone — zero behavior change.
+              ═══════════════════════════════════════════════════════════ */
+          <div className="flex w-full flex-1 min-h-0" style={{ height: 'calc(100dvh - 57px)' }}>
+            <ImageToolNavRail activeHref="/image-rotator/" />
+            <section className="min-w-0 flex-1 overflow-y-auto bg-background" id="rotator-tool">
+              <div className="px-4 py-6 sm:px-6 sm:py-8">
+                <div className="mb-4 flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                    <RotateCw className="h-5 w-5" />
+                  </div>
+                  <h1 className="text-xl font-bold tracking-[-0.025em] text-foreground sm:text-2xl">Image Rotator</h1>
+                </div>
+                <div className="mx-auto w-full max-w-xl">
+                  <div
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 px-6 py-10 text-center transition-colors duration-200 ${isDragging ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-dashed border-border bg-white dark:bg-card shadow-sm hover:border-primary/60'}`}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        fileInputRef.current?.click();
+                      }
+                    }}
+                    aria-label="Upload image: click, drag and drop, or paste from clipboard"
+                  >
+                    <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+                    <div className={`inline-flex items-center justify-center rounded-xl border p-3.5 transition-transform duration-200 ${isDragging ? 'scale-110 border-primary bg-primary/10' : 'border-border bg-background group-hover:scale-105'}`}>
+                      <ImageIcon className="h-7 w-7 text-signal" />
+                    </div>
+                    <h3 className="mt-3 mb-2 text-base font-bold leading-snug tracking-[-0.01em] text-foreground sm:text-lg">
+                      {isDragging ? 'Drop your image here' : 'Click to upload, or drag & drop'}
+                    </h3>
+                    <p className="font-mono text-[11px] text-muted-foreground sm:text-xs">
+                      PNG · JPEG · WebP · GIF · BMP · processed locally, never uploaded
+                    </p>
+                  </div>
+                  <p className="mt-3 text-center text-[11px] text-muted-foreground">
+                    Pick any tool from the sidebar — the dashboard stays open while you switch.
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+        ) : !hasImage && (
           <section id="rotator-tool" className="bg-background scroll-mt-14">
             <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-6 sm:py-10">
               <div className="mb-4 flex items-center gap-3.5 sm:mb-6">
@@ -651,7 +758,7 @@ export default function ImageRotatorClient() {
                 </div>
                 <div className="min-w-0">
                   <h1 className="text-left text-2xl font-bold tracking-[-0.025em] text-foreground leading-[1.15] sm:text-3xl">
-                    Rotate Your Image Now
+                    Image Rotator
                   </h1>
                   <p className="mt-1 text-[13px] text-muted-foreground leading-relaxed">
                     Drop your image, rotate it, download. 100% in your browser.
@@ -659,13 +766,13 @@ export default function ImageRotatorClient() {
                 </div>
               </div>
 
-              <div className="max-w-3xl mx-auto">
+              <div className="w-full">
                 <div
                   onDrop={handleDrop}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onClick={() => fileInputRef.current?.click()}
-                  className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 px-6 py-14 text-center transition-colors duration-200 sm:px-10 sm:py-16 ${isDragging ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-dashed border-border bg-card hover:border-primary/60'}`}
+                  className={`group relative cursor-pointer overflow-hidden rounded-xl border-2 px-6 py-14 text-center transition-colors duration-200 sm:px-10 sm:py-16 ${isDragging ? 'border-primary bg-primary/5 scale-[1.01]' : 'border-dashed border-border bg-white dark:bg-card shadow-sm hover:border-primary/60'}`}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
@@ -721,7 +828,9 @@ export default function ImageRotatorClient() {
             Right pane (~40%) — settings sidebar on white bg.
             ═══════════════════════════════════════════════════════════════════ */}
         {hasImage && (
-          <section ref={drawerRootRef} className={'img-settings-root flex-1 min-h-0 flex flex-col md:flex-row bg-background' + (settingsOpen ? ' drawer-open' : '')} id="rotator-tool">
+          <div className="flex w-full flex-1 min-h-0">
+          <ImageToolNavRail activeHref="/image-rotator/" />
+          <section ref={drawerRootRef} className={'img-settings-root relative flex-1 min-w-0 min-h-0 flex flex-col md:flex-row bg-background' + (settingsOpen ? ' drawer-open' : '')} id="rotator-tool">
             {/* Scoped style: mobile-only right-side settings drawer — identical
                 pattern to ImageToolShell tools. Desktop (md+) ignores every
                 rule below (all scoped inside the max-width media query). */}
@@ -756,6 +865,9 @@ export default function ImageRotatorClient() {
                   <div
                     className="flex-1 md:min-h-0 flex flex-col relative overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to"
                     style={{ minHeight: '60vh' }}
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
                   >
                     {/* Decorative blobs */}
                     <div
@@ -798,31 +910,20 @@ export default function ImageRotatorClient() {
                       )}
                     </div>
 
-                    {/* Info bar — original → rotated → angle */}
-                    <div className="shrink-0 relative z-10 px-3 sm:px-5 lg:px-7 pb-3 sm:pb-5">
-                      <div className="flex flex-wrap items-center justify-center gap-2 text-[10px] sm:text-xs">
-                        {originalDimensions && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-1 text-white/85">
-                            <span className="opacity-70">Original:</span>
-                            <span className="font-bold tabular-nums">
-                              {originalDimensions.w}×{originalDimensions.h}
-                            </span>
-                            <span className="opacity-60">·</span>
-                            <span className="tabular-nums">{formatBytes(originalFileSize)}</span>
-                          </span>
-                        )}
-                        {resultDimensions && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-white/15 border border-white/20 px-2.5 py-1 text-white">
-                            <span className="opacity-80">Rotated:</span>
-                            <span className="font-bold tabular-nums">
-                              {resultDimensions.w}×{resultDimensions.h}
-                            </span>
-                            <span className="opacity-60">·</span>
-                            <span className="tabular-nums">{angleLabel}</span>
-                          </span>
-                        )}
-                      </div>
-                    </div>
+                    {/* SWAP-IN FILE INPUT — visible add/replace bar removed by
+                        owner request; hidden input keeps the upload contract
+                        and drag & drop on the pane swaps in a new image. */}
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleFileChange}
+                      className="hidden"
+                      aria-hidden="true"
+                      tabIndex={-1}
+                    />
+
+                    {/* Info bar removed — clean preview area */}
 
                     {/* Mobile-only quick download — bottom of the main image.
                         Desktop (md+) is untouched: Download lives in the
@@ -843,14 +944,12 @@ export default function ImageRotatorClient() {
                     </div>
                   </div>
 
-                  {/* ── RIGHT PANE: settings sidebar on white bg ── */}
-                  <div className="img-settings-pane md:w-[40%] xl:w-[40%] min-h-0 flex flex-col bg-background border-t-0 md:border-t-0 md:border-l border-border/40 rounded-none md:rounded-none shadow-2xl md:shadow-none relative z-10 md:z-auto">
-                    {/* Sticky header — title + Back */}
-                    <div className="shrink-0 border-b border-border/40 px-4 sm:px-5 py-3 flex items-center justify-between bg-background/95 backdrop-blur-sm">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Rotate3d className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
-                        <span className="text-sm font-bold text-foreground truncate">Image Rotator</span>
-                      </div>
+                  {/* ── RIGHT PANE: settings sidebar on white bg — same-to-same
+                      width + header pattern as the PDF tools' settings sidebar ── */}
+                  <div className="img-settings-pane md:w-[clamp(340px,34vw,420px)] min-h-0 flex flex-col bg-background border-t-0 md:border-t-0 md:border-l border-border/40 rounded-none md:rounded-none shadow-2xl md:shadow-none relative z-10 md:z-auto">
+                    {/* Sticky header — big title + Back (PDF sidebar pattern) */}
+                    <div className="shrink-0 border-b border-border/40 px-5 py-4 flex items-center justify-between bg-background/95 backdrop-blur-sm">
+                      <h2 className="text-xl sm:text-2xl font-bold tracking-[-0.03em] leading-tight text-foreground">Image Rotator</h2>
                       <button
                         type="button"
                         onClick={handleReset}
@@ -881,43 +980,45 @@ export default function ImageRotatorClient() {
 
                     {/* Scrollable settings area */}
                     <div className="img-settings-scroll flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 sm:p-5 space-y-3 sm:space-y-5">
-                      {/* ── Quick rotate buttons ── */}
-                      <div>
-                        <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-                          Quick rotate
-                        </Label>
-                        <div className="grid grid-cols-3 gap-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={rotate90Left}
-                            className="gap-1.5 h-9"
-                            aria-label="Rotate 90 degrees left (counter-clockwise)"
-                          >
-                            <RotateCcw className="h-4 w-4" aria-hidden="true" /> 90° Left
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={rotate180}
-                            className="gap-1.5 h-9"
-                            aria-label="Rotate 180 degrees"
-                          >
-                            <Rotate180 className="h-4 w-4" aria-hidden="true" /> 180°
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={rotate90Right}
-                            className="gap-1.5 h-9"
-                            aria-label="Rotate 90 degrees right (clockwise)"
-                          >
-                            <RotateCw className="h-4 w-4" aria-hidden="true" /> 90° Right
-                          </Button>
+                      {/* ── Rotate image — PDF-Rotator-style arrows. Each tap turns
+                          the image 90°, tap again to keep turning, opposite arrow
+                          runs the stack backwards. The arrow icon spins 90° per
+                          tap in its turn direction (visible stacking). ── */}
+                      <div className="border-b border-border/70 pb-4">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-sm font-bold uppercase tracking-wide text-foreground">Rotate image</p>
+                            <p className="mt-0.5 text-xs text-muted-foreground leading-snug">Each tap turns the image 90° — tap again to keep turning</p>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={rotate90Left}
+                              className="inline-flex h-11 w-11 items-center justify-center border border-border bg-card text-foreground shadow-sm transition-all hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-90"
+                              aria-label="Rotate 90 degrees anticlockwise. Tap again for another 90 degrees."
+                              title="Rotate 90° anticlockwise — tap again to keep turning"
+                            >
+                              <RotateCcw className="h-5 w-5" style={{ transform: `rotate(${spinCcw}deg)`, transition: 'transform 0.3s ease' }} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={rotate90Right}
+                              className="inline-flex h-11 w-11 items-center justify-center border border-border bg-card text-foreground shadow-sm transition-all hover:border-primary/60 hover:bg-primary/10 hover:text-primary active:scale-90"
+                              aria-label="Rotate 90 degrees clockwise. Tap again for another 90 degrees."
+                              title="Rotate 90° clockwise — tap again to keep turning"
+                            >
+                              <RotateCw className="h-5 w-5" style={{ transform: `rotate(${spinCw}deg)`, transition: 'transform 0.3s ease' }} />
+                            </button>
+                          </div>
                         </div>
+                        {/* Live status line — same pattern as the PDF Rotator */}
+                        <p className="mt-2 text-xs tabular-nums" role="status" aria-live="polite">
+                          {angle !== 0 ? (
+                            <span className="font-bold text-primary">Image now at {angle}°</span>
+                          ) : (
+                            <span className="text-muted-foreground">No rotation yet — tap an arrow above</span>
+                          )}
+                        </p>
                       </div>
 
                       {/* ── Custom angle slider ── */}
@@ -949,52 +1050,35 @@ export default function ImageRotatorClient() {
                         </div>
                       </div>
 
-                      {/* ── Auto-trim toggle ── */}
-                      <div className="border-t border-border/40 pt-4">
-                        <Label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
-                          Trim
-                        </Label>
-                        <label
-                          htmlFor="rot-trim"
-                          className="flex items-start gap-2 p-2 rounded-md border border-border/40 cursor-pointer hover:bg-accent/40 transition-colors"
-                        >
-                          <input
-                            id="rot-trim"
-                            type="checkbox"
-                            checked={autoTrim}
-                            onChange={(e) => setAutoTrim(e.target.checked)}
-                            className="h-4 w-4 mt-0.5 shrink-0"
-                          />
-                          <span>
-                            <span className="text-[11px] font-semibold text-foreground flex items-center gap-1">
-                              <Scissors className="h-3 w-3" aria-hidden="true" /> Auto-trim transparent edges
-                            </span>
-                            <span className="text-[10px] text-muted-foreground block leading-snug mt-0.5">
-                              After a non-90° rotation (like 45°), the canvas has transparent corners. This crops them away so the output matches the visible content.
-                            </span>
-                          </span>
-                        </label>
-                      </div>
-
-                      {/* ── Format selector — 6 buttons in a responsive grid ── */}
+                      {/* ── Format selector — 6 boxes, horizontal scroll row ── */}
                       <div className="border-t border-border/40 pt-4 space-y-2">
                         <Label
                           className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block"
                         >
                           Output format
                         </Label>
-                        <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-                          {(['original', 'png', 'jpg', 'webp', 'pdf', 'bmp'] as const).map((fmt) => {
+                        <div
+                          className="flex gap-2 overflow-x-auto overscroll-x-contain pb-1.5 -mx-1 px-1 snap-x"
+                          style={{ scrollbarWidth: 'thin' }}
+                          role="listbox"
+                          aria-label="Output format"
+                        >
+                          {FORMATS.map((fmt) => {
                             const isActive = outputFormat === fmt;
                             return (
                               <button
                                 key={fmt}
                                 type="button"
+                                role="option"
+                                aria-selected={isActive}
                                 onClick={() => setOutputFormat(fmt)}
                                 title={FORMAT_DESCRIPTIONS[fmt]}
-                                className={`px-1 py-1.5 rounded-md text-[10px] font-bold transition-all no-underline text-center ${isActive ? 'bg-primary text-primary-foreground shadow-sm' : 'bg-muted/50 text-foreground hover:bg-muted border border-border/40'}`}
+                                className={`shrink-0 snap-start min-w-[68px] px-3 py-2 rounded-lg text-center transition-all no-underline border ${isActive ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-card text-foreground border-border hover:border-primary/50 hover:bg-muted/50'}`}
                               >
-                                {FORMAT_LABELS[fmt]}
+                                <div className="text-xs font-bold leading-tight">{FORMAT_LABELS[fmt]}</div>
+                                <div className={`text-[9px] leading-tight mt-0.5 truncate max-w-[92px] ${isActive ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
+                                  {FORMAT_SHORT[fmt]}
+                                </div>
                               </button>
                             );
                           })}
@@ -1008,31 +1092,30 @@ export default function ImageRotatorClient() {
                           variant="ghost"
                           size="sm"
                           onClick={resetAngle}
-                          disabled={angle === 0 && !autoTrim}
+                          disabled={angle === 0}
                           className="text-[10px] h-7 px-2"
-                          aria-label="Reset rotation to 0 degrees and clear auto-trim"
+                          aria-label="Reset rotation to 0 degrees"
                         >
                           <RefreshCw className="h-3 w-3 mr-1.5" aria-hidden="true" /> Reset rotation
                         </Button>
                       </div>
                     </div>
 
-                    {/* Sticky bottom — download button */}
+                    {/* Sticky bottom — download button (PDF sidebar pattern) */}
                     <div className="shrink-0 border-t border-border/40 p-3 sm:p-4 bg-background/95 backdrop-blur-sm">
                       <Button
                         type="button"
-                        size="lg"
                         onClick={handleDownload}
-                        className="w-full gap-1.5 h-10"
+                        className="w-full gap-2 h-12 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-base shadow-lg"
                         aria-label="Download the rotated image"
                       >
-                        <Download className="h-4 w-4" aria-hidden="true" /> Download {FORMAT_LABELS[outputFormat]}
+                        <Download className="h-5 w-5" aria-hidden="true" /> Download
                       </Button>
                       <p className="mt-2 text-[10px] text-muted-foreground leading-relaxed text-center">
                         File:{' '}
                         <code className="px-1 py-0.5 rounded bg-muted font-mono text-[9px]">
                           {fileName || 'image'}-rotated-{angle}deg.
-                          {outputFormat === 'original' ? originalFileRef.current?.name?.split('.').pop() ?? 'img' : extForFormat(outputFormat)}
+                          {extForFormat(outputFormat, originalFileRef.current?.type ?? null)}
                         </code>
                       </p>
                     </div>
@@ -1068,89 +1151,43 @@ export default function ImageRotatorClient() {
               Settings
             </button>
                 </section>
+          </div>
         )}
 
         {!hasImage && (<>
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 4: FEATURES
+            SECTION 4: FEATURES — unified "Why Choose Us" rows (ToolLanding kit)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Why Choose Us
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                The Best Free Image Rotator Online
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                A fast, free, private image rotation tool — no signup, no watermark, no server uploads. Just open the page and rotate.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              {FEATURE_CARDS.map((card) => {
-                const Icon = card.icon;
-                return (
-                  <Card key={card.title} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-3 sm:p-5">
-                      <div
-                        className={`inline-flex h-9 w-9 sm:h-11 sm:w-11 items-center justify-center rounded-lg bg-gradient-to-br ${card.color} text-white shadow-sm mb-2 sm:mb-3`}
-                      >
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" />
-                      </div>
-                      <h3 className="text-xs sm:text-sm font-bold text-foreground mb-1">{card.title}</h3>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed">{card.desc}</p>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <FeatureList
+          title="The Best Free Image Rotator Online"
+          sub="A fast, free, private image rotation tool — no signup, no watermark, no server uploads. Just open the page and rotate."
+          features={FEATURE_CARDS.map((f) => ({ icon: f.icon, title: f.title, desc: f.desc }))}
+          band="light"
+        />
+
+        {/* SECTION 4.5: USER GUIDE — unified numbered steps (ToolLanding kit) */}
+        <HowItWorksSteps
+          title="How to Rotate an Image in 3 Steps"
+          sub="Upload, rotate, download. No software to install — works on any device, any browser."
+          steps={[
+            { title: 'Upload Your Image', desc: 'Drop, click, or paste a photo to start. Everything runs locally in your browser — no upload, no waiting in any queue.' },
+            { title: 'Rotate to the Right Angle', desc: 'Tap 90-degree turns for quick quarter spins or use the fine slider for 1-degree corrections. Straighten horizons or rotate fully.' },
+            { title: 'Download the Straightened Image', desc: 'Save the rotated photo at full resolution in PNG, JPG, or WebP. Free, instant, no watermark.' },
+          ]}
+          band="muted"
+        />
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 5: USE CASES
+            SECTION 5: USE CASES — unified rows (ToolLanding kit)
             ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-muted/20 scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="text-center max-w-2xl mx-auto mb-5 sm:mb-8">
-              <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                Use Cases
-              </div>
-              <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                Image Rotation for Every Workflow
-              </h2>
-              <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                From fixing a sideways photo to rotating a logo for a print layout — a free, private rotator for every image task.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-              {USE_CASES.map((uc) => {
-                const Icon = uc.icon;
-                return (
-                  <Card key={uc.name} className="border-border/40 hover:border-border/80 transition-all">
-                    <CardContent className="p-4">
-                      <div className="flex items-start gap-3">
-                        <div className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-muted/60 shrink-0">
-                          <Icon className="h-4 w-4 text-primary" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="text-xs sm:text-sm font-bold text-foreground">{uc.name}</h3>
-                          <p className="text-[10px] sm:text-[11px] text-muted-foreground leading-relaxed mt-1">
-                            {uc.desc}
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </div>
-          </div>
-        </section>
+        <UseCaseList
+          title="Image Rotation for Every Workflow"
+          sub="From fixing a sideways photo to rotating a logo for a print layout — a free, private rotator for every image task."
+          useCases={USE_CASES.map((u) => ({ icon: u.icon, title: u.name, desc: u.desc }))}
+          band="light"
+        />
 
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 6: A-TO-Z GUIDE (long-form SEO content)
+        {/* SECTION 6: A-TO-Z GUIDE (long-form SEO content)
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="bg-muted/20 scroll-mt-14" aria-label="Complete guide to image rotation">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
@@ -1327,51 +1364,30 @@ export default function ImageRotatorClient() {
                   You do not need to install anything. The tool does all the work in your browser, and your image
                   never leaves your device.
                 </p>
-                <p>
-                  <a href="#rotator-tool">Jump back to the image rotator above ↑</a>
-                </p>
               </article>
             </div>
           </div>
         </section>
 
-        {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 7: FAQ
-            ═══════════════════════════════════════════════════════════════════ */}
-        <section className="bg-background scroll-mt-14">
-          <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12">
-            <div className="max-w-3xl mx-auto">
-              <div className="text-center mb-5 sm:mb-8">
-                <div className="text-[10px] sm:text-xs font-semibold text-primary uppercase tracking-wider mb-1.5">
-                  FAQ
-                </div>
-                <h2 className="text-lg sm:text-2xl font-bold tracking-[-0.03em] text-foreground">
-                  Frequently Asked Questions
-                </h2>
-                <p className="mt-1 sm:mt-2 text-[11px] sm:text-sm text-muted-foreground leading-relaxed">
-                  Everything you need to know about the image rotator.
-                </p>
-              </div>
-              <div className="space-y-2">
-                {FAQ_ITEMS.map((item, i) => (
-                  <details
-                    key={i}
-                    className="group rounded-lg border border-border/40 bg-card p-3 sm:p-4 hover:border-border/80 transition-colors"
-                  >
-                    <summary className="cursor-pointer list-none flex items-start justify-between gap-3">
-                      <span className="text-sm sm:text-base font-semibold text-foreground flex-1">{item.q}</span>
-                      <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5 group-open:rotate-180 transition-transform" />
-                    </summary>
-                    <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground leading-relaxed">{item.a}</p>
-                  </details>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        {/* SECTION 6.5: MORE TOOLS — unified family grid (ToolLanding kit) */}
+        <RelatedToolGrid
+          title="More Free Image Tools"
+          tools={DEFAULT_RELATED_TOOLS.map((t) => ({ href: t.href, label: t.name, icon: t.icon, subtitle: t.desc }))}
+          currentHref={pathname}
+          family="Image Tools"
+        />
 
         {/* ═══════════════════════════════════════════════════════════════════
-            SECTION 8: FINAL CTA + RELATED TOOLS — LAST SECTION (before footer)
+            SECTION 7: FAQ — unified "Frequently Asked Questions" (ToolLanding kit)
+            ═══════════════════════════════════════════════════════════════════ */}
+        <ToolFaq
+          title="Frequently Asked Questions"
+          sub="Everything you need to know about the image rotator."
+          faqs={FAQ_ITEMS}
+          band="light"
+        />
+
+        {/* SECTION 8: FINAL CTA + RELATED TOOLS — LAST SECTION (before footer)
             ═══════════════════════════════════════════════════════════════════ */}
         <section className="relative scroll-clip bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to dark:from-primary-gradient-from dark:via-primary-gradient-via dark:to-primary-gradient-to">
           <div className="px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 py-8 sm:py-12 text-center">
@@ -1382,7 +1398,7 @@ export default function ImageRotatorClient() {
             </p>
             <a
               href="#rotator-tool"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 min-h-[44px] sm:min-h-0 bg-white text-primary hover:bg-white/90 text-xs sm:text-sm font-semibold rounded-xl active:scale-95 transition-transform shadow-lg shadow-black/20 no-underline"
             >
               <Rotate3d className="h-4 w-4" /> Rotate an Image Now
               <ArrowRight className="h-3.5 w-3.5 ml-1" />

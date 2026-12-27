@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+# Host
+Host: https://qrendless.pro
+# Sitemaps
+Sitemap: https://qrendless.pro/sitemap.xml

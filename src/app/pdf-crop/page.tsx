@@ -5,7 +5,7 @@ import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
 
 export const metadata: Metadata = {
   title: buildSeoTitle('Free PDF Crop Online — Crop PDF Pages'),
-  description: buildSeoDescription('Free online PDF crop tool. Trim margins from every page or specific pages. Crop in points or percent. No signup, no watermark, no server upload. 100% browser-based — your PDF never leaves your device.'),
+  description: buildSeoDescription('Free online PDF crop tool. Drag to crop every page or give each page its own crop — choose CropBox, TrimBox, BleedBox, ArtBox or MediaBox. No signup, no watermark, no server upload. 100% browser-based — your PDF never leaves your device.'),
   keywords: [
     'pdf crop',
     'crop pdf',
@@ -25,6 +25,12 @@ export const metadata: Metadata = {
     'reduce pdf margins',
     'pdf page crop online',
     'crop pdf white space',
+    'pdf cropbox',
+    'pdf trimbox',
+    'pdf bleedbox',
+    'pdf artbox',
+    'pdf mediabox',
+    'set page boxes',
   ],
   creator: 'QREndless',
   publisher: 'QREndless',
@@ -48,7 +54,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: buildSeoTitle('Free PDF Crop Online — Crop PDF Pages'),
-    description: buildSeoDescription('Free online PDF crop tool. Trim margins from every page or specific pages in points or percent. 100% browser-based, no signup, no watermark.'),
+    description: buildSeoDescription('Free online PDF crop tool. Drag to crop every page or give each page its own crop — CropBox, TrimBox, BleedBox, ArtBox or MediaBox. 100% browser-based, no signup, no watermark.'),
     url: 'https://qrendless.pro/pdf-crop/',
     siteName: 'QREndless — Free Online Tools',
     type: 'website',
@@ -65,7 +71,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: buildSeoTitle('Free PDF Crop Online — Crop PDF Pages'),
-    description: buildSeoDescription('Free online PDF crop tool. Trim margins from every page or specific pages in points or percent. 100% browser-based.'),
+    description: buildSeoDescription('Free online PDF crop tool. Drag to crop every page or give each page its own crop — CropBox, TrimBox, BleedBox, ArtBox or MediaBox. 100% browser-based.'),
     images: ['/og-image.jpg'],
   },
 };
@@ -75,7 +81,7 @@ const softwareSchema = {
   '@type': 'SoftwareApplication',
   name: 'PDF Crop',
   description:
-    'Free online PDF crop tool. Trim margins from every page or specific pages in points or percent. The crop is saved permanently inside the PDF so it shows in any viewer. 100% browser-based using pdf-lib — no server uploads, no signup, no watermark.',
+    'Free online PDF crop tool. Drag 8 handles to crop every page or give each page its own crop, and choose which PDF page box receives the rectangle — CropBox, TrimBox, BleedBox, ArtBox or MediaBox. Every box is verified inside the saved file. 100% browser-based using pdf-lib — no server uploads, no signup, no watermark.',
   url: 'https://qrendless.pro/pdf-crop/',
   applicationCategory: 'MultimediaApplication',
   operatingSystem: 'Any (Web Browser)',
@@ -87,11 +93,14 @@ const softwareSchema = {
   },
   publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
-    'Crop margins from every page with one click',
-    'Crop only specific pages (e.g. 1, 3, 5-7)',
-    'Pick margins in points or percent',
-    'Set top, bottom, left, and right separately',
+    'Drag 8 handles to crop visually on the page',
+    'Give each page its own crop with the 1-by-1 page slider',
+    'Choose CropBox, TrimBox, BleedBox, ArtBox or MediaBox',
+    'Type exact width and height in points',
+    'Aspect ratio presets (1:1, 16:9, A4, Letter and more)',
+    'Crop all pages or specific pages (e.g. 1, 3, 5-7)',
     'See page dimensions before and after',
+    'Every box is verified inside the saved PDF',
     'Crop is saved permanently in the PDF',
     'Works on any PDF size',
     '100% browser-based using pdf-lib',
@@ -116,7 +125,7 @@ const faqSchema = {
       name: 'How does the PDF crop tool work?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'The tool loads your PDF inside your browser using pdf-lib. You set margins for top, bottom, left, and right (in points or percent). The tool then sets the crop box on each page you pick. The crop box tells the PDF viewer which part of the page to show. The crop is saved permanently inside the PDF. Nothing is sent to a server.',
+        text: 'The tool loads your PDF inside your browser using pdf-lib and renders the pages with pdf.js. You slide through the pages 1-by-1 and drag 8 handles to draw a crop box right on each page (or type exact width and height in points, or snap to an aspect ratio). You pick which of the five PDF page boxes receives the rectangle — CropBox, TrimBox, BleedBox, ArtBox or MediaBox — then click Crop PDF. The tool sets the chosen box on every target page, re-opens the saved file and verifies every box landed exactly where you drew it, then offers the download. Nothing is sent to a server.',
       },
     },
     {
@@ -129,10 +138,10 @@ const faqSchema = {
     },
     {
       '@type': 'Question',
-      name: 'What is the difference between points and percent?',
+      name: 'What do the points (pt) units mean?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Points (pt) are absolute units — 1 point is about 1/72 of an inch. Use points when you want a precise cut (e.g. trim 50 points from each side). Percent (%) is relative to the page size — 10% off the top of an 800-point-tall page trims 80 points. Use percent when you want the same fraction on every page even if pages have different sizes.',
+        text: 'Points (pt) are the PDF\'s native unit — 1 point is about 1/72 of an inch. A standard letter page is 612 by 792 points. The Crop Size inputs and the page dimension readouts in this tool are both in points, so what you type is exactly what gets written into the PDF.',
       },
     },
     {
@@ -140,7 +149,15 @@ const faqSchema = {
       name: 'Can I crop only some pages?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes. Pick "Specific pages" and type a list like "1, 3, 5-7". Page numbers start at 1. Commas list single pages and dashes give a range. Every page you list gets the crop applied. The rest keep their original size.',
+        text: 'Yes. Pick "Specific pages" and either slide to each page and draw its own crop, or type a list like "1, 3, 5-7". Page numbers start at 1. Commas list single pages and dashes give a range. Every page you list gets the crop applied. The rest keep their original size.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'What is the difference between CropBox, TrimBox, BleedBox, ArtBox and MediaBox?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'CropBox is the visible page area — every PDF viewer displays it, so cropping the CropBox shows immediately. MediaBox is the physical page size; changing it resizes the real page. TrimBox, BleedBox and ArtBox are print-production boxes that print shops and layout apps read, but viewers keep displaying the CropBox, so setting them does not change what you see on screen. This tool writes the box you pick accurately and verifies it inside the saved file before you download.',
       },
     },
     {
@@ -186,7 +203,7 @@ const imageSchema = {
   url: 'https://qrendless.pro/og-image.jpg',
   name: 'Free PDF Crop Online — Crop PDF Pages',
   description:
-    'Preview of the QREndless PDF crop tool. Upload a PDF, set top, bottom, left, and right margins in points or percent, apply to all pages or specific pages, then download the cropped PDF. 100% browser-based using pdf-lib.',
+    'Preview of the QREndless PDF crop tool. Upload a PDF, drag 8 handles to draw the crop box on each page, choose CropBox, TrimBox, BleedBox, ArtBox or MediaBox, apply to all pages or specific pages, then download the cropped PDF. 100% browser-based using pdf-lib.',
   width: '1200',
   height: '630',
   license: 'https://qrendless.pro/terms/',

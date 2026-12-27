@@ -25,8 +25,8 @@ ts() { date '+%Y-%m-%d %H:%M:%S'; }
 log() { echo "[$(ts)] $*" | tee -a "$LOG"; }
 
 SYNC_PATHS=(
-  "src" "prisma" "public" "mini-services" "persistence" 
-  "package.json" "package-lock.json" "bun.lockb"
+  "src" "public" "mini-services" "persistence" 
+  "package.json"
   "tsconfig.json" "next.config.ts" "next.config.mjs" "next.config.js"
   "Caddyfile" "components.json"
   "tailwind.config.ts" "tailwind.config.js"
@@ -65,6 +65,14 @@ do_backup() {
     fi
   done
   echo "$(ts)" > "$STATE"
+
+  # WORK stamp must match LIVE after a successful backup — WORK is current and
+  # authoritative. Without this, auto-restore's S4 check ("LIVE stamp >1h newer
+  # than WORK") fires spuriously after any backup and rsync-restores the mirror
+  # over the working tree, silently reverting fresh edits and resurrecting
+  # deleted files (the exact "deleted things come back" bug this system was
+  # blamed for).
+  date +%s > "$WORK/.persist_stamp" 2>/dev/null || true
   local file_count
   file_count=$(find "$LIVE" -type f 2>/dev/null | wc -l)
   log "Backup complete: $synced paths synced, $failed failed, $file_count files in LIVE mirror"
@@ -138,6 +146,14 @@ do_restore() {
     fi
   done
   echo "$(ts)" > "$STATE"
+
+  # WORK stamp must match LIVE after a successful backup — WORK is current and
+  # authoritative. Without this, auto-restore's S4 check ("LIVE stamp >1h newer
+  # than WORK") fires spuriously after any backup and rsync-restores the mirror
+  # over the working tree, silently reverting fresh edits and resurrecting
+  # deleted files (the exact "deleted things come back" bug this system was
+  # blamed for).
+  date +%s > "$WORK/.persist_stamp" 2>/dev/null || true
   log "Restore complete: $restored paths restored from LIVE mirror ($live_count files)"
 }
 

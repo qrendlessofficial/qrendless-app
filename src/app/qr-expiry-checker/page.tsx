@@ -18,6 +18,7 @@
 import type { Metadata } from 'next';
 import AppPageShell from '@/components/qr/AppPageShell';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
+import QRToolLanding from '@/components/qr/QRToolLanding';
 import { expirySchemas } from '@/components/qr/expiry-schemas';
 
 import { buildSeoTitle, buildSeoDescription } from '@/lib/meta-length';
@@ -138,6 +139,7 @@ export default function QRExpiryCheckerPage() {
           'Competitor QR analysis',
         ]}
       />
+      <QRToolLanding initialMode="expiry" />
     </>
   );
 }

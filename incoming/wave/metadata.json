@@ -1,0 +1,8 @@
+{
+  "name": "Copy of Wave - Premium Multi-Tool Suite",
+  "description": "The ultimate professional workspace for digital assets. 100% browser-based PDF, Image, Writing, and Audio utilities with enterprise-grade privacy.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ]
+}

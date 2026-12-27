@@ -1,0 +1,9 @@
+{
+  "name": "crash-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "QREndless crash monitor — local dev mirror of the production Pages Functions (/api/crash/*). Same pipeline, same SQL schema (D1 -> bun:sqlite), same semantics (R2 -> filesystem blob store). Sandbox-only; production runs functions/api/crash/*.",
+  "scripts": {
+    "dev": "bun --hot index.ts"
+  }
+}

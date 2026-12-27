@@ -1,6 +1,7 @@
 'use client';
 import { useState, useCallback, useRef, useEffect } from 'react';
 import ImageToolShell from '@/components/shared/ImageToolShell';
+import { setImageHandoff, useAdoptImageHandoff } from '@/lib/image-handoff';
 import { ToolDemoImage } from '@/components/shared/ToolDemoImage';
 import { Grid3x3, Zap, Shield, Globe, Archive, AlertTriangle } from '@/components/shared/sprite-icons';
 import { Button } from '@/components/ui/button';
@@ -74,6 +75,7 @@ export default function ImageSplitterClient() {
     objectUrlRef.current = url;
     setOriginalUrl(url);
     setOriginalFile(file);
+    setImageHandoff(file);
     setPieceDims(null);
     const img = new Image();
     img.onload = () => {
@@ -93,6 +95,9 @@ export default function ImageSplitterClient() {
     };
     img.src = url;
   }, []);
+  // Dashboard carry-over: adopt the image the user brought from another
+  // image tool (arrived via the sidebar rail — imgDash flag set).
+  useAdoptImageHandoff(loadFile);
 
   // Revoke the object URL on unmount
   useEffect(() => {
@@ -100,6 +105,26 @@ export default function ImageSplitterClient() {
       if (objectUrlRef.current) URL.revokeObjectURL(objectUrlRef.current);
     };
   }, []);
+
+  // Paste-from-clipboard support (the shared dropzone copy advertises
+  // "paste from your clipboard") — mirrors image-rotator / image-resizer.
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (!e.clipboardData) return;
+      const items = e.clipboardData.items;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.startsWith('image/')) {
+          const file = items[i].getAsFile();
+          if (file) {
+            loadFile(file);
+            break;
+          }
+        }
+      }
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, [loadFile]);
 
   const handleFileInput = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files?.[0]) loadFile(e.target.files[0]);
@@ -185,9 +210,10 @@ export default function ImageSplitterClient() {
           const blob = await new Promise<Blob | null>((res) =>
             canvas.toBlob(res, 'image/png'),
           );
-          if (blob) {
-            folder.file(`${baseName}-row${r}-col${c}.png`, blob);
-          }
+          // Never ship a silently incomplete ZIP — a failed tile export must
+          // surface as an error (caught below) instead of a missing file.
+          if (!blob) throw new Error(`Tile export failed (row ${r}, col ${c})`);
+          folder.file(`${baseName}-row${r}-col${c}.png`, blob);
         }
       }
 
@@ -241,7 +267,7 @@ export default function ImageSplitterClient() {
       seoTitle="Image Splitter"
       seoDescription="Split an image into grid pieces (2×2 to 5×5). Download all pieces as a ZIP for Instagram 9-grid posts. Live preview with grid lines. 100% browser-based, free."
       leftPane={
-        loadFailed && errorMsg ? (
+        loadFailed && errorMsg && !originalUrl ? (
           <div role="alert" className="max-w-sm rounded-2xl bg-black/30 border border-white/20 px-6 py-8 text-center">
             <AlertTriangle className="h-8 w-8 mx-auto mb-3 text-white/80" aria-hidden="true" />
             <p className="text-sm font-bold text-white leading-snug">{errorMsg}</p>
@@ -647,9 +673,6 @@ export default function ImageSplitterClient() {
             will have a single ZIP archive with every piece inside, ready to
             post on Instagram, print as a poster, or assemble into a puzzle.
             It is free, private, and runs fully inside your browser.
-          </p>
-          <p>
-            <a href="#tool">Jump back to the image splitter above ↑</a>
           </p>
         </>
       }

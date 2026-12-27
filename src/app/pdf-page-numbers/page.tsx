@@ -87,10 +87,11 @@ const softwareSchema = {
   publisher: { '@type': 'Organization', name: 'QREndless', url: 'https://qrendless.pro' },
   featureList: [
     'Add page numbers to every page of a PDF',
-    'Six positions: top-left, top-center, top-right, bottom-left, bottom-center, bottom-right',
-    'Four formats: 1, Page 1, 1 of N, 1/N',
-    'Pick font size from 8 to 24 points',
-    'Pick start page (skip cover or title page)',
+    'Nine positions in a 3×3 grid, free drag placement, and Mosaic all-over tiling',
+    'Distance-from-edge margin presets: none, small, medium, large',
+    'Nine formats: 1, Page 1, 1 of N, 1/N, Page 1 of N, roman numerals, letters',
+    'Pick font size from 8 to 144 points',
+    'Custom page ranges — number only the pages you pick (skip a cover)',
     '100% browser-based using pdf-lib',
     'No signup, no watermark, no server upload',
     'Drag-drop, click, or paste to upload',
@@ -131,7 +132,7 @@ const faqSchema = {
       name: 'What positions can I pick for page numbers?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'You can pick from six positions: top-left, top-center, top-right, bottom-left, bottom-center, and bottom-right. Bottom-center is the most common choice. The tool adds a small margin from the page edge so the number does not get cut off in print.',
+        text: 'You can pick from nine positions in a 3×3 grid (top-left to bottom-right), drag the number anywhere in the live preview, or turn on Mosaic to repeat it all over the page. A distance-from-edge margin preset keeps the number away from the page edge so it never gets cut off in print. Bottom-center is the most common choice.',
       },
     },
     {
@@ -139,7 +140,7 @@ const faqSchema = {
       name: 'What number formats can I use?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Pick from four formats: plain number (1, 2, 3...), "Page 1", "1 of N" (where N is the total page count), or "1/N". All formats use the page number that matches the page position in the document. You can also pick a start page if you want to skip the cover or title page.',
+        text: 'Pick from nine formats: plain number (1, 2, 3...), "Page 1", "1 of N", "1/N", "Page 1 of N", lowercase and uppercase roman numerals (i, ii, iii / I, II, III), and lowercase and uppercase letters (a, b, c / A, B, C). All formats use the page number that matches the page position in the numbered run.',
       },
     },
     {
@@ -155,7 +156,7 @@ const faqSchema = {
       name: 'Can I skip the first page (cover or title)?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes. Set the start page to 2 (or any number) to begin numbering from that page. Page 1 (the cover) stays clean with no number. The numbers themselves can still start from 1, so the second physical page shows "1".',
+        text: 'Yes. Switch "Apply to pages" to Custom range and add a range that starts at page 2 (say 2 to 10) — page 1 (the cover) stays clean with no number, while every numbered page counts 1, 2, 3… in order. You can add as many ranges as you need.',
       },
     },
     {

@@ -1,0 +1,110 @@
+{
+  "fileName": "5page.pdf",
+  "generatedAt": "2026-12-23T21:22:48.560Z",
+  "pagesCounted": 5,
+  "emptyPages": 0,
+  "totals": {
+    "words": 46,
+    "charactersWithSpaces": 204,
+    "charactersNoSpaces": 168,
+    "sentences": 1,
+    "paragraphs": 5
+  },
+  "times": {
+    "readingWpm": 225,
+    "readingSeconds": 12,
+    "readingTime": "12 sec",
+    "speakingWpm": 130,
+    "speakingSeconds": 21,
+    "speakingTime": "21 sec"
+  },
+  "keywords": [
+    {
+      "word": "marker",
+      "count": 5,
+      "pct": 10.87
+    },
+    {
+      "word": "page",
+      "count": 5,
+      "pct": 10.87
+    },
+    {
+      "word": "alpha",
+      "count": 1,
+      "pct": 2.17
+    },
+    {
+      "word": "beta",
+      "count": 1,
+      "pct": 2.17
+    },
+    {
+      "word": "delta",
+      "count": 1,
+      "pct": 2.17
+    },
+    {
+      "word": "epsilon",
+      "count": 1,
+      "pct": 2.17
+    },
+    {
+      "word": "eta",
+      "count": 1,
+      "pct": 2.17
+    },
+    {
+      "word": "gamma",
+      "count": 1,
+      "pct": 2.17
+    },
+    {
+      "word": "iota",
+      "count": 1,
+      "pct": 2.17
+    },
+    {
+      "word": "kappa",
+      "count": 1,
+      "pct": 2.17
+    }
+  ],
+  "perPage": [
+    {
+      "page": 1,
+      "words": 8,
+      "charactersNoSpaces": 29,
+      "charactersWithSpaces": 35,
+      "empty": false
+    },
+    {
+      "page": 2,
+      "words": 9,
+      "charactersNoSpaces": 37,
+      "charactersWithSpaces": 44,
+      "empty": false
+    },
+    {
+      "page": 3,
+      "words": 10,
+      "charactersNoSpaces": 36,
+      "charactersWithSpaces": 44,
+      "empty": false
+    },
+    {
+      "page": 4,
+      "words": 8,
+      "charactersNoSpaces": 31,
+      "charactersWithSpaces": 37,
+      "empty": false
+    },
+    {
+      "page": 5,
+      "words": 11,
+      "charactersNoSpaces": 35,
+      "charactersWithSpaces": 44,
+      "empty": false
+    }
+  ]
+}

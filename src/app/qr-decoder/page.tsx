@@ -12,6 +12,7 @@
 import type { Metadata } from 'next';
 import AppPageShell from '@/components/qr/AppPageShell';
 import ToolSeoContent from '@/components/shared/ToolSeoContent';
+import QRToolLanding from '@/components/qr/QRToolLanding';
 
 export const metadata: Metadata = {
   title: 'Free QR Code Decoder Online — Read QR & Export 9 Formats',
@@ -111,6 +112,7 @@ export default function QRDecoderPage() {
           'Format conversion',
         ]}
       />
+      <QRToolLanding initialMode="decoder" />
     </>
   );
 }

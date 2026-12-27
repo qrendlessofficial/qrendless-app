@@ -36,6 +36,21 @@ export async function onRequest(context) {
   const headers = new Headers(response.headers);
   headers.set('Access-Control-Allow-Origin', 'https://qrendless.pro');
 
+  // ─── API security headers (audit 2026-12-10) ─────────────────────────────
+  // Pages Functions responses BYPASS the public/_headers file (that file only
+  // applies to static assets), so /api/* responses previously carried NO
+  // security headers at all. Every /api/* endpoint returns JSON (verified:
+  // contact.ts, qr.ts, reply.ts, site-reviews.ts, qr/share*.ts, crash/*,
+  // csp-report.js — zero text/html emitters), so these document-hardening
+  // values are safe: they only apply if a browser ever tried to render or
+  // frame an API response as a document, which is never legitimate here.
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('X-Frame-Options', 'DENY');
+  headers.set('Referrer-Policy', 'no-referrer');
+  // JSON endpoints must never be scriptable/framable as a document.
+  headers.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+  headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,

@@ -42,14 +42,41 @@ export function ContactForm() {
   const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  const [turnstileReady, setTurnstileReady] = useState(false);
+  // If no Turnstile site key is configured, the form is immediately ready
+  // (honeypot + rate limits still protect) — computed at init so the loader
+  // effect below never needs a synchronous setState.
+  const [turnstileReady, setTurnstileReady] = useState<boolean>(!TURNSTILE_SITE_KEY);
   const turnstileContainerRef = useRef<HTMLDivElement>(null);
+
+  // ─── Render Turnstile widget ────────────────────────────────────
+  // Declared BEFORE the loader effect below (the effect calls it when the
+  // script is already cached — declaring it after triggered the
+  // "accessed before it is declared" lint error).
+  const renderTurnstile = useCallback(() => {
+    if (!window.turnstile || !turnstileContainerRef.current || turnstileWidgetId) return;
+
+    turnstileWidgetId = window.turnstile.render(turnstileContainerRef.current, {
+      sitekey: TURNSTILE_SITE_KEY,
+      theme: 'light',
+      callback: (token: string) => {
+        setTurnstileToken(token);
+        setTurnstileReady(true);
+      },
+      'expired-callback': () => {
+        setTurnstileToken(null);
+        setTurnstileReady(false);
+      },
+      'error-callback': () => {
+        setTurnstileToken(null);
+        setTurnstileReady(false);
+      },
+    });
+  }, []);
 
   // ─── Load Turnstile script ──────────────────────────────────────────────
   useEffect(() => {
     if (!TURNSTILE_SITE_KEY) {
-      // No site key configured — skip Turnstile (honeypot + rate limits still protect)
-      setTurnstileReady(true);
+      // No site key configured — ready state was initialized to true above.
       return;
     }
 
@@ -75,29 +102,7 @@ export function ContactForm() {
         turnstileWidgetId = null;
       }
     };
-  }, []);
-
-  // ─── Render Turnstile widget ────────────────────────────────────────────
-  const renderTurnstile = useCallback(() => {
-    if (!window.turnstile || !turnstileContainerRef.current || turnstileWidgetId) return;
-
-    turnstileWidgetId = window.turnstile.render(turnstileContainerRef.current, {
-      sitekey: TURNSTILE_SITE_KEY,
-      theme: 'light',
-      callback: (token: string) => {
-        setTurnstileToken(token);
-        setTurnstileReady(true);
-      },
-      'expired-callback': () => {
-        setTurnstileToken(null);
-        setTurnstileReady(false);
-      },
-      'error-callback': () => {
-        setTurnstileToken(null);
-        setTurnstileReady(false);
-      },
-    });
-  }, []);
+  }, [renderTurnstile]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -259,6 +264,9 @@ export function ContactForm() {
           </Button>
           <p className="text-xs text-muted-foreground pt-1">
             We typically respond within 48 hours. For urgent matters, email us directly at hello@qrendless.pro
+          </p>
+          <p className="text-xs text-muted-foreground">
+            We delete contact submissions permanently within 90 days; never used for marketing. See our privacy policy for what is stored (name, email, message, IP for abuse prevention).
           </p>
         </form>
       )}

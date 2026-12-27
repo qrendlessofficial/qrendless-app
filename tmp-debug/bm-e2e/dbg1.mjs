@@ -1,0 +1,15 @@
+import { chromium } from 'playwright';
+const page = await (await chromium.launch({ args: ['--no-sandbox'] })).newPage({ acceptDownloads: true });
+const logs = [];
+page.on('console', (m) => { if (['error','warning'].includes(m.type())) logs.push(`[${m.type()}] ${m.text().slice(0,400)}`); });
+page.on('pageerror', (e) => logs.push(`[pageerror] ${String(e).slice(0,600)}`));
+await page.goto('http://localhost:3000/pdf-bookmarks/', { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(4000);
+await page.locator('input[type="file"][accept*="pdf"]').first().setInputFiles('/home/z/my-project/tmp-debug/bm-e2e/bm-styled.pdf');
+await page.waitForTimeout(8000);
+logs.push('--- after upload ---');
+logs.push('rows: ' + await page.locator('button[aria-label^="Bookmark: "]').count());
+logs.push('body has workspace: ' + await page.getByText('Bookmarks (').count());
+console.log(logs.join('\n'));
+await page.screenshot({ path: '/tmp/dbg1.png' });
+process.exit(0);
