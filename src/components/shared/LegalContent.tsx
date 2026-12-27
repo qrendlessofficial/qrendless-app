@@ -48,7 +48,7 @@ export const LEGAL_ICONS: Record<LegalPage, React.ElementType> = {
 
 export function PrivacyPolicyContent() {
   return (
-    <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
+    <div className="space-y-6 text-sm sm:text-base font-medium leading-relaxed text-muted-foreground break-words">
       <h1 className="text-foreground font-bold text-2xl sm:text-3xl mb-2">Privacy Policy</h1>
       <p className="text-foreground font-semibold">Last updated: December 11, 2026</p>
 
@@ -239,7 +239,7 @@ export function PrivacyPolicyContent() {
 
 export function TermsOfServiceContent() {
   return (
-    <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
+    <div className="space-y-6 text-sm sm:text-base font-medium leading-relaxed text-muted-foreground break-words">
       <h1 className="text-foreground font-bold text-2xl sm:text-3xl mb-2">Terms of Service</h1>
       <p className="text-foreground font-semibold">Last updated: October 28, 2026</p>
 
@@ -337,46 +337,47 @@ export function TermsOfServiceContent() {
 
 export function AboutUsContent() {
   return (
-    <div className="space-y-8 sm:space-y-10 text-sm text-muted-foreground leading-relaxed">
-      {/* ─── Branded Purple Hero ─── */}
-      <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to shadow-lg shadow-primary/20 -mx-4 sm:mx-0">
-        <div className="px-4 sm:px-8 py-4 sm:py-8 text-center">
-          <h1 className="text-white font-bold text-2xl sm:text-3xl lg:text-4xl tracking-tight">
-            About QREndless
-          </h1>
-          <p className="text-white/90 text-sm sm:text-base mt-2 max-w-2xl mx-auto">
-            A privacy-first toolkit of 260+ free browser tools — QR codes, barcodes, PDF, image and calculator utilities. 100% free, browser-based, no sign-up.
-          </p>
-        </div>
-      </div>
+    /* WAVE text design (FONT_LOCK/COLOR_LOCK parity, token-mapped):
+       bodyCopy → text-sm sm:text-base font-medium text-muted-foreground,
+       section cards → bg-card rounded-3xl p-6 sm:p-8 shadow-sm,
+       headings → font-black uppercase tracking-tighter text-foreground,
+       sub-cards → bg-muted/50 rounded-2xl (Wave subCard mapping).
+       Original content text below is 100% verbatim — design-only pass. */
+    <div className="space-y-8 sm:space-y-10 text-sm sm:text-base font-medium leading-relaxed text-muted-foreground break-words">
+      {/* ─── WAVE lead copy (original hero sentence, verbatim) ─── */}
+      <p className="text-sm min-[380px]:text-base md:text-lg font-medium leading-relaxed text-muted-foreground max-w-3xl">
+        A privacy-first toolkit of 260+ free browser tools — QR codes, barcodes, PDF, image and calculator utilities. 100% free, browser-based, no sign-up.
+      </p>
 
-      {/* ─── Stats Row ─── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+      {/* ─── Stats Row — WAVE stat cards (label top · big black value) ─── */}
+      <dl className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {[
           { value: '1,420+', label: 'QR Code Types' },
           { value: '260+', label: 'Free Tools' },
           { value: '7', label: 'Export Formats' },
           { value: '100%', label: 'Free Forever' },
         ].map((stat) => (
-          <div key={stat.label} className="rounded-xl bg-muted/50 border border-border/30 p-3 sm:p-4 text-center">
-            <p className="text-2xl sm:text-3xl font-bold text-primary">{stat.value}</p>
-            <p className="text-[10px] sm:text-xs text-muted-foreground mt-1">{stat.label}</p>
+          <div key={stat.label} className="bg-card rounded-2xl sm:rounded-3xl border border-border p-4 sm:p-6 shadow-sm min-w-0">
+            <dt className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 mb-2">
+              {stat.label}
+            </dt>
+            <dd className="text-2xl min-[380px]:text-3xl md:text-4xl font-black tracking-tighter text-primary-600 dark:text-primary-400">
+              {stat.value}
+            </dd>
           </div>
         ))}
-      </div>
+      </dl>
 
-      {/* ─── Two-column: Who We Are + Our Mission ─── */}
+      {/* ─── Two-column: Who We Are + Our Mission — WAVE section cards ─── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-        <div className="rounded-xl bg-card border border-border/30 p-4 sm:p-6 shadow-sm">
-          <h3 className="text-foreground font-bold text-base sm:text-lg mb-2 flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary text-xs font-bold">1</span>
+        <div className="bg-card rounded-3xl border border-border p-6 sm:p-8 shadow-sm min-w-0">
+          <h3 className="text-xl sm:text-2xl font-black uppercase tracking-tighter text-foreground leading-tight break-words mb-4">
             Who We Are
           </h3>
           <p>QREndless is a free, browser-based QR code toolkit designed for individuals, businesses, and developers who need a reliable, privacy-respecting way to create, customize, scan, decode, and enhance QR codes — all 100% free, no sign-up, no watermarks.</p>
         </div>
-        <div className="rounded-xl bg-card border border-border/30 p-4 sm:p-6 shadow-sm">
-          <h3 className="text-foreground font-bold text-base sm:text-lg mb-2 flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary text-xs font-bold">2</span>
+        <div className="bg-card rounded-3xl border border-border p-6 sm:p-8 shadow-sm min-w-0">
+          <h3 className="text-xl sm:text-2xl font-black uppercase tracking-tighter text-foreground leading-tight break-words mb-4">
             Our Mission
           </h3>
           <p>We believe powerful tools should be free and accessible to everyone. Our mission is to keep privacy-respecting tools free for everyone — 1,420+ QR types across 39 categories, 260+ free tools, 7 export formats — without compromises, without data collection, without server processing.</p>
@@ -384,8 +385,10 @@ export function AboutUsContent() {
       </div>
 
       {/* ─── Founder's Note — first-person E-E-A-T signal (real facts only) ─── */}
-      <div className="rounded-xl bg-card border border-border/30 p-4 sm:p-6 shadow-sm">
-        <h3 className="text-foreground font-bold text-base sm:text-lg mb-2">Why I Built QREndless</h3>
+      <div className="bg-card rounded-3xl border border-border p-6 sm:p-8 shadow-sm min-w-0">
+        <h3 className="text-2xl sm:text-3xl font-black uppercase tracking-tighter text-foreground leading-tight break-words mb-4">
+          Why I Built QREndless
+        </h3>
         <p>
           I built QREndless because I kept running into the same trade-off on every free QR code generator I
           tried: a watermark on the download, an account wall before exporting, or my data sent to a server
@@ -400,10 +403,12 @@ export function AboutUsContent() {
         </p>
       </div>
 
-      {/* ─── What Makes Us Different — card grid ─── */}
+      {/* ─── What Makes Us Different — WAVE sub-card grid ─── */}
       <div>
-        <h3 className="text-foreground font-bold text-lg sm:text-xl mb-4 text-center">What Makes Us Different</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+        <h3 className="text-2xl sm:text-3xl font-black uppercase tracking-tighter text-foreground leading-tight break-words mb-4 sm:mb-6">
+          What Makes Us Different
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {[
             { title: '1,420+ QR Types', desc: 'A comprehensive QR code type library covering everything from URLs and WiFi to UPI payments, vCards, geo location, and 39 specialized categories.' },
             { title: '7 Free Tools', desc: 'Generator, Bulk QR (up to 5,000 codes), Customize, Scanner, Decoder (9 code formats), Enhancer (4K upscale), and Expiry Checker (static vs dynamic) — all in one platform.' },
@@ -412,21 +417,22 @@ export function AboutUsContent() {
             { title: '100% Browser-Based', desc: 'All QR code generation, scanning, decoding, and enhancement happens in your browser. No data ever leaves your device (unless you use the optional Share feature, which temporarily stores your design for 30 days so others can view it via a link).' },
             { title: 'No Signup Required', desc: 'Just visit and start creating. No accounts, no emails, no watermarks — and none of your QR input data is tracked or uploaded. Free forever — no premium tiers, no hidden charges, no feature gates.' },
           ].map((item) => (
-            <div key={item.title} className="rounded-xl bg-card border border-border/30 p-4 shadow-sm hover:shadow-md transition-shadow">
-              <p className="text-foreground font-semibold text-sm flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
+            <div key={item.title} className="rounded-2xl bg-muted/50 border border-border p-5 min-w-0">
+              <p className="text-xs font-black uppercase tracking-tight text-foreground break-words mb-1.5">
                 {item.title}
               </p>
-              <p className="text-xs text-muted-foreground/80 mt-1.5 leading-relaxed">{item.desc}</p>
+              <p className="text-xs sm:text-sm font-medium text-muted-foreground leading-relaxed">{item.desc}</p>
             </div>
           ))}
         </div>
       </div>
 
-      {/* ─── Our 7 Free Tools ─── */}
+      {/* ─── Our 7 Free Tools — WAVE sub-card grid (1-col mobile → 2-col) ─── */}
       <div>
-        <h3 className="text-foreground font-bold text-lg sm:text-xl mb-4 text-center">Our 7 Free Tools</h3>
-        <div className="grid grid-cols-2 gap-3">
+        <h3 className="text-2xl sm:text-3xl font-black uppercase tracking-tighter text-foreground leading-tight break-words mb-4 sm:mb-6">
+          Our 7 Free Tools
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {[
             { name: 'QR Generator', desc: 'Create any of 1,420+ QR code types across 39 categories with real-time preview and smart forms' },
             { name: 'Bulk QR', desc: 'Generate up to 5,000 QR codes at once from CSV import, Power Paste, and UTM Sequencer' },
@@ -436,51 +442,57 @@ export function AboutUsContent() {
             { name: 'Enhancer', desc: 'Fix blurry QR codes, upscale to 4K resolution, repair damaged codes with ECC Level H' },
             { name: 'Expiry Checker', desc: 'Check if any QR code is static (never expires) or dynamic (may expire) — 100% browser-based, PII masked' },
           ].map((tool) => (
-            <div key={tool.name} className="p-3 rounded-lg bg-muted/50 border border-border/30 hover:border-primary/30 transition-colors">
-              <p className="text-foreground font-semibold text-xs">{tool.name}</p>
-              <p className="text-[10px] text-muted-foreground/70 mt-0.5">{tool.desc}</p>
+            <div key={tool.name} className="p-5 rounded-2xl bg-muted/50 border border-border min-w-0">
+              <p className="text-xs font-black uppercase tracking-tight text-foreground break-words mb-1.5">{tool.name}</p>
+              <p className="text-xs sm:text-sm font-medium text-muted-foreground leading-relaxed">{tool.desc}</p>
             </div>
           ))}
         </div>
       </div>
 
-      {/* ─── Export Formats + Privacy (two-column) ─── */}
+      {/* ─── Export Formats + Privacy (two-column WAVE cards) ─── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-        <div className="rounded-xl bg-card border border-border/30 p-4 sm:p-6 shadow-sm">
-          <h3 className="text-foreground font-bold text-base sm:text-lg mb-2">Export Formats</h3>
+        <div className="bg-card rounded-3xl border border-border p-6 sm:p-8 shadow-sm min-w-0">
+          <h3 className="text-xl sm:text-2xl font-black uppercase tracking-tighter text-foreground leading-tight break-words mb-4">
+            Export Formats
+          </h3>
           <p>Every QR code can be downloaded in 7 formats: <strong className="text-foreground">PNG</strong>, <strong className="text-foreground">SVG</strong>, <strong className="text-foreground">PDF</strong>, <strong className="text-foreground">JPG</strong>, <strong className="text-foreground">WebP</strong>, <strong className="text-foreground">EPS</strong>, and <strong className="text-foreground">Transparent PNG</strong>. Bulk QR codes can also be exported as print-ready Grid PDFs (3×3, 4×4, 5×5 layouts) or ZIP archives.</p>
         </div>
-        <div className="rounded-xl bg-card border border-border/30 p-4 sm:p-6 shadow-sm">
-          <h3 className="text-foreground font-bold text-base sm:text-lg mb-2">Privacy Commitment</h3>
+        <div className="bg-card rounded-3xl border border-border p-6 sm:p-8 shadow-sm min-w-0">
+          <h3 className="text-xl sm:text-2xl font-black uppercase tracking-tighter text-foreground leading-tight break-words mb-4">
+            Privacy Commitment
+          </h3>
           <p>We built QREndless with a privacy-first architecture. Unlike other QR code generators that process data on their servers, our entire application runs in your browser. All QR code generation, customization, bulk processing, scanning, decoding, and enhancement happens locally — your data never leaves your device.</p>
         </div>
       </div>
 
-      {/* ─── Beyond the Website — Extension & Plugin ─── */}
+      {/* ─── Beyond the Website — WAVE sub-card links ─── */}
       <div>
-        <h3 className="text-foreground font-bold text-lg sm:text-xl mb-4 text-center">Beyond the Website</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-          <Link href="/chrome-extension/" className="block rounded-xl bg-card border border-border/30 p-4 shadow-sm hover:shadow-md hover:border-primary/30 transition-all no-underline group">
-            <p className="text-foreground font-semibold text-sm flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
+        <h3 className="text-2xl sm:text-3xl font-black uppercase tracking-tighter text-foreground leading-tight break-words mb-4 sm:mb-6">
+          Beyond the Website
+        </h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Link href="/chrome-extension/" className="block p-4 sm:p-5 rounded-2xl bg-muted/50 border border-border hover:border-primary-500 transition-colors no-underline group min-w-0">
+            <p className="text-xs font-black uppercase tracking-tight text-foreground break-words mb-1">
               Chrome Extension
             </p>
-            <p className="text-xs text-muted-foreground/80 mt-1.5 leading-relaxed group-hover:text-foreground/80">QREndless QR Toolkit for Chrome, Edge, and Brave — generate and scan QR codes from any page. 100% local, no tracking, 96KB.</p>
+            <p className="text-xs sm:text-sm font-medium text-muted-foreground leading-relaxed">QREndless QR Toolkit for Chrome, Edge, and Brave — generate and scan QR codes from any page. 100% local, no tracking, 96KB.</p>
           </Link>
-          <Link href="/wordpress-plugin/" className="block rounded-xl bg-card border border-border/30 p-4 shadow-sm hover:shadow-md hover:border-primary/30 transition-all no-underline group">
-            <p className="text-foreground font-semibold text-sm flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
+          <Link href="/wordpress-plugin/" className="block p-4 sm:p-5 rounded-2xl bg-muted/50 border border-border hover:border-primary-500 transition-colors no-underline group min-w-0">
+            <p className="text-xs font-black uppercase tracking-tight text-foreground break-words mb-1">
               WordPress Plugin
             </p>
-            <p className="text-xs text-muted-foreground/80 mt-1.5 leading-relaxed group-hover:text-foreground/80">QREndless QR Tools for WordPress — 6 tools, Gutenberg blocks, shortcodes, and auto-created SEO pages. Free download from our WordPress plugin page.</p>
+            <p className="text-xs sm:text-sm font-medium text-muted-foreground leading-relaxed">QREndless QR Tools for WordPress — 6 tools, Gutenberg blocks, shortcodes, and auto-created SEO pages. Free download from our WordPress plugin page.</p>
           </Link>
         </div>
       </div>
 
-      {/* ─── Contact ─── */}
-      <div className="rounded-xl bg-gradient-to-br from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/20 border border-primary/20 p-4 sm:p-6 text-center">
-        <h3 className="text-foreground font-bold text-base sm:text-lg mb-2">Contact Us</h3>
-        <p>Have questions, suggestions, or feedback? We&apos;d love to hear from you at <strong className="text-primary">hello@qrendless.pro</strong></p>
+      {/* ─── Contact — WAVE soft primary tint card ─── */}
+      <div className="rounded-3xl bg-primary-50 dark:bg-primary-900/30 border border-primary-100 dark:border-primary-800 p-6 sm:p-8 text-center min-w-0">
+        <h3 className="text-xl sm:text-2xl font-black uppercase tracking-tighter text-foreground leading-tight break-words mb-3">
+          Contact Us
+        </h3>
+        <p>Have questions, suggestions, or feedback? We&apos;d love to hear from you at <strong className="text-primary-600 dark:text-primary-400">hello@qrendless.pro</strong></p>
       </div>
     </div>
   );
@@ -490,7 +502,7 @@ export function AboutUsContent() {
 
 export function DisclaimerContent() {
   return (
-    <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
+    <div className="space-y-6 text-sm sm:text-base font-medium leading-relaxed text-muted-foreground break-words">
       <h1 className="text-foreground font-bold text-2xl sm:text-3xl mb-2">Disclaimer</h1>
       <p className="text-foreground font-semibold">Last updated: December 11, 2026</p>
 
@@ -576,7 +588,7 @@ export function DisclaimerContent() {
 
 export function CookiePolicyContent() {
   return (
-    <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
+    <div className="space-y-6 text-sm sm:text-base font-medium leading-relaxed text-muted-foreground break-words">
       <h1 className="text-foreground font-bold text-2xl sm:text-3xl mb-2">Cookie Policy</h1>
       <p className="text-foreground font-semibold">Last updated: October 28, 2026</p>
 
@@ -827,31 +839,23 @@ export function ContactUsContent({ contactForm }: ContactUsContentProps) {
   ];
 
   return (
-    <div className="space-y-8 sm:space-y-10 text-sm text-muted-foreground leading-relaxed">
-      {/* ─── Branded Purple Hero ─── */}
-      <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-primary-gradient-from via-primary-gradient-via to-primary-gradient-to shadow-lg shadow-primary/20 -mx-4 sm:mx-0">
-        <div className="px-4 sm:px-8 py-4 sm:py-8 text-center">
-          <div className="inline-flex items-center gap-2 mb-2">
-            <Mail className="h-6 w-6 text-white" />
-            <h1 className="text-white font-bold text-2xl sm:text-3xl lg:text-4xl tracking-tight">
-              Contact Us
-            </h1>
-          </div>
-          <p className="text-white/90 text-sm sm:text-base max-w-2xl mx-auto">
-            We&apos;re here to help. Whether you have a question about our QR code tools, need technical support, or want to report a bug — our team is ready to assist.
-          </p>
-        </div>
-      </div>
+    /* WAVE text design (FONT_LOCK/COLOR_LOCK parity, token-mapped) —
+       original content text 100% verbatim, design-only pass. */
+    <div className="space-y-8 sm:space-y-10 text-sm sm:text-base font-medium leading-relaxed text-muted-foreground break-words">
+      {/* ─── WAVE lead copy (original hero sentence, verbatim) ─── */}
+      <p className="text-sm min-[380px]:text-base md:text-lg font-medium leading-relaxed text-muted-foreground max-w-3xl">
+        We&apos;re here to help. Whether you have a question about our QR code tools, need technical support, or want to report a bug — our team is ready to assist.
+      </p>
 
       {/* ─── Quick Answers — FAQ Accordion ─── */}
       <div>
-        <h3 className="text-foreground font-bold text-lg sm:text-xl mb-4 text-center">Quick Answers</h3>
+        <h3 className="text-2xl sm:text-3xl font-black uppercase tracking-tighter text-foreground leading-tight break-words mb-4 sm:mb-6">Quick Answers</h3>
         <Accordion type="single" collapsible className="space-y-2">
           {faqs.map((faq, idx) => (
             <AccordionItem
               key={idx}
               value={`faq-${idx}`}
-              className="bg-card border border-border/30 rounded-xl shadow-sm px-4 data-[state=open]:shadow-md transition-shadow"
+              className="bg-card border border-border rounded-2xl shadow-sm px-4 sm:px-5 data-[state=open]:shadow-md transition-shadow"
             >
               <AccordionTrigger className="text-left text-sm sm:text-base font-medium text-foreground hover:no-underline py-4">
                 {faq.q}
@@ -864,49 +868,50 @@ export function ContactUsContent({ contactForm }: ContactUsContentProps) {
         </Accordion>
       </div>
 
-      {/* ─── What We Can Help With — card grid ─── */}
+      {/* ─── What We Can Help With — WAVE sub-card grid ─── */}
       <div>
-        <h3 className="text-foreground font-bold text-lg sm:text-xl mb-4 text-center">What We Can Help With</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+        <h3 className="text-2xl sm:text-3xl font-black uppercase tracking-tighter text-foreground leading-tight break-words mb-4 sm:mb-6">What We Can Help With</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {helpItems.map((item) => (
-            <div key={item.title} className="rounded-xl bg-card border border-border/30 p-4 shadow-sm hover:shadow-md transition-shadow">
-              <p className="text-foreground font-semibold text-sm flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
+            <div key={item.title} className="rounded-2xl bg-muted/50 border border-border p-5 min-w-0">
+              <p className="text-xs font-black uppercase tracking-tight text-foreground break-words mb-1.5">
                 {item.title}
               </p>
-              <p className="text-xs text-muted-foreground/80 mt-1.5 leading-relaxed">{item.desc}</p>
+              <p className="text-xs sm:text-sm font-medium text-muted-foreground leading-relaxed">{item.desc}</p>
             </div>
           ))}
         </div>
-        <div className="mt-3 rounded-xl bg-gradient-to-br from-primary/5 to-primary/10 dark:from-primary/10 dark:to-primary/20 border border-primary/20 p-4 text-center">
-          <p className="text-xs text-muted-foreground">
-            <strong className="text-foreground">Privacy &amp; data:</strong> Questions about how we handle your data. Your QR data is never uploaded — the tools run entirely in your browser. Full details in our <Link href="/privacy/" className="text-primary underline">Privacy Policy</Link>.
+        <div className="mt-4 rounded-2xl bg-primary-50 dark:bg-primary-900/30 border border-primary-100 dark:border-primary-800 p-4 sm:p-5 text-center">
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            <strong className="text-foreground">Privacy &amp; data:</strong> Questions about how we handle your data. Your QR data is never uploaded — the tools run entirely in your browser. Full details in our <Link href="/privacy/" className="text-primary-600 dark:text-primary-400 underline underline-offset-4">Privacy Policy</Link>.
           </p>
         </div>
       </div>
 
-      {/* ─── Other Ways to Reach Us — info cards ─── */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      {/* ─── Other Ways to Reach Us — WAVE metadata cards ─── */}
+      <dl className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {[
           { label: 'Email', value: 'hello@qrendless.pro', href: 'mailto:hello@qrendless.pro' },
           { label: 'Response time', value: 'Within 48 hours' },
           { label: 'Languages', value: 'English' },
           { label: 'Support hours', value: 'Mon–Fri, 9–6 IST' },
         ].map((info) => (
-          <div key={info.label} className="rounded-xl bg-muted/50 border border-border/30 p-3 text-center">
-            <p className="text-[10px] font-semibold text-muted-foreground/70 uppercase tracking-wider mb-1">{info.label}</p>
-            {info.href ? (
-              <Link href={info.href} className="text-xs font-medium text-primary underline hover:text-primary/80">{info.value}</Link>
-            ) : (
-              <p className="text-xs font-medium text-foreground">{info.value}</p>
-            )}
+          <div key={info.label} className="bg-card rounded-2xl sm:rounded-3xl border border-border p-4 sm:p-6 shadow-sm min-w-0">
+            <dt className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 mb-1.5">{info.label}</dt>
+            <dd className="text-sm font-black tracking-tight text-foreground break-all">
+              {info.href ? (
+                <Link href={info.href} className="text-primary-600 dark:text-primary-400 hover:underline underline-offset-4">{info.value}</Link>
+              ) : (
+                info.value
+              )}
+            </dd>
           </div>
         ))}
-      </div>
+      </dl>
 
-      {/* ─── Before You Write ─── */}
-      <div className="rounded-xl bg-muted/30 border border-border/30 p-4 sm:p-6">
-        <h3 className="text-foreground font-bold text-base sm:text-lg mb-3">Before You Write</h3>
+      {/* ─── Before You Write — WAVE section card ─── */}
+      <div className="bg-card rounded-3xl border border-border p-6 sm:p-8 shadow-sm min-w-0">
+        <h3 className="text-xl sm:text-2xl font-black uppercase tracking-tighter text-foreground leading-tight break-words mb-4">Before You Write</h3>
         <div className="space-y-1.5">
           <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">•</span> Check the Quick Answers above — your question may already be answered.</p>
           <p className="flex items-start gap-2"><span className="text-primary shrink-0 mt-0.5">•</span> Try refreshing the page or clearing your browser cache — many issues resolve with a fresh load.</p>
