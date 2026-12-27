@@ -12,7 +12,6 @@
 
 import type { Metadata } from 'next';
 import AppPageShell from '@/components/qr/AppPageShell';
-import ToolSeoContent from '@/components/shared/ToolSeoContent';
 import {
   HOME_FAQS,
   HOME_DATE_PUBLISHED,
@@ -121,27 +120,6 @@ export default function HomePage() {
         }}
       />
       <AppPageShell />
-      <ToolSeoContent
-        toolPath="/"
-        h1="Free QR, Barcode, Calculator, Image & PDF Tools"
-        description="260+ free browser-based tools — QR & barcode generator, 150+ calculators, image, PDF and generator tools. No sign-up, no upload, 100% private. 100% local — nothing leaves your device."
-        features={[
-          '260+ free tools',
-          '100% browser-based',
-          'No sign-up required',
-          'No data uploaded',
-          '100% local processing',
-          'Chrome extension + WordPress plugin',
-        ]}
-        useCases={[
-          'QR codes for business cards',
-          'Barcode labels for products',
-          'Image resizing & cropping',
-          'PDF merging & splitting',
-          'Calculators for finance',
-          'Password generation',
-        ]}
-      />
     </>
   );
 }

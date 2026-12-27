@@ -24,7 +24,13 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight, Printer, ShieldCheck } from '@/components/shared/sprite-icons';
+import { ChevronLeft, ChevronRight, Printer, ShieldCheck, QrCode, Mail } from '@/components/shared/sprite-icons';
+
+const PILL_ICONS = {
+  shield: ShieldCheck,
+  qr: QrCode,
+  mail: Mail,
+} as const;
 
 export interface LegalWaveShellProps {
   title: string;
@@ -32,6 +38,10 @@ export interface LegalWaveShellProps {
   summary: string;
   effectiveDate: string;
   lastUpdated: string;
+  /** Pill icon key — WAVE parity: legal pages → 'shield' (default),
+   *  About → 'qr', Contact → 'mail' (incoming/wave pages pass per-page
+   *  lucide icons). String key keeps the server→client boundary serializable. */
+  icon?: 'shield' | 'qr' | 'mail';
   children: React.ReactNode;
 }
 
@@ -65,8 +75,10 @@ export default function LegalWaveShell({
   summary,
   effectiveDate,
   lastUpdated,
+  icon: iconKey = 'shield',
   children,
 }: LegalWaveShellProps) {
+  const PillIcon = PILL_ICONS[iconKey];
   const contentRef = useRef<HTMLDivElement>(null);
   const [toc, setToc] = useState<TocEntry[]>([]);
   const [activeId, setActiveId] = useState<string>('');
@@ -159,7 +171,7 @@ export default function LegalWaveShell({
       {/* WAVE Hero Header */}
       <header className="mb-12">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 text-[10px] font-black uppercase tracking-widest border border-primary-100 dark:border-primary-800 mb-5">
-          <ShieldCheck className="h-3.5 w-3.5" />
+          <PillIcon className="h-3.5 w-3.5" />
           <span>QREndless · {category}</span>
         </div>
 

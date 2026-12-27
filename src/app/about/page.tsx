@@ -1,8 +1,7 @@
 import type { Metadata } from 'next';
-import LegalWaveShell from '@/components/shared/LegalWaveShell';
 import { ContentPageHeader } from '@/components/shared/ContentPageShell';
 import PremiumFooter from '@/components/shared/PremiumFooter';
-import { AboutUsContent } from '@/components/shared/LegalContent';
+import AboutWaveBody from '@/components/shared/AboutWaveBody';
 
 export const metadata: Metadata = {
   title: 'About QREndless — Free Online QR Code Tools',
@@ -36,19 +35,12 @@ export default function AboutPage() {
           dropdowns, theme toggle, mobile drawer. */}
       <ContentPageHeader />
       <main className="flex-1">
-        {/* ─── WAVE THEME document layout (LegalDocumentLayout parity) ───
-            The ORIGINAL page content below is rendered verbatim; the shell adds
-            the wave chrome (back link, print button, pill hero, metadata cards,
-            On-This-Page TOC, related pages). Zero URL/metadata/SEO change. */}
-        <LegalWaveShell
-          title="About Us"
-          category="About"
-          summary="QREndless offers 260+ free browser tools — QR generator, customizer, scanner & more, plus PDF, image and calculator tools. 100% browser-based, no sign-up."
-          effectiveDate="December 11, 2026"
-          lastUpdated="December 11, 2026"
-        >
-          <AboutUsContent />
-        </LegalWaveShell>
+        {/* ─── WAVE THEME about layout (incoming/wave/pages/About.tsx parity) ───
+            Back link · QrCode pill hero · full-width Wave cards (stats row,
+            mission, founder note, differentiators, tools, export, privacy,
+            ecosystem, contact) · Wave footer nav row.
+            Zero URL/metadata/SEO change; content text stays verbatim. */}
+        <AboutWaveBody />
       </main>
       <div className="mt-auto">
         <PremiumFooter />

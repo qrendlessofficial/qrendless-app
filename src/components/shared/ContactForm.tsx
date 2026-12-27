@@ -168,25 +168,25 @@ export function ContactForm() {
   };
 
   return (
-    <section className="p-4 rounded-lg bg-muted/50 border border-border/30">
-      <h3 className="text-foreground font-bold text-lg mb-3">Send Us a Message</h3>
+    <section className="bg-card rounded-3xl border border-border p-6 sm:p-8 shadow-xl min-w-0">
+      <h2 className="text-2xl font-black uppercase tracking-tighter text-foreground mb-5">Send Us a Message</h2>
 
       {status === 'success' ? (
-        <div className="flex items-center gap-2 py-4">
-          <CheckCircle className="h-5 w-5 text-emerald-600 shrink-0" />
+        <div className="flex items-start gap-3 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800/30">
+          <CheckCircle className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
           <div>
             <p className="text-sm text-emerald-600 font-medium">Message sent successfully!</p>
             <p className="text-xs text-muted-foreground mt-1">We&apos;ll get back to you within 48 hours.</p>
           </div>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-5">
           {/* Honeypot — hidden field for spam protection. Humans never see it. */}
           <div className="absolute -left-[9999px]" aria-hidden="true">
             <input type="text" name="honeypot" tabIndex={-1} autoComplete="off" />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="contact-name" className="text-sm text-foreground font-medium">Name</Label>
+            <Label htmlFor="contact-name" className="block text-[10px] font-black uppercase tracking-widest text-muted-foreground">Name</Label>
             <Input
               id="contact-name"
               type="text"
@@ -196,11 +196,11 @@ export function ContactForm() {
               required
               minLength={2}
               disabled={status === 'sending'}
-              className="bg-background"
+              className="h-12 rounded-2xl bg-muted/30 border-border text-base sm:text-sm font-bold placeholder:text-muted-foreground/60 focus-visible:ring-primary-500/30"
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="contact-email" className="text-sm text-foreground font-medium">Email</Label>
+            <Label htmlFor="contact-email" className="block text-[10px] font-black uppercase tracking-widest text-muted-foreground">Email</Label>
             <Input
               id="contact-email"
               type="email"
@@ -209,11 +209,11 @@ export function ContactForm() {
               onChange={(e) => setEmail(e.target.value)}
               required
               disabled={status === 'sending'}
-              className="bg-background"
+              className="h-12 rounded-2xl bg-muted/30 border-border text-base sm:text-sm font-bold placeholder:text-muted-foreground/60 focus-visible:ring-primary-500/30"
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="contact-message" className="text-sm text-foreground font-medium">Message</Label>
+            <Label htmlFor="contact-message" className="block text-[10px] font-black uppercase tracking-widest text-muted-foreground">Message</Label>
             <Textarea
               id="contact-message"
               placeholder="How can we help? (min 10 characters)"
@@ -221,9 +221,9 @@ export function ContactForm() {
               onChange={(e) => setMessage(e.target.value)}
               required
               minLength={10}
-              rows={4}
+              rows={5}
               disabled={status === 'sending'}
-              className="bg-background"
+              className="rounded-2xl bg-muted/30 border-border text-base sm:text-sm font-medium placeholder:text-muted-foreground/60 focus-visible:ring-primary-500/30 min-h-[120px]"
             />
           </div>
 
@@ -239,7 +239,7 @@ export function ContactForm() {
           )}
 
           {status === 'error' && (
-            <div className="flex items-start gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800/30">
+            <div className="flex items-start gap-2 p-3 rounded-2xl bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800/30">
               <AlertCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
               <p className="text-sm text-red-600 dark:text-red-400">{errorMsg}</p>
             </div>
@@ -247,7 +247,7 @@ export function ContactForm() {
 
           <Button
             type="submit"
-            className="w-full sm:w-auto"
+            className="w-full sm:w-auto min-h-[48px] px-7 py-3.5 rounded-2xl text-xs font-black uppercase tracking-widest shadow-lg shadow-primary-500/20"
             disabled={status === 'sending' || (TURNSTILE_SITE_KEY && !turnstileReady)}
           >
             {status === 'sending' ? (

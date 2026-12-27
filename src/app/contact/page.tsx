@@ -1,9 +1,7 @@
 import type { Metadata } from 'next';
-import LegalWaveShell from '@/components/shared/LegalWaveShell';
 import { ContentPageHeader } from '@/components/shared/ContentPageShell';
 import PremiumFooter from '@/components/shared/PremiumFooter';
-import { ContactUsContent } from '@/components/shared/LegalContent';
-import { ContactForm } from '@/components/shared/ContactForm';
+import ContactWaveBody from '@/components/shared/ContactWaveBody';
 
 export const metadata: Metadata = {
   title: 'Contact Us — QREndless Support & Feedback',
@@ -37,20 +35,12 @@ export default function ContactPage() {
           dropdowns, theme toggle, mobile drawer. */}
       <ContentPageHeader />
       <main className="flex-1">
-        {/* ─── WAVE THEME document layout (LegalDocumentLayout parity) ───
-            The ORIGINAL page content below is rendered verbatim; the shell adds
-            the wave chrome (back link, print button, pill hero, metadata cards,
-            On-This-Page TOC, related pages). Zero URL/metadata/SEO change.
-            Also fixes the legacy broken pb-ax(…) class via the shell padding. */}
-        <LegalWaveShell
-          title="Contact Us"
-          category="Support"
-          summary="Contact QREndless for questions, feedback or support about our free QR code tools. We respond within 48 hours."
-          effectiveDate="December 11, 2026"
-          lastUpdated="December 11, 2026"
-        >
-          <ContactUsContent contactForm={<ContactForm />} />
-        </LegalWaveShell>
+        {/* ─── WAVE THEME contact layout (incoming/wave/pages/Contact.tsx parity) ───
+            Back link · Mail pill hero · info cards · guidance + form 2-col grid.
+            The form keeps the ORIGINAL backend stack (Turnstile + honeypot +
+            rate limits + /api/contact) with WAVE styling only.
+            Zero URL/metadata/SEO change; content text stays verbatim. */}
+        <ContactWaveBody />
       </main>
       <div className="mt-auto">
         <PremiumFooter />
